@@ -142,10 +142,18 @@ function checkout() {
             Session ouverte avec {{ email }}.
           </p>
           <p v-else-if="sent">
-            Un code temporaire a été demandé pour {{ address }}.
+            <template v-if="instance?.emailLoginRestricted">
+              Si {{ address }} est autorisée sur cette instance, vous recevrez un code.
+            </template>
+            <template v-else>
+              Un code temporaire a été demandé pour {{ address }}.
+            </template>
             <template v-if="instance?.durations">
               Il est valable {{ durationLabel(instance.durations.loginCodeMinutes, 'minute') }}.
             </template>
+          </p>
+          <p v-else-if="instance?.emailLoginRestricted">
+            Ce carnet est réservé aux adresses e-mail autorisées par la personne qui héberge l’instance.
           </p>
           <p v-else-if="props.signup">
             Vérifiez votre adresse e-mail pour retrouver vos cours sur vos appareils.
@@ -291,8 +299,7 @@ function checkout() {
             v-if="!sent"
             class="auth-caption"
           >
-            Votre adresse sert uniquement à vous envoyer les codes de connexion. Consultez
-            <NuxtLink to="/confidentialite">l’utilisation de vos données</NuxtLink> et
+            Consultez la <NuxtLink to="/confidentialite">politique de confidentialité</NuxtLink> et
             <NuxtLink to="/conditions">les conditions d’utilisation</NuxtLink>.
           </p>
           <button

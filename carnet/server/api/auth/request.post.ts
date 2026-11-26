@@ -10,6 +10,8 @@ export default defineEventHandler(async (event) => {
   const windowMs = loginRequestWindowMinutes * 60_000
   await limit(event, 'ip:' + clientAddress(event), 30, windowMs)
   await limit(event, 'mail:' + email, 6, windowMs)
+  // A code request must not disclose whether the address is on the instance's list.
+  if (!emailAllowed(event, email)) return { ok: true }
   // Use rejection sampling to keep all six-digit codes equally likely.
   const sample = new Uint32Array(1)
   do {

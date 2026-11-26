@@ -2,6 +2,28 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { defineCafeLatteConfig } from '../server/config.ts'
 
+test('la liste d’accès utilise les adresses exactes et respecte la priorité de la configuration', () => {
+  const load = defineCafeLatteConfig({})
+  const env = {
+    CAFELATTE_ALLOWED_EMAILS: ' Prof@Exemple.fr , prof@exemple.fr, prof+college@exemple.fr'
+  }
+  assert.deepEqual(load({}).access.allowedEmails, [])
+  assert.deepEqual(load({ CAFELATTE_ALLOWED_EMAILS: '' }).access.allowedEmails, [])
+  assert.deepEqual(load(env).access.allowedEmails, ['prof@exemple.fr', 'prof+college@exemple.fr'])
+  assert.deepEqual(defineCafeLatteConfig({
+    access: {
+      allowedEmails: [' Autre@exemple.fr ']
+    }
+  })(env).access.allowedEmails, ['autre@exemple.fr'])
+  assert.deepEqual(defineCafeLatteConfig({
+    access: {
+      allowedEmails: []
+    }
+  })(env).access.allowedEmails, [])
+  for (const value of [42, {}, ',', 'exemple.fr', '*@exemple.fr', 'prof@exemple.fr,erreur'])
+    assert.throws(() => load({ CAFELATTE_ALLOWED_EMAILS: value }), /CAFELATTE_ALLOWED_EMAILS/)
+})
+
 test('une instance peut adapter une durée et son hébergeur en conservant les autres valeurs', () => {
   const defaults = defineCafeLatteConfig({})({})
   const config = defineCafeLatteConfig({

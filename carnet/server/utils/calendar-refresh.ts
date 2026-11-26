@@ -33,11 +33,14 @@ export async function refreshCalendar(event: H3Event, db: Database, email: strin
 /** Process the oldest due calendar. An unsuccessful source yields to the others until its next interval. */
 export async function refreshNextCalendar(event: H3Event, db: Database, interval: number) {
   const cutoff = Date.now() - interval
+  const { allowedEmails } = instanceConfig(event).access
   const [candidate] = await db.rows<{ email: string, scope: string }>(`
     SELECT s.email,coalesce(s.portal,'') scope FROM (${sources}) s LEFT JOIN calendar_attempts a
     ON a.email=s.email AND a.scope=coalesce(s.portal,'')
     WHERE max(s.last_refresh,coalesce(a.attempted,0))<=?
-    ORDER BY max(s.last_refresh,coalesce(a.attempted,0)),s.email,scope LIMIT 1`, cutoff)
+    AND (? OR s.email IN (SELECT value FROM json_each(?)))
+    ORDER BY max(s.last_refresh,coalesce(a.attempted,0)),s.email,scope LIMIT 1`,
+  cutoff, Number(!allowedEmails.length), JSON.stringify(allowedEmails))
   if (!candidate) return { processed: 0 }
   const { email, scope } = candidate
   const claimed = await db.rows(`INSERT INTO calendar_attempts(email,scope,attempted) VALUES(?,?,?)

@@ -5,6 +5,7 @@ export default defineEventHandler(async (event) => {
   const email = normalizeEmail(body?.email)
   if (typeof body?.code !== 'string' || !/^\d{6}$/.test(body.code))
     problem(400, 'Saisissez les six chiffres du code.')
+  if (!emailAllowed(event, email)) problem(401, 'Code incorrect ou expiré.')
   const db = await database(event)
   const mac = await sign(event, email + ':' + body.code)
   const now = Date.now()

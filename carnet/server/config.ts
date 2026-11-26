@@ -1,3 +1,4 @@
+import { accountEmail } from './email/address.ts'
 import { renderLoginCode, loginCodeParams } from './email/message.ts'
 
 /** Environment supplied by Node or by the current Worker's request. Bindings can also be objects. */
@@ -7,8 +8,22 @@ const mailDrivers = ['auto', 'smtp', 'resend', 'cloudflare', 'simplemailer-free'
 const billingModes = ['free', 'revenuecat'] as const
 let warnedAboutSentryDsn = false
 
+/** Resolve exact addresses from a TypeScript list or a comma-separated environment setting. */
+function readAllowedEmails(value: unknown): string[] {
+  if (value === undefined || (typeof value === 'string' && !value.trim())) return []
+  const entries: unknown = typeof value === 'string' ? value.split(',') : value
+  if (!Array.isArray(entries))
+    throw new Error('Format invalide pour CAFELATTE_ALLOWED_EMAILS. Séparez les adresses par des virgules.')
+  return [...new Set(entries.map((entry) => {
+    const email = accountEmail(entry)
+    if (!email || email.includes('*'))
+      throw new Error('Adresse invalide dans CAFELATTE_ALLOWED_EMAILS (access.allowedEmails). Indiquez des adresses e-mail complètes.')
+    return email
+  }))]
+}
+
 /** Read the environment for this invocation, including runtime-only Worker secrets. */
-function defaults(env: InstanceEnvironment) {
+function defaults(env: InstanceEnvironment, allowedEmails?: string[]) {
   function read(name: string) {
     const value = env['CAFELATTE_' + name]
     return typeof value === 'string' ? value : ''
@@ -23,6 +38,11 @@ function defaults(env: InstanceEnvironment) {
     sentryDsn: read('SENTRY_DSN'),
     /** Persistent signing and encryption secret. Keep the same value when migrating an instance. */
     secret: read('SECRET'),
+    /** Account access rules shared by the web notebook and mobile companion. */
+    access: {
+      /** Exact email addresses allowed to sign in and synchronize. An empty list opens registration. */
+      allowedEmails: readAllowedEmails(allowedEmails ?? env.CAFELATTE_ALLOWED_EMAILS)
+    },
     /** Location of the SQLite file, relative to the working directory or absolute. Used on Node. */
     sqlitePath: read('SQLITE_PATH') || '.data/cafe-latte.sqlite',
     /** Reverse proxies in front of Node that append the client address to X-Forwarded-For. 0 trusts none. */
@@ -129,9 +149,9 @@ export type InstanceConfig = ReturnType<typeof defaults>
 type Overrides = { [K in keyof InstanceConfig]?: InstanceConfig[K] extends object ? Partial<InstanceConfig[K]> : InstanceConfig[K] }
 
 /** Define per-field overrides. Resolve at runtime so secrets can come from Worker bindings or Node's environment. */
-export function defineCafeLatteConfig(overrides: Overrides) {
+export function defineCafeLatteConfig({ access, ...overrides }: Overrides) {
   return (env: InstanceEnvironment = process.env): InstanceConfig => {
-    const base = defaults(env)
+    const base = defaults(env, access?.allowedEmails)
     const config = {
       ...base,
       ...overrides,

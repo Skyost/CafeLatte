@@ -2,6 +2,10 @@ import { defineCafeLatteConfig } from './server/config.ts'
 
 // Set instance-specific values here. Omitted fields use the environment and then application defaults.
 export default defineCafeLatteConfig({
+  // To restrict sign-in, set CAFELATTE_ALLOWED_EMAILS or uncomment these exact addresses.
+  // access: {
+  //   allowedEmails: ['prof@exemple.fr', 'collegue@exemple.fr']
+  // },
   // Uncomment to override CAFELATTE_SENTRY_DSN for the browser and server.
   // sentryDsn: 'https://public@errors.example.org/42',
 })

@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import { database } from '#platform'
+import { accountEmail } from '../email/address'
 
 export const cookieName = 'cafe_session'
 const encoder = new TextEncoder()
@@ -15,10 +16,12 @@ export function problem(statusCode: number, message: string): never {
 }
 /** Validate and canonicalize the account identifier before lookup or delivery. */
 export function normalizeEmail(value: unknown) {
-  const email = typeof value === 'string' ? value.trim().toLowerCase() : ''
-  if (email.length > 254 || !/^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+\.[^\s@<>(),;:"\\]+$/.test(email))
-    problem(400, 'Vérifiez votre adresse e-mail.')
-  return email
+  return accountEmail(value) ?? problem(400, 'Vérifiez votre adresse e-mail.')
+}
+/** Check a canonical account address against the current instance policy. */
+export function emailAllowed(event: H3Event, email: string) {
+  const { allowedEmails } = instanceConfig(event).access
+  return !allowedEmails.length || allowedEmails.includes(email)
 }
 /** CAFELATTE_PUBLIC_ORIGIN may be written with a trailing slash or a path. Only its origin is compared and reused. */
 export function publicOrigin(event: H3Event) {
@@ -74,6 +77,7 @@ export async function currentEmail(event: H3Event) {
     Date.now()
   )
   if (!session) problem(401, 'Votre session a expiré. Demandez un nouveau code.')
+  if (!emailAllowed(event, session.email)) problem(401, 'Votre adresse n’a plus accès à cette instance.')
   const expected = getHeader(event, 'x-cafe-account')
   if (expected && expected !== session.email)
     problem(401, 'Le compte ouvert dans ce navigateur a changé. Rouvrez le carnet.')

@@ -3,7 +3,7 @@
   "code": "Code temporaire",
   "codeHint": "Recevez un code de connexion à usage unique, sans mot de passe.",
   "codeRequired": "Saisissez les six chiffres du code.",
-  "codeSent": "Saisissez le code envoyé à {text}.",
+  "codeSent": "Si l’adresse {text} est autorisée sur cette instance, vous y recevrez un code.",
   "email": "Adresse e-mail",
   "httpWarning": "En HTTP, votre code de connexion et les données du carnet circulent en clair. Utilisez un réseau de confiance.",
   "invalidEmail": "Indiquez une adresse e-mail valide.",

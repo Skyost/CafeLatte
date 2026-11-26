@@ -19,6 +19,8 @@ export interface PublicOffer {
 export interface PublicInstance {
   /** Whether the instance has a signing secret and an available mail transport. */
   emailLogin: boolean
+  /** Whether the operator has restricted account access to specific email addresses. */
+  emailLoginRestricted: boolean
   /** Free access or currently configured hosted subscription. */
   offer: PublicOffer
   /** Who runs this instance, shown in the privacy policy and the terms of use. */

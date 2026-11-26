@@ -66,6 +66,10 @@ usePublicPageSeo({
             il limite les demandes à partir d’empreintes de l’adresse e-mail et de l’adresse IP.
             Cette protection relève de son intérêt légitime à sécuriser le serveur.
           </p>
+          <p v-if="instance?.emailLoginRestricted">
+            L’exploitant tient une liste privée des adresses autorisées. Le serveur la consulte pour envoyer
+            les codes, ouvrir les sessions et autoriser la synchronisation du carnet.
+          </p>
           <dl v-if="durations">
             <dt>Code e-mail</dt>
             <dd>Valable {{ durationLabel(durations.loginCodeMinutes, 'minute') }}, utilisable une fois. La base de données conserve une empreinte du code.</dd>

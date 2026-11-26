@@ -1592,8 +1592,8 @@ class AppLocalizations$signIn$fr {
   /// fr: 'Saisissez les six chiffres du code.'
   String get codeRequired => 'Saisissez les six chiffres du code.';
 
-  /// fr: 'Saisissez le code envoyé à {text}.'
-  String codeSent({required Object text}) => 'Saisissez le code envoyé à ${text}.';
+  /// fr: 'Si l’adresse {text} est autorisée sur cette instance, vous y recevrez un code.'
+  String codeSent({required Object text}) => 'Si l’adresse ${text} est autorisée sur cette instance, vous y recevrez un code.';
 
   /// fr: 'Adresse e-mail'
   String get email => 'Adresse e-mail';
@@ -2215,7 +2215,7 @@ extension on AppLocalizations {
       'signIn.code' => 'Code temporaire',
       'signIn.codeHint' => 'Recevez un code de connexion à usage unique, sans mot de passe.',
       'signIn.codeRequired' => 'Saisissez les six chiffres du code.',
-      'signIn.codeSent' => ({required Object text}) => 'Saisissez le code envoyé à ${text}.',
+      'signIn.codeSent' => ({required Object text}) => 'Si l’adresse ${text} est autorisée sur cette instance, vous y recevrez un code.',
       'signIn.email' => 'Adresse e-mail',
       'signIn.httpWarning' => 'En HTTP, votre code de connexion et les données du carnet circulent en clair. Utilisez un réseau de confiance.',
       'signIn.invalidEmail' => 'Indiquez une adresse e-mail valide.',

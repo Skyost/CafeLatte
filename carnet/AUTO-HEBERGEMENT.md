@@ -34,6 +34,18 @@ CAFELATTE_INSTANCE_CONTACT=contact@exemple.fr
 
 Gardez une copie privée du secret avec vos sauvegardes. Il protège notamment les jetons PRONOTE et les liens de calendrier. Laissez `CAFELATTE_SITE_ORIGIN` vide pour un carnet autonome. La navigation et le pied de page proposeront **À propos**.
 
+### Réserver le carnet à certaines adresses
+
+Par défaut, toute personne qui reçoit un code à son adresse peut ouvrir un compte. Pour réserver le carnet à vous-même ou à vos collègues, ajoutez les adresses complètes dans `carnet/.env`, séparées par des virgules.
+
+```dotenv
+CAFELATTE_ALLOWED_EMAILS=prof@exemple.fr,collegue@exemple.fr
+```
+
+Les majuscules et les espaces autour des adresses sont ignorés. Chaque alias doit figurer dans la liste. Une liste vide rouvre l’accès à toutes les adresses. Si vous utilisez la configuration TypeScript, le champ équivalent est `access.allowedEmails`, un tableau de chaînes.
+
+Après une modification du fichier d’environnement, redémarrez le service Node ou relancez `docker compose --env-file carnet/.env up -d`. Sur Workers, appliquez la variable au Worker. Une adresse retirée cesse de recevoir des codes et perd son accès au serveur dès la prochaine requête, y compris avec une session web ou mobile déjà ouverte. Ses fiches et les copies déjà présentes sur ses appareils sont conservées.
+
 ## Démarrer le serveur
 
 ### Docker Compose

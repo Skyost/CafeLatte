@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
@@ -43,6 +43,7 @@ for (const paid of [false, true])
       const statusFile = join(dir, 'revenuecat-status')
       await writeFile(statusFile, 'inactive')
       const appOrigin = 'http://127.0.0.1:' + port
+      const secret = randomBytes(32).toString('hex')
       const child = spawn(
         process.execPath,
         ['--import', './tests/fixtures/providers.ts', '.output/server/index.mjs'],
@@ -63,7 +64,8 @@ for (const paid of [false, true])
             MOCK_STATUS: statusFile,
             CAFELATTE_PRONOTE_HOSTS: 'school.example.invalid',
             CAFELATTE_CALENDAR_CRON_SECRET: 'test-clock-'.repeat(5),
-            CAFELATTE_SECRET: randomBytes(32).toString('hex'),
+            CAFELATTE_SECRET: secret,
+            CAFELATTE_ALLOWED_EMAILS: paid ? '' : ' Enseignant@Example.invalid ,collegue@example.invalid,refus@example.invalid',
             CAFELATTE_SQLITE_PATH: join(dir, 'db'),
             CAFELATTE_MAIL_FROM: 'test@example.invalid',
             CAFELATTE_MAIL_DRIVER: 'smtp',
@@ -107,9 +109,39 @@ for (const paid of [false, true])
       }
       const instance = await (await api('instance')).json()
       assert.equal(instance.emailLogin, true)
+      assert.equal(instance.emailLoginRestricted, !paid)
       assert.equal(instance.privacy.diagnostics, false)
       assert.equal(instance.durations.loginCodeMinutes, 4)
-      assert.deepEqual(Object.keys(instance).sort(), ['durations', 'emailLogin', 'offer', 'operator', 'privacy'])
+      assert.deepEqual(Object.keys(instance).sort(), ['durations', 'emailLogin', 'emailLoginRestricted', 'offer', 'operator', 'privacy'])
+      assert.ok(!JSON.stringify(instance).includes('@example.invalid'))
+      if (!paid) await t.test('une adresse retirée ne reçoit plus de code et perd ses accès web et mobile', async () => {
+        const email = 'enseignant+externe@example.invalid'
+        const count = messages.length
+        const response = await api('auth/request', 'POST', { email })
+        assert.equal(response.status, 200)
+        assert.deepEqual(await response.json(), { ok: true })
+        assert.equal(messages.length, count)
+        const db = new DatabaseSync(join(dir, 'db'))
+        try {
+          assert.equal(db.prepare('SELECT 1 FROM challenges WHERE email=?').get(email), undefined)
+          // Unexpired credentials and a calendar left by a previously authorized account.
+          const now = Date.now()
+          const code = '123456'
+          const mac = createHmac('sha256', secret).update(email + ':' + code).digest('hex')
+          db.prepare('INSERT INTO challenges(email,digest,issued,expires) VALUES(?,?,?,?)').run(email, mac, now, now + 60_000)
+          const token = randomBytes(32).toString('hex')
+          db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'), email, now + 60_000)
+          db.prepare('INSERT INTO feeds(email,url) VALUES(?,?)').run(email, 'previously-linked-feed')
+          for (const client of ['mobile', 'web'])
+            assert.equal((await api('auth/verify', 'POST', { email, code, client })).status, 401)
+          assert.equal((await api('auth/me', 'GET', undefined, { Cookie: 'cafe_session=' + token })).status, 401)
+          assert.equal((await api('items', 'GET', undefined, { Authorization: 'Bearer ' + token })).status, 401)
+          const cron = { Authorization: 'Bearer ' + 'test-clock-'.repeat(5) }
+          assert.deepEqual(await (await api('maintenance/calendar', 'POST', {}, cron)).json(), { processed: 0 })
+          assert.equal(db.prepare('SELECT 1 FROM calendar_attempts WHERE email=?').get(email), undefined)
+        }
+        finally { db.close() }
+      })
       const refusedEmail = 'refus@example.invalid'
       assert.equal((await api('auth/request', 'POST', { email: refusedEmail })).status, 503)
       const reader = new DatabaseSync(join(dir, 'db'), { readOnly: true })
