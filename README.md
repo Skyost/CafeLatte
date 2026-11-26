@@ -7,7 +7,7 @@
 
 **Les cours au clair, le café encore chaud.**
 
-Café Latte est un carnet de bord pour les enseignants. Dans l’agenda, chaque séance réunit le contenu du cours, les devoirs, les documents et les choses à prévoir. Vous pouvez imprimer la journée ou la semaine en PDF, projeter un écran de classe et garder vos pense-bêtes à portée de main.
+[Café Latte](https://cafe-latte.fr) est un carnet de bord pour les enseignants. Dans l’agenda, chaque séance réunit le contenu du cours, les devoirs, les documents et les choses à prévoir. Vous pouvez imprimer la journée ou la semaine en PDF, projeter un écran de classe et garder vos pense-bêtes à portée de main.
 
 Le carnet s’utilise dans un navigateur. Avec un compte, vous retrouvez vos fiches sur vos appareils. Si votre établissement le permet, vous pouvez aussi importer votre emploi du temps et synchroniser le cahier de textes avec l’Espace Professeurs PRONOTE.
 
