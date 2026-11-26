@@ -11,8 +11,8 @@ import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces'
  * same number of sheets. Run with `UPDATE_AGENDA_PDF=1` after an intended change to the web export.
  */
 register('./support/vite-imports.ts', import.meta.url)
-const { downloadAgendaPdf } = await import('../app/utils/agenda-pdf.ts')
-const { downloads } = await import('./support/pdfmake-recorder.ts')
+const { createAgendaPdf } = await import('../app/utils/agenda-pdf.ts')
+const recorder = await import('./support/pdfmake-recorder.ts')
 
 interface AgendaCase {
   name: string
@@ -47,13 +47,13 @@ function texts(node: Content | undefined): string[] {
 
 /** Print a case with the web export and summarise what ended up on paper. */
 async function print(sample: AgendaCase) {
-  downloads.length = 0
-  await downloadAgendaPdf(sample.range, new Date(sample.day), sample.items as never, sample.filter)
-  const { document, buffer, name } = downloads.at(-1)!
+  const file = await createAgendaPdf(sample.range, new Date(sample.day), sample.items as never, sample.filter)
+  const document = recorder.selectedDocument()
+  const buffer = Buffer.from(await file.arrayBuffer())
   const pages = buffer.toString('latin1').match(/\/Type\s*\/Page\b/g)!.length
   const footer = document.footer as Exclude<TDocumentDefinitions['footer'], Content | undefined>
   return {
-    fileName: name,
+    fileName: file.name,
     pages,
     texts: [
       ...texts(document.content),

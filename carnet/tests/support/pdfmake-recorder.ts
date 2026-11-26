@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import type { TDocumentDefinitions } from 'pdfmake/interfaces'
 
-/** Stand-in for the browser pdfmake build that renders with Node and keeps the downloaded document. */
+/** Stand-in for the browser pdfmake build that renders the same document with Node. */
 const require = createRequire(import.meta.url)
 const pdfmake = require('pdfmake') as {
   sharedVirtualfs: { writeFileSync(name: string, content: Buffer): void }
@@ -11,8 +11,11 @@ const pdfmake = require('pdfmake') as {
   createPdf(document: TDocumentDefinitions): { getBuffer(): Promise<Buffer> }
 }
 
-/** The document passed to the last `download` call, with its rendered bytes and file name. */
-export const downloads: { document: TDocumentDefinitions, buffer: Buffer, name: string }[] = []
+/** Definition of the PDF selected after any layout adjustments. */
+let selected: TDocumentDefinitions
+export function selectedDocument() {
+  return selected
+}
 
 pdfmake.setUrlAccessPolicy(() => false)
 pdfmake.setLocalAccessPolicy(() => false)
@@ -36,8 +39,9 @@ export default {
     const output = pdfmake.createPdf(document)
     return {
       getBuffer: () => output.getBuffer(),
-      async download(name: string) {
-        downloads.push({ document, buffer: await output.getBuffer(), name })
+      async getBlob() {
+        selected = document
+        return new Blob([new Uint8Array(await output.getBuffer())], { type: 'application/pdf' })
       }
     }
   }

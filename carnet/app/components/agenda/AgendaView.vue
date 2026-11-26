@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { FileDown, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
+import { File as FileIcon, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
+import { openDocumentTab } from '~/utils/document-tab'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, plusDays, schoolName, weekDays } from '~/utils/planner'
 
@@ -79,11 +80,15 @@ async function exportPdf() {
   exportError.value = ''
   const args = [range.value, props.day, filtered.value, [school.value && schoolName(school.value), group.value].filter(Boolean).join(' · ')] as const
   try {
-    const { downloadAgendaPdf } = await import('~/utils/agenda-pdf')
-    await downloadAgendaPdf(...args)
+    await openDocumentTab('Agenda PDF', async () => {
+      const { createAgendaPdf } = await import('~/utils/agenda-pdf')
+      return createAgendaPdf(...args)
+    })
   }
-  catch {
-    exportError.value = 'Le PDF n’a pas pu être généré. Réessayez.'
+  catch (error) {
+    exportError.value = error instanceof Error && error.name === 'NotAllowedError'
+      ? error.message
+      : 'Le PDF n’a pas pu être ouvert. Réessayez.'
   }
   finally { exporting.value = false }
 }
@@ -155,16 +160,22 @@ function openDay(day: Date) {
           <button
             type="button"
             class="icon-button agenda-pdf"
-            aria-label="Exporter en PDF"
-            :title="exporting ? 'Export en cours…' : 'Exporter en PDF'"
+            aria-label="Ouvrir l’agenda en PDF dans un nouvel onglet"
+            :title="exporting ? 'Préparation du PDF…' : 'Ouvrir l’agenda en PDF dans un nouvel onglet'"
             :disabled="exporting"
             :aria-busy="exporting"
             @click="exportPdf"
           >
-            <FileDown
-              :size="17"
+            <FileIcon
+              :size="23"
+              :stroke-width="1.5"
               aria-hidden="true"
-            />
+            >
+              <path
+                d="M6.5 18v-6h1.4a1.5 1.5 0 0 1 0 3H6.5 M11 12v6h1c2.6 0 2.6-6 0-6z M16 18v-6h2 M16 15h1.7"
+                stroke-width="1.15"
+              />
+            </FileIcon>
           </button>
         </template>
         <template #notice>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, ExternalLink } from '@lucide/vue'
+import { Download } from '@lucide/vue'
 
 const props = defineProps<{ file: File }>()
 const url = ref('')
@@ -30,20 +30,11 @@ watch(() => props.file, (file, _, onCleanup) => {
     <p v-else>
       {{ pdf ? 'Le lecteur PDF de ce navigateur est désactivé ou indisponible.' : 'Ce format de fichier ne dispose pas d’un aperçu.' }}
     </p>
-    <div class="preview-actions">
-      <a
-        v-if="image || (pdf && pdfViewer)"
-        class="text-button"
-        :href="url"
-        target="_blank"
-        rel="noopener noreferrer"
-      ><ExternalLink :size="15" />Ouvrir dans un onglet</a>
-      <a
-        class="text-button"
-        :href="url"
-        :download="file.name"
-      ><Download :size="15" />Télécharger</a>
-    </div>
+    <a
+      class="text-button"
+      :href="url"
+      :download="file.name"
+    ><Download :size="15" />Télécharger</a>
   </div>
 </template>
 
@@ -62,11 +53,5 @@ watch(() => props.file, (file, _, onCleanup) => {
   iframe { height: min(65dvh, 42rem); }
   img { max-height: 65dvh; object-fit: contain; }
   p { margin: 0; }
-}
-
-.preview-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 1rem;
 }
 </style>

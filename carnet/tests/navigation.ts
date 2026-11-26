@@ -362,13 +362,20 @@ test('la fiche affiche les documents PRONOTE et télécharge uniquement sur dema
     title: 'Fractions', kind: 'lesson', start: new Date().toISOString(),
     attachments: Object.keys(documents).map(name => ({ label: name, providerName: name }))
   }
-  await page.route(new URL('/api/**', origin).href, (route) => {
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let resourceReads = 0
+  await page.route(new URL('/api/**', origin).href, async (route) => {
     const request = route.request()
     const path = new URL(request.url()).pathname
     if (path === '/api/integrations/teacher' && request.method() === 'POST') {
       const { name, itemId, action } = request.postDataJSON()
       assert.equal(itemId, 'cours')
       assert.equal(action, 'resource')
+      resourceReads++
+      await pending
       return route.fulfill({ json: { name, ...documents[name] } })
     }
     const replies: Record<string, unknown> = {
@@ -384,18 +391,41 @@ test('la fiche affiche les documents PRONOTE et télécharge uniquement sur dema
   await page.goto(origin + '/carnet')
   await page.getByRole('button', { name: /Fractions/ }).click()
   const row = (name: string) => page.getByRole('article').filter({ has: page.getByText(name, { exact: true }) })
-  const view = (name: string) => row(name).getByRole('button', { name: 'Voir dans PRONOTE' }).click()
+  const view = (name: string) => row(name).getByRole('button', { name: 'Aperçu de ' + name, exact: true }).click()
   const sheet = row('Fiche de fractions')
-  await view('Fiche de fractions')
   const viewer = sheet.locator('iframe[title="Fiche de fractions"]')
-  await viewer.waitFor()
-  const url = (await viewer.getAttribute('src'))!
-  assert.equal(await page.evaluate(async url => (await (await fetch(url)).blob()).type, url), 'application/pdf')
+  const open = sheet.getByRole('button', { name: 'Ouvrir', exact: true })
   const opened = page.waitForEvent('popup')
-  await sheet.getByRole('link', { name: 'Ouvrir dans un onglet' }).click()
+  await open.click()
   const tab = await opened
-  await tab.waitForURL(url)
+  await tab.getByText('Ouverture du document…').waitFor()
+  assert.equal(await tab.evaluate(() => window.opener), null)
+  assert.equal(await viewer.count(), 0)
+  release()
+  const tabViewer = tab.locator('iframe[title="Fiche de fractions"]')
+  await tabViewer.waitFor()
+  assert.equal(await tab.evaluate(async url => (await (await fetch(url)).blob()).type, (await tabViewer.getAttribute('src'))!), 'application/pdf')
+  assert.equal(await viewer.count(), 0)
   await tab.close()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await view('Fiche de fractions')
+  await viewer.waitFor()
+  assert.equal(await sheet.getByRole('button', { name: 'Aperçu de Fiche de fractions' }).getAttribute('aria-expanded'), 'true')
+  const actions = await sheet.locator('.attachment-actions button').evaluateAll(buttons => buttons.map((button) => {
+    const { left, right, y } = button.getBoundingClientRect()
+    return { left, right, y }
+  }))
+  assert.equal(actions.length, 3)
+  assert.ok(actions[0]!.left >= 0 && actions[0]!.right <= actions[1]!.left && actions[1]!.right <= actions[2]!.left && actions[2]!.right <= 390)
+  assert.ok(Math.abs(actions[1]!.y - actions[2]!.y) <= 1)
+  const url = (await viewer.getAttribute('src'))!
+  const cached = page.waitForEvent('popup')
+  await open.click()
+  const cachedTab = await cached
+  await cachedTab.locator('iframe').waitFor()
+  assert.equal(resourceReads, 2)
+  await cachedTab.close()
   assert.equal(downloads, 0)
   const download = page.waitForEvent('download')
   await sheet.getByRole('link', { name: 'Télécharger' }).click()
@@ -409,6 +439,18 @@ test('la fiche affiche les documents PRONOTE et télécharge uniquement sur dema
   await view('Exercice.pdf')
   await row('Exercice.pdf').getByText(/ne dispose pas d’un aperçu/).waitFor()
   assert.equal(await row('Exercice.pdf').getByRole('link', { name: 'Télécharger' }).getAttribute('download'), 'Exercice.pdf')
+  const unsupported = page.waitForEvent('popup')
+  await row('Exercice.pdf').getByRole('button', { name: 'Ouvrir', exact: true }).click()
+  const fileTab = await unsupported
+  assert.equal(await fileTab.getByRole('link', { name: 'Télécharger Exercice.pdf' }).getAttribute('download'), 'Exercice.pdf')
+  assert.equal(await fileTab.locator('iframe').count(), 0)
+  await fileTab.close()
+  await page.context().route(documents.Ressource!.url!, route => route.fulfill({ contentType: 'text/html', body: 'Activité' }))
+  const external = page.waitForEvent('popup')
+  await row('Ressource').getByRole('button', { name: 'Ouvrir', exact: true }).click()
+  const linkTab = await external
+  await linkTab.waitForURL(documents.Ressource!.url!)
+  await linkTab.close()
   await view('Ressource')
   assert.equal(await row('Ressource').getByRole('link', { name: 'Ouvrir le lien du cours' }).getAttribute('href'), documents.Ressource?.url)
 
@@ -417,6 +459,11 @@ test('la fiche affiche les documents PRONOTE et télécharge uniquement sur dema
   await sheet.getByText(/lecteur PDF.*indisponible/).waitFor()
   assert.equal(await viewer.count(), 0)
   assert.equal(downloads, 1)
+  await page.evaluate(() => {
+    window.open = () => null
+  })
+  await open.click()
+  await page.getByRole('alert').filter({ hasText: 'Autorisez l’ouverture d’un nouvel onglet' }).waitFor()
 })
 
 test('le choix de vue du compte se retrouve dans les exports de l’agenda', async (t) => {
@@ -458,18 +505,19 @@ test('le choix de vue du compte se retrouve dans les exports de l’agenda', asy
     const lessons = page.getByRole('button', { name: /Mathématiques/ })
     await lessons.first().waitFor()
     assert.equal(await lessons.count(), view === 'Semaine' ? 35 : 7)
-    const exportButton = page.getByRole('button', { name: 'Exporter en PDF' })
+    const exportButton = page.getByRole('button', { name: 'Ouvrir l’agenda en PDF dans un nouvel onglet' })
     assert.equal(await exportButton.innerText(), '')
-    assert.equal(await exportButton.getAttribute('title'), 'Exporter en PDF')
-    const [file] = await Promise.all([
-      page.waitForEvent('download'),
-      exportButton.click()
-    ])
-    assert.equal(file.suggestedFilename(), 'cafe-latte-' + name + '.pdf')
-    const stream = await file.createReadStream()
-    const chunks = []
-    for await (const chunk of stream!) chunks.push(chunk)
-    const bytes = Buffer.concat(chunks)
+    const [tab] = await Promise.all([page.waitForEvent('popup'), exportButton.click()])
+    const viewer = tab.locator('iframe')
+    await viewer.waitFor()
+    const file = await tab.evaluate(async (url) => {
+      const blob = await (await fetch(url)).blob()
+      return { type: blob.type, bytes: Array.from(new Uint8Array(await blob.arrayBuffer())) }
+    }, (await viewer.getAttribute('src'))!)
+    assert.equal(await tab.title(), 'cafe-latte-' + name + '.pdf')
+    assert.equal(file.type, 'application/pdf')
+    const bytes = Buffer.from(file.bytes)
+    await tab.close()
     assert.equal(bytes.subarray(0, 5).toString(), '%PDF-')
     assert.equal(bytes.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length, 1)
   }

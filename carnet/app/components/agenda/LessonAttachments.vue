@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Check, Download, ExternalLink, Eye, FileText, Link2, Paperclip, Pencil, Trash2 } from '@lucide/vue'
+import { openDocumentTab } from '~/utils/document-tab'
 import { webUrl, type LessonAttachment } from '#shared/lesson-document'
 import { addLessonFile, downloadLessonFile, pronoteDocument } from '~/utils/lesson-files'
 
@@ -11,7 +12,7 @@ const chooser = ref<HTMLInputElement>(),
   replaceAt = ref<number>()
 const busy = ref(false),
   error = ref('')
-const resource = shallowRef<{ attachment: LessonAttachment, url?: string, file?: File }>()
+const preview = shallowRef<{ attachment: LessonAttachment, document: File | string }>()
 const linkSchool = ref('')
 const editing = ref<number>()
 function editRow(i: number) {
@@ -64,29 +65,31 @@ async function fileChanged(e: Event) {
     el.value = ''
   }
 }
-async function open(a: LessonAttachment) {
-  const wasOpen = resource.value?.attachment === a
-  resource.value = undefined
-  if (wasOpen) return
+async function readDocument(a: LessonAttachment) {
+  if (preview.value?.attachment === a) return preview.value.document
+  const file = await accountRequest<{ bytes?: string, name?: string, url?: string }>(
+    'integrations/teacher',
+    'POST',
+    { action: 'resource', itemId: props.itemId, name: a.providerName }
+  )
+  if (webUrl(file.url)) return file.url
+  if (file.bytes) return pronoteDocument(file.bytes, file.name || a.label)
+  throw new Error('PRONOTE n’a pas transmis ce document.')
+}
+
+async function open(a: LessonAttachment, inline = false) {
+  if (inline && preview.value?.attachment === a) {
+    preview.value = undefined
+    return
+  }
   busy.value = true
   emit('busy', true)
   error.value = ''
   linkSchool.value = ''
   try {
-    if (a.providerName) {
-      const file = await accountRequest<{ bytes?: string, name?: string, url?: string }>(
-        'integrations/teacher',
-        'POST',
-        { action: 'resource', itemId: props.itemId, name: a.providerName }
-      )
-      if (webUrl(file.url)) {
-        resource.value = { attachment: a, url: file.url }
-      }
-      else if (file.bytes)
-        resource.value = { attachment: a, file: pronoteDocument(file.bytes, file.name || a.label) }
-      else throw new Error('PRONOTE n’a pas transmis ce document.')
-    }
-    else await downloadLessonFile(a, mode.value === 'local', accountRequest, props.draftPrefix)
+    if (a.fileId) await downloadLessonFile(a, mode.value === 'local', accountRequest, props.draftPrefix)
+    else if (inline) preview.value = { attachment: a, document: await readDocument(a) }
+    else await openDocumentTab(a.label, () => readDocument(a))
   }
   catch (e) {
     linkSchool.value = teacherReconnectPortal(e) || ''
@@ -118,49 +121,63 @@ async function open(a: LessonAttachment) {
         <div class="file-name">
           <strong>{{ a.label || 'Nouveau lien' }}</strong><small>{{ a.providerName ? 'Document PRONOTE' : a.url !== undefined ? 'Lien web' : 'Fichier joint' }}</small>
         </div>
-        <a
-          v-if="webUrl(a.url)"
-          class="button"
-          :href="a.url"
-          target="_blank"
-          rel="noopener noreferrer"
-        ><ExternalLink :size="15" />Ouvrir</a>
-        <button
-          v-else-if="a.fileId || (a.providerName && itemId && mode === 'account')"
-          type="button"
-          class="button"
-          :aria-expanded="a.providerName ? resource?.attachment === a : undefined"
-          :disabled="busy"
-          @click="open(a)"
-        >
-          <template v-if="a.fileId">
-            <Download :size="15" />Télécharger
-          </template>
-          <template v-else>
-            <Eye :size="15" />{{ resource?.attachment === a ? 'Fermer l’aperçu' : 'Voir dans PRONOTE' }}
-          </template>
-        </button>
-        <button
-          v-if="!readOnly"
-          type="button"
-          class="icon-button"
-          :aria-label="'Modifier ' + (a.label || 'le lien')"
-          :aria-expanded="editing === i"
-          :disabled="busy"
-          @click="editing === i ? finishEdit() : editRow(i)"
-        >
-          <Pencil :size="15" />
-        </button>
+        <div class="attachment-actions">
+          <a
+            v-if="webUrl(a.url)"
+            class="button"
+            :href="a.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          ><ExternalLink :size="15" />Ouvrir</a>
+          <button
+            v-else-if="a.fileId || (a.providerName && itemId && mode === 'account')"
+            type="button"
+            class="button"
+            :title="a.providerName ? 'Ouvrir dans un nouvel onglet' : undefined"
+            :disabled="busy"
+            @click="open(a)"
+          >
+            <template v-if="a.fileId">
+              <Download :size="15" />Télécharger
+            </template>
+            <template v-else>
+              <ExternalLink :size="15" />Ouvrir
+            </template>
+          </button>
+          <button
+            v-if="a.providerName && itemId && mode === 'account'"
+            type="button"
+            class="icon-button"
+            :aria-label="'Aperçu de ' + a.label"
+            title="Aperçu"
+            :aria-expanded="preview?.attachment === a"
+            :disabled="busy"
+            @click="open(a, true)"
+          >
+            <Eye :size="16" />
+          </button>
+          <button
+            v-if="!readOnly"
+            type="button"
+            class="icon-button"
+            :aria-label="'Modifier ' + (a.label || 'le lien')"
+            :aria-expanded="editing === i"
+            :disabled="busy"
+            @click="editing === i ? finishEdit() : editRow(i)"
+          >
+            <Pencil :size="15" />
+          </button>
+        </div>
       </div>
-      <template v-if="resource?.attachment === a">
+      <template v-if="preview?.attachment === a">
         <TeacherDocumentPreview
-          v-if="resource.file"
-          :file="resource.file"
+          v-if="typeof preview.document !== 'string'"
+          :file="preview.document"
         />
         <a
-          v-else-if="resource.url"
+          v-else
           class="text-button"
-          :href="resource.url"
+          :href="preview.document"
           target="_blank"
           rel="noopener noreferrer"
         >Ouvrir le lien du cours <ExternalLink :size="15" /></a>
@@ -282,6 +299,7 @@ async function open(a: LessonAttachment) {
 }
 
 .attachment {
+  container-type: inline-size;
   display: grid;
   gap: 0.45rem;
   padding: 0.7rem;
@@ -299,7 +317,26 @@ async function open(a: LessonAttachment) {
 .files input[hidden] {
   display: none;
 }
-.file-summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .5rem; .icon-button { grid-column: 4; } }
+
+.file-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
+}
+
+.attachment-actions {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+
+  [aria-expanded="true"] { background: var(--foam); }
+}
+
+@container (max-width: 27rem) {
+  .file-summary { grid-template-columns: auto minmax(0, 1fr); }
+  .attachment-actions { grid-column: 1 / -1; justify-self: end; }
+}
 .file-symbol { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--foam); color: var(--espresso); }
 .file-name { min-width: 0; overflow-wrap: anywhere; small { display: block; } }
 .file-edit { display: grid; gap: .65rem; border-top: 1px solid var(--line); padding-top: .7rem; }

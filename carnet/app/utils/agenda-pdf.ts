@@ -132,7 +132,7 @@ function weekTable(days: Date[], items: PlannerItem[], compact: boolean): Conten
 }
 
 /** Export the filtered agenda, tightening spacing only when it saves the second sheet. */
-export async function downloadAgendaPdf(range: 'day' | 'week', day: Date, items: PlannerItem[], filter: string) {
+export async function createAgendaPdf(range: 'day' | 'week', day: Date, items: PlannerItem[], filter: string) {
   const [{ default: pdf }, { default: fonts }] = await Promise.all([
     import('pdfmake/build/pdfmake.min'), import('pdfmake/build/vfs_fonts')
   ])
@@ -200,5 +200,6 @@ export async function downloadAgendaPdf(range: 'day' | 'week', day: Date, items:
     const compact = await render(true)
     if (compact.pages === 1) result = compact
   }
-  await result.output.download('cafe-latte-' + (week ? 'semaine-' : 'jour-') + dateKey(week ? days[0]! : day) + '.pdf')
+  const name = 'cafe-latte-' + (week ? 'semaine-' : 'jour-') + dateKey(week ? days[0]! : day) + '.pdf'
+  return new File([await result.output.getBlob()], name, { type: 'application/pdf' })
 }
