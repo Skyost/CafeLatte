@@ -75,10 +75,12 @@ async function providerStatus(config: ReturnType<typeof instanceConfig>['billing
   return { active, url: null }
 }
 
-/** Bind an opaque store identity to the authenticated account, independent of its devices. */
+/** Resolve access for a verified account, creating a store identity only when billing applies. */
 async function accountStatus(event: H3Event, email: string, force: boolean) {
   const config = instanceConfig(event).billing
-  if (!paidInstance(event) || !billingReady(config)) problem(503, 'La facturation reste à configurer sur ce serveur.')
+  if (config.mode === 'revenuecat' && config.exemptEmails.includes(email))
+    return { exempt: true as const, active: true, url: null }
+  if (config.mode !== 'revenuecat' || !billingReady(config)) problem(503, 'La facturation reste à configurer sur ce serveur.')
   const db = await database(event)
   const query = 'SELECT * FROM revenuecat_accounts WHERE email=?'
   let [row] = await db.rows<BillingRow>(query, email)
@@ -101,7 +103,8 @@ async function accountStatus(event: H3Event, email: string, force: boolean) {
 /** Report the verified entitlement to web and mobile clients. */
 export async function subscription(event: H3Event, email: string, force = false) {
   if (!paidInstance(event)) return { enabled: false, active: true }
-  const { appUserId, active } = await accountStatus(event, email, force)
+  const { appUserId, active, exempt } = await accountStatus(event, email, force)
+  if (exempt) return { enabled: false, active: true, exempt: true }
   return { enabled: true, active, appUserId }
 }
 
@@ -114,7 +117,8 @@ export async function requireSubscription(event: H3Event, email: string) {
 /** Authorize a purchase for the authenticated account after checking for an existing subscription. */
 export async function checkoutAccount(event: H3Event, email: string) {
   await limit(event, 'billing:' + email, 20, 600000)
-  const { appUserId, active } = await accountStatus(event, email, true)
+  const { appUserId, active, exempt } = await accountStatus(event, email, true)
+  if (exempt) problem(409, 'Accès offert par cette instance.')
   if (active) problem(409, 'Votre abonnement est déjà actif.')
   return { appUserId, webKey: instanceConfig(event).billing.webKey }
 }
@@ -122,7 +126,8 @@ export async function checkoutAccount(event: H3Event, email: string) {
 /** Open management at the store where the customer bought the subscription. */
 export async function subscriptionPortal(event: H3Event, email: string) {
   await limit(event, 'billing-portal:' + email, 20, 600000)
-  const { url } = await accountStatus(event, email, true)
+  const { url, exempt } = await accountStatus(event, email, true)
+  if (exempt) problem(409, 'Accès offert par cette instance.')
   if (!url) problem(404, 'Gérez votre abonnement depuis le service utilisé pour l’achat.')
   return { url }
 }

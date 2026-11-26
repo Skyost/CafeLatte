@@ -1673,6 +1673,9 @@ class AppLocalizations$subscription$fr {
   /// fr: 'Vérification de l’abonnement…'
   String get checking => 'Vérification de l’abonnement…';
 
+  /// fr: 'Accès offert par cette instance.'
+  String get complimentary => 'Accès offert par cette instance.';
+
   /// fr: 'La synchronisation est gratuite sur ce serveur.'
   String get freeOnServer => 'La synchronisation est gratuite sur ce serveur.';
 
@@ -2239,6 +2242,7 @@ extension on AppLocalizations {
       'subscription.browserFailed' => 'Impossible d’ouvrir le carnet dans le navigateur.',
       'subscription.check' => 'Vérifier mon abonnement',
       'subscription.checking' => 'Vérification de l’abonnement…',
+      'subscription.complimentary' => 'Accès offert par cette instance.',
       'subscription.freeOnServer' => 'La synchronisation est gratuite sur ce serveur.',
       'subscription.inactive' => 'Aucun abonnement actif sur ce serveur.',
       'subscription.manage' => 'Gérer mon abonnement',

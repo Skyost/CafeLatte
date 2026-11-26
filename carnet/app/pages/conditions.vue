@@ -76,8 +76,9 @@ usePublicPageSeo({
             vous pouvez le résilier à tout moment auprès du service utilisé pour souscrire (portail web, App Store ou Google Play).
           </p>
           <p>
-            Sans abonnement actif, vos fiches restent consultables et vous pouvez les supprimer ; les
-            modifications reprennent dès la réactivation.
+            L’exploitant peut offrir la synchronisation à votre compte. Dans les autres cas,
+            un abonnement actif permet de synchroniser vos modifications. Après son expiration,
+            vous pouvez toujours consulter ou supprimer vos fiches.
           </p>
         </section>
 

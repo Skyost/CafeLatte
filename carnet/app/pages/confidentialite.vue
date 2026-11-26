@@ -177,7 +177,8 @@ usePublicPageSeo({
               et le message contenant votre code de connexion.
             </li>
             <li v-if="instance?.offer.mode === 'revenuecat'">
-              RevenueCat reçoit un identifiant aléatoire lié à votre compte et les informations d’achat nécessaires
+              Si votre compte est dispensé de paiement, le serveur vérifie votre adresse dans la liste privée de l’exploitant.
+              Pour les comptes soumis à l’abonnement, RevenueCat reçoit un identifiant aléatoire et les informations d’achat nécessaires
               pour vérifier votre droit à la synchronisation. Lors d’un achat web, votre adresse e-mail sert à la
               facturation et Stripe traite le paiement. Sur mobile, Apple ou Google traite l’achat.
               Le serveur conserve l’identifiant et met en cache l’état de votre abonnement pendant cinq minutes.

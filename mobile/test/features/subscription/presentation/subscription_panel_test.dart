@@ -95,6 +95,43 @@ void main() {
     },
   );
 
+  for (final String? key in [null, 'appl_fixture']) {
+    testWidgets('un compte dispensé affiche son accès offert sans ouvrir la boutique (clé $key)', (tester) async {
+      final List<String> calls = [];
+      const channel = MethodChannel('purchases_flutter');
+      final TestDefaultBinaryMessenger messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final client = MockClient((request) async {
+        calls.add(request.url.path);
+        return http.Response(jsonEncode({'enabled': false, 'active': true, 'exempt': true}), 200);
+      });
+      addTearDown(client.close);
+      final workspace = Workspace(api: AgendaApi(client: client))..session = account;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workspaceProvider.overrideWith((_) => workspace)],
+          child: MaterialApp(
+            builder: (context, child) => LatteFrame(child: child),
+            home: Scaffold(
+              body: SubscriptionPanel(session: account, apiKey: key),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      check(calls).deepEquals(['/api/billing']);
+      check(find.text('Accès offert par cette instance.')).findsOne();
+      check(find.text('Gérer mon abonnement')).findsNothing();
+      check(find.text('Gérer mon abonnement sur le web')).findsNothing();
+      check(find.text('Restaurer mes achats')).findsNothing();
+      check(find.text('Souscrire sur le web')).findsNothing();
+    });
+  }
+
   testWidgets('restaurer un achat attend la confirmation du serveur', (
     tester,
   ) async {

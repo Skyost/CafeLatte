@@ -764,4 +764,11 @@ test('la première carte du compte annonce le résultat de la vérification du p
   await card.getByRole('button', { name: 'Gérer l’abonnement' }).waitFor()
   assert.equal(await card.getByRole('alert').count(), 0)
   assert.equal(await verify.count(), 0)
+
+  await page.route(new URL('/api/billing', origin).href, route => route.fulfill({
+    json: { enabled: false, active: true, exempt: true }
+  }))
+  await page.reload()
+  await card.getByRole('status').filter({ hasText: 'Accès offert par cette instance.' }).waitFor()
+  assert.equal(await card.getByRole('button').count(), 0)
 })

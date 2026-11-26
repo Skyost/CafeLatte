@@ -62,6 +62,9 @@ class SubscriptionPanel extends ConsumerStatefulWidget {
 class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with WidgetsBindingObserver {
   bool? enabled;
   bool active = false;
+
+  /// Whether this account receives complimentary access from its instance.
+  bool exempt = false;
   bool busy = false;
   bool webAvailable = false;
   Future<void>? browserVisit;
@@ -143,6 +146,13 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
     }
   }
 
+  /// Apply the authenticated server's decision before showing any store actions.
+  void applyStatus(Map<String, dynamic> status) {
+    enabled = status['enabled'] == true;
+    active = status['active'] == true;
+    exempt = status['exempt'] == true;
+  }
+
   Future<void> load({bool refresh = false}) async {
     await run(() async {
       final Map<String, dynamic> status = await request(
@@ -153,19 +163,18 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
         return;
       }
       final bool wasActive = active;
-      enabled = status['enabled'] == true;
-      active = status['active'] == true;
+      applyStatus(status);
+      if (refresh && active && !wasActive) {
+        await ref.read(workspaceProvider).sync();
+        if (!mounted) {
+          return;
+        }
+      }
       if (enabled != true) {
         return;
       }
       if (widget.apiKey == null) {
         webAvailable = await permitsWebCheckout();
-        if (!mounted) {
-          return;
-        }
-        if (refresh && active && !wasActive) {
-          await ref.read(workspaceProvider).sync();
-        }
         return;
       }
       if (active) {
@@ -234,6 +243,13 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
     if (!mounted) {
       return;
     }
+    if (restore) {
+      applyStatus(status);
+      if (enabled != true) {
+        await ref.read(workspaceProvider).sync();
+        return;
+      }
+    }
     await identify(status['appUserId'] as String);
     if (!mounted) {
       return;
@@ -246,7 +262,7 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
     if (!mounted) {
       return;
     }
-    active = (await request('billing/refresh', post: true))['active'] == true;
+    applyStatus(await request('billing/refresh', post: true));
     if (!mounted) {
       return;
     }
@@ -282,7 +298,7 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
           ),
           const SizedBox(height: 10),
           if (enabled == null && notice == null) Text(translations.subscription.checking),
-          if (enabled == false) Text(translations.subscription.freeOnServer),
+          if (enabled == false) Text(exempt ? translations.subscription.complimentary : translations.subscription.freeOnServer),
           if (enabled == true)
             Text(
               active ? translations.subscription.active : translations.subscription.inactive,

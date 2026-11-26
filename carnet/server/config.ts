@@ -9,21 +9,21 @@ const billingModes = ['free', 'revenuecat'] as const
 let warnedAboutSentryDsn = false
 
 /** Resolve exact addresses from a TypeScript list or a comma-separated environment setting. */
-function readAllowedEmails(value: unknown): string[] {
+function readEmailList(name: string, value: unknown): string[] {
   if (value === undefined || (typeof value === 'string' && !value.trim())) return []
   const entries: unknown = typeof value === 'string' ? value.split(',') : value
   if (!Array.isArray(entries))
-    throw new Error('Format invalide pour CAFELATTE_ALLOWED_EMAILS. Séparez les adresses par des virgules.')
+    throw new Error(`Format invalide pour ${name}. Séparez les adresses par des virgules.`)
   return [...new Set(entries.map((entry) => {
     const email = accountEmail(entry)
     if (!email || email.includes('*'))
-      throw new Error('Adresse invalide dans CAFELATTE_ALLOWED_EMAILS (access.allowedEmails). Indiquez des adresses e-mail complètes.')
+      throw new Error(`Adresse invalide dans ${name}. Indiquez des adresses e-mail complètes.`)
     return email
   }))]
 }
 
 /** Read the environment for this invocation, including runtime-only Worker secrets. */
-function defaults(env: InstanceEnvironment, allowedEmails?: string[]) {
+function defaults(env: InstanceEnvironment, allowedEmails?: string[], exemptEmails?: string[]) {
   function read(name: string) {
     const value = env['CAFELATTE_' + name]
     return typeof value === 'string' ? value : ''
@@ -41,7 +41,7 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[]) {
     /** Account access rules shared by the web notebook and mobile companion. */
     access: {
       /** Exact email addresses allowed to sign in and synchronize. An empty list opens registration. */
-      allowedEmails: readAllowedEmails(allowedEmails ?? env.CAFELATTE_ALLOWED_EMAILS)
+      allowedEmails: readEmailList('CAFELATTE_ALLOWED_EMAILS', allowedEmails ?? env.CAFELATTE_ALLOWED_EMAILS)
     },
     /** Location of the SQLite file, relative to the working directory or absolute. Used on Node. */
     sqlitePath: read('SQLITE_PATH') || '.data/cafe-latte.sqlite',
@@ -112,6 +112,8 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[]) {
     billing: {
       /** Free access or a RevenueCat subscription. */
       mode: (read('BILLING_MODE') || 'free') as (typeof billingModes)[number],
+      /** Verified accounts granted synchronization by this instance without a store subscription. */
+      exemptEmails: readEmailList('CAFELATTE_BILLING_EXEMPT_EMAILS', exemptEmails ?? env.CAFELATTE_BILLING_EXEMPT_EMAILS),
       /** RevenueCat project, server-only v2 key and shared entitlement lookup key. */
       projectId: read('REVENUECAT_PROJECT_ID'),
       secretKey: read('REVENUECAT_SECRET_KEY'),
@@ -149,9 +151,10 @@ export type InstanceConfig = ReturnType<typeof defaults>
 type Overrides = { [K in keyof InstanceConfig]?: InstanceConfig[K] extends object ? Partial<InstanceConfig[K]> : InstanceConfig[K] }
 
 /** Define per-field overrides. Resolve at runtime so secrets can come from Worker bindings or Node's environment. */
-export function defineCafeLatteConfig({ access, ...overrides }: Overrides) {
+export function defineCafeLatteConfig({ access, billing, ...overrides }: Overrides) {
+  const { exemptEmails, ...billingOverrides } = billing ?? {}
   return (env: InstanceEnvironment = process.env): InstanceConfig => {
-    const base = defaults(env, access?.allowedEmails)
+    const base = defaults(env, access?.allowedEmails, exemptEmails)
     const config = {
       ...base,
       ...overrides,
@@ -177,7 +180,7 @@ export function defineCafeLatteConfig({ access, ...overrides }: Overrides) {
       },
       billing: {
         ...base.billing,
-        ...overrides.billing
+        ...billingOverrides
       },
       calendar: {
         ...base.calendar,

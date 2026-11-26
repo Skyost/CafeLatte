@@ -61,6 +61,7 @@ for (const paid of [false, true])
             CAFELATTE_BILLING_DISPLAY_PERIOD: 'par mois',
             CAFELATTE_REVENUECAT_WEB_KEY: 'rcb_fixture',
             CAFELATTE_BILLING_MODE: paid ? 'revenuecat' : 'free',
+            CAFELATTE_BILLING_EXEMPT_EMAILS: ' Offert@Example.invalid ,enseignant+externe@example.invalid',
             MOCK_STATUS: statusFile,
             CAFELATTE_PRONOTE_HOSTS: 'school.example.invalid',
             CAFELATTE_CALENDAR_CRON_SECRET: 'test-clock-'.repeat(5),
@@ -195,6 +196,27 @@ for (const paid of [false, true])
             title: 'Photocopies'
           }
         }
+      if (paid) await t.test('le compte dispensé synchronise sans achat même si RevenueCat est indisponible', async () => {
+        const email = 'offert@example.invalid'
+        const auth = await login(email, true)
+        await writeFile(statusFile, 'offline')
+        try {
+          const expected = { enabled: false, active: true, exempt: true }
+          assert.deepEqual(await (await api('billing', 'GET', undefined, auth)).json(), expected)
+          assert.deepEqual(await (await api('billing/refresh', 'POST', {}, auth)).json(), expected)
+          assert.equal((await api(path, 'PUT', create, auth)).status, 200)
+          const items = await (await api('items', 'GET', undefined, auth)).json()
+          assert.equal(items.items[0].data.title, create.data.title)
+          for (const route of ['billing/checkout', 'billing/portal'])
+            assert.equal((await api(route, 'POST', {}, auth)).status, 409)
+          const db = new DatabaseSync(join(dir, 'db'), { readOnly: true })
+          try {
+            assert.equal(db.prepare('SELECT 1 FROM revenuecat_accounts WHERE email=?').get(email), undefined)
+          }
+          finally { db.close() }
+        }
+        finally { await writeFile(statusFile, 'inactive') }
+      })
       if (paid) {
         assert.equal((await api(path, 'PUT', create, teacher)).status, 402)
         const checkout = await (await api('billing/checkout', 'POST', {}, teacher)).json()

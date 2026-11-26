@@ -139,6 +139,18 @@ Gardez `CAFELATTE_BILLING_MODE=free` pour une instance gratuite. Pour proposer u
 2. Passez `CAFELATTE_BILLING_MODE` à `revenuecat`. Renseignez `CAFELATTE_REVENUECAT_PROJECT_ID`, la clé web publique (`CAFELATTE_REVENUECAT_WEB_KEY`), le droit (`CAFELATTE_REVENUECAT_ENTITLEMENT`, par défaut `carnet`) et la clé serveur v2 (`CAFELATTE_REVENUECAT_SECRET_KEY`) autorisée à lire les abonnements (`customer_information:subscriptions:read`).
 3. Sur une instance de test, réglez `CAFELATTE_REVENUECAT_ENVIRONMENT=sandbox` avec une clé web de test. Vérifiez l’achat, la synchronisation sur un autre appareil, puis la résiliation et l’expiration. En production, utilisez la clé web de production et l’environnement `production`. [Abonnements sur le mobile](../mobile/README.md#abonnements)
 
+#### Offrir la synchronisation à certains comptes
+
+Pour utiliser votre propre instance payante gratuitement ou inviter des collègues, renseignez les adresses complètes dans `carnet/.env`, puis appliquez la configuration comme pour la [liste des adresses autorisées](#réserver-le-carnet-à-certaines-adresses).
+
+```dotenv
+CAFELATTE_BILLING_EXEMPT_EMAILS=prof@exemple.fr,collegue@exemple.fr
+```
+
+Le champ TypeScript équivalent est `billing.exemptEmails`. La liste est privée et vide par défaut. Si vous restreignez aussi les connexions avec `CAFELATTE_ALLOWED_EMAILS`, le compte doit figurer dans les deux listes.
+
+Après vérification de son adresse par code, le compte peut synchroniser ses fiches. La rubrique **Abonnement** affiche « Accès offert par cette instance » sur le web et le mobile. Retirer une adresse rétablit la vérification habituelle de son abonnement. Si la personne avait déjà souscrit, elle peut résilier le renouvellement auprès de la boutique d’origine.
+
 ### Ajouter une vitrine
 
 Si vous souhaitez présenter votre instance, publiez la vitrine statique et renseignez son adresse dans `CAFELATTE_SITE_ORIGIN` avant de recompiler le carnet. Les liens de navigation mèneront aux fonctionnalités, aux tarifs et à la FAQ. [Configurer et publier la vitrine](../vitrine/README.md)

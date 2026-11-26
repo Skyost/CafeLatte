@@ -2,9 +2,10 @@
 import { CreditCard, RefreshCw } from '@lucide/vue'
 
 type BillingAction = 'load' | 'refresh' | 'checkout' | 'portal'
+type BillingStatus = { enabled: boolean, active: boolean, exempt?: boolean }
 const { purchase } = useNotebookBilling()
 const { accountRequest } = useWorkspace()
-const status = ref<{ enabled: boolean, active: boolean }>()
+const status = ref<BillingStatus>()
 const pending = ref<BillingAction>()
 const error = ref('')
 const checked = ref(false)
@@ -17,11 +18,8 @@ async function run(action: BillingAction = 'load') {
   try {
     if (action === 'checkout' && !await purchase()) return
     const readStatus = action === 'load' || action === 'checkout'
-    const result = await accountRequest<{
-      url?: string
-      enabled: boolean
-      active: boolean
-    }>(readStatus ? 'billing' : 'billing/' + action, readStatus ? 'GET' : 'POST')
+    const result = await accountRequest<BillingStatus & { url?: string }>(
+      readStatus ? 'billing' : 'billing/' + action, readStatus ? 'GET' : 'POST')
     if (result.url) location.assign(result.url)
     else {
       status.value = result
@@ -40,7 +38,7 @@ onMounted(() => run(new URLSearchParams(location.search).get('subscription') ===
 
 <template>
   <section
-    v-if="status?.enabled || error || pending === 'refresh'"
+    v-if="status?.enabled || status?.exempt || error || pending === 'refresh'"
     class="account-card"
     aria-labelledby="billing-title"
   >
@@ -48,7 +46,13 @@ onMounted(() => run(new URLSearchParams(location.search).get('subscription') ===
       <CreditCard :size="20" />Abonnement
     </h2>
     <p
-      v-if="status?.enabled"
+      v-if="status?.exempt"
+      role="status"
+    >
+      Accès offert par cette instance.
+    </p>
+    <p
+      v-else-if="status?.enabled"
       role="status"
     >
       <template v-if="status.active">
@@ -61,7 +65,10 @@ onMounted(() => run(new URLSearchParams(location.search).get('subscription') ===
         L’abonnement contribue aux frais du serveur qui héberge et synchronise votre carnet.
       </template>
     </p>
-    <div class="billing-actions">
+    <div
+      v-if="!status?.exempt"
+      class="billing-actions"
+    >
       <button
         v-if="status?.enabled"
         type="button"

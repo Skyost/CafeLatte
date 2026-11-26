@@ -24,6 +24,32 @@ test('la liste d’accès utilise les adresses exactes et respecte la priorité 
     assert.throws(() => load({ CAFELATTE_ALLOWED_EMAILS: value }), /CAFELATTE_ALLOWED_EMAILS/)
 })
 
+test('les dispenses de paiement sont privées à une instance et indépendantes des autorisations de connexion', () => {
+  const env = {
+    CAFELATTE_BILLING_EXEMPT_EMAILS: ' Prof@Exemple.fr,prof@exemple.fr ',
+    CAFELATTE_ALLOWED_EMAILS: 'collegue@exemple.fr',
+    CAFELATTE_BILLING_MODE: 'revenuecat'
+  }
+  const load = defineCafeLatteConfig({})
+  assert.deepEqual(load({}).billing.exemptEmails, [])
+  assert.deepEqual(load(env).billing.exemptEmails, ['prof@exemple.fr'])
+  assert.deepEqual(load(env).access.allowedEmails, ['collegue@exemple.fr'])
+  const invalid = { ...env, CAFELATTE_BILLING_EXEMPT_EMAILS: '*@exemple.fr' }
+  assert.throws(() => load(invalid), /CAFELATTE_BILLING_EXEMPT_EMAILS/)
+  const override = defineCafeLatteConfig({
+    billing: {
+      exemptEmails: [' Direction@exemple.fr ']
+    }
+  })(invalid)
+  assert.deepEqual(override.billing.exemptEmails, ['direction@exemple.fr'])
+  assert.equal(override.billing.mode, 'revenuecat')
+  assert.deepEqual(defineCafeLatteConfig({
+    billing: {
+      exemptEmails: []
+    }
+  })(env).billing.exemptEmails, [])
+})
+
 test('une instance peut adapter une durée et son hébergeur en conservant les autres valeurs', () => {
   const defaults = defineCafeLatteConfig({})({})
   const config = defineCafeLatteConfig({

@@ -6,6 +6,10 @@ export default defineCafeLatteConfig({
   // access: {
   //   allowedEmails: ['prof@exemple.fr', 'collegue@exemple.fr']
   // },
+  // To grant complimentary access on a paid instance, set CAFELATTE_BILLING_EXEMPT_EMAILS or configure:
+  // billing: {
+  //   exemptEmails: ['prof@exemple.fr']
+  // },
   // Uncomment to override CAFELATTE_SENTRY_DSN for the browser and server.
   // sentryDsn: 'https://public@errors.example.org/42',
 })
