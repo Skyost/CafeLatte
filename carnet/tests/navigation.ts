@@ -345,6 +345,80 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
   assert.equal(await page.getByRole('link', { name: 'Relier le compte professeur' }).count(), 0)
 })
 
+test('la fiche affiche les documents PRONOTE et télécharge uniquement sur demande', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.setContent('<p>Fiche de fractions</p>')
+  const pdf = await page.pdf()
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPgUbYAAACmAGj/pA10AAAAAElFTkSuQmCC'
+  const documents: Record<string, { bytes?: string, url?: string }> = {
+    'Fiche de fractions': { bytes: pdf.toString('base64') },
+    'Figure.png': { bytes: png },
+    'Exercice.pdf': { bytes: Buffer.from('<html>Exercice</html>').toString('base64') },
+    'Ressource': { url: 'https://example.org/ressource' }
+  }
+  const data = {
+    title: 'Fractions', kind: 'lesson', start: new Date().toISOString(),
+    attachments: Object.keys(documents).map(name => ({ label: name, providerName: name }))
+  }
+  await page.route(new URL('/api/**', origin).href, (route) => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    if (path === '/api/integrations/teacher' && request.method() === 'POST') {
+      const { name, itemId, action } = request.postDataJSON()
+      assert.equal(itemId, 'cours')
+      assert.equal(action, 'resource')
+      return route.fulfill({ json: { name, ...documents[name] } })
+    }
+    const replies: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' },
+      '/api/items': { items: [{ id: 'cours', revision: 1, deleted: false, data }] },
+      '/api/integrations/teacher': { schools: [] },
+      '/api/integrations/pronote': { connected: false }
+    }
+    return route.fulfill({ json: replies[path] ?? {} })
+  })
+  let downloads = 0
+  page.on('download', () => downloads++)
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: /Fractions/ }).click()
+  const row = (name: string) => page.getByRole('article').filter({ has: page.getByText(name, { exact: true }) })
+  const view = (name: string) => row(name).getByRole('button', { name: 'Voir dans PRONOTE' }).click()
+  const sheet = row('Fiche de fractions')
+  await view('Fiche de fractions')
+  const viewer = sheet.locator('iframe[title="Fiche de fractions"]')
+  await viewer.waitFor()
+  const url = (await viewer.getAttribute('src'))!
+  assert.equal(await page.evaluate(async url => (await (await fetch(url)).blob()).type, url), 'application/pdf')
+  const opened = page.waitForEvent('popup')
+  await sheet.getByRole('link', { name: 'Ouvrir dans un onglet' }).click()
+  const tab = await opened
+  await tab.waitForURL(url)
+  await tab.close()
+  assert.equal(downloads, 0)
+  const download = page.waitForEvent('download')
+  await sheet.getByRole('link', { name: 'Télécharger' }).click()
+  assert.deepEqual(await readFile((await (await download).path())!), pdf)
+
+  await view('Figure.png')
+  const figure = row('Figure.png').getByRole('img', { name: 'Figure.png' })
+  await figure.evaluate(image => (image as HTMLImageElement).decode())
+  assert.equal(await viewer.count(), 0)
+  assert.equal(await page.evaluate(url => fetch(url).then(() => true, () => false), url), false)
+  await view('Exercice.pdf')
+  await row('Exercice.pdf').getByText(/ne dispose pas d’un aperçu/).waitFor()
+  assert.equal(await row('Exercice.pdf').getByRole('link', { name: 'Télécharger' }).getAttribute('download'), 'Exercice.pdf')
+  await view('Ressource')
+  assert.equal(await row('Ressource').getByRole('link', { name: 'Ouvrir le lien du cours' }).getAttribute('href'), documents.Ressource?.url)
+
+  await page.evaluate(() => Object.defineProperty(navigator, 'pdfViewerEnabled', { value: false }))
+  await view('Fiche de fractions')
+  await sheet.getByText(/lecteur PDF.*indisponible/).waitFor()
+  assert.equal(await viewer.count(), 0)
+  assert.equal(downloads, 1)
+})
+
 test('le choix de vue du compte se retrouve dans les exports de l’agenda', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

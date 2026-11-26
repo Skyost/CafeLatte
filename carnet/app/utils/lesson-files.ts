@@ -79,6 +79,17 @@ export async function downloadLessonFile(a: LessonAttachment, local: boolean, re
   const staged = draftPrefix && await localFile(draftPrefix + a.fileId)
   saveBlob(staged || await readLessonFile(a.fileId, local, request), a.label)
 }
+/** Identify previewable PRONOTE files from their bytes, even when the label has no extension. */
+export function pronoteDocument(base64: string, name: string) {
+  const binary = atob(base64)
+  let type = 'application/octet-stream'
+  if (binary.startsWith('%PDF-')) type = 'application/pdf'
+  else if (binary.startsWith('\x89PNG\r\n\x1a\n')) type = 'image/png'
+  else if (binary.startsWith('\xff\xd8\xff')) type = 'image/jpeg'
+  else if (binary.startsWith('GIF87a') || binary.startsWith('GIF89a')) type = 'image/gif'
+  else if (binary.startsWith('RIFF') && binary.slice(8, 12) === 'WEBP') type = 'image/webp'
+  return new File([Uint8Array.from(binary, c => c.charCodeAt(0))], name, { type })
+}
 /** Start a named browser download and release the temporary URL once it has been used. */
 export function saveBlob(blob: Blob, label: string) {
   const url = URL.createObjectURL(blob),

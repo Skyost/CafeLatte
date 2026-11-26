@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Check, Download, ExternalLink, FileText, Link2, Paperclip, Pencil, Trash2 } from '@lucide/vue'
+import { Check, Download, ExternalLink, Eye, FileText, Link2, Paperclip, Pencil, Trash2 } from '@lucide/vue'
 import { webUrl, type LessonAttachment } from '#shared/lesson-document'
-import { addLessonFile, downloadLessonFile, saveBlob } from '~/utils/lesson-files'
+import { addLessonFile, downloadLessonFile, pronoteDocument } from '~/utils/lesson-files'
 
 const props = defineProps<{ itemId?: string, draftPrefix?: string, readOnly?: boolean }>()
 const rows = defineModel<LessonAttachment[]>({ required: true })
@@ -11,7 +11,7 @@ const chooser = ref<HTMLInputElement>(),
   replaceAt = ref<number>()
 const busy = ref(false),
   error = ref('')
-const resourceUrl = ref('')
+const resource = shallowRef<{ attachment: LessonAttachment, url?: string, file?: File }>()
 const linkSchool = ref('')
 const editing = ref<number>()
 function editRow(i: number) {
@@ -65,10 +65,12 @@ async function fileChanged(e: Event) {
   }
 }
 async function open(a: LessonAttachment) {
+  const wasOpen = resource.value?.attachment === a
+  resource.value = undefined
+  if (wasOpen) return
   busy.value = true
   emit('busy', true)
   error.value = ''
-  resourceUrl.value = ''
   linkSchool.value = ''
   try {
     if (a.providerName) {
@@ -78,10 +80,10 @@ async function open(a: LessonAttachment) {
         { action: 'resource', itemId: props.itemId, name: a.providerName }
       )
       if (webUrl(file.url)) {
-        resourceUrl.value = file.url
+        resource.value = { attachment: a, url: file.url }
       }
       else if (file.bytes)
-        saveBlob(new Blob([Uint8Array.from(atob(file.bytes), c => c.charCodeAt(0))]), file.name || a.label)
+        resource.value = { attachment: a, file: pronoteDocument(file.bytes, file.name || a.label) }
       else throw new Error('PRONOTE n’a pas transmis ce document.')
     }
     else await downloadLessonFile(a, mode.value === 'local', accountRequest, props.draftPrefix)
@@ -127,10 +129,16 @@ async function open(a: LessonAttachment) {
           v-else-if="a.fileId || (a.providerName && itemId && mode === 'account')"
           type="button"
           class="button"
+          :aria-expanded="a.providerName ? resource?.attachment === a : undefined"
           :disabled="busy"
           @click="open(a)"
         >
-          <Download :size="15" />{{ a.fileId ? 'Télécharger' : 'Voir dans PRONOTE' }}
+          <template v-if="a.fileId">
+            <Download :size="15" />Télécharger
+          </template>
+          <template v-else>
+            <Eye :size="15" />{{ resource?.attachment === a ? 'Fermer l’aperçu' : 'Voir dans PRONOTE' }}
+          </template>
         </button>
         <button
           v-if="!readOnly"
@@ -144,6 +152,19 @@ async function open(a: LessonAttachment) {
           <Pencil :size="15" />
         </button>
       </div>
+      <template v-if="resource?.attachment === a">
+        <TeacherDocumentPreview
+          v-if="resource.file"
+          :file="resource.file"
+        />
+        <a
+          v-else-if="resource.url"
+          class="text-button"
+          :href="resource.url"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Ouvrir le lien du cours <ExternalLink :size="15" /></a>
+      </template>
       <div
         v-if="editing === i"
         class="file-edit"
@@ -230,13 +251,6 @@ async function open(a: LessonAttachment) {
     >
       Traitement du document…
     </p>
-    <a
-      v-if="resourceUrl"
-      class="text-button"
-      :href="resourceUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-    >Ouvrir le lien du cours <ExternalLink :size="15" /></a>
     <TeacherReconnect
       v-if="linkSchool"
       :portal="linkSchool"
