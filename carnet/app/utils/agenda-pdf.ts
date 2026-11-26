@@ -142,7 +142,8 @@ export async function downloadAgendaPdf(range: 'day' | 'week', day: Date, items:
 
   const week = range === 'week', days = weekDays(day)
   const date = week
-    ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).formatRange(days[0]!, days[6]!)
+    // The embedded fonts have no thin space, which Intl puts around the dash of a range.
+    ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).formatRange(days[0]!, days[6]!).replace(/\u2009/g, ' ')
     : formatDate(day, { dateStyle: 'full' })
   const period = date.charAt(0).toLocaleUpperCase('fr') + date.slice(1)
   const title = week ? 'Agenda de la semaine' : 'Agenda du jour'
