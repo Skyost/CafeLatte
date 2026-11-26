@@ -1,0 +1,901 @@
+[
+  {
+    "name": "un cours long tient sur plusieurs feuilles",
+    "range": "day",
+    "day": "2026-11-19T00:00:00",
+    "filter": "6e 2",
+    "items": [
+      {
+        "id": "cours",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques – Fractions",
+          "group": "6e 2",
+          "location": "Salle 203",
+          "start": "2026-11-19T11:00:00",
+          "end": "2026-11-19T12:00:00",
+          "lessonTitle": "Fractions égales",
+          "content": "Comparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.",
+          "lessonCategories": [
+            {
+              "name": "Cours"
+            },
+            {
+              "name": "Exercices"
+            },
+            {
+              "name": "Cours"
+            }
+          ],
+          "assignments": [
+            {
+              "text": "Terminer les exercices 8 et 9.",
+              "due": "lundi 23 novembre"
+            },
+            {
+              "text": "Apporter le compas."
+            }
+          ]
+        }
+      }
+    ],
+    "expected": {
+      "fileName": "cafe-latte-jour-2026-11-19.pdf",
+      "pages": 3,
+      "texts": [
+        "AGENDA DU JOUR",
+        "Jeudi 19 novembre 2026",
+        "6e 2",
+        "Mathématiques – Fractions",
+        "Cours · Exercices · 6e 2 · Salle 203",
+        "11:00 – 12:00",
+        "Fractions égales",
+        "Comparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.\nComparer des parts égales et justifier le partage.",
+        "Travail à faire   Terminer les exercices 8 et 9.  ·  lundi 23 novembre",
+        "•   Apporter le compas.",
+        "Agenda du jour  ·  Jeudi 19 novembre 2026",
+        "1 / 3",
+        "Agenda du jour  ·  Jeudi 19 novembre 2026",
+        "2 / 3",
+        "Agenda du jour  ·  Jeudi 19 novembre 2026",
+        "3 / 3"
+      ]
+    }
+  },
+  {
+    "name": "une journée variée",
+    "range": "day",
+    "day": "2026-11-30T00:00:00",
+    "filter": "",
+    "items": [
+      {
+        "id": "veille",
+        "data": {
+          "kind": "meeting",
+          "title": "Voyage scolaire",
+          "start": "2026-11-29T20:00:00",
+          "end": "2026-11-30T09:30:00",
+          "location": "Gare"
+        }
+      },
+      {
+        "id": "annule",
+        "data": {
+          "kind": "lesson",
+          "title": "Physique",
+          "group": "4D",
+          "start": "2026-11-30T10:00:00",
+          "end": "2026-11-30T11:00:00",
+          "sourceStatus": "cancelled",
+          "content": "Circuits en série.",
+          "homework": "Relire la leçon."
+        }
+      },
+      {
+        "id": "masque",
+        "data": {
+          "kind": "lesson",
+          "title": "Physique",
+          "group": "3A",
+          "start": "2026-11-30T13:00:00",
+          "end": "2026-11-30T14:00:00",
+          "hidden": true,
+          "sourceStatus": "absent",
+          "additionalContents": [
+            {
+              "id": "b",
+              "title": "Activité",
+              "ops": [
+                {
+                  "insert": "Mesurer une tension.\n"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "conseil",
+        "data": {
+          "kind": "council",
+          "title": "Conseil de classe 3A",
+          "start": "2026-11-30T17:30:00",
+          "end": "2026-12-01T00:30:00"
+        }
+      },
+      {
+        "id": "tache",
+        "data": {
+          "kind": "task",
+          "title": "Rendre les bulletins",
+          "start": "2026-11-30T18:00:00"
+        }
+      }
+    ],
+    "expected": {
+      "fileName": "cafe-latte-jour-2026-11-30.pdf",
+      "pages": 1,
+      "texts": [
+        "AGENDA DU JOUR",
+        "Lundi 30 novembre 2026",
+        "Voyage scolaire",
+        "Événement · Gare",
+        "00:00 – 09:30",
+        "Physique",
+        "Cours · 4D · Cours annulé",
+        "10:00 – 11:00",
+        "Circuits en série.",
+        "Travail à faire   Relire la leçon.",
+        "Physique",
+        "Cours · 3A · À vérifier · Cours masqué",
+        "13:00 – 14:00",
+        "Activité\nMesurer une tension.",
+        "Conseil de classe 3A",
+        "Événement",
+        "17:30 – 24:00",
+        "Rendre les bulletins",
+        "Tâche",
+        "18:00",
+        "Agenda du jour  ·  Lundi 30 novembre 2026",
+        "1 / 1"
+      ]
+    }
+  },
+  {
+    "name": "une journée vide",
+    "range": "day",
+    "day": "2026-12-02T00:00:00",
+    "filter": "",
+    "items": [],
+    "expected": {
+      "fileName": "cafe-latte-jour-2026-12-02.pdf",
+      "pages": 1,
+      "texts": [
+        "AGENDA DU JOUR",
+        "Mercredi 2 décembre 2026",
+        "Aucun événement.",
+        "Agenda du jour  ·  Mercredi 2 décembre 2026",
+        "1 / 1"
+      ]
+    }
+  },
+  {
+    "name": "une semaine chargée tient sur une feuille",
+    "range": "week",
+    "day": "2026-11-19T00:00:00",
+    "filter": "",
+    "items": [
+      {
+        "id": "cours-0",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-16T08:05:00",
+          "end": "2026-11-16T08:55:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-1",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-16T09:05:00",
+          "end": "2026-11-16T09:55:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-2",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-16T10:05:00",
+          "end": "2026-11-16T10:55:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-3",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-16T11:05:00",
+          "end": "2026-11-16T11:55:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-4",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-16T12:05:00",
+          "end": "2026-11-16T12:55:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-5",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-16T13:05:00",
+          "end": "2026-11-16T13:55:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-6",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-16T14:05:00",
+          "end": "2026-11-16T14:55:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-7",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-17T08:08:00",
+          "end": "2026-11-17T08:58:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-8",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-17T09:08:00",
+          "end": "2026-11-17T09:58:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-9",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-17T10:08:00",
+          "end": "2026-11-17T10:58:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-10",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-17T11:08:00",
+          "end": "2026-11-17T11:58:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-11",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-17T12:08:00",
+          "end": "2026-11-17T12:58:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-12",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-17T13:08:00",
+          "end": "2026-11-17T13:58:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-13",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-17T14:08:00",
+          "end": "2026-11-17T14:58:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-14",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-18T08:11:00",
+          "end": "2026-11-18T09:01:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-15",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-18T09:11:00",
+          "end": "2026-11-18T10:01:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-16",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-18T10:11:00",
+          "end": "2026-11-18T11:01:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-17",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-18T11:11:00",
+          "end": "2026-11-18T12:01:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-18",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-18T12:11:00",
+          "end": "2026-11-18T13:01:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-19",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-18T13:11:00",
+          "end": "2026-11-18T14:01:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-20",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-18T14:11:00",
+          "end": "2026-11-18T15:01:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-21",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-19T08:14:00",
+          "end": "2026-11-19T09:04:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-22",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-19T09:14:00",
+          "end": "2026-11-19T10:04:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-23",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-19T10:14:00",
+          "end": "2026-11-19T11:04:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-24",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-19T11:14:00",
+          "end": "2026-11-19T12:04:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-25",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-19T12:14:00",
+          "end": "2026-11-19T13:04:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-26",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-19T13:14:00",
+          "end": "2026-11-19T14:04:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-27",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-19T14:14:00",
+          "end": "2026-11-19T15:04:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-28",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-20T08:17:00",
+          "end": "2026-11-20T09:07:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-29",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-20T09:17:00",
+          "end": "2026-11-20T10:07:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-30",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-20T10:17:00",
+          "end": "2026-11-20T11:07:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-31",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-20T11:17:00",
+          "end": "2026-11-20T12:07:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-32",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-20T12:17:00",
+          "end": "2026-11-20T13:07:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-33",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-20T13:17:00",
+          "end": "2026-11-20T14:07:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      },
+      {
+        "id": "cours-34",
+        "data": {
+          "kind": "lesson",
+          "title": "Mathématiques",
+          "group": "6e A",
+          "location": "Salle 203",
+          "start": "2026-11-20T14:17:00",
+          "end": "2026-11-20T15:07:00",
+          "content": "Recherche en binôme, puis correction.",
+          "homework": "Reprendre le dernier exercice."
+        }
+      }
+    ],
+    "expected": {
+      "fileName": "cafe-latte-semaine-2026-11-16.pdf",
+      "pages": 1,
+      "texts": [
+        "AGENDA DE LA SEMAINE",
+        "16–22 novembre 2026",
+        "LUNDI",
+        "16",
+        "MARDI",
+        "17",
+        "MERCREDI",
+        "18",
+        "JEUDI",
+        "19",
+        "VENDREDI",
+        "20",
+        "08:05 – 08:55",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "08:08 – 08:58",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "08:11 – 09:01",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "08:14 – 09:04",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "08:17 – 09:07",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "09:05 – 09:55",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "09:08 – 09:58",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "09:11 – 10:01",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "09:14 – 10:04",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "09:17 – 10:07",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "10:05 – 10:55",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "10:08 – 10:58",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "10:11 – 11:01",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "10:14 – 11:04",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "10:17 – 11:07",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "11:05 – 11:55",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "11:08 – 11:58",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "11:11 – 12:01",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "11:14 – 12:04",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "11:17 – 12:07",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "12:05 – 12:55",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "12:08 – 12:58",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "12:11 – 13:01",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "12:14 – 13:04",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "12:17 – 13:07",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "13:05 – 13:55",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "13:08 – 13:58",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "13:11 – 14:01",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "13:14 – 14:04",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "13:17 – 14:07",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "14:05 – 14:55",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "14:08 – 14:58",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "14:11 – 15:01",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "14:14 – 15:04",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "14:17 – 15:07",
+        "Mathématiques",
+        "Cours · 6e A · Salle 203",
+        "Agenda de la semaine  ·  16–22 novembre 2026",
+        "1 / 1"
+      ]
+    }
+  },
+  {
+    "name": "une semaine à cheval sur deux mois",
+    "range": "week",
+    "day": "2026-12-02T00:00:00",
+    "filter": "Classe 4D",
+    "items": [
+      {
+        "id": "veille",
+        "data": {
+          "kind": "meeting",
+          "title": "Voyage scolaire",
+          "start": "2026-11-30T20:00:00",
+          "end": "2026-12-01T09:30:00"
+        }
+      },
+      {
+        "id": "annule",
+        "data": {
+          "kind": "lesson",
+          "title": "Physique",
+          "group": "4D",
+          "start": "2026-12-01T10:00:00",
+          "end": "2026-12-01T11:00:00",
+          "sourceStatus": "cancelled",
+          "sourceStatusLabel": "Prof. absent"
+        }
+      },
+      {
+        "id": "samedi",
+        "data": {
+          "kind": "task",
+          "title": "Corriger les copies",
+          "start": "2026-12-05T09:00:00"
+        }
+      },
+      {
+        "id": "tot",
+        "data": {
+          "kind": "lesson",
+          "title": "Chimie",
+          "group": "4D",
+          "start": "2026-12-03T08:00:00",
+          "end": "2026-12-03T09:00:00",
+          "lessonCategories": [
+            {
+              "name": "TP"
+            }
+          ]
+        }
+      },
+      {
+        "id": "meme-heure",
+        "data": {
+          "kind": "lesson",
+          "title": "Physique",
+          "group": "4E",
+          "start": "2026-12-03T08:30:00",
+          "end": "2026-12-03T09:30:00"
+        }
+      }
+    ],
+    "expected": {
+      "fileName": "cafe-latte-semaine-2026-11-30.pdf",
+      "pages": 1,
+      "texts": [
+        "AGENDA DE LA SEMAINE",
+        "30 novembre – 6 décembre 2026",
+        "Classe 4D",
+        "LUNDI",
+        "30",
+        "MARDI",
+        "1",
+        "MERCREDI",
+        "2",
+        "JEUDI",
+        "3",
+        "VENDREDI",
+        "4",
+        "SAMEDI",
+        "5",
+        "00:00 – 09:30",
+        "Voyage scolaire",
+        "Événement",
+        "08:00 – 09:00",
+        "Chimie",
+        "TP · 4D",
+        "08:30 – 09:30",
+        "Physique",
+        "Cours · 4E",
+        "09:00",
+        "Corriger les copies",
+        "Tâche",
+        "10:00 – 11:00",
+        "Physique",
+        "Cours · 4D · Prof. absent",
+        "20:00 – 24:00",
+        "Voyage scolaire",
+        "Événement",
+        "Agenda de la semaine  ·  30 novembre – 6 décembre 2026",
+        "1 / 1"
+      ]
+    }
+  },
+  {
+    "name": "une semaine sur deux années",
+    "range": "week",
+    "day": "2026-12-31T00:00:00",
+    "filter": "",
+    "items": [],
+    "expected": {
+      "fileName": "cafe-latte-semaine-2026-12-28.pdf",
+      "pages": 1,
+      "texts": [
+        "AGENDA DE LA SEMAINE",
+        "28 décembre 2026 – 3 janvier 2027",
+        "LUNDI",
+        "28",
+        "MARDI",
+        "29",
+        "MERCREDI",
+        "30",
+        "JEUDI",
+        "31",
+        "VENDREDI",
+        "1",
+        "Aucun événement cette semaine.",
+        "Agenda de la semaine  ·  28 décembre 2026 – 3 janvier 2027",
+        "1 / 1"
+      ]
+    }
+  }
+]

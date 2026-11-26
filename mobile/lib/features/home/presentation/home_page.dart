@@ -265,19 +265,17 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
   Future<void> exportPdf(
     List<Entry> visible,
     bool isWeek,
-    DateTime monday,
     String filters,
   ) async {
-    final DateTime date = day;
+    final agenda = AgendaPdf(day: day, week: isWeek, entries: visible, filter: filters);
     setState(() => exporting = true);
     try {
-      final Uint8List bytes = await agendaPdf(date, isWeek, visible, filters);
+      final Uint8List bytes = await agenda.render();
       if (!mounted) {
         return;
       }
-      final String stamp = DateFormat('yyyy-MM-dd').format(isWeek ? monday : date);
       await FilePicker.saveFile(
-        fileName: 'cafe-latte-${isWeek ? 'semaine' : 'jour'}-$stamp.pdf',
+        fileName: agenda.fileName,
         bytes: bytes,
         mimeType: 'application/pdf',
       );
@@ -512,7 +510,6 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
                   : () => exportPdf(
                       visible,
                       showWeek,
-                      monday,
                       [
                         if (portal != null) agendaSchoolName(portal),
                         ?filter,

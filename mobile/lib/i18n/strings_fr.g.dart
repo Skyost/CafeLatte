@@ -220,6 +220,9 @@ class AppLocalizations$agenda$fr {
   /// fr: 'Aucune classe'
   String get noGroup => 'Aucune classe';
 
+  /// fr: 'Tâche'
+  String get printedTask => 'Tâche';
+
   /// fr: 'Voir l’agenda'
   String get showAgenda => 'Voir l’agenda';
 
@@ -1785,6 +1788,7 @@ extension on AppLocalizations {
       'agenda.noEventSentence' => 'Aucun événement.',
       'agenda.noEventThisWeek' => 'Aucun événement cette semaine.',
       'agenda.noGroup' => 'Aucune classe',
+      'agenda.printedTask' => 'Tâche',
       'agenda.showAgenda' => 'Voir l’agenda',
       'agenda.todo' => ({required Object text}) => 'À faire · ${text}',
       'agenda.todoDue' => ({required Object text, required Object due}) => 'À faire · ${text} · ${due}',

@@ -43,7 +43,8 @@ const favicon = icon.replace('  <g id="tasse">', `  <style>
 save('packages/base/public/favicon.svg', favicon)
 save(brand + '/cafe-latte-inverse.svg', inverse)
 save('mobile/assets/cafe-latte-signature.svg', signature)
-save('mobile/assets/cafe-latte-inverse.svg', inverse)
+save('mobile/assets/brand/cafe-latte-signature.svg', signature)
+save('mobile/assets/brand/cafe-latte-inverse.svg', inverse)
 const tabIcon = 'packages/base/public/cafe-latte.png'
 png(icon, 32, tabIcon)
 execFileSync('magick', [

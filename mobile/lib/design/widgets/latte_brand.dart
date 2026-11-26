@@ -1,6 +1,6 @@
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:vector_graphics/vector_graphics.dart';
 
 /// The Café Latte signature.
 class LatteBrand extends StatelessWidget {
@@ -14,8 +14,8 @@ class LatteBrand extends StatelessWidget {
   final bool inverse;
 
   @override
-  Widget build(BuildContext context) => SvgPicture.asset(
-    inverse ? 'assets/cafe-latte-inverse.svg' : 'assets/cafe-latte-signature.svg',
+  Widget build(BuildContext context) => VectorGraphic(
+    loader: inverse ? const AssetBytesLoader('assets/brand/cafe-latte-inverse.svg') : const AssetBytesLoader('assets/brand/cafe-latte-signature.svg'),
     width: width,
     height: width * 144 / 586,
     alignment: Alignment.centerLeft,
