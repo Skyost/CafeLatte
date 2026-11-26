@@ -1,0 +1,88 @@
+/** Drafts belong to the current notebook, including on a shared classroom computer. */
+export function entryDraftPrefix(account: string) {
+  return 'cafe-latte.draft.v1:' + encodeURIComponent(account) + ':'
+}
+
+/**
+ * Keep only edited fields. Unrelated changes received from another device survive
+ * recovery. If both versions changed the same field, ask before applying the draft.
+ */
+export function useEntryDraft<T extends Record<string, unknown>>(key: string, form: T, itemId: string | undefined, isCurrent: () => boolean) {
+  type Changes = Record<string, { before: unknown, after: unknown }>
+  const baseline = JSON.parse(JSON.stringify(form))
+  const restored = ref(false), unavailable = ref(false), conflicting = ref(false)
+  let pending: Changes = {}
+  let id = itemId || crypto.randomUUID()
+  let finished = false
+  function apply(changes: Changes) {
+    for (const [field, change] of Object.entries(changes)) {
+      if (Object.hasOwn(form, field)) Reflect.set(form, field, change.after ?? undefined)
+    }
+  }
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw) {
+      const stored = JSON.parse(raw)
+      if (typeof stored.id === 'string' && (!itemId || stored.id === itemId) && stored.changes) {
+        id = stored.id
+        pending = stored.changes
+        conflicting.value = Object.entries(pending).some(([field, { before, after }]) =>
+          JSON.stringify(baseline[field]) !== JSON.stringify(before) && JSON.stringify(baseline[field]) !== JSON.stringify(after))
+        if (!conflicting.value) apply(pending)
+        restored.value = true
+      }
+    }
+  }
+  catch { unavailable.value = true }
+  const changes = computed(() => Object.fromEntries(Object.entries(form)
+    .filter(([field, value]) => JSON.stringify(baseline[field]) !== JSON.stringify(value))
+    .map(([field, value]) => [field, { before: baseline[field], after: value }])))
+  const dirty = computed(() => conflicting.value || Object.keys(changes.value).length > 0)
+  function clearStored() {
+    const previous = localStorage.getItem(key)
+    if (previous && JSON.parse(previous).id === id) localStorage.removeItem(key)
+  }
+  function flush() {
+    if (finished || conflicting.value || !isCurrent()) return
+    try {
+      if (dirty.value) localStorage.setItem(key, JSON.stringify({ id, changes: changes.value }))
+      else clearStored()
+      unavailable.value = false
+    }
+    catch { unavailable.value = true }
+  }
+  watch(changes, flush, { deep: true })
+  function resolve(useDraft: boolean) {
+    if (useDraft) apply(pending)
+    conflicting.value = false
+    restored.value = useDraft
+    flush()
+  }
+  function finish() {
+    finished = true
+    try {
+      clearStored()
+    }
+    catch { unavailable.value = true }
+  }
+  const { ask } = useAsk()
+  async function guard() {
+    if (finished || !isCurrent() || !dirty.value) return true
+    flush()
+    return ask(unavailable.value
+      ? { title: 'Quitter sans enregistrer ?', message: 'Le navigateur ne peut pas conserver ce brouillon. Vos modifications seront perdues.', confirm: 'Quitter', cancel: 'Continuer la saisie', danger: true }
+      : { title: 'Quitter la fiche ?', message: 'Vos modifications resteront en brouillon sur cet appareil. Vous les retrouverez en rouvrant la fiche.', confirm: 'Quitter', cancel: 'Continuer la saisie' })
+  }
+  function beforeUnload(event: BeforeUnloadEvent) {
+    flush()
+    if (dirty.value && unavailable.value && !finished) event.preventDefault()
+  }
+  onMounted(() => window.addEventListener('beforeunload', beforeUnload))
+  onBeforeUnmount(() => {
+    window.removeEventListener('beforeunload', beforeUnload)
+    flush()
+  })
+  onBeforeRouteUpdate(guard)
+  onBeforeRouteLeave(guard)
+  return { id, restored, unavailable, conflicting, dirty, resolve, finish, guard }
+}

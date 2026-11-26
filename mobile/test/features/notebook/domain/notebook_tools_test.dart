@@ -1,0 +1,109 @@
+import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/editor/domain/repeat.dart';
+import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
+import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/session.dart';
+import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/search/domain/notebook_search.dart';
+import 'package:checks/checks.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
+
+import '../../../support/silent_reminders.dart';
+
+Entry entry(String id, Json data) => Entry(id: id, data: data, revision: 1, dirty: false, deleted: false, generation: 1, conflict: null);
+
+class LocalWorkspace extends Workspace {
+  LocalWorkspace()
+    : super(
+        api: AgendaApi(client: MockClient((_) async => http.Response('', 500))),
+        reminders: SilentReminderScheduler(),
+      ) {
+    session = const Session.local();
+    store = AgendaStore(db: sqlite3.openInMemory());
+  }
+}
+
+void main() {
+  test('la recherche ignore accents, majuscules et exposants', () {
+    final List<Entry> entries = [
+      entry('a', {
+        'kind': 'lesson',
+        'title': 'Mathématiques',
+        'group': '5ᵉ B',
+        'start': '2026-11-26T08:00:00Z',
+      }),
+      entry('b', {
+        'kind': 'note',
+        'title': 'Idées',
+        'content': 'Préparer la séance sur les fractions',
+      }),
+    ];
+    check(searchNotebook(entries, '5e b').map((r) => r.entry.id)).isA<Iterable<dynamic>>().deepEquals(['a']);
+    final List<SearchResult> note = searchNotebook(entries, 'SEANCE');
+    check(note.single.entry.id).equals('b');
+    check(note.single.excerpt).isNotNull().contains('séance');
+    check(searchNotebook(entries, '')).isEmpty;
+  });
+
+  test('la répétition garde l’heure, saute les vacances et s’arrête à la date choisie', () {
+    final first = DateTime(2026, 12, 10, 8);
+    final List<SchoolHoliday> holidays = readHolidays([
+      {
+        'description': 'Vacances de Noël',
+        'start_date': '2026-12-18T23:00:00+00:00',
+        'end_date': '2027-01-03T23:00:00+00:00',
+        'population': '-',
+      },
+      {
+        'description': 'Vacances de Noël',
+        'start_date': '2026-12-18T23:00:00+00:00',
+        'end_date': '2027-01-03T23:00:00+00:00',
+        'population': 'Enseignants',
+      },
+    ]);
+    check(holidays).length.equals(1);
+    final List<DateTime> all = repeatedStarts(first, 1, DateTime(2027, 1, 14));
+    check(all.map((d) => d.day)).isA<Iterable<dynamic>>().deepEquals([17, 24, 31, 7, 14]);
+    check(all.every((d) => d.hour == 8)).isTrue;
+    final List<DateTime> skipped = repeatedStarts(
+      first,
+      1,
+      DateTime(2027, 1, 14),
+      skip: (d) => holidayAt(d, holidays) != null,
+    );
+    check(skipped.map((d) => d.day)).isA<Iterable<dynamic>>().deepEquals([17, 7, 14]);
+  });
+
+  test(
+    'une copie garde le contenu mais pas les liens avec l’établissement',
+    () {
+      final Json copy = copyOfEntry({
+        'kind': 'council',
+        'title': 'Conseil',
+        'schoolId': 'école',
+        'todos': [
+          {'id': '1', 'text': 'Bulletins', 'done': true},
+        ],
+      });
+      check(copy['kind']).equals('meeting');
+      check(copy.containsKey('schoolId')).isFalse;
+      check((copy['todos'] as List).single['done']).equals(false);
+    },
+  );
+
+  test('une fiche supprimée revient avec son contenu', () {
+    final w = LocalWorkspace();
+    w.save('note', {'kind': 'note', 'title': 'Code de la salle'});
+    final Entry saved = w.store.get(w.session!.scope, 'note')!;
+    w.save('note', saved.data, before: saved, deleted: true);
+    check(w.entries.where((e) => !e.deleted)).isEmpty;
+    w.undoRemove('note');
+    check(w.entries.where((e) => !e.deleted).single.title).equals('Code de la salle');
+    check(() => w.undoRemove('note')).throws<FormatException>();
+  });
+}

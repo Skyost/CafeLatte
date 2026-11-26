@@ -1,0 +1,17 @@
+{
+  "allTypes": "Tous les types",
+  "apply": "Appliquer",
+  "calendarFailed": "Le calendrier du téléphone n’a pas pu être mis à jour. Réessayez pour terminer la synchronisation.",
+  "calendarMissing": "Le calendrier « Café Latte » est introuvable. Vérifiez les calendriers du téléphone, puis réessayez.",
+  "calendarPermission": "Autorisez l’accès aux calendriers dans les réglages du téléphone, puis réessayez.",
+  "chooseTypes": "Choisir les types",
+  "councils": "Conseils de classe",
+  "description": "Copiez les événements de ce carnet dans le calendrier « Café Latte » du téléphone. Modifiez-les depuis le carnet.",
+  "disabled": "Désactivé",
+  "events": "Événements",
+  "reference": "Réf. Café Latte · {ref}",
+  "tasks": "Travaux à rendre",
+  "title": "Calendrier du téléphone",
+  "typesHint": "Décocher un type retire ses copies du calendrier. Le service associé au calendrier peut les synchroniser sur vos autres appareils.",
+  "updating": "Mise à jour du calendrier…"
+}

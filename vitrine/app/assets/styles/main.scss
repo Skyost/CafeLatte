@@ -1,0 +1,10 @@
+@use '@cafe-latte/base/styles/base';
+@use '@cafe-latte/base/styles/public';
+
+.svg-serif {
+  font-family: var(--serif);
+}
+
+.svg-sans {
+  font-family: var(--sans);
+}

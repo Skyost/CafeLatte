@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import { CreditCard, RefreshCw } from '@lucide/vue'
+
+type BillingAction = 'load' | 'refresh' | 'checkout' | 'portal'
+const { purchase } = useNotebookBilling()
+const { accountRequest } = useWorkspace()
+const status = ref<{ enabled: boolean, active: boolean }>()
+const pending = ref<BillingAction>()
+const error = ref('')
+const checked = ref(false)
+
+async function run(action: BillingAction = 'load') {
+  if (pending.value) return
+  pending.value = action
+  error.value = ''
+  checked.value = false
+  try {
+    if (action === 'checkout' && !await purchase()) return
+    const readStatus = action === 'load' || action === 'checkout'
+    const result = await accountRequest<{
+      url?: string
+      enabled: boolean
+      active: boolean
+    }>(readStatus ? 'billing' : 'billing/' + action, readStatus ? 'GET' : 'POST')
+    if (result.url) location.assign(result.url)
+    else {
+      status.value = result
+      checked.value = action === 'refresh'
+    }
+  }
+  catch (e) {
+    error.value = e instanceof Error ? e.message : 'Service indisponible.'
+  }
+  finally {
+    pending.value = undefined
+  }
+}
+onMounted(() => run(new URLSearchParams(location.search).get('subscription') === 'return' ? 'refresh' : 'load'))
+</script>
+
+<template>
+  <section
+    v-if="status?.enabled || error || pending === 'refresh'"
+    class="account-card"
+    aria-labelledby="billing-title"
+  >
+    <h2 id="billing-title">
+      <CreditCard :size="20" />Abonnement
+    </h2>
+    <p
+      v-if="status?.enabled"
+      role="status"
+    >
+      <template v-if="status.active">
+        Votre abonnement est actif.
+      </template>
+      <template v-else-if="checked">
+        Aucun abonnement actif trouvé pour ce compte pour le moment.
+      </template>
+      <template v-else>
+        L’abonnement contribue aux frais du serveur qui héberge et synchronise votre carnet.
+      </template>
+    </p>
+    <div class="billing-actions">
+      <button
+        v-if="status?.enabled"
+        type="button"
+        class="button"
+        :disabled="!!pending"
+        @click="run(status.active ? 'portal' : 'checkout')"
+      >
+        {{ status.active ? 'Gérer l’abonnement' : 'Consulter l’offre' }}
+      </button>
+      <button
+        v-if="!status?.active"
+        type="button"
+        class="button"
+        :disabled="!!pending"
+        @click="run('refresh')"
+      >
+        <RefreshCw :size="16" />{{ pending === 'refresh' ? 'Vérification en cours…' : 'Vérifier le paiement' }}
+      </button>
+    </div>
+    <p
+      v-if="error"
+      class="alert"
+      role="alert"
+    >
+      {{ error }}
+    </p>
+  </section>
+</template>
+
+<style scoped lang="scss">
+.billing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+</style>

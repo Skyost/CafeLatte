@@ -1,0 +1,38 @@
+import { calendarLimit } from '../../shared/calendar'
+
+export default defineEventHandler(async (event) => {
+  if (!event.path.startsWith('/api/')) return
+  setHeader(event, 'Cache-Control', 'no-store')
+  if (['GET', 'HEAD', 'OPTIONS'].includes(event.method)) return
+  const origin = getHeader(event, 'origin')
+  if (
+    getHeader(event, 'sec-fetch-site') === 'cross-site'
+    || (origin && origin !== (publicOrigin(event) || getRequestURL(event).origin))
+  ) {
+    problem(403, 'Origine de la requête refusée.')
+  }
+  const path = event.path.split('?')[0]
+  const type = getHeader(event, 'content-type') || ''
+  // Large bodies are read only for a signed-in account.
+  const upload = event.method === 'POST' && path === '/api/files'
+  const calendar = event.method === 'POST' && path === '/api/items/import'
+  const restore = event.method === 'POST' && path === '/api/items/restore'
+  if (upload || calendar || restore) await currentEmail(event)
+  const declared = Number(getHeader(event, 'content-length'))
+  if (upload && type.startsWith('application/octet-stream')) {
+    if (declared > lessonFileLimit) problem(413, 'Le fichier dépasse 8 Mo.')
+    event.context.upload = await limitedBytes(getRequestWebStream(event), lessonFileLimit)
+    return
+  }
+  if (!type.startsWith('application/json')) problem(415, 'Un corps JSON est requis.')
+  // JSON escaping can double the size of a calendar's line breaks.
+  const limit = upload ? 4 * Math.ceil(lessonFileLimit / 3) + 32 : calendar ? 2 * calendarLimit + 1024 : restore ? 320 * 1024 : 96 * 1024
+  if (declared > limit) problem(413, 'Le contenu est trop volumineux.')
+  const raw = await limitedText(getRequestWebStream(event), limit)
+  try {
+    event.context.input = raw ? JSON.parse(raw) : {}
+  }
+  catch {
+    problem(400, 'Contenu JSON invalide.')
+  }
+})

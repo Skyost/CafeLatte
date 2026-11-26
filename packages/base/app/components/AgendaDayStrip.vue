@@ -1,0 +1,119 @@
+<script setup lang="ts">
+defineProps<{
+  dates: Date[]
+  selected: Date
+  today?: Date
+  occupied: (date: Date) => boolean
+}>()
+defineEmits<{ select: [Date] }>()
+const full = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
+const short = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
+</script>
+
+<template>
+  <div
+    class="week-strip"
+    role="group"
+    aria-label="Choisir un jour"
+  >
+    <button
+      v-for="date in dates"
+      :key="date.getTime()"
+      type="button"
+      :aria-label="full.format(date)"
+      :aria-pressed="date.toDateString() === selected.toDateString()"
+      :class="{ selected: date.toDateString() === selected.toDateString(), current: date.toDateString() === today?.toDateString() }"
+      @click="$emit('select', date)"
+    >
+      <span>{{ short.format(date).replace('.', '') }}</span>
+      <strong>{{ date.getDate() }}</strong>
+      <i :class="{ occupied: occupied(date) }" />
+    </button>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 19px;
+
+  button {
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 8px;
+    padding: 9px 2px 6px;
+    background: var(--page);
+    position: relative;
+  }
+
+  button:hover {
+    border-color: var(--roast);
+  }
+
+  button span {
+    text-transform: capitalize;
+    font-size: 0.78rem;
+    color: var(--roast);
+  }
+
+  button strong {
+    font-family: var(--serif);
+    font-size: 1.57rem;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+
+  button.selected {
+    background: var(--espresso);
+    border-color: var(--espresso);
+    color: var(--page);
+  }
+
+  // A caramel bookmark hangs from the chosen day, as in a paper planner.
+  button.selected::after {
+    content: '';
+    position: absolute;
+    top: calc(100% - 6px);
+    right: 9px;
+    width: 10px;
+    height: 20px;
+    background: var(--caramel);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+  }
+
+  button.selected span {
+    color: var(--foam);
+  }
+
+  button.current:not(.selected)::before {
+    content: '';
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    background: var(--roast);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+
+  i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+  }
+
+  i.occupied {
+    background: var(--roast);
+  }
+
+  .selected i.occupied {
+    background: var(--caramel);
+  }
+}
+</style>

@@ -1,0 +1,432 @@
+import { parseDocument } from 'htmlparser2'
+import { documentHtml, readFragment, webUrl, type LessonAttachment } from '../../shared/lesson-document.ts'
+import { assignmentDate, type JournalBlock } from '../../shared/journal-blocks.ts'
+import type { Assignment } from '../../shared/assignments.ts'
+import type { DeviceJournalPage } from './device-journal.ts'
+
+type Row = Record<string, unknown>
+/** Structured lesson content and homework obtained from the same journal page. */
+export type Section = { content: JournalBlock[], homework: Assignment[] }
+function value(x: unknown) {
+  return (x as { V?: unknown } | null)?.V
+}
+function rows(x: unknown) {
+  return (value(x) || []) as Row[]
+}
+function reference(x: unknown) {
+  const r = value(x) as Row | undefined
+  return r?.N ? { N: r.N, G: r.G } : undefined
+}
+function attachment(row: Row): LessonAttachment {
+  const label = String(row.L || '')
+  const url = row.url || label
+  return row.G === 0 && webUrl(url) ? { label, url } : { label, providerName: label }
+}
+function embeddedLinks(row?: Row) {
+  return readFragment(String(value(row?.descriptif) ?? '')).attachments
+}
+function sameFile(a: LessonAttachment, b: LessonAttachment) {
+  return a.label === b.label && a.url === b.url && a.providerName === b.providerName && a.fileId === b.fileId
+}
+function documents(row: Row) {
+  const files = rows(row.ListePieceJointe).map(attachment)
+  for (const link of embeddedLinks(row)) if (!files.some(file => sameFile(file, link))) files.push(link)
+  return files
+}
+function separateDocuments(row: Row | undefined, desired: LessonAttachment[]) {
+  const inline = embeddedLinks(row)
+  if (inline.some(link => !desired.some(file => sameFile(file, link))))
+    throw Error('Ce lien est intégré au texte d’origine. Modifiez-le dans PRONOTE.')
+  return desired.filter(
+    file =>
+      !inline.some(link => sameFile(file, link))
+      || rows(row?.ListePieceJointe).some(f => sameFile(attachment(f), file))
+  )
+}
+/** Convert native journal rows to editable content blocks and assignments. */
+export function readSection(page: DeviceJournalPage): Section {
+  return {
+    content: page.contents.map(block => ({
+      id: String(block.N),
+      title: String(block.L || ''),
+      ops: readFragment(String(value(block.descriptif) ?? '')).ops,
+      attachments: documents(block)
+    })),
+    homework: (page.assignments || []).map((work, i) => {
+      const row = page.work[i]!,
+        files = documents(row)
+      return { id: String(row.N), ...work, ...(files.length > 0 && { attachments: files }) }
+    })
+  }
+}
+function same(a: unknown, b: unknown) {
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+function simpleBlock(b: Row) {
+  return (
+    !b.referenceProgression && !b.executionQCM && !b.infosDS && !rows(b.listeExecutionQCM).length && !b.genreLienDS
+  )
+}
+function safeFormatting(html: string) {
+  const allowed = (children: ReturnType<typeof parseDocument>['children']): boolean =>
+    children.every(
+      n =>
+        n.type === 'text'
+        || (n.type === 'tag'
+          && [
+            'div',
+            'p',
+            'br',
+            'strong',
+            'b',
+            'i',
+            'em',
+            'u',
+            's',
+            'strike',
+            'del',
+            'ol',
+            'ul',
+            'li',
+            'h1',
+            'h2',
+            'h3',
+            'span'
+          ].includes(n.name)
+          && Object.keys(n.attribs).every(
+            a =>
+              a === 'style'
+              && n.attribs
+                .style!.split(';')
+                .filter(x => x.trim())
+                .every(x =>
+                  /^\s*(font-weight\s*:\s*(bold|[6-9]00)|font-style\s*:\s*italic|text-decoration(?:-line)?\s*:\s*(underline|line-through))\s*$/i.test(
+                    x
+                  )
+                )
+          )
+          && allowed(n.children))
+    )
+  return allowed(parseDocument(html).children)
+}
+/** Build a comparable representation of formatted text operations. */
+export function normalizedOps(ops: JournalBlock['ops']) {
+  return documentHtml(ops)
+}
+/** Normalize one journal section before deciding whether an edit is pending. */
+export function normalizedSection(field: keyof Section, parts: JournalBlock[] | Assignment[]) {
+  return field === 'content'
+    ? (parts as JournalBlock[]).map(b => [
+        b.id || '',
+        b.title,
+        normalizedOps(b.ops),
+        b.attachments.map(a => [a.label, a.url || a.fileId || a.providerName])
+      ])
+    : (parts as Assignment[]).map(w => [
+        w.id || '',
+        w.text,
+        assignmentDate(w.due) || w.due || '',
+        (w.attachments || []).map(a => [a.label, a.url || a.fileId || a.providerName])
+      ])
+}
+/** Compare equivalent teacher-visible content across different provider representations. */
+export const sameSection = (f: keyof Section, a: JournalBlock[] | Assignment[], b: JournalBlock[] | Assignment[]) =>
+  same(normalizedSection(f, a), normalizedSection(f, b))
+
+const dateValue = (iso: string) => ({ _T: 7, V: iso.split('-').reverse().join('/') + ' 0:0:0' })
+const htmlValue = (s: string) => ({ _T: 21, V: s })
+type Upload = { row: Row, fileId: string, name: string }
+type Plan = { edits: Row[], documents: Row[], uploads: Upload[] }
+function fileChanges(old: Row[], desired: LessonAttachment[], plan: Plan, temporaryId: () => number) {
+  const used = new Set<Row>(),
+    edits: Row[] = []
+  for (const file of desired) {
+    const matches = old.filter(
+      r =>
+        !used.has(r)
+        && attachment(r).label === file.label
+        && attachment(r).url === file.url
+        && attachment(r).providerName === file.providerName
+        && !file.fileId
+    )
+    if (matches.length > 1) throw Error('Plusieurs documents ont le même nom dans ce contenu.')
+    if (matches[0]) {
+      used.add(matches[0])
+      continue
+    }
+    if (file.providerName) throw Error('Ce document doit être sélectionné dans son contenu d’origine.')
+    const edit: Row = {
+      N: temporaryId(),
+      E: 1,
+      G: file.url ? 0 : 1,
+      L: file.label,
+      ...(file.url && { url: file.url })
+    }
+    if (file.fileId) plan.uploads.push({ row: edit, fileId: file.fileId, name: file.label })
+    edits.push(edit)
+    plan.documents.push(edit)
+  }
+  for (const f of old) if (!used.has(f)) edits.push({ N: f.N, G: f.G, E: 3 })
+  return edits
+}
+/** Compute the native changes needed to apply edits to the selected section. */
+export function sectionChange(
+  page: DeviceJournalPage,
+  field: keyof Section,
+  desired: JournalBlock[] | Assignment[]
+): Plan {
+  const previous = readSection(page)
+  const raw = field === 'content' ? page.contents : page.work
+  const known = previous[field]
+  if (field === 'homework' && !page.assignments) throw Error('Travail à faire indisponible.')
+  const plan: Plan = { edits: [], documents: [], uploads: [] }
+  let nextId = -1000
+  const temporaryId = () => --nextId
+  const kept = new Set<string>()
+  for (const part of desired) {
+    const idx = part.id ? known.findIndex(b => b.id === part.id) : -1
+    if (part.id && (idx < 0 || kept.has(part.id))) throw Error('Un élément du cahier a changé.')
+    if (part.id) kept.add(part.id)
+    if (
+      idx >= 0
+      && sameSection(field, [part] as JournalBlock[] | Assignment[], [known[idx]!] as JournalBlock[] | Assignment[])
+    )
+      continue
+    const before = raw[idx]
+    const edit: Row = before ? { N: before.N, E: 2 } : { N: temporaryId(), E: 1 }
+    if (before?.descriptif != null && typeof value(before.descriptif) !== 'string')
+      throw Error('Le format de cette description nécessite PRONOTE.')
+    if (before && !simpleBlock(before))
+      throw Error('Cet élément est lié à une évaluation ou une progression dans PRONOTE.')
+    if (field === 'content') {
+      const block = part as JournalBlock,
+        prior = previous.content[idx]
+      const oldHtml = String(value(before?.descriptif) || '')
+      const bodyChanged = !prior || normalizedOps(block.ops) !== normalizedOps(prior.ops)
+      const html = bodyChanged ? documentHtml(block.ops) : oldHtml
+      if (
+        bodyChanged
+        && (!safeFormatting(oldHtml) || normalizedOps(readFragment(html).ops) !== normalizedOps(block.ops))
+      )
+        throw Error('Ce contenu comporte une mise en forme que le carnet ne peut pas conserver.')
+      Object.assign(edit, {
+        L: block.title,
+        Descriptif: htmlValue(html),
+        Categorie: reference(before?.categorie) || { N: 0 },
+        parcoursEducatif: before?.parcoursEducatif ?? -1,
+        ...(before?.objectifs != null && { objectifs: before.objectifs })
+      })
+      const files = fileChanges(
+        rows(before?.ListePieceJointe),
+        separateDocuments(before, block.attachments),
+        plan,
+        temporaryId
+      )
+      if (files.length) edit.ListeDocumentsJoints = files
+    }
+    else {
+      const work = part as Assignment
+      if (
+        !work.text.trim()
+        || (before && (before.estPourTous !== true || before.estProfDuCours !== true || before.ressource))
+      )
+        throw Error('Ce devoir ne permet pas cette modification.')
+      const date = assignmentDate(work.due || previous.homework[idx]?.due || page.nextDue)
+      if (!date) throw Error('Choisissez une échéance valide pour le devoir.')
+      const files = fileChanges(
+        rows(before?.ListePieceJointe),
+        separateDocuments(before, work.attachments || []),
+        plan,
+        temporaryId
+      )
+      if (files.length) edit.ListeDocumentsJoints = files
+      const textChanged = !before || work.text !== previous.homework[idx]?.text
+      if (
+        textChanged
+        && before
+        && (!safeFormatting(String(value(before.descriptif) || ''))
+          || readFragment(String(value(before.descriptif) || '')).ops.some(op => op.attributes))
+      )
+        throw Error('La mise en forme de ce devoir nécessite PRONOTE.')
+      Object.assign(edit, {
+        Date: dateValue(date),
+        Descriptif: textChanged ? htmlValue(documentHtml([{ insert: work.text + '\n' }])) : before!.descriptif,
+        estPourTous: true,
+        avecMiseEnForme: before?.avecMiseEnForme ?? false,
+        genreRendu: before?.genreRendu ?? 0,
+        duree: before?.duree ?? 0,
+        niveauDifficulte: before?.niveauDifficulte ?? 0
+      })
+    }
+    edit.ListeThemes = rows(before?.ListeThemes).map(t => ({ N: t.N, G: t.G }))
+    plan.edits.push(edit)
+  }
+  for (const b of raw)
+    if (!kept.has(String(b.N))) {
+      if (!simpleBlock(b) || (field === 'homework' && (b.estProfDuCours !== true || b.estPourTous !== true || b.ressource)))
+        throw Error('Cet élément ne peut pas être supprimé depuis le carnet.')
+      plan.edits.push({ N: b.N, E: 3 })
+    }
+  return plan
+}
+
+// PRONOTE adds display metadata on reread. Compare the teacher's persisted values
+// and the identities of previously attached files, including the untouched section.
+function intact(
+  previous: Row,
+  current: Row,
+  field: keyof Section,
+  bodyChanged: boolean,
+  desired: LessonAttachment[]
+) {
+  if (!bodyChanged && !same(value(previous.descriptif), value(current.descriptif))) return false
+  const properties
+    = field === 'content'
+      ? ['parcoursEducatif', 'objectifs']
+      : ['estPourTous', 'estProfDuCours', 'ressource', 'avecMiseEnForme', 'genreRendu', 'duree', 'niveauDifficulte']
+  if (properties.some(key => previous[key] != null && !same(previous[key], current[key]))) return false
+  if (
+    reference(previous.categorie)?.N !== reference(current.categorie)?.N
+    || !same(
+      rows(previous.ListeThemes).map(t => t.N),
+      rows(current.ListeThemes).map(t => t.N)
+    )
+  )
+    return false
+  const kept = rows(previous.ListePieceJointe).filter(row =>
+    desired.some(file => sameFile(attachment(row), file))
+  )
+  return kept.every(row =>
+    rows(current.ListePieceJointe).some(
+      f => f.N === row.N && f.G === row.G && sameFile(attachment(f), attachment(row))
+    )
+  )
+}
+/** Verify a publication against a fresh read, including fields that must survive the write. */
+export function publicationMatches(
+  field: keyof Section,
+  wants: JournalBlock[] | Assignment[],
+  page: DeviceJournalPage,
+  before: DeviceJournalPage
+) {
+  const remote = readSection(page),
+    previous = readSection(before)
+  const other = field === 'content' ? 'homework' : 'content'
+  const oldRows = field === 'content' ? before.contents : before.work
+  const newRows = field === 'content' ? page.contents : page.work
+  const untouched = field === 'content' ? before.work : before.contents
+  const afterUntouched = field === 'content' ? page.work : page.contents
+  if (
+    (before.journal.N && before.journal.N !== page.journal.N)
+    || ['commentairePrive', 'noteProchaineSeance', 'listeElementsProgrammeCDT'].some(
+      key => !same(before.journal[key], page.journal[key])
+    )
+    || !sameSection(other, remote[other], previous[other])
+    || untouched.some((row) => {
+      const saved = afterUntouched.find(b => b.N === row.N)
+      return !saved || !intact(row, saved, other, false, documents(row))
+    })
+  )
+    return false
+  const remaining = [...remote[field]]
+  for (const part of wants) {
+    const match = remaining.findIndex((r) => {
+      if (part.id ? part.id !== r.id : previous[field].some(b => b.id === r.id)) return false
+      const original = oldRows.find(b => b.N === part.id)
+      const saved = newRows.find(b => b.N === r.id)
+      if (!saved) return false
+      if (original) {
+        const bodyChanged
+          = field === 'homework'
+            ? (part as Assignment).text !== previous.homework.find(w => w.id === part.id)?.text
+            : normalizedOps((part as JournalBlock).ops)
+              !== normalizedOps(previous.content.find(b => b.id === part.id)!.ops)
+        if (!intact(original, saved, field, bodyChanged, part.attachments || [])) return false
+      }
+      if (field === 'homework') {
+        const a = part as Assignment,
+          b = r as Assignment
+        const old = previous.homework.find(w => w.id === a.id)
+        return (
+          same(
+            (a.attachments || []).map(f => [f.label, f.url]).sort(),
+            (b.attachments || []).map(f => [f.label, f.url]).sort()
+          )
+          && a.text === b.text
+          && assignmentDate(a.due || old?.due || before.nextDue) === assignmentDate(b.due)
+        )
+      }
+      const a = part as JournalBlock,
+        b = r as JournalBlock
+      return (
+        a.title === b.title
+        && normalizedOps(a.ops) === normalizedOps(b.ops)
+        && same(
+          a.attachments.map(f => [f.label, f.url || f.label]).sort(),
+          b.attachments.map(f => [f.label, f.url || f.label]).sort()
+        )
+      )
+    })
+    if (match < 0) return false
+    remaining.splice(match, 1)
+  }
+  return !remaining.length
+}
+
+/** Detect when publishing this field would also expose a different draft. */
+export function publishesOtherDrafts(page: DeviceJournalPage, field: keyof Section) {
+  if (page.publication) return false
+  const parts = readSection(page)
+  return (
+    (field === 'content'
+      ? parts.homework.length > 0
+      : parts.content.some(b => b.title || b.attachments.length || b.ops.some(o => o.insert.trim())))
+    || rows(page.journal.listeElementsProgrammeCDT).length > 0
+  )
+}
+
+/** Apply a publication to the current revision, upload required documents and verify it by rereading. */
+export async function publishSection(options: {
+  page: DeviceJournalPage
+  field: keyof Section
+  desired: JournalBlock[] | Assignment[]
+  today: string
+  whole: boolean
+  current: () => Promise<boolean>
+  read: () => Promise<DeviceJournalPage | undefined>
+  upload: (fileId: string, name: string) => Promise<string>
+  save: (change: Row, files: Row[]) => Promise<unknown>
+}) {
+  const { page, field, desired } = options
+  if (page.journal.verrouille !== false || (publishesOtherDrafts(page, field) && !options.whole))
+    throw Error('La publication de ce cahier nécessite une confirmation.')
+  const plan = sectionChange(page, field, desired)
+  if (!plan.edits.length) throw Error('Aucune modification à publier.')
+  for (const f of plan.uploads) f.row.IDFichier = await options.upload(f.fileId, f.name)
+  const fresh = await options.read()
+  if (!fresh || !same([fresh.journal, fresh.nextDue], [page.journal, page.nextDue]) || !(await options.current()))
+    return { status: 'changed' as const }
+  const j = page.journal
+  const publishedOn = assignmentDate(page.publication || options.today)
+  if (!publishedOn) throw Error('Date de publication invalide.')
+  await options.save(
+    {
+      N: j.N || -1,
+      E: j.N ? 2 : 1,
+      Publie: true,
+      DatePublication: page.publication ? j.datePublication : dateValue(publishedOn),
+      commentairePrive: j.commentairePrive,
+      noteProchaineSeance: j.noteProchaineSeance,
+      [field === 'content' ? 'Contenus' : 'ListeTravauxAFaire']: plan.edits
+    },
+    plan.documents
+  )
+  const after = await options.read()
+  if (
+    !after
+    || assignmentDate(after.publication) !== publishedOn
+    || !publicationMatches(field, desired, after, page)
+  )
+    return { status: 'unconfirmed' as const }
+  return { status: 'confirmed' as const, page: after }
+}

@@ -1,0 +1,710 @@
+<script setup lang="ts">
+import {
+  ArrowDown,
+  ArrowUp,
+  CalendarClock,
+  Clock3,
+  Maximize2,
+  Mountain,
+  Orbit,
+  Plus,
+  Save,
+  SlidersHorizontal,
+  Check,
+  SquarePen,
+  Timer,
+  Trash2,
+  X
+} from '@lucide/vue'
+import type { PlannerItem } from '~/composables/useWorkspace'
+import { errorText } from '~/utils/planner'
+import type { BoardWidget } from './BoardWidgets.vue'
+
+type WidgetType = BoardWidget['type']
+type Widget = BoardWidget
+type Background = 'chalk' | 'slate' | 'bing' | 'nasa'
+type Layout = { background?: Background, columns: number, widgets: Widget[] }
+const { items, save, remove } = useWorkspace()
+const { ask } = useAsk()
+const { deleted } = useNotice()
+const screens = computed(() => items.value.filter(i => i.data.kind === 'board' && !i.deleted))
+const activeId = ref('')
+let newId = ''
+const revision = ref(0)
+const title = ref('Mon écran')
+const columns = ref(2)
+const background = ref<Background>('chalk')
+const photo = ref<{ url: string, credit: string, page: string }>()
+const photoStatus = ref('')
+const photoDay = ref(new Date().toDateString())
+watch([background, photoDay], async ([source], _, onCleanup) => {
+  let active = true
+  onCleanup(() => {
+    active = false
+  })
+  photo.value = undefined
+  photoStatus.value = ''
+  if (source !== 'bing' && source !== 'nasa') return
+  photoStatus.value = 'Chargement de la photo…'
+  try {
+    const data = await $fetch<{ url: string, credit: string, page: string }>('/api/backgrounds/' + source)
+    const image = new Image()
+    image.src = data.url
+    await image.decode()
+    if (active) {
+      photo.value = data
+      photoStatus.value = ''
+    }
+  }
+  catch { if (active) photoStatus.value = 'Photo indisponible. Le tableau utilise son fond uni.' }
+})
+const boardStyle = computed(() => photo.value
+  ? {
+      backgroundImage: 'linear-gradient(var(--photo-shade), var(--photo-shade)), url(' + JSON.stringify(photo.value.url) + ')',
+      backgroundSize: 'cover', backgroundPosition: 'center'
+    }
+  : background.value === 'slate' ? { background: 'var(--board-slate)' } : undefined)
+const backgrounds = [
+  { value: 'chalk', label: 'Tableau vert', icon: null }, { value: 'slate', label: 'Ardoise bleue', icon: null },
+  { value: 'bing', label: 'Bing du jour', icon: Mountain }, { value: 'nasa', label: 'NASA du jour', icon: Orbit }
+] as const satisfies ReadonlyArray<{ value: Background, label: string, icon: typeof Mountain | null }>
+const widgets = ref<Widget[]>([])
+const dirty = ref(false)
+const notice = ref('')
+const busy = ref(false)
+const now = ref(new Date())
+const projection = ref<HTMLDialogElement>()
+const projecting = ref(false)
+const timerStates = reactive(new Map<string, { until: number } | { pausedMs: number }>())
+const labels: Record<WidgetType, string> = { clock: 'Horloge', timer: 'Minuteur', instruction: 'Consigne' }
+const icons = { clock: Clock3, timer: Timer, instruction: SquarePen }
+let tick: ReturnType<typeof setTimeout> | undefined
+function updateClock(time = Date.now()) {
+  now.value = new Date(time)
+  photoDay.value = now.value.toDateString()
+  let delay = 1000 - time % 1000
+  for (const state of timerStates.values()) {
+    if ('until' in state && state.until > time)
+      delay = Math.min(delay, (state.until - time) % 1000 || 1000)
+  }
+  clearTimeout(tick)
+  tick = setTimeout(updateClock, delay)
+}
+onMounted(() => updateClock())
+onUnmounted(() => clearTimeout(tick))
+function defaultWidgets(): Widget[] {
+  return [
+    { id: crypto.randomUUID(), type: 'clock' },
+    { id: crypto.randomUUID(), type: 'timer', minutes: 5 }
+  ]
+}
+function load(item?: PlannerItem) {
+  const layout = item?.data.layout as Layout | undefined
+  activeId.value = item?.id ?? ''
+  if (!item) newId = crypto.randomUUID()
+  revision.value = item?.revision ?? 0
+  title.value = item?.data.title ?? 'Mon écran'
+  background.value = layout?.background || 'chalk'
+  columns.value = [1, 2, 3].includes(layout?.columns ?? 0) ? layout!.columns : 2
+  widgets.value = Array.isArray(layout?.widgets)
+    ? JSON.parse(JSON.stringify(layout.widgets.filter(w => w && Object.hasOwn(labels, w.type))))
+    : defaultWidgets()
+  timerStates.clear()
+  dirty.value = false
+  notice.value = ''
+}
+onMounted(() => load(screens.value[0]))
+watch(screens, (list) => {
+  if (dirty.value || busy.value) return
+  const current = list.find(i => i.id === activeId.value)
+  if (
+    (current && revision.value !== current.revision)
+    || (activeId.value && !current)
+    || (!activeId.value && list.length)
+  )
+    load(current ?? list[0])
+})
+async function switchTo(id: string) {
+  if (dirty.value && !await ask({ title: 'Abandonner les modifications ?', message: 'Les changements apportés à cet écran ne sont pas enregistrés.', confirm: 'Abandonner', danger: true })) return
+  load(screens.value.find(i => i.id === id))
+}
+function edit() {
+  dirty.value = true
+  notice.value = ''
+}
+function addWidget(type: WidgetType) {
+  widgets.value.push({
+    id: crypto.randomUUID(),
+    type,
+    ...(type === 'timer' ? { minutes: 5 } : type === 'instruction' ? { text: '' } : {})
+  })
+  edit()
+}
+function move(index: number, step: number) {
+  const [widget] = widgets.value.splice(index, 1)
+  if (widget) widgets.value.splice(index + step, 0, widget)
+  edit()
+}
+async function persist() {
+  if (!title.value.trim() || !widgets.value.length) {
+    notice.value = 'Donnez un nom à votre écran et ajoutez au moins un module.'
+    return
+  }
+  busy.value = true
+  notice.value = ''
+  try {
+    const id = activeId.value || newId
+    await save(
+      {
+        kind: 'board',
+        title: title.value.trim(),
+        layout: {
+          background: background.value,
+          columns: columns.value,
+          widgets: widgets.value
+        }
+      },
+      id,
+      revision.value
+    )
+    const stored = screens.value.find(i => i.id === id)
+    activeId.value = id
+    revision.value = stored?.revision ?? revision.value + 1
+    dirty.value = false
+    notice.value = 'Écran enregistré.'
+  }
+  catch (err) {
+    notice.value = errorText(err)
+  }
+  finally {
+    busy.value = false
+  }
+}
+async function erase() {
+  if (!activeId.value) return
+  try {
+    busy.value = true
+    const id = activeId.value, name = title.value
+    await remove(id, revision.value)
+    load(screens.value[0])
+    deleted('Écran « ' + name + ' » supprimé.', id)
+  }
+  catch (err) {
+    notice.value = errorText(err)
+  }
+  finally {
+    busy.value = false
+  }
+}
+function remainingMs(w: Widget, time: number) {
+  const state = timerStates.get(w.id)
+  if (!state) return (w.minutes || 5) * 60_000
+  return 'until' in state ? Math.max(0, state.until - time) : state.pausedMs
+}
+function running(w: Widget) {
+  const state = timerStates.get(w.id)
+  return !!state && 'until' in state && state.until > now.value.getTime()
+}
+function duration(w: Widget) {
+  const n = Math.ceil(remainingMs(w, now.value.getTime()) / 1000)
+  return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0')
+}
+function toggleTimer(w: Widget) {
+  const time = Date.now()
+  const ms = remainingMs(w, time)
+  const state = timerStates.get(w.id)
+  timerStates.set(w.id, state && 'until' in state && ms > 0
+    ? { pausedMs: ms }
+    : { until: time + (ms || (w.minutes || 5) * 60_000) })
+  updateClock(time)
+}
+async function project() {
+  projecting.value = true
+  await nextTick()
+  projection.value?.showModal()
+  try {
+    await projection.value?.requestFullscreen?.()
+  }
+  catch {
+    /* The dialog also supports projection when fullscreen is unavailable. */
+  }
+}
+function leave() {
+  if (document.fullscreenElement === projection.value) void document.exitFullscreen().catch(() => {})
+  projection.value?.close()
+  projecting.value = false
+}
+function removeWidget(index: number) {
+  widgets.value.splice(index, 1)
+  edit()
+}
+function setDuration(id: string) {
+  timerStates.delete(id)
+  edit()
+}
+async function chooseScreen(event: Event) {
+  const el = event.target as HTMLSelectElement
+  const chosen = el.value
+  // Keep the current screen selected while the question is open.
+  el.value = activeId.value
+  await switchTo(chosen)
+  el.value = activeId.value
+}
+</script>
+
+<template>
+  <div class="board-workspace">
+    <div class="board-tools">
+      <label class="board-select">Disposition enregistrée<select
+        :value="activeId"
+        @change="chooseScreen"
+      >
+        <option value="">Nouvelle disposition</option>
+        <option
+          v-for="s in screens"
+          :key="s.id"
+          :value="s.id"
+        >{{ s.data.title }}</option>
+      </select></label>
+      <button
+        class="button"
+        @click="switchTo('')"
+      >
+        <Plus :size="16" />Nouveau
+      </button>
+    </div>
+    <div
+      class="board-shell light-surface"
+      :style="boardStyle"
+    >
+      <div class="board-title">
+        <CalendarClock :size="23" />
+        <h2>{{ title || 'Écran de classe' }}</h2>
+        <button
+          class="button project-btn"
+          :disabled="!widgets.length"
+          @click="project"
+        >
+          <Maximize2 :size="16" />Projeter
+        </button>
+      </div>
+      <a
+        v-if="photo"
+        class="board-credit"
+        :href="photo.page"
+        target="_blank"
+        rel="noopener noreferrer"
+      >{{ photo.credit }}</a>
+      <BoardWidgets
+        :widgets="widgets"
+        :columns="columns"
+        :now="now"
+        :duration="duration"
+        :running="running"
+        @toggle="toggleTimer"
+        @reset="timerStates.delete($event)"
+      />
+    </div>
+    <form
+      class="board-editor"
+      @submit.prevent="persist"
+    >
+      <header class="board-settings-title">
+        <SlidersHorizontal :size="20" /><h2>Réglages de l’écran</h2>
+      </header>
+      <div class="board-settings-grid">
+        <section class="board-appearance">
+          <h3>Apparence</h3>
+          <label>Nom de l’écran<input
+            v-model="title"
+            required
+            maxlength="160"
+            @input="edit"
+          ></label>
+          <fieldset class="board-columns">
+            <legend>Colonnes</legend>
+            <label
+              v-for="c in 3"
+              :key="c"
+            >
+              <input
+                v-model="columns"
+                type="radio"
+                name="board-columns"
+                :value="c"
+                @change="edit"
+              >
+              <span><i aria-hidden="true"><b
+                v-for="n in c"
+                :key="n"
+              /></i>{{ c }}<span class="sr-only"> {{ c === 1 ? 'colonne' : 'colonnes' }}</span><Check
+                v-if="columns === c"
+                :size="14"
+              /></span>
+            </label>
+          </fieldset>
+          <fieldset class="board-backgrounds">
+            <legend>Fond de l’écran</legend>
+            <label
+              v-for="option in backgrounds"
+              :key="option.value"
+            >
+              <input
+                v-model="background"
+                type="radio"
+                name="board-background"
+                :value="option.value"
+                @change="edit"
+              >
+              <span><i :class="option.value"><component
+                :is="option.icon"
+                v-if="option.icon"
+                :size="15"
+              /></i>{{ option.label }}<Check
+                v-if="background === option.value"
+                :size="14"
+              /></span>
+            </label>
+          </fieldset>
+          <small
+            v-if="photoStatus"
+            role="status"
+          >{{ photoStatus }}</small>
+        </section>
+        <section class="board-modules">
+          <h3>Modules à projeter</h3>
+          <div class="widget-rows">
+            <article
+              v-for="(w, index) in widgets"
+              :key="w.id"
+              :class="'module-' + w.type"
+            >
+              <div class="widget-settings-head">
+                <component
+                  :is="icons[w.type]"
+                  :size="18"
+                /><strong>{{ labels[w.type] }}</strong><button
+                  type="button"
+                  class="icon-button small"
+                  aria-label="Déplacer vers le haut"
+                  :disabled="index === 0"
+                  @click="move(index, -1)"
+                >
+                  <ArrowUp :size="16" />
+                </button><button
+                  type="button"
+                  class="icon-button small"
+                  aria-label="Déplacer vers le bas"
+                  :disabled="index === widgets.length - 1"
+                  @click="move(index, 1)"
+                >
+                  <ArrowDown :size="16" />
+                </button><button
+                  type="button"
+                  class="icon-button small"
+                  aria-label="Retirer le module"
+                  @click="removeWidget(index)"
+                >
+                  <X :size="16" />
+                </button>
+              </div>
+              <label v-if="w.type === 'instruction'">Consigne à projeter<textarea
+                v-model="w.text"
+                rows="2"
+                maxlength="3000"
+                @input="edit"
+              />
+              </label>
+              <label v-if="w.type === 'timer'">Durée en minutes<input
+                v-model.number="w.minutes"
+                type="number"
+                min="1"
+                max="240"
+                required
+                @input="setDuration(w.id)"
+              ></label>
+            </article>
+          </div>
+          <p
+            v-if="!widgets.length"
+            class="muted"
+          >
+            Ajoutez un premier module à projeter.
+          </p>
+          <div
+            class="module-add"
+            role="group"
+            aria-label="Ajouter un module"
+          >
+            <button
+              v-for="(name, type) in labels"
+              :key="type"
+              class="button"
+              type="button"
+              :aria-label="'Ajouter un module ' + name"
+              @click="addWidget(type)"
+            >
+              <Plus :size="15" />{{ name }}
+            </button>
+          </div>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <button
+          v-if="activeId"
+          type="button"
+          class="icon-button danger-icon"
+          aria-label="Supprimer cet écran"
+          @click="erase"
+        >
+          <Trash2 :size="17" />
+        </button><span role="status">{{ notice }}</span><button
+          class="button primary"
+          type="submit"
+          :disabled="busy"
+        >
+          <Save :size="16" />Enregistrer
+        </button>
+      </div>
+    </form>
+    <Teleport to="body">
+      <dialog
+        v-if="projecting"
+        ref="projection"
+        class="projection light-surface"
+        :style="boardStyle"
+        @cancel.prevent="leave"
+      >
+        <div class="projection-head">
+          <h1>{{ title }}</h1>
+          <button
+            class="button"
+            autofocus
+            @click="leave"
+          >
+            <X :size="18" />Quitter la projection
+          </button>
+        </div>
+        <a
+          v-if="photo"
+          class="board-credit"
+          :href="photo.page"
+          target="_blank"
+          rel="noopener noreferrer"
+        >{{ photo.credit }}</a>
+        <BoardWidgets
+          :widgets="widgets"
+          :columns="columns"
+          :now="now"
+          projected
+          :duration="duration"
+          :running="running"
+          @toggle="toggleTimer"
+          @reset="timerStates.delete($event)"
+        />
+      </dialog>
+    </Teleport>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.board-workspace {
+  display: grid;
+  gap: 19px;
+  container-type: inline-size;
+}
+
+.board-tools,
+.module-add {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+
+.board-select {
+  width: min(310px, 100%);
+}
+
+.board-shell,
+.projection {
+  --photo-shade: color-mix(in srgb, var(--shadow) 65%, transparent);
+
+  background: var(--board-green);
+  color: var(--page);
+  background-image: radial-gradient(color-mix(in srgb, var(--page) 9%, transparent) 0.75px, transparent 0.75px);
+  background-size: 14px 14px;
+}
+
+.board-shell {
+  border: 1px solid var(--board-green);
+  border-radius: 12px;
+  padding: 22px;
+}
+
+.board-title h2 {
+  font-size: 1.65rem;
+}
+
+// Settings rows use the same tint as the module they configure on the board.
+.widget-rows article {
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--module-surface);
+}
+
+.project-btn {
+  margin-left: auto;
+  background: var(--foam);
+  border: 0;
+  min-height: 36px;
+  padding: 8px 12px;
+}
+
+.board-editor {
+  padding: clamp(16px, 2.4vw, 28px);
+  gap: 1.35rem;
+  h3 { font-size: 1rem; color: var(--espresso); }
+  .dialog-actions { margin: 0; }
+  .dialog-actions span { color: var(--muted); font-size: .86rem; }
+}
+
+.board-settings-title {
+  display: flex; align-items: center; gap: .65rem;
+  color: var(--espresso);
+  h2 { font-size: var(--card-title); }
+}
+
+.board-settings-grid {
+  display: grid; gap: 1.75rem;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+}
+
+.board-appearance, .board-modules {
+  min-width: 0; align-content: start; display: grid; gap: .9rem;
+}
+
+.board-appearance fieldset {
+  display: grid; gap: .45rem; padding: 0; margin: 0; border: none; min-width: 0;
+  legend { padding: 0; margin-bottom: .4rem; font-size: .88rem; font-weight: 600; }
+  label { position: relative; min-width: 0; cursor: pointer; }
+  input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; min-height: 0; }
+
+  label > span {
+    display: flex; align-items: center; gap: .5rem; min-height: 42px; padding: .45rem .6rem;
+    border: 1px solid var(--line); border-radius: 7px; background: var(--page);
+  }
+  input:checked + span { border-color: var(--roast); background: var(--foam); color: var(--espresso); }
+  input:focus-visible + span { outline: 2px solid var(--crema); outline-offset: 2px; }
+}
+
+.board-columns {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  label > span { justify-content: center; position: relative; }
+
+  // The check sits in the corner so the column diagram stays centred, as on the background tiles.
+  span > svg { position: absolute; right: .7rem; }
+  i { width: 20px; height: 15px; display: flex; gap: 2px; }
+  b { flex: 1; border: 1px solid currentcolor; border-radius: 2px; }
+}
+
+.board-backgrounds {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr));
+  label > span { font-size: .83rem; }
+  i { width: 20px; height: 20px; border-radius: 4px; flex: none; display: grid; place-items: center; color: var(--on-chrome-strong); }
+  .chalk { background: var(--board-green); } .slate { background: var(--board-slate); }
+  .bing { background: color-mix(in srgb, var(--board-green) 75%, var(--caramel)); } .nasa { background: var(--board-slate); }
+  span > svg { margin-left: auto; }
+}
+
+.widget-rows {
+  gap: .5rem;
+  article { padding: .55rem .75rem; border-radius: 8px; }
+  label { margin-top: .55rem; }
+  input[type='number'] { max-width: 7rem; }
+}
+
+.widget-settings-head {
+  gap: .35rem;
+  strong { margin-right: auto; }
+  > svg { color: var(--module-label); }
+  .icon-button { width: 32px; height: 32px; }
+}
+
+.board-modules .module-add {
+  align-items: center; gap: .45rem; flex-wrap: wrap;
+  .button { min-height: 38px; padding: .4rem .65rem; font-size: .85rem; }
+}
+
+@container (max-width: 45rem) {
+  .board-settings-grid { grid-template-columns: 1fr; }
+}
+
+.projection {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: clamp(16px, 3.5vw, 60px);
+  overflow: auto;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: var(--espresso);
+  }
+}
+
+.projection-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+
+  h1 {
+    font-size: clamp(1.7rem, 3.5vw, 3.2rem);
+  }
+}
+
+.board-credit { display: block; width: fit-content; max-width: 100%; margin-block: .6rem; padding: .25rem .55rem; background: var(--board-green); color: var(--page); border-radius: 5px; font-size: .8rem; }
+
+@media (width <= 465px) {
+  .board-shell,
+  .board-editor {
+    padding: 14px;
+  }
+
+  .module-add {
+    align-items: stretch;
+
+    select {
+      flex: 1;
+    }
+
+    .button {
+      padding-inline: 8px;
+    }
+  }
+
+  .projection-head {
+    align-items: start;
+    flex-wrap: wrap;
+  }
+
+  .board-title {
+    h2 {
+      font-size: 1.3rem;
+    }
+
+    > svg {
+      display: none;
+    }
+  }
+}
+</style>

@@ -1,0 +1,173 @@
+<script setup lang="ts">
+import { CalendarDays, CalendarPlus } from '@lucide/vue'
+
+const props = defineProps<{
+  day: Date
+  /** A week supplies its own title and subtitle. Days use their date and event count. */
+  title?: string
+  subtitle?: string
+  count?: number
+  emptyTitle?: string
+  /** Local YYYY-MM-DD value when the calendar picker is available. */
+  dateInput?: string
+  headingTag?: 'h2' | 'h3'
+}>()
+const emit = defineEmits<{ select: [Date] }>()
+const dateFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+const eventCount = computed(() => props.count ? props.count + (props.count === 1 ? ' événement' : ' événements') : 'Aucun événement')
+function selectDate(event: Event) {
+  const value = (event.target as HTMLInputElement).value
+  if (value) emit('select', new Date(value + 'T12:00'))
+}
+</script>
+
+<template>
+  <section class="day-sheet">
+    <div class="sheet-title">
+      <component
+        :is="dateInput ? 'label' : 'span'"
+        class="folio-date"
+        :title="dateInput ? 'Aller à une date' : undefined"
+      >
+        <CalendarDays :size="19" />
+        <input
+          v-if="dateInput"
+          type="date"
+          aria-label="Aller à une date"
+          :value="dateInput"
+          @change="selectDate"
+          @click="($event.target as HTMLInputElement).showPicker?.()"
+        >
+      </component>
+      <div>
+        <component
+          :is="headingTag || 'h2'"
+          class="sheet-heading"
+        >
+          {{ title || dateFormat.format(day) }}
+        </component>
+        <small>{{ subtitle ?? eventCount }}</small>
+      </div>
+      <slot name="actions" />
+    </div>
+    <slot name="notice" />
+    <div
+      v-if="count === 0"
+      class="day-empty"
+    >
+      <span class="empty-fold"><CalendarPlus
+        :size="27"
+        :stroke-width="1.4"
+      /></span>
+      <h3>{{ emptyTitle || 'La journée est libre' }}</h3>
+      <slot name="empty" />
+    </div>
+    <slot v-else />
+  </section>
+</template>
+
+<style scoped lang="scss">
+.day-sheet {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+}
+
+.folio-date,
+.empty-fold {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--espresso);
+}
+
+.sheet-heading::first-letter { text-transform: uppercase; }
+
+.sheet-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--line);
+
+  .sheet-heading {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: var(--card-title);
+    letter-spacing: -0.035em;
+  }
+
+  small {
+    display: block;
+    margin-top: 4px;
+  }
+}
+
+.folio-date {
+  width: 38px;
+  height: 42px;
+  border: 1px solid var(--line);
+  background: var(--panel-tint);
+  flex: none;
+  position: relative;
+
+  input[type='date'] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--roast);
+    outline-offset: 2px;
+  }
+}
+
+.day-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(32px, 5vw, 70px) 16px;
+  gap: 10px;
+}
+
+.empty-fold {
+  width: 58px;
+  height: 58px;
+  color: var(--muted);
+  background: var(--panel-tint);
+  transform: rotate(-4deg);
+  border: 1px solid var(--latte);
+  margin-bottom: 4px;
+  border-radius: 11px 11px 11px 2px;
+}
+
+.day-empty h3 {
+  font: 400 1.65rem var(--serif);
+  letter-spacing: -0.035em;
+}
+
+.day-empty :slotted(p) {
+  color: var(--muted);
+  font-size: 0.94rem;
+  max-width: 40ch;
+}
+
+.day-empty :slotted(.button) {
+  margin-top: 7px;
+}
+
+@media (width <= 720px) {
+  .sheet-title { padding: 16px; }
+}
+
+@media (width <= 465px) {
+  .day-empty { padding: 30px 14px; }
+}
+</style>

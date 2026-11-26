@@ -1,0 +1,89 @@
+import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:flutter/widgets.dart';
+import 'package:forui/forui.dart';
+
+/// The web's segmented control: a pale track holding a lighter, raised choice.
+class Segmented<T> extends StatelessWidget {
+  /// Creates a segmented control.
+  const Segmented({
+    super.key,
+    required this.values,
+    required this.value,
+    required this.onChanged,
+    this.label,
+    this.expand = false,
+  });
+
+  /// Choices, each with its label.
+  final Map<T, String> values;
+
+  /// Current choice.
+  final T? value;
+
+  /// Called with the choice the user presses.
+  final ValueChanged<T> onChanged;
+
+  /// Spoken name of the group of choices.
+  final String? label;
+
+  /// Shares the whole width between the choices instead of fitting their labels.
+  final bool expand;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    container: true,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: shade,
+        border: Border.all(color: edge),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Row(
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            for (final MapEntry(:key, value: text) in values.entries)
+              Flexible(
+                fit: expand ? FlexFit.tight : FlexFit.loose,
+                child: FTappable(
+                  selected: key == value,
+                  semanticsInMutuallyExclusiveGroup: true,
+                  semanticsChecked: key == value,
+                  onPress: () => onChanged(key),
+                  builder: (context, states, _) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    constraints: const BoxConstraints(minHeight: 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: key == value ? cream : null,
+                      borderRadius: BorderRadius.circular(6),
+                      boxShadow: key == value
+                          ? const [
+                              BoxShadow(
+                                color: Color(0x26382417),
+                                blurRadius: 3,
+                                offset: Offset(0, 1),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: key == value ? espresso : const Color(0xff52453d),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

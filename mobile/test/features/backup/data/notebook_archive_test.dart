@@ -1,0 +1,65 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/backup/data/notebook_archive.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
+import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:checks/checks.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+void main() {
+  final Uint8List fixture = File('../carnet/tests/fixtures/notebook-v1.json').readAsBytesSync();
+  test('restauration web vers mobile hors ligne, puis export avec les mêmes fichiers et identifiants', () async {
+    final db = AgendaStore(db: sqlite3.openInMemory());
+    addTearDown(db.db.close);
+    final archive = NotebookArchive.read(fixture);
+    check(archive.restore(db, 'local')).equals(5);
+    final Entry row = db.get('local', archive.items.first['id'] as String)!;
+    db.edit('local', row.id, {
+      ...row.data,
+      'content': 'Version du téléphone',
+      'schoolId': 'privé',
+    }, expectedGeneration: row.generation);
+    check(archive.restore(db, 'local')).equals(0);
+    final Uint8List copy = await NotebookArchive.export(
+      db.list('local'),
+      (id) async => db.fileBytes('local', id)!,
+    );
+    final restored = NotebookArchive.read(copy);
+    check(restored.restore(db, 'autre')).equals(5);
+    check(restored.files.values.single).deepEquals(archive.files.values.single);
+    final Entry next = db.get('autre', row.id)!;
+    check(next.data['schoolId']).isNull;
+    check(next.data['content']).equals('Version du téléphone');
+    check(next.data['assignments']).isA<Iterable<dynamic>>().deepEquals(row.data['assignments'] as Iterable<dynamic>);
+    db.edit(
+      'autre',
+      next.id,
+      next.data,
+      expectedGeneration: next.generation,
+      deleted: true,
+    );
+    check(archive.restore(db, 'autre')).equals(1);
+    check(db.get('autre', next.id)!.deleted).isFalse;
+  });
+  test('une archive altérée, incomplète ou en double est rejetée avant la restauration', () {
+    for (final alter in <void Function(Json)>[
+      (raw) => raw['version'] = 9,
+      (raw) => raw['files'].clear(),
+      (raw) => raw['files'][raw['files'].keys.first] = base64Encode([42]),
+      (raw) => raw['items'].add(raw['items'].first),
+      (raw) => raw['items'][0]['data']['attachments'] = 'invalide',
+    ]) {
+      final raw = jsonDecode(utf8.decode(fixture)) as Json;
+      alter(raw);
+      check(
+        () => NotebookArchive.read(
+          Uint8List.fromList(utf8.encode(jsonEncode(raw))),
+        ),
+      ).throws<FormatException>();
+    }
+  });
+}

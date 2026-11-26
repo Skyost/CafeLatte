@@ -1,0 +1,6 @@
+@mixin menu-type($weight: 800) {
+  font-family: var(--display);
+  font-weight: $weight;
+  font-stretch: 76%;
+  letter-spacing: -0.02em;
+}

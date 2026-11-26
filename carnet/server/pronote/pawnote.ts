@@ -1,0 +1,197 @@
+import {
+  apiProperties,
+  decodeAttachment,
+  decodeTimetable,
+  RequestFN,
+  TabLocation,
+  timetableICalURL,
+  type SessionHandle,
+  type TimetableClassLesson
+} from '@blockshub/pawnote-lts'
+
+export * from '@blockshub/pawnote-lts'
+
+type Course = Pick<TimetableClassLesson, 'id' | 'kind'>
+type List<T> = { V?: T[] }
+type Block = {
+  cours?: {
+    V?: {
+      N?: string
+    }
+  }
+  ListePieceJointe?: List<unknown>
+}
+type Journal = {
+  cours?: {
+    V?: {
+      N?: string
+    }
+  }
+  listeContenus?: List<Block>
+  ListeTravailAFaire?: List<Block>
+}
+type JournalPage = { listeCahiersDeTexte?: List<Journal> }
+type AccountPage = {
+  iCal?: {
+    liste?: List<{ paramICal?: string, paramSuppl?: string }>
+  }
+}
+
+async function requestPage<T>(session: SessionHandle, name: string, tab: number, data?: Record<string, unknown>) {
+  const fields = apiProperties(session)
+  const request = new RequestFN(session, name, {
+    [fields.signature]: {
+      onglet: tab
+    },
+    ...(data && { [fields.data]: data })
+  })
+  const response = await request.send()
+  return response.data[fields.data] as T
+}
+
+/** The student timetable decoder recognises groups (2) but omits whole classes (1). */
+export async function timetableFromWeek(session: SessionHandle, week: number) {
+  const resource = {
+    N: session.userResource.id,
+    G: session.userResource.kind,
+    L: session.userResource.name
+  }
+  const data = await requestPage<{
+    ListeCours?: {
+      ListeContenus?: {
+        V: {
+          G?: number
+          L?: string
+        }[]
+      }
+    }[]
+  }>(
+    session,
+    'PageEmploiDuTemps',
+    TabLocation.Timetable,
+    {
+      Ressource: resource,
+      ressource: resource,
+      NumeroSemaine: week,
+      numeroSemaine: week,
+      edt: {
+        G: 16,
+        L: 'Emploi du temps'
+      },
+      estEDTAnnuel: false,
+      estEDTPermanence: false,
+      avecAbsencesEleve: false,
+      avecRessourcesLibrePiedHoraire: false,
+      avecAbsencesRessource: true,
+      avecInfosPrefsGrille: true,
+      avecConseilDeClasse: true,
+      avecCoursSortiePeda: true,
+      avecDisponibilites: true,
+      avecRetenuesEleve: true
+    }
+  )
+  for (const course of data.ListeCours || []) {
+    const labels = course.ListeContenus?.V
+    if (labels && !labels.some(e => e.G === 2)) {
+      for (const e of labels) if (e.G === 1) e.G = 2
+    }
+  }
+  return decodeTimetable(data, session)
+}
+
+/** Request the teacher's private iCalendar export URL using the active provider session. */
+export async function teacherCalendarURL(session: SessionHandle) {
+  if ((session.instance.version[0] ?? 0) < 2024) return null
+  const account = await requestPage<AccountPage>(session, 'PageInfosPerso', TabLocation.Account)
+  const entry = account.iCal?.liste?.V?.[0]
+  if (!entry?.paramICal || !entry.paramSuppl) return null
+  const feed = new URL(timetableICalURL(session, entry.paramICal, 'mesinformations'))
+  feed.searchParams.set('param', entry.paramSuppl)
+  return feed
+}
+
+const journalTab = 28
+
+/** Request the school-defined categories available for lesson content. */
+export function teacherJournalCategories(session: SessionHandle) {
+  return requestPage<unknown>(session, 'PageSaisieCahierDeTextes_General', journalTab, {
+    DemandeDomainePresence: false
+  })
+}
+
+/** Read the native journal for the selected course and school week. */
+export function teacherLessonJournal(session: SessionHandle, course: Course, week: number) {
+  return requestPage<JournalPage>(session, 'PageSaisieCahierDeTextes', journalTab, {
+    cours: {
+      N: course.id,
+      G: course.kind
+    },
+    numeroSemaine: week,
+    avecCDT: true,
+    avecJoursPresence: false
+  })
+}
+
+/** Submit the journal change and associated file operations for one course. */
+export function saveTeacherLessonJournal(
+  session: SessionHandle,
+  course: Pick<Course, 'id'>,
+  week: number,
+  journal: Record<string, unknown>,
+  files?: Record<string, unknown>[]
+) {
+  return requestPage(session, 'SaisieCahierDeTextes', journalTab, {
+    cours: {
+      N: course.id
+    },
+    numeroSemaine: week,
+    ListeCahierDeTextes: [journal],
+    ...(files?.length && { ListeFichiers: files }),
+    forcerSaisie: false
+  })
+}
+
+/** Read the attachments available for the selected course and week. */
+export async function teacherLessonAttachments(session: SessionHandle, course: Course, week: number) {
+  const page = await teacherLessonJournal(session, course, week)
+  const matches = page.listeCahiersDeTexte?.V?.filter(j => j.cours?.V?.N === course.id)
+  const journal = matches?.length === 1 ? matches[0] : undefined
+  const work = journal?.ListeTravailAFaire?.V?.filter(block => block.cours?.V?.N === course.id) ?? []
+  const blocks = [...(journal?.listeContenus?.V ?? []), ...work]
+  return blocks.flatMap(block => (block.ListePieceJointe?.V ?? []).map(file => decodeAttachment(file, session)))
+}
+
+/** Pawnote's upload helper converts the multipart body to text. Keep binary documents as Blobs. */
+export function uploadTeacherFile(
+  session: SessionHandle,
+  portal: string,
+  name: string,
+  bytes: Uint8Array<ArrayBuffer>,
+  send = fetch
+) {
+  return session.queue.push(async () => {
+    const info = session.information
+    const url = new URL(info.url + '/uploadfilesession/' + info.accountKind + '/' + info.id)
+    if (url.origin !== new URL(portal).origin || url.protocol !== 'https:')
+      throw Error('Serveur de fichiers PRONOTE inattendu.')
+    const fields = apiProperties(session)
+    const call = new RequestFN(session, 'SaisieCahierDeTextes', {})
+    const id = 'selecfile_' + crypto.randomUUID()
+    const form = new FormData()
+    form.append(fields.fileUploadOrderNumber, call.process().order)
+    form.append(fields.fileUploadSession, String(info.id))
+    form.append(fields.fileUploadRequestId, 'SaisieCahierDeTextes')
+    form.append(fields.fileUploadFileId, id)
+    form.append('files[]', new Blob([bytes]), name)
+    const result = await send(url, {
+      method: 'POST',
+      body: form,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(30000)
+    })
+    if (!result.ok || ((await result.json()) as { etat?: number }).etat !== 1)
+      throw Error('PRONOTE n’a pas accepté le document.')
+    info.order++
+    return id
+  })
+}

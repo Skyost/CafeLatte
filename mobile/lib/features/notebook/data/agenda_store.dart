@@ -1,0 +1,227 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:collection/collection.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+/// SQLite-backed notebook, partitioned by instance and account for offline editing.
+class AgendaStore {
+  /// Open the local notebook tables if they do not yet exist.
+  AgendaStore({required this.db}) {
+    db.execute(
+      'CREATE TABLE IF NOT EXISTS sync_positions(scope TEXT PRIMARY KEY, cursor INTEGER NOT NULL)',
+    );
+    db.execute(
+      'CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    );
+    db.execute(
+      'CREATE TABLE IF NOT EXISTS lesson_files(scope TEXT NOT NULL,id TEXT NOT NULL,bytes BLOB NOT NULL,sent INTEGER NOT NULL,PRIMARY KEY(scope,id))',
+    );
+    db.execute('''CREATE TABLE IF NOT EXISTS entries (
+      scope TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, revision INTEGER NOT NULL,
+      deleted INTEGER NOT NULL, dirty INTEGER NOT NULL, generation INTEGER NOT NULL,
+      conflict TEXT, PRIMARY KEY(scope, id))''');
+  }
+
+  /// SQLite connection owning the cached items and their synchronization cursors.
+  final Database db;
+
+  /// Instance selected for sign-in on this device, independent of the active account.
+  String? get preferredInstance => db.select("SELECT value FROM preferences WHERE key='auth.instance'").firstOrNull?['value'] as String?;
+
+  /// Remember the sign-in destination across sessions and app restarts.
+  void setPreferredInstance(String origin) => db.execute(
+    "INSERT OR REPLACE INTO preferences VALUES('auth.instance', ?)",
+    [origin],
+  );
+
+  /// Last agenda range selected on this device.
+  bool get weeklyAgenda => db.select("SELECT value FROM preferences WHERE key='agenda.range'").firstOrNull?['value'] == 'week';
+
+  /// Persist the agenda range used when reopening the notebook.
+  void setWeeklyAgenda(bool weekly) => db.execute(
+    "INSERT OR REPLACE INTO preferences VALUES('agenda.range', ?)",
+    [if (weekly) 'week' else 'day'],
+  );
+
+  /// School holiday zone chosen for repeated lessons, or null when holidays are ignored.
+  String? get holidayZone => db.select("SELECT value FROM preferences WHERE key='holiday.zone'").firstOrNull?['value'] as String?;
+
+  /// Remember the zone used to skip holiday weeks, or forget it with null.
+  void setHolidayZone(String? zone) => zone == null
+      ? db.execute("DELETE FROM preferences WHERE key='holiday.zone'")
+      : db.execute(
+          "INSERT OR REPLACE INTO preferences VALUES('holiday.zone', ?)",
+          [zone],
+        );
+
+  /// Save attachment bytes and retain an existing successful upload marker.
+  void cacheFile(
+    String scope,
+    String id,
+    Uint8List bytes, {
+    bool sent = false,
+  }) {
+    db.execute(
+      'INSERT INTO lesson_files VALUES(?,?,?,?) ON CONFLICT(scope,id) DO UPDATE SET sent=MAX(sent,excluded.sent)',
+      [scope, id, bytes, if (sent) 1 else 0],
+    );
+  }
+
+  /// Read cached file bytes, optionally restricting the lookup to pending uploads.
+  Uint8List? fileBytes(String scope, String id, {bool pendingOnly = false}) {
+    final ResultSet rows = db.select(
+      'SELECT bytes FROM lesson_files WHERE scope=? AND id=? ${pendingOnly ? 'AND sent=0' : ''}',
+      [scope, id],
+    );
+    return rows.firstOrNull?['bytes'] as Uint8List?;
+  }
+
+  /// Read the current account's cached entries, including tombstones.
+  List<Entry> list(String scope) => db.select('SELECT * FROM entries WHERE scope = ? ORDER BY id', [scope]).map(Entry.fromRow).toList();
+
+  /// Look up a single item within its account scope.
+  Entry? get(String scope, String id) {
+    final ResultSet rows = db.select('SELECT * FROM entries WHERE scope = ? AND id = ?', [
+      scope,
+      id,
+    ]);
+    return rows.isEmpty ? null : Entry.fromRow(rows.single);
+  }
+
+  /// Record a local edit only if the expected device generation is still current.
+  void edit(
+    String scope,
+    String id,
+    Json body, {
+    required int? expectedGeneration,
+    bool deleted = false,
+  }) {
+    final Entry? entry = get(scope, id);
+    if (entry?.generation != expectedGeneration) {
+      throw StateError(translations.notebook.entryChanged);
+    }
+    db.execute(
+      '''INSERT INTO entries (scope,id,body,revision,deleted,dirty,generation)
+      VALUES (?,?,?,0,?,1,1) ON CONFLICT(scope,id) DO UPDATE SET
+      body=excluded.body, deleted=excluded.deleted, dirty=1, generation=generation+1''',
+      [scope, id, jsonEncode(body), if (deleted) 1 else 0],
+    );
+  }
+
+  void _replace(String scope, Json remote) {
+    db.execute(
+      '''INSERT INTO entries (scope,id,body,revision,deleted,dirty,generation)
+      VALUES (?,?,?,?,?,0,1) ON CONFLICT(scope,id) DO UPDATE SET body=excluded.body,
+      revision=excluded.revision, deleted=excluded.deleted, dirty=0, conflict=NULL, generation=generation+1''',
+      [
+        scope,
+        remote['id'],
+        jsonEncode(remote['data']),
+        remote['revision'],
+        if (remote['deleted'] as bool) 1 else 0,
+      ],
+    );
+  }
+
+  /// Get the last incremental cursor committed for this account.
+  int position(String scope) =>
+      db.select('SELECT cursor FROM sync_positions WHERE scope=?', [
+            scope,
+          ]).firstOrNull?['cursor']
+          as int? ??
+      0;
+
+  /// Apply one page and its cursor atomically, keeping pending edits after a server reset.
+  void receivePage(String scope, Json page, int after) {
+    db.execute('BEGIN');
+    try {
+      if (position(scope) != after) {
+        db.execute('ROLLBACK');
+        return;
+      }
+      if (page['reset'] == true) {
+        // A restored server can have lower revisions. Keep pending local edits.
+        db.execute('DELETE FROM entries WHERE scope=? AND dirty=0', [scope]);
+        db.execute(
+          'UPDATE entries SET revision=0, conflict=NULL WHERE scope=? AND dirty=1',
+          [scope],
+        );
+      }
+      for (final row in page['items'] as List) {
+        receive(scope, row as Json);
+      }
+      if (page['cursor'] is int) {
+        db.execute(
+          'INSERT OR REPLACE INTO sync_positions(scope,cursor) VALUES(?,?)',
+          [scope, page['cursor']],
+        );
+      }
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
+  /// Merge a remote item, retaining concurrent local changes for conflict resolution.
+  void receive(String scope, Json remote) {
+    final Entry? entry = get(scope, remote['id'] as String);
+    if (entry == null) {
+      _replace(scope, remote);
+      return;
+    }
+    final revision = remote['revision'] as int;
+    if (revision <= entry.revision) {
+      return;
+    }
+    if (!entry.dirty) {
+      _replace(scope, remote);
+      return;
+    }
+    final bool matches = entry.deleted == remote['deleted'] && (entry.deleted || const DeepCollectionEquality().equals(entry.data, remote['data']));
+    if (matches) {
+      acknowledge(scope, entry, remote);
+    } else {
+      db.execute('UPDATE entries SET conflict=? WHERE scope=? AND id=?', [
+        jsonEncode(remote),
+        scope,
+        entry.id,
+      ]);
+    }
+  }
+
+  /// Acknowledge the transmitted generation while preserving subsequent offline edits.
+  void acknowledge(String scope, Entry sent, Json remote) {
+    db.execute(
+      '''UPDATE entries SET revision=?, dirty=CASE WHEN generation=? THEN 0 ELSE 1 END,
+      conflict=NULL WHERE scope=? AND id=?''',
+      [remote['revision'], sent.generation, scope, sent.id],
+    );
+  }
+
+  /// Choose a local or remote version after verifying the conflict is still current.
+  void resolve(String scope, Entry entry, {required bool useLocal}) {
+    final Json? remote = entry.conflict;
+    if (remote == null) {
+      return;
+    }
+    final Entry? current = get(scope, entry.id);
+    if (current?.generation != entry.generation || current?.conflict?['revision'] != remote['revision']) {
+      throw StateError(
+        translations.notebook.entryChangedCompare,
+      );
+    }
+    if (useLocal) {
+      db.execute(
+        'UPDATE entries SET revision=?, conflict=NULL WHERE scope=? AND id=?',
+        [remote['revision'], scope, entry.id],
+      );
+    } else {
+      _replace(scope, remote);
+    }
+  }
+}

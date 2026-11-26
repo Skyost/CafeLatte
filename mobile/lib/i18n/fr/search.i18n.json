@@ -1,0 +1,5 @@
+{
+  "hint": "Cherchez dans les cours, les événements, le pense-bête et vos liens. Les accents et les majuscules sont ignorés.",
+  "noResult": "Rien ne correspond à « {text} ». Essayez un autre mot, une classe ou une salle.",
+  "placeholder": "Un cours, une classe, un devoir, une note…"
+}

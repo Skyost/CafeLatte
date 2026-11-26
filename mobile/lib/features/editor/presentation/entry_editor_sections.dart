@@ -1,0 +1,508 @@
+part of 'entry_editor.dart';
+
+/// The PRONOTE connection to renew before editing the journal, then its confirmation.
+class _ReconnectNotice extends StatelessWidget {
+  /// Creates the notice.
+  const _ReconnectNotice({required this.restored, required this.onRenew});
+
+  /// Whether the connection was renewed.
+  final bool restored;
+
+  /// Opens the teacher portal to renew the connection.
+  final VoidCallback onRenew;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      FAlert(
+        icon: Icon(restored ? FLucideIcons.circleCheck : FLucideIcons.triangleAlert),
+        title: Text(restored ? translations.common.reconnected : translations.common.pronoteReconnect),
+        subtitle: restored ? null : Text(translations.editor.pronoteReconnectJournal),
+      ),
+      if (!restored) ...[
+        const SizedBox(height: 8),
+        FButton(
+          variant: FButtonVariant.outline,
+          prefix: const Icon(FLucideIcons.rotateCw),
+          onPress: onRenew,
+          child: Text(translations.common.renewConnection),
+        ),
+      ],
+      const SizedBox(height: 18),
+    ],
+  );
+}
+
+/// A lesson read from the PRONOTE timetable, whose slot cannot be edited.
+class _TimetableSummary extends StatelessWidget {
+  /// Creates the summary of the lesson [title].
+  const _TimetableSummary({
+    required this.title,
+    required this.start,
+    required this.end,
+    required this.group,
+    required this.room,
+  });
+
+  /// Lesson name.
+  final String title;
+
+  /// Start of the slot, as displayed.
+  final String start;
+
+  /// End of the slot, as displayed.
+  final String end;
+
+  /// Class or group.
+  final String group;
+
+  /// Room.
+  final String room;
+
+  @override
+  Widget build(BuildContext context) => PaperPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: display.copyWith(fontSize: 22, color: espresso)),
+        const SizedBox(height: 2),
+        Row(
+          children: [
+            const Icon(FLucideIcons.lock, size: 14, color: muted),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                translations.editor.pronoteReadOnly,
+                style: const TextStyle(color: muted, fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 28,
+          runSpacing: 10,
+          children: [
+            for (final (label, value) in [
+              (translations.editor.start, start),
+              (translations.editor.end, end),
+              (translations.editor.group, group),
+              (translations.editor.room, room),
+            ])
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: const TextStyle(color: muted, fontSize: 13)),
+                  Text(value.isEmpty ? translations.common.notProvided : value),
+                ],
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// The checklist of things to prepare, with a field to add one.
+class _TodoList extends StatelessWidget {
+  /// Creates the checklist of [todos].
+  const _TodoList({
+    required this.todos,
+    required this.input,
+    required this.onToggle,
+    required this.onRemove,
+    required this.onAdd,
+  });
+
+  /// Things to prepare, in order.
+  final List<Json> todos;
+
+  /// Text of the next thing to add.
+  final TextEditingController input;
+
+  /// Called when a thing is checked or unchecked.
+  final void Function(Json todo, bool done) onToggle;
+
+  /// Removes a thing from the list.
+  final ValueChanged<Json> onRemove;
+
+  /// Adds the typed thing to the list.
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final todo in todos)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: FCheckbox(
+                  value: todo['done'] == true,
+                  label: Text(todo['text'] as String),
+                  onChange: (done) => onToggle(todo, done),
+                ),
+              ),
+              IconAction(
+                icon: FLucideIcons.x,
+                label: translations.editor.removeTask,
+                onPress: () => onRemove(todo),
+              ),
+            ],
+          ),
+        ),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: 8,
+        children: [
+          Expanded(
+            child: FTextField(
+              control: FTextFieldControl.managed(controller: input),
+              hint: translations.editor.addTask,
+              textCapitalization: TextCapitalization.sentences,
+              onSubmit: (_) => onAdd(),
+            ),
+          ),
+          FButton.icon(
+            semanticsLabel: translations.editor.addThisTask,
+            onPress: onAdd,
+            child: const Icon(FLucideIcons.plus),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// Date, times, class and room of a dated entry.
+class _ScheduleFields extends StatelessWidget {
+  /// Creates the fields of an entry of [kind].
+  const _ScheduleFields({
+    required this.kind,
+    required this.start,
+    required this.end,
+    required this.groups,
+    required this.group,
+    required this.location,
+    required this.onStart,
+    required this.onEnd,
+  });
+
+  /// Kind of the entry; a task only has a due date and time.
+  final String kind;
+
+  /// Start, or due date and time of a task.
+  final DateTime start;
+
+  /// End of an event.
+  final DateTime end;
+
+  /// Classes found in the notebook, offered as shortcuts.
+  final List<String> groups;
+
+  /// Class or group of the entry.
+  final TextEditingController group;
+
+  /// Room of the entry.
+  final TextEditingController location;
+
+  /// Called with the new start; the end moves with it.
+  final ValueChanged<DateTime> onStart;
+
+  /// Called with the new end.
+  final ValueChanged<DateTime> onEnd;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      FDateField.calendar(
+        label: Text(kind == 'task' ? translations.editor.due : translations.editor.date),
+        selectionControl: FDateSelectionControl.managedSingle(
+          initial: DateTime.utc(start.year, start.month, start.day),
+          onChange: (d) {
+            if (d != null) {
+              onStart(DateTime(d.year, d.month, d.day, start.hour, start.minute));
+            }
+          },
+        ),
+      ),
+      const SizedBox(height: 14),
+      Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: FTimeField.picker(
+              label: Text(kind == 'task' ? translations.editor.time : translations.editor.start),
+              hour24: true,
+              control: FTimeFieldControl.managed(
+                initial: FTime(start.hour, start.minute),
+                onChange: (t) {
+                  if (t != null) {
+                    onStart(DateTime(start.year, start.month, start.day, t.hour, t.minute));
+                  }
+                },
+              ),
+            ),
+          ),
+          if (kind != 'task')
+            Expanded(
+              // Rebuilt when the start moves, since the end follows it.
+              child: FTimeField.picker(
+                key: ValueKey(('end', start)),
+                label: Text(translations.editor.end),
+                hour24: true,
+                control: FTimeFieldControl.managed(
+                  initial: FTime(end.hour, end.minute),
+                  onChange: (t) {
+                    if (t != null) {
+                      onEnd(DateTime(end.year, end.month, end.day, t.hour, t.minute));
+                    }
+                  },
+                ),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: 14),
+      if (kind != 'task') ...[
+        _EditorField(controller: group, label: translations.editor.group, hint: translations.editor.groupHint),
+        if (groups.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: ValueListenableBuilder(
+              valueListenable: group,
+              builder: (context, value, _) => Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final g in groups.take(12))
+                    FButton(
+                      variant: value.text == g ? FButtonVariant.secondary : FButtonVariant.outline,
+                      size: FButtonSizeVariant.xs,
+                      mainAxisSize: MainAxisSize.min,
+                      onPress: () => group.text = g,
+                      child: Text(g),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        _EditorField(controller: location, label: translations.editor.room, hint: translations.editor.roomHint),
+      ],
+    ],
+  );
+}
+
+/// The repetition of a lesson or an event, with the school holidays it skips or meets.
+class _RepeatFields extends ConsumerWidget {
+  /// Creates the repetition fields.
+  const _RepeatFields({
+    required this.kind,
+    required this.every,
+    required this.until,
+    required this.occurrences,
+    required this.clashes,
+    required this.avoidHolidays,
+    required this.holidayState,
+    required this.onEvery,
+    required this.onUntil,
+    required this.onZone,
+    required this.onAvoidHolidays,
+  });
+
+  /// Kind of the repeated entry.
+  final String kind;
+
+  /// Weeks between two occurrences, or 0 for a single one.
+  final int every;
+
+  /// Last day an occurrence can fall on.
+  final DateTime until;
+
+  /// Occurrences that will be created after the first one.
+  final List<DateTime> occurrences;
+
+  /// Names of the holidays met by the occurrences.
+  final List<String> clashes;
+
+  /// Whether the occurrences during holidays are skipped.
+  final bool avoidHolidays;
+
+  /// Loading state of the holiday calendar: `idle`, `loading`, `ready` or `error`.
+  final String holidayState;
+
+  /// Called with the chosen number of weeks between occurrences.
+  final ValueChanged<int> onEvery;
+
+  /// Called with the chosen last day.
+  final ValueChanged<DateTime> onUntil;
+
+  /// Called with the chosen holiday zone, or null to ignore holidays.
+  final ValueChanged<String?> onZone;
+
+  /// Called when skipping holidays is turned on or off.
+  final ValueChanged<bool> onAvoidHolidays;
+
+  /// The sentence describing what will be created.
+  String summary(String? zone) {
+    if (occurrences.isEmpty) {
+      return kind == 'lesson' ? translations.editor.firstDateLesson : translations.editor.firstDateEvent;
+    }
+    final String names = clashes.toSet().join(', ');
+    final String last = DateFormat('EEEE d MMMM', 'fr_FR').format(occurrences.last);
+    final String series = kind == 'lesson' ? translations.editor.repeatLessons(count: occurrences.length + 1, date: last) : translations.editor.repeatEvents(count: occurrences.length + 1, date: last);
+    final String holidays = clashes.isNotEmpty && avoidHolidays
+        ? translations.editor.skippedWeeks(n: clashes.length, names: names)
+        : clashes.isNotEmpty
+        ? translations.editor.holidayClash(n: clashes.length, names: names)
+        : holidayState == 'loading'
+        ? translations.editor.readingHolidays
+        : holidayState == 'error'
+        ? translations.editor.holidaysUnavailable
+        : zone == null
+        ? translations.editor.holidayZoneHint
+        : translations.editor.noHolidayClash;
+    return series + holidays + translations.editor.repeatContentHint;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String? zone = ref.watch(holidayZoneProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 14),
+        FSelect<int>(
+          label: Text(translations.editor.repeat),
+          items: {
+            translations.editor.repeatOnce: 0,
+            translations.editor.repeatWeekly: 1,
+            translations.editor.repeatEveryOtherWeek: 2,
+          },
+          control: FSelectControl.managed(
+            initial: every,
+            onChange: (v) => onEvery(v ?? 0),
+          ),
+        ),
+        if (every > 0) ...[
+          const SizedBox(height: 14),
+          FDateField.calendar(
+            label: Text(translations.editor.repeatUntil),
+            selectionControl: FDateSelectionControl.managedSingle(
+              initial: DateTime.utc(until.year, until.month, until.day),
+              onChange: (d) {
+                if (d != null) {
+                  onUntil(DateTime(d.year, d.month, d.day));
+                }
+              },
+            ),
+          ),
+          const SizedBox(height: 14),
+          FSelect<String>(
+            label: Text(translations.editor.holidays),
+            items: {
+              translations.editor.ignoreHolidays: '',
+              for (final zone in holidayZones) zone: zone,
+            },
+            control: FSelectControl.managed(
+              initial: zone ?? '',
+              onChange: (value) => onZone(value == null || value.isEmpty ? null : value),
+            ),
+          ),
+          if (clashes.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            FCheckbox(
+              label: Text(
+                clashes.length > 1 ? translations.editor.skipHolidays(clashCount: clashes.length) : translations.editor.skipHoliday,
+              ),
+              value: avoidHolidays,
+              onChange: onAvoidHolidays,
+            ),
+          ],
+          const SizedBox(height: 12),
+          FAlert(
+            variant: clashes.isNotEmpty && !avoidHolidays ? FAlertVariant.destructive : FAlertVariant.primary,
+            icon: const Icon(FLucideIcons.repeat),
+            title: Text(summary(zone)),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The save buttons, and a link to the school's PRONOTE.
+class _SaveActions extends StatelessWidget {
+  /// Creates the actions.
+  const _SaveActions({
+    required this.enabled,
+    required this.canPublish,
+    required this.portal,
+    required this.onSave,
+    required this.onPublish,
+  });
+
+  /// Whether saving is possible now.
+  final bool enabled;
+
+  /// Whether the journal can be sent to PRONOTE while saving.
+  final bool canPublish;
+
+  /// PRONOTE portal of the school, when it is a safe HTTPS address.
+  final Uri? portal;
+
+  /// Saves the entry.
+  final VoidCallback onSave;
+
+  /// Saves the entry, then sends its journal to PRONOTE.
+  final VoidCallback onPublish;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      FButton(
+        onPress: enabled ? onSave : null,
+        prefix: const Icon(FLucideIcons.check),
+        child: Text(translations.common.save),
+      ),
+      if (canPublish) ...[
+        const SizedBox(height: 8),
+        FButton(
+          variant: FButtonVariant.outline,
+          onPress: enabled ? onPublish : null,
+          child: Text(translations.editor.saveAndSync),
+        ),
+      ],
+      if (portal case final Uri portal) ...[
+        const SizedBox(height: 4),
+        FTappable(
+          semanticsLabel: translations.common.openPronote,
+          onPress: () => launchUrl(portal, mode: LaunchMode.externalApplication),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    translations.editor.pronoteHost(host: portal.host),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: muted, fontSize: 13),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Icon(FLucideIcons.externalLink, size: 14, color: muted),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
+}

@@ -1,0 +1,99 @@
+{
+  "format": "cafe-latte",
+  "version": 1,
+  "items": [
+    {
+      "id": "01234567-89ab-4000-8000-000000000001",
+      "data": {
+        "kind": "lesson",
+        "title": "Fractions",
+        "group": "6e B",
+        "start": "2026-11-30T09:00:00Z",
+        "content": "Partager",
+        "contentOps": [
+          {
+            "insert": "Partager\n"
+          }
+        ],
+        "attachments": [
+          {
+            "fileId": "116a908481ba8f7be832da293a63cd0d35544b251f0b163860c46f21e99b48bc",
+            "label": "fiche.txt"
+          }
+        ],
+        "additionalContents": [
+          {
+            "title": "Correction",
+            "ops": [
+              {
+                "insert": "Résultats\n"
+              }
+            ],
+            "attachments": [
+              {
+                "fileId": "116a908481ba8f7be832da293a63cd0d35544b251f0b163860c46f21e99b48bc",
+                "label": "fiche.txt"
+              }
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "text": "Exercice 2",
+            "attachments": [
+              {
+                "label": "Énoncé",
+                "url": "https://example.org/exercice"
+              }
+            ]
+          }
+        ],
+        "reminderMinutes": 4320
+      }
+    },
+    {
+      "id": "01234567-89ab-4000-8000-000000000002",
+      "data": {
+        "kind": "board",
+        "title": "Écran fractions",
+        "layout": {
+          "columns": 2,
+          "background": "chalk",
+          "widgets": [
+            {
+              "id": "clock",
+              "type": "clock"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "01234567-89ab-4000-8000-000000000003",
+      "data": {
+        "kind": "link",
+        "title": "Ressources",
+        "url": "https://example.org/"
+      }
+    },
+    {
+      "id": "01234567-89ab-4000-8000-000000000004",
+      "data": {
+        "kind": "task",
+        "title": "Préparer les compas",
+        "done": false
+      }
+    },
+    {
+      "id": "01234567-89ab-4000-8000-000000000005",
+      "data": {
+        "kind": "note",
+        "title": "À photocopier",
+        "content": "Fiche 2"
+      }
+    }
+  ],
+  "files": {
+    "116a908481ba8f7be832da293a63cd0d35544b251f0b163860c46f21e99b48bc": "RmljaGUgZnJhY3Rpb25zCg=="
+  }
+}

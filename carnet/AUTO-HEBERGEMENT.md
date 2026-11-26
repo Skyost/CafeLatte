@@ -1,0 +1,145 @@
+# Auto-héberger le carnet
+
+Le **carnet** est la seule application à héberger pour utiliser Café Latte avec vos propres comptes. Il sert l’agenda dans le navigateur, envoie les codes de connexion et synchronise les appareils. La synchronisation est gratuite par défaut. Le compagnon mobile peut rejoindre votre instance en HTTPS, ou en HTTP sur un réseau de confiance. [Connecter le compagnon](../mobile/README.md#connecter-un-carnet)
+
+[Installation](#préparer-linstance) · [Première connexion](#vérifier-la-première-connexion) · [Sauvegardes](#sauvegarder-et-mettre-à-jour) · [Options](#adapter-linstance) · [Cloudflare Workers](#déployer-sur-cloudflare-workers-avec-d1)
+
+Sur un serveur personnel, choisissez **Docker Compose** pour disposer de Node et d’un volume SQLite prêts à l’emploi, ou **Node** si vous gérez déjà vos services de cette façon. Récupérez le code source, puis lancez les commandes depuis la racine du dépôt.
+
+```sh
+git clone https://forge.apps.education.fr/hdelaunay/cafe-latte.git
+cd cafe-latte
+```
+
+## Préparer l’instance
+
+Prévoyez un nom de domaine pointant vers votre serveur, un reverse proxy HTTPS et une messagerie capable d’envoyer les codes de connexion. Sur une nouvelle installation, copiez le modèle d’environnement et générez un secret.
+
+```sh
+cp carnet/.env.example carnet/.env
+chmod 600 carnet/.env
+openssl rand -hex 32
+```
+
+Dans `carnet/.env`, collez la valeur générée dans `CAFELATTE_SECRET`. Renseignez les autres champs avec les valeurs de votre instance. Voici les lignes utiles pour un carnet personnel avec un relais SMTP.
+
+```dotenv
+CAFELATTE_PUBLIC_ORIGIN=https://carnet.exemple.fr
+CAFELATTE_MAIL_DRIVER=smtp
+CAFELATTE_MAIL_FROM=carnet@exemple.fr
+CAFELATTE_SMTP_URL=smtps://utilisateur:mot-de-passe@smtp.exemple.fr:465
+CAFELATTE_INSTANCE_OPERATOR=Nom de l’exploitant
+CAFELATTE_INSTANCE_CONTACT=contact@exemple.fr
+```
+
+Gardez une copie privée du secret avec vos sauvegardes. Il protège notamment les jetons PRONOTE et les liens de calendrier. Laissez `CAFELATTE_SITE_ORIGIN` vide pour un carnet autonome. La navigation et le pied de page proposeront **À propos**.
+
+## Démarrer le serveur
+
+### Docker Compose
+
+```sh
+docker compose --env-file carnet/.env up -d --build
+docker compose --env-file carnet/.env logs -f cafe-latte
+```
+
+Le service écoute sur `127.0.0.1:3000`. Faites pointer votre reverse proxy HTTPS vers cette adresse. Compose règle `CAFELATTE_TRUSTED_PROXIES=1` pour ce proxy local. Le volume nommé `carnet` conserve la base dans `/app/data/cafe-latte.sqlite` entre deux reconstructions. Par exemple, avec Caddy sur la même machine, le bloc suivant suffit à relier le domaine au carnet. [Configuration Compose](../compose.yaml)
+
+```caddyfile
+carnet.exemple.fr {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+### Node et SQLite
+
+Utilisez les versions de Node et de pnpm indiquées dans le [package.json](../package.json). Donnez au compte système qui lance le carnet un répertoire persistant en écriture. Dans `carnet/.env`, réglez par exemple `CAFELATTE_SQLITE_PATH=/srv/cafe-latte/data/carnet.sqlite`.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build:carnet
+HOST=127.0.0.1 PORT=3000 pnpm start
+```
+
+Le serveur charge `carnet/.env` au démarrage et applique le schéma à la première ouverture de la base. Faites tourner la commande de démarrage sous votre gestionnaire de services et dirigez le reverse proxy HTTPS vers le port 3000. Réglez `CAFELATTE_TRUSTED_PROXIES` sur le nombre de proxys de confiance (généralement `1`). Le carnet utilisera l’adresse du visiteur transmise dans `X-Forwarded-For` pour limiter les demandes de code par visiteur plutôt que pour tout le proxy.
+
+### Vérifier la première connexion
+
+1. Ouvrez `/inscription` sur le domaine du carnet. Demandez un code à votre adresse et vérifiez sa réception.
+2. Connectez-vous et créez une fiche. Depuis un autre navigateur ou le compagnon mobile, connectez-vous à **la même instance avec la même adresse** et vérifiez que la fiche apparaît.
+3. Vérifiez `/conditions` et `/confidentialite`. Ces pages reprennent l’exploitant, son contact, les prestataires et les durées configurés sur le carnet.
+
+Si l’inscription est indisponible, ouvrez `/api/instance` et regardez `emailLogin`. La valeur `false` invite à vérifier le secret (au moins 32 caractères) et la configuration de la messagerie. La valeur `true` indique que le carnet est prêt à demander un envoi. Seule la réception du code confirme le bon fonctionnement de la chaîne.
+
+## Sauvegarder et mettre à jour
+
+Sauvegardez **la base et la configuration**, y compris `CAFELATTE_SECRET`. La base contient aussi les documents déposés par les enseignants. Avec SQLite, la commande `.backup` permet une copie cohérente pendant que le carnet fonctionne. Sur le serveur Node, placez-vous dans un répertoire de sauvegarde privé puis lancez la commande suivante avec l’outil `sqlite3`. Adaptez le chemin si votre base se trouve ailleurs.
+
+```sh
+sqlite3 /srv/cafe-latte/data/carnet.sqlite ".backup 'carnet-sauvegarde.sqlite'"
+```
+
+Avec Compose, vous pouvez arrêter temporairement le service, sauvegarder tout le contenu du volume `carnet`, puis redémarrer le service. Vérifiez votre copie en la restaurant sur une instance de test avec le même secret. Pour transférer seulement les fiches d’un enseignant, le carnet propose un [export depuis Mon compte](README.md#emporter-son-carnet).
+
+Avant une mise à jour, faites une sauvegarde. Après avoir récupéré les nouvelles sources, relancez la commande Compose avec `--build` ou, sur Node, réinstallez les dépendances, recompilez le carnet et redémarrez le service.
+
+## Adapter l’instance
+
+Le [modèle d’environnement](.env.example) répertorie les variables. Vous pouvez aussi fixer les paramètres dans [la configuration TypeScript de l’instance](cafe-latte.config.ts) avant de compiler. Chaque valeur explicite y a priorité sur sa variable d’environnement, puis le carnet applique ses valeurs par défaut. Conservez les secrets dans l’environnement du serveur. Les champs, leurs unités et les valeurs par défaut sont documentés dans [server/config.ts](server/config.ts).
+
+### Choisir un service de messagerie
+
+| Transport (`CAFELATTE_MAIL_DRIVER`) | Paramètres |
+| --- | --- |
+| `smtp` | `CAFELATTE_MAIL_FROM` et `CAFELATTE_SMTP_URL`. Encodez les caractères réservés de l’identifiant et du mot de passe dans l’URL. Sur Workers, utilisez `smtps://` avec TLS dès la connexion. |
+| `resend` | `CAFELATTE_MAIL_FROM` et `CAFELATTE_RESEND_API_KEY`. |
+| `cloudflare` | `CAFELATTE_MAIL_FROM` sur un domaine d’envoi activé et une liaison `send_email` nommée `EMAIL`. |
+| `simplemailer-free` ou `simplemailer-template` | `CAFELATTE_SIMPLEMAILER_URL` (répertoire de `send.php`) et `CAFELATTE_SIMPLEMAILER_API_KEY`. Le relais gère l’expéditeur. |
+
+En mode `auto`, le serveur de production choisit Resend si sa clé est présente, puis la liaison Cloudflare si disponible, puis SMTP. Avec SimpleMailer en mode modèle, exportez le message français avec `node carnet/scripts/export-mail-template.ts > code-connexion.fr.json`. Utilisez ce JSON pour `template.locales.fr` dans le `config.php` du relais. Il reçoit les paramètres `code` et `minutes`.
+
+### Régler les durées et la confidentialité
+
+La tâche Nitro `db:cleanup` s’exécute au début de chaque heure par défaut. Elle supprime les codes, sessions, compteurs de demandes et vérifications de PIN expirés. Elle retire aussi les fichiers sans référence active après le délai `unusedFileHours`. Gardez le processus Node en fonctionnement. Pour modifier l’horaire, réglez `cleanupCron` avant la compilation.
+
+Pour documenter votre instance, indiquez l’hébergeur, le service de messagerie, les prestataires, leurs lieux de traitement et les durées réelles de conservation des journaux, des sauvegardes et des justificatifs de facturation. Les champs `privacy.providers` et `privacy.infrastructureRetention` alimentent la page **Confidentialité**. Si vous activez Sentry avec `CAFELATTE_SENTRY_DSN`, précisez aussi le prestataire et la durée de conservation des rapports. Le [réglage du mobile](../mobile/README.md#rapports-derreur-sentry) est indépendant.
+
+Pour préparer le registre de votre instance, distinguez les adresses e-mail et sessions, les fiches pédagogiques et leurs fichiers, les liaisons PRONOTE et, le cas échéant, les données d’abonnement. Relevez pour chacun les destinataires, les durées et la procédure d’effacement, sauvegardes comprises. Pour une instance partagée avec un établissement, convenez avec lui des accès autorisés, notamment pour la liaison PRONOTE. [Modèle de registre de la CNIL](https://www.cnil.fr/fr/RGPD-le-registre-des-activites-de-traitement) · [Conditions d’Index Éducation](https://www.index-education.com/fr/conditions-generales-de-vente.php)
+
+### Relier un établissement
+
+Les enseignants peuvent utiliser le carnet avec les portails déjà pris en charge. Pour un domaine PRONOTE supplémentaire, renseignez `CAFELATTE_PRONOTE_HOSTS`. Pour ajouter un ENT, `CAFELATTE_PRONOTE_ENT_PORTALS` accepte un objet JSON associant le nom du portail à son adresse HTTPS. [Catalogue des ENT](shared/ent-portals.ts) · [Parcours professeur](README.md#relier-pronote-et-publier-une-séance)
+
+Pour actualiser les emplois du temps lorsque le carnet est fermé, configurez un secret dédié `CAFELATTE_CALENDAR_CRON_SECRET` d’au moins 32 caractères. Configurez votre planificateur pour exécuter cette commande chaque minute avec les deux variables disponibles dans son environnement.
+
+```sh
+curl --fail --silent --show-error -X POST "$CAFELATTE_PUBLIC_ORIGIN/api/maintenance/calendar" \
+  -H "Authorization: Bearer $CAFELATTE_CALENDAR_CRON_SECRET" -H 'Content-Type: application/json' -d '{}'
+```
+
+Chaque appel traite un calendrier en attente. `CAFELATTE_CALENDAR_REFRESH_MINUTES` fixe le délai entre deux actualisations d’un même calendrier (60 minutes par défaut).
+
+### Proposer un abonnement
+
+Gardez `CAFELATTE_BILLING_MODE=free` pour une instance gratuite. Pour proposer un abonnement, utilisez un projet RevenueCat propre à votre instance.
+
+1. Créez une configuration **RevenueCat Billing** pour le web et connectez votre compte Stripe. Créez le produit récurrent, un droit d’accès et une offre courante. Associez le produit au droit et au package mensuel (`$rc_monthly`). [Configuration des paiements web](https://www.revenuecat.com/docs/web/overview)
+2. Passez `CAFELATTE_BILLING_MODE` à `revenuecat`. Renseignez `CAFELATTE_REVENUECAT_PROJECT_ID`, la clé web publique (`CAFELATTE_REVENUECAT_WEB_KEY`), le droit (`CAFELATTE_REVENUECAT_ENTITLEMENT`, par défaut `carnet`) et la clé serveur v2 (`CAFELATTE_REVENUECAT_SECRET_KEY`) autorisée à lire les abonnements (`customer_information:subscriptions:read`).
+3. Sur une instance de test, réglez `CAFELATTE_REVENUECAT_ENVIRONMENT=sandbox` avec une clé web de test. Vérifiez l’achat, la synchronisation sur un autre appareil, puis la résiliation et l’expiration. En production, utilisez la clé web de production et l’environnement `production`. [Abonnements sur le mobile](../mobile/README.md#abonnements)
+
+### Ajouter une vitrine
+
+Si vous souhaitez présenter votre instance, publiez la vitrine statique et renseignez son adresse dans `CAFELATTE_SITE_ORIGIN` avant de recompiler le carnet. Les liens de navigation mèneront aux fonctionnalités, aux tarifs et à la FAQ. [Configurer et publier la vitrine](../vitrine/README.md)
+
+## Déployer sur Cloudflare Workers avec D1
+
+Sur Workers, utilisez D1 pour le stockage du carnet. Installez les dépendances du dépôt puis préparez le Worker et les migrations depuis la racine.
+
+```sh
+NITRO_PRESET=cloudflare-module pnpm build:carnet
+pnpm db:prepare
+```
+
+Créez la base D1 de votre instance. Dans votre manifeste Wrangler, renseignez le nom du Worker, sa date de compatibilité et l’identifiant de votre base. Indiquez le point d’entrée `carnet/.output/server/index.mjs`, les assets `carnet/.output/public` (liaison `ASSETS`), le drapeau `nodejs_compat` et la liaison D1 `DATABASE` avec `migrations_dir` pointant vers `carnet/migrations`. Ces chemins sont relatifs à un manifeste placé à la racine. Ajoutez un déclencheur cron identique à `cleanupCron` (en UTC).
+
+Définissez les paramètres publics dans `vars` et enregistrez le secret du carnet et les clés privées avec `pnpm exec wrangler secret put NOM`. Avec le manifeste de votre instance, appliquez `pnpm exec wrangler d1 migrations apply DATABASE --remote` avant `pnpm exec wrangler deploy`, puis vérifiez la première connexion. Le dépôt fournit aussi un [essai entièrement local avec D1](README.md#développer-et-tester).

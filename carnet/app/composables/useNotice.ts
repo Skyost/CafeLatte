@@ -1,0 +1,41 @@
+import { errorText } from '~/utils/planner'
+
+/** A short message shown at the bottom of the notebook, optionally with one action such as Annuler. */
+export interface Notice {
+  text: string
+  failed: boolean
+  action?: { label: string, run: () => Promise<unknown> | unknown }
+}
+
+const notice = shallowRef<Notice>()
+let timer: ReturnType<typeof setTimeout> | undefined
+
+/** Show the notebook's toast from any view. A message with an action stays longer so it can be used. */
+export function useNotice() {
+  function dismiss() {
+    clearTimeout(timer)
+    notice.value = undefined
+  }
+  function tell(text: string, failed = false, action?: Notice['action']) {
+    clearTimeout(timer)
+    notice.value = { text, failed, action }
+    timer = setTimeout(dismiss, action ? 9000 : 6000)
+  }
+  /** Announce a deletion and offer to bring the entry back. */
+  function deleted(text: string, id: string) {
+    const { undoRemove } = useWorkspace()
+    tell(text, false, {
+      label: 'Annuler',
+      async run() {
+        try {
+          await undoRemove(id)
+          tell('Suppression annulée.')
+        }
+        catch (error) {
+          tell(errorText(error), true)
+        }
+      }
+    })
+  }
+  return { notice, tell, dismiss, deleted }
+}

@@ -1,0 +1,71 @@
+import { introduction, tagline } from './app/utils/project'
+
+export default defineNuxtConfig({
+  modules: ['@nuxt/fonts', '@nuxt/eslint'],
+  devtools: {
+    enabled: false
+  },
+  app: {
+    head: {
+      title: 'Café Latte',
+      htmlAttrs: {
+        lang: 'fr'
+      },
+      link: [
+        { rel: 'icon', type: 'image/x-icon', sizes: '16x16 32x32', href: '/favicon.ico' },
+        { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: '/favicon.svg' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/brand/apple-touch-icon.png' }
+      ],
+      meta: [
+        { name: 'theme-color', content: '#2b1d16' },
+        { property: 'og:site_name', content: 'Café Latte' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:locale', content: 'fr_FR' },
+        { property: 'og:title', content: 'Café Latte · ' + tagline },
+        { property: 'og:description', content: introduction },
+        { name: 'twitter:card', content: 'summary_large_image' }
+      ]
+    }
+  },
+  // Each application states its own public origin and, when the other one runs elsewhere, how to reach it.
+  appConfig: {
+    origin: '',
+    siteOrigin: '',
+    carnetOrigin: ''
+  },
+  compatibilityDate: '2026-03-01',
+  hooks: {
+    // Components are named after their file in every layer, whatever folder groups them.
+    'components:dirs'(dirs) {
+      for (const dir of dirs) if (typeof dir === 'object') dir.pathPrefix = false
+    }
+  },
+  // The root ESLint configuration extends the one generated for the carnet.
+  eslint: {
+    config: {
+      stylistic: true,
+      configFile: '.nuxt/eslint.config.mjs'
+    }
+  },
+  // The fonts are downloaded at build time and served by the instance, without any request to Google.
+  fonts: {
+    // The families are named in custom properties such as `--sans`, not directly in `font-family`.
+    processCSSVariables: true,
+    defaults: {
+      subsets: ['latin', 'latin-ext']
+    },
+    families: [
+      { name: 'DM Sans', provider: 'google', weights: ['100 1000'] },
+      { name: 'DM Serif Text', provider: 'google', weights: [400] },
+      // The public website keeps a condensed display cut for its titles and the wordmark.
+      {
+        name: 'Bricolage Grotesque',
+        provider: 'google',
+        weights: ['400 800'],
+        providerOptions: {
+          google: { experimental: { variableAxis: { opsz: [[12, 96]], wdth: [[75, 100]] } } }
+        }
+      }
+    ]
+  }
+})

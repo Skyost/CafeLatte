@@ -1,0 +1,199 @@
+import { parseDocument } from 'htmlparser2'
+
+/** Formatting supported by the notebook's rich-text editors. */
+export type Marks = Partial<Record<'bold' | 'italic' | 'underline' | 'strike', true>> & {
+  list?: 'bullet' | 'ordered'
+  header?: number
+}
+/** A text insertion and its optional inline or paragraph formatting. */
+export interface TextOp {
+  /** Text fragment, including any structural newlines. */
+  insert: string
+  /** Marks applied to this fragment. */
+  attributes?: Marks
+}
+/** A labelled resource with exactly one source: URL, stored file or provider resource. */
+export interface LessonAttachment {
+  /** File name or descriptive label displayed to the teacher. */
+  label: string
+  /** External HTTP(S) resource. */
+  url?: string
+  /** SHA-256 identifier of a file uploaded to the notebook. */
+  fileId?: string
+  /** Resource label used to resolve an attachment through PRONOTE. */
+  providerName?: string
+}
+/** Accept absolute HTTP(S) links that do not contain credentials. */
+export function webUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 4096) return false
+  try {
+    const u = new URL(value)
+    return ['http:', 'https:'].includes(u.protocol) && !!u.host && !u.username && !u.password
+  }
+  catch {
+    return false
+  }
+}
+/** Validate attachment counts, labels and mutually exclusive source identifiers. */
+export function validAttachments(value: unknown): value is LessonAttachment[] {
+  return (
+    Array.isArray(value)
+    && value.length <= 100
+    && value.every(
+      a =>
+        a
+        && typeof a.label === 'string'
+        && !!a.label.trim()
+        && a.label.length <= 500
+        && [a.url, a.fileId, a.providerName].filter(v => v !== undefined).length === 1
+        && (a.url === undefined || webUrl(a.url))
+        && (a.providerName === undefined
+          || (typeof a.providerName === 'string' && a.providerName.length <= 500 && !!a.providerName.trim()))
+        && (a.fileId === undefined || (typeof a.fileId === 'string' && /^[a-f0-9]{64}$/.test(a.fileId)))
+    )
+  )
+}
+/** Validate the allowed operations and required trailing newline of a rich-text document. */
+export function validDocument(value: unknown): value is TextOp[] {
+  return (
+    Array.isArray(value)
+    && value.length > 0
+    && value.length <= 6000
+    && value.every(
+      op =>
+        op
+        && typeof op.insert === 'string'
+        && !Object.keys(op).some(k => !['insert', 'attributes'].includes(k))
+        && (op.attributes === undefined
+          || (op.attributes
+            && typeof op.attributes === 'object'
+            && Object.entries(op.attributes).every(
+              ([k, v]) =>
+                (['bold', 'italic', 'underline', 'strike'].includes(k) && v === true)
+                || (k === 'list' && ['ordered', 'bullet'].includes(String(v)))
+                || (k === 'header' && [1, 2, 3].includes(v as number))
+            )))
+    )
+    && value.at(-1).insert.endsWith('\n')
+  )
+}
+/** Extract plain text without the editor's final structural newline. */
+export function documentText(ops: TextOp[]) {
+  return ops
+    .map(op => op.insert)
+    .join('')
+    .replace(/\n$/, '')
+}
+/** Create editor operations from unformatted text. */
+export function plainDocument(text: string): TextOp[] {
+  return [{ insert: text + '\n' }]
+}
+/** Use formatted content when it matches the plain text, otherwise reconstruct it. */
+export function documentFor(data: {
+  content?: string
+  contentOps?: TextOp[]
+}) {
+  return validDocument(data.contentOps) && documentText(data.contentOps) === (data.content || '')
+    ? data.contentOps
+    : plainDocument(data.content || '')
+}
+
+/** Convert provider markup to text operations. Only supported formatting reaches an editor. */
+export function readFragment(html: string) {
+  const ops: TextOp[] = [],
+    attachments: LessonAttachment[] = []
+  function append(text: string, attrs: Marks = {}) {
+    if (!text) return
+    const attributes = Object.keys(attrs).length ? attrs : undefined
+    const last = ops.at(-1)
+    if (last && JSON.stringify(last.attributes) === JSON.stringify(attributes)) last.insert += text
+    else ops.push({ insert: text, ...(attributes && { attributes }) })
+  }
+  function newline(attrs: Marks = {}, force = false) {
+    if (force || (ops.length && !ops.at(-1)!.insert.endsWith('\n'))) append('\n', attrs)
+  }
+  type Node = ReturnType<typeof parseDocument>['children'][number]
+  function textOf(node: Node): string {
+    return node.type === 'text' ? node.data : 'children' in node ? node.children.map(textOf).join('') : ''
+  }
+  function visit(node: Node, marks: Marks, list?: 'ordered' | 'bullet') {
+    if (node.type === 'text') {
+      append(node.data.replace(/\u00a0/g, ' '), marks)
+      return
+    }
+    if (node.type !== 'tag' || ['style', 'script', 'iframe', 'object', 'template'].includes(node.name)) return
+    const tag = node.name
+    if (tag === 'a') {
+      const label = textOf(node).trim().slice(0, 500),
+        url = node.attribs.href?.trim()
+      if (label && url && !/^javascript:|^data:|^file:/i.test(url)) {
+        const attachment = webUrl(url) ? { label, url } : { label, providerName: label }
+        if (!attachments.some(a => a.label === label && a.url === attachment.url))
+          attachments.push(attachment)
+      }
+      const siblings = node.parent && 'children' in node.parent ? node.parent.children : []
+      if (siblings.some(other => other !== node && other.type === 'text' && other.data.trim())) {
+        append(textOf(node), marks)
+      }
+      return
+    }
+    if (tag === 'br') {
+      newline({}, true)
+      return
+    }
+    const block = ['div', 'p', 'li', 'h1', 'h2', 'h3'].includes(tag)
+    if (block) newline()
+    const attrs = { ...marks }
+    const style = node.attribs.style || ''
+    if (['strong', 'b'].includes(tag) || /font-weight:\s*(?:bold|[6-9]00)/i.test(style)) attrs.bold = true
+    if (['em', 'i'].includes(tag) || /font-style:\s*italic/i.test(style)) attrs.italic = true
+    if (tag === 'u' || /text-decoration[^;]*underline/i.test(style)) attrs.underline = true
+    if (['s', 'strike', 'del'].includes(tag) || /text-decoration[^;]*line-through/i.test(style))
+      attrs.strike = true
+    for (const child of node.children)
+      visit(child, attrs, tag === 'ol' ? 'ordered' : tag === 'ul' ? 'bullet' : list)
+    if (block)
+      newline(
+        tag === 'li' ? { list: list || 'bullet' } : /^h[123]$/.test(tag) ? { header: Number(tag[1]) } : {}
+      )
+  }
+  for (const child of parseDocument(html.trim()).children) visit(child, {})
+  while (ops.length && !ops.at(-1)!.insert.trim() && !ops.at(-1)!.attributes) ops.pop()
+  if (ops.length && !ops.at(-1)!.attributes) ops.at(-1)!.insert = ops.at(-1)!.insert.trimEnd()
+  newline()
+  if (!ops.length) append('\n')
+  return { ops, attachments }
+}
+
+/** Serialize supported rich-text operations for the provider. */
+export function documentHtml(ops: TextOp[]) {
+  const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  const html: string[] = []
+  let line = '', list = ''
+  function finish(marks: Marks) {
+    const next = marks.list === 'ordered' ? 'ol' : marks.list === 'bullet' ? 'ul' : ''
+    if (next !== list) {
+      if (list) html.push('</' + list + '>')
+      if (next) html.push('<' + next + '>')
+      list = next
+    }
+    const tag = list ? 'li' : marks.header ? 'h' + marks.header : 'p'
+    html.push('<' + tag + '>' + (line || '<br>') + '</' + tag + '>')
+    line = ''
+  }
+  for (const op of ops) {
+    const marks = op.attributes || {}
+    const parts = op.insert.split('\n')
+    for (const [i, part] of parts.entries()) {
+      let text = escape(part)
+      if (text) {
+        for (const [mark, tag] of [['bold', 'strong'], ['italic', 'em'], ['underline', 'u'], ['strike', 's']] as const)
+          if (marks[mark]) text = '<' + tag + '>' + text + '</' + tag + '>'
+        line += text
+      }
+      if (i < parts.length - 1) finish(marks)
+    }
+  }
+  if (list) html.push('</' + list + '>')
+  return html.join('')
+}

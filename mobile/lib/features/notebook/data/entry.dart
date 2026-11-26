@@ -1,0 +1,146 @@
+import 'dart:convert';
+
+import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+/// Whether PRONOTE has explicitly disabled edits for this lesson.
+bool journalIsReadOnly(Object? access) => access == 'locked' || access == 'unavailable';
+
+/// Assemble a plain-text preview of all content blocks.
+String lessonBody(Json data) {
+  final parts = <String>[data['content'] as String? ?? ''];
+  for (final Map<dynamic, dynamic> block in (data['additionalContents'] as List<dynamic>? ?? []).whereType<Map<dynamic, dynamic>>()) {
+    final List<dynamic> ops = block['ops'] as List? ?? [];
+    final String text = ops.map((op) => op['insert'] as String).join().replaceFirst(RegExp(r'\n$'), '');
+    parts.add(
+      [
+        block['title'],
+        text,
+      ].whereType<String>().where((s) => s.isNotEmpty).join('\n'),
+    );
+  }
+  return parts.where((s) => s.isNotEmpty).join('\n\n');
+}
+
+/// Return structured homework when current, otherwise preserve the plain-text entry.
+List<Json> courseAssignments(Json data) {
+  final dynamic raw = data['assignments'];
+  final String text = data['homework'] as String? ?? '';
+  if (raw is List) {
+    final List<Map<String, dynamic>> list = raw.whereType<Map<dynamic, dynamic>>().map(Map<String, dynamic>.from).toList();
+    if (!data.containsKey('homework') || list.map((r) => r['text']).join('\n\n') == text) {
+      return list;
+    }
+  }
+  return text.isEmpty
+      ? []
+      : [
+          {'text': text},
+        ];
+}
+
+/// Names of the entry kinds.
+final Map<String, String> kinds = {
+  'lesson': translations.common.lessons,
+  // Both stored kinds represent an event in the agenda.
+  'meeting': translations.notebook.event,
+  'council': translations.notebook.event,
+  'task': translations.notebook.task,
+  'note': translations.notebook.note,
+  'board': translations.common.classBoard,
+};
+
+/// Entry kinds that have a date and appear in the agenda.
+const timedKinds = {'lesson', 'meeting', 'council', 'task'};
+
+/// One account-scoped notebook row and its offline synchronization state.
+class Entry {
+  /// Creates an entry from its stored state.
+  Entry({
+    required this.id,
+    required this.data,
+    required this.revision,
+    required this.dirty,
+    required this.deleted,
+    required this.generation,
+    required this.conflict,
+  });
+
+  /// Stable notebook item identifier.
+  final String id;
+
+  /// Editable item payload.
+  final Json data;
+
+  /// Last revision acknowledged by the server.
+  final int revision;
+
+  /// Counter of edits made on this device, used to detect concurrent changes.
+  final int generation;
+
+  /// Whether a local write still awaits synchronization.
+  final bool dirty;
+
+  /// Whether the entry was deleted.
+  final bool deleted;
+
+  /// Newer remote item retained while local edits still need resolution.
+  final Json? conflict;
+
+  /// Teacher-visible title of this entry.
+  String get title => data['title'] as String? ?? '';
+
+  /// Stored notebook item kind, defaulting to a note for older rows.
+  String get kind => data['kind'] as String? ?? 'note';
+
+  /// The latest timetable observation, using the school's own description when supplied.
+  String? get timetableNotice {
+    if (data['sourceStatus'] == 'absent') {
+      return translations.notebook.toCheck;
+    }
+    if (data['sourceStatusLabel'] case final String label when label.isNotEmpty) {
+      return label;
+    }
+    return data['sourceStatus'] == 'cancelled' ? translations.notebook.cancelled : null;
+  }
+
+  /// Display label including the observed or planned lesson category.
+  String get agendaKind {
+    if (kind == 'lesson') {
+      final List<dynamic> blocks = (data['lessonCategories'] as List?) ?? [];
+      final Set<String> names = blocks.whereType<Map<dynamic, dynamic>>().map((b) => b['name']).whereType<String>().toSet();
+      if (names.isNotEmpty) {
+        return names.join(' · ');
+      }
+      final dynamic draft = data['categoryDrafts']?['single'];
+      if (draft is String && draft.isNotEmpty) {
+        return translations.notebook.planned(draft: draft);
+      }
+    }
+    return kinds[kind] ?? '';
+  }
+
+  /// Scheduled start in device-local time, if present.
+  DateTime? get start => DateTime.tryParse(data['start'] as String? ?? '')?.toLocal();
+
+  /// Decode a persisted SQLite row including any outstanding conflict.
+  factory Entry.fromRow(Row row) => Entry(
+    id: row['id'] as String,
+    data: jsonDecode(row['body'] as String) as Json,
+    revision: row['revision'] as int,
+    dirty: row['dirty'] == 1,
+    deleted: row['deleted'] == 1,
+    generation: row['generation'] as int,
+    conflict: (row['conflict'] == null ? null : jsonDecode(row['conflict'] as String)) as Json?,
+  );
+}
+
+/// Check whether an entry intersects a particular local calendar day.
+bool occursOn(Entry entry, DateTime date) {
+  final DateTime? start = entry.start;
+  final DateTime? end = DateTime.tryParse(entry.data['end'] as String? ?? '');
+  return start != null &&
+      start.isBefore(DateTime(date.year, date.month, date.day + 1)) &&
+      (!start.isBefore(DateTime(date.year, date.month, date.day)) || (end != null && end.isAfter(DateTime(date.year, date.month, date.day))));
+}

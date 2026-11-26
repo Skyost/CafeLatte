@@ -1,0 +1,316 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createSessionHandle, saveTeacherLessonJournal, teacherJournalCategories, teacherLessonJournal } from '../server/pronote/pawnote.ts'
+import { changeDeviceCategory, schoolCategories, deviceJournalPage } from '../server/pronote/device-journal.ts'
+import { publishSection, readSection, sectionChange, publishesOtherDrafts, publicationMatches } from '../server/pronote/journal-parts.ts'
+import { reconcileNativeParts } from '../server/utils/journal-observation.ts'
+import { plainDocument } from '../shared/lesson-document.ts'
+import type { JournalBlock } from '../shared/journal-blocks.ts'
+import type { Assignment } from '../shared/assignments.ts'
+
+const typed = (V: unknown, _T = 24) => ({ _T, V })
+const course = { id: 'course', kind: 3 }, courseRef = typed({ N: course.id })
+const date = typed('23/11/2026 0:0:0', 7)
+const original = {
+  N: 'block',
+  L: 'Proportionnalité',
+  descriptif: typed('<p>Avant</p>', 21),
+  categorie: typed({ N: 'tp', L: 'TP' }),
+  ListePieceJointe: typed([{ N: 'document', G: 1, L: 'Fiche.pdf' }])
+}
+const homework = {
+  N: 'ex',
+  cours: courseRef,
+  PourLe: date,
+  estProfDuCours: true,
+  estPourTous: true,
+  descriptif: typed('<p>Exercice 1</p>', 21),
+  genreRendu: 1,
+  duree: 5,
+  niveauDifficulte: 2
+}
+const fixture = (contents: unknown[], work: unknown[] = [], extra = {}) => ({
+  N: 'journal',
+  cours: courseRef,
+  verrouille: false,
+  commentairePrive: 'Note personnelle',
+  datePublication: date,
+  listeContenus: typed(contents),
+  ListeTravailAFaire: typed(work),
+  ...extra
+})
+const response = (journal: ReturnType<typeof fixture>) =>
+  ({ DateTravailAFaire: date, listeCahiersDeTexte: typed([journal]) })
+const read = (j: ReturnType<typeof fixture>) => deviceJournalPage(response(j), course.id)!
+function publish(page: NonNullable<ReturnType<typeof deviceJournalPage>>, desired: JournalBlock[] | Assignment[], field: 'content' | 'homework',
+  today: string, read: () => Promise<typeof page | undefined>, save: (edit: Record<string, unknown>) => Promise<unknown>) {
+  return publishSection({
+    page,
+    desired,
+    field,
+    today,
+    read,
+    save,
+    whole: false,
+    current: async () => true,
+    upload: async () => assert.fail('aucun fichier à envoyer')
+  })
+}
+const edited = (page: NonNullable<ReturnType<typeof deviceJournalPage>>) => [{ ...readSection(page).content[0]!, ops: plainDocument('Après < & >') }]
+
+test('le compte professeur publie puis relit le contenu par le protocole du cahier', async () => {
+  let journal = fixture([original], [homework])
+  const calls: string[] = []
+  const session = createSessionHandle(async (request) => {
+    const wire = JSON.parse(String(request.content)), body = wire.dataSec.data
+    assert.equal(wire.dataSec.Signature.onglet, 28)
+    assert.equal(body.cours.N, course.id)
+    assert.equal(body.numeroSemaine, 12)
+    calls.push(wire.id)
+    if (wire.id === 'SaisieCahierDeTextes') {
+      assert.equal(body.forcerSaisie, false)
+      assert.equal(body.ListeCahierDeTextes.length, 1)
+      const change = body.ListeCahierDeTextes[0]
+      assert.equal(change.N, 'journal')
+      assert.deepEqual(change.DatePublication, date)
+      assert.equal(change.Publie, true)
+      assert.equal(change.commentairePrive, 'Note personnelle')
+      assert.equal(change.ListeTravauxAFaire, undefined)
+      const [edit] = change.Contenus
+      assert.equal(edit.N, 'block')
+      assert.equal(edit.E, 2)
+      assert.equal(edit.L, original.L)
+      assert.equal(edit.Categorie.N, 'tp')
+      assert.equal(edit.ListeDocumentsJoints, undefined)
+      assert.deepEqual(edit.Descriptif, typed('<p>Après &lt; &amp; &gt;</p>', 21))
+      journal = fixture([{ ...original, descriptif: edit.Descriptif }], [homework])
+    }
+    else assert.equal(wire.id, 'PageSaisieCahierDeTextes')
+    return {
+      status: 200,
+      headers: new Headers(),
+      content: JSON.stringify({
+        dataSec: {
+          data: wire.id === 'PageSaisieCahierDeTextes' ? response(journal) : {}
+        }
+      })
+    }
+  })
+  Object.assign(session, {
+    information: {
+      url: 'https://test.invalid/pronote',
+      id: 123,
+      order: 2,
+      accountKind: 8,
+      aesKey: 'a'.repeat(16),
+      aesIV: 'b'.repeat(16),
+      skipCompression: true,
+      skipEncryption: true
+    },
+    instance: {
+      version: [2026, 2, 8]
+    }
+  })
+  const fetchPage = async () => deviceJournalPage(await teacherLessonJournal(session, course, 12), course.id)
+  const page = (await fetchPage())!
+  const outcome = await publish(page, edited(page), 'content', '25/11/2026', fetchPage,
+    edit => saveTeacherLessonJournal(session, course, 12, edit))
+  assert.equal(outcome.status, 'confirmed')
+  assert.deepEqual(calls, ['PageSaisieCahierDeTextes', 'PageSaisieCahierDeTextes', 'SaisieCahierDeTextes', 'PageSaisieCahierDeTextes'])
+})
+
+test('un créneau verrouillé ou ambigu, les contenus multiples et les devoirs ciblés restent protégés', () => {
+  const j = fixture([original], [homework])
+  assert.equal(read({ ...j, verrouille: true }), undefined)
+  assert.equal(deviceJournalPage(response(j), 'other'), undefined)
+  assert.equal(deviceJournalPage({ listeCahiersDeTexte: typed([j, j]) }, course.id), undefined)
+  assert.equal(read(fixture([original, original])), undefined)
+  const p = read(fixture([original, { ...original, N: 'b2' }]))
+  assert.deepEqual(sectionChange(p, 'content', readSection(p).content).edits, [])
+  const rich = read(fixture([{ ...original, descriptif: typed('<b>Important</b>') }]))
+  assert.equal(sectionChange(rich, 'content', edited(rich)).edits.length, 1)
+  const targeted = read(fixture([], [{ ...homework, estPourTous: false }]))
+  assert.throws(() => sectionChange(targeted, 'homework', []))
+  assert.ok(publishesOtherDrafts(read(fixture([original], [homework], { datePublication: undefined })), 'content'))
+  const work = readSection(read(j)).homework
+  assert.deepEqual(sectionChange(read(j), 'homework', [{ ...work[0]!, due: '30/11/2026' }]).edits[0]!.Date, typed('30/11/2026 0:0:0', 7))
+})
+
+test('une modification concurrente et une réponse positive sans enregistrement ne valident jamais un envoi', async () => {
+  const before = read(fixture([original]))
+  const changed = read(fixture([{ ...original, descriptif: typed('Autre version', 21) }]))
+  const refused = await publish(before, edited(before), 'content', '23/11/2026', async () => changed,
+    async () => assert.fail('aucune écriture attendue'))
+  assert.equal(refused.status, 'changed')
+  let writes = 0
+  const unconfirmed = await publish(before, edited(before), 'content', '23/11/2026', async () => before, async () => writes++)
+  assert.equal(unconfirmed.status, 'unconfirmed')
+  assert.equal(writes, 1)
+  let page = before
+  const lostDocument = await publish(page, edited(page), 'content', '23/11/2026', async () => page, async (edit) => {
+    const [block] = edit.Contenus as Record<string, unknown>[]
+    page = read(fixture([{ ...original, descriptif: block!.Descriptif, ListePieceJointe: typed([]) }]))
+  })
+  assert.equal(lostDocument.status, 'unconfirmed')
+})
+
+test('l’ajout d’un devoir reprend l’échéance de PRONOTE et la relecture confirme le texte et la date', async () => {
+  const before = read(fixture([], []))
+  const local = [{ text: 'Lire le chapitre' }]
+  for (const correctDate of [false, true]) {
+    let current = before
+    const result = await publish(before, local, 'homework', '23/11/2026', async () => current, async (edit) => {
+      const [work] = edit.ListeTravauxAFaire as Record<string, unknown>[]
+      assert.equal(work!.E, 1)
+      assert.equal(work!.estPourTous, true)
+      assert.deepEqual(work!.Date, date)
+      current = read(fixture([], [{ ...homework, descriptif: work!.Descriptif, PourLe: correctDate ? date : typed('24/11/2026', 7) }]))
+    })
+    assert.equal(result.status, correctDate ? 'confirmed' : 'unconfirmed')
+  }
+})
+
+test('les catégories viennent du compte et le changement ciblé conserve le brouillon et ses documents', async () => {
+  const catalog = { ListeCategories: typed([{ N: 'tp', L: 'TP' }, { N: 'ds', L: 'Devoir sur table' }]) }
+  const session = createSessionHandle(async (request) => {
+    const wire = JSON.parse(String(request.content))
+    assert.equal(wire.id, 'PageSaisieCahierDeTextes_General')
+    assert.equal(wire.dataSec.Signature.onglet, 28)
+    assert.equal(wire.dataSec.data.DemandeDomainePresence, false)
+    return {
+      status: 200,
+      headers: new Headers(),
+      content: JSON.stringify({
+        dataSec: {
+          data: catalog
+        }
+      })
+    }
+  })
+  Object.assign(session, {
+    information: {
+      url: 'https://test.invalid/pronote',
+      id: 123,
+      order: 2,
+      accountKind: 8,
+      aesKey: 'a'.repeat(16),
+      aesIV: 'b'.repeat(16),
+      skipCompression: true,
+      skipEncryption: true
+    },
+    instance: {
+      version: [2026, 2, 8]
+    }
+  })
+  const options = schoolCategories(await teacherJournalCategories(session))
+  assert.deepEqual([...options.keys()], ['TP', 'Devoir sur table'])
+  assert.equal(schoolCategories({ ListeCategories: typed([{ N: 'a', L: 'TP' }, { N: 'b', L: 'TP' }]) }).size, 0)
+  const rich = { ...original, N: 'block2', descriptif: typed('<b>Deuxième contenu</b>', 21) }
+  const journal = (selected: typeof rich) => read(fixture([original, selected], [homework], { datePublication: undefined }))
+  const before = journal(rich), ds = options.get('Devoir sur table')!
+  let current = before
+  const confirmed = await changeDeviceCategory(before, 1, ds, async () => current, async (change) => {
+    assert.equal(change.Publie, false)
+    assert.equal(change.DatePublication, undefined)
+    assert.equal(change.ListeTravauxAFaire, undefined)
+    const [edit] = change.Contenus as Record<string, unknown>[]
+    assert.equal(edit!.N, 'block2')
+    assert.equal(edit!.E, 2)
+    assert.deepEqual(edit!.Descriptif, rich.descriptif)
+    assert.equal(edit!.ListeDocumentsJoints, undefined)
+    assert.deepEqual(edit!.Categorie, ds)
+    current = journal({ ...rich, categorie: typed({ N: 'ds', L: 'Devoir sur table' }) })
+  })
+  assert.equal(confirmed, current)
+  assert.equal(await changeDeviceCategory(before, 1, ds, async () => current, async () => assert.fail('aucune écriture')), undefined)
+  assert.equal(await changeDeviceCategory(before, 1, ds, async () => before, async () => {}), undefined)
+})
+
+test('plusieurs blocs, titres, liens, fichiers et échéances se comparent avec leurs identités', () => {
+  const page = read(fixture([original, { ...original, N: 'b2' }], [homework]))
+  const desired = readSection(page).content
+  desired.splice(0, 1)
+  desired[0]!.title = 'Titre modifié'
+  desired[0]!.ops = [{
+    insert: 'Nouvelle séance',
+    attributes: {
+      bold: true
+    }
+  }, { insert: '\n' }]
+  desired[0]!.attachments = [{ label: 'Cours.pdf', fileId: '1'.repeat(64) }, { label: 'Page', url: 'https://example.org/' }]
+  const plan = sectionChange(page, 'content', desired)
+  assert.deepEqual(plan.edits.map(r => [r.N, r.E]), [['b2', 2], ['block', 3]])
+  assert.equal(plan.uploads.length, 1)
+  assert.equal(plan.documents.length, 2)
+  assert.equal(publicationMatches('content', desired, page, page), false)
+  const work = [{ ...readSection(page).homework[0]!, due: '02/12/2026' }, { text: 'Un deuxième devoir', due: '04/12/2026' }]
+  const tasks = sectionChange(page, 'homework', work)
+  assert.deepEqual(tasks.edits.map(t => t.E), [2, 1])
+  assert.equal(sectionChange(page, 'homework', []).edits[0]!.E, 3)
+})
+
+test('un envoi multipart conserve les octets et la session professeur', async () => {
+  const { uploadTeacherFile } = await import('../server/pronote/pawnote.ts')
+  const session = createSessionHandle()
+  Object.assign(session, {
+    information: {
+      url: 'https://test.invalid/pronote',
+      id: 123,
+      order: 2,
+      accountKind: 8,
+      aesKey: 'a'.repeat(16),
+      aesIV: 'b'.repeat(16),
+      skipCompression: true,
+      skipEncryption: true
+    },
+    instance: {
+      version: [2026, 2, 8]
+    }
+  })
+  const bytes = Uint8Array.of(255, 0, 13, 10, 128)
+  const id = await uploadTeacherFile(session, 'https://test.invalid/pronote/professeur.html', 'annexe.pdf', bytes, async (url, init) => {
+    assert.equal(String(url), 'https://test.invalid/pronote/uploadfilesession/8/123')
+    assert.equal(init?.redirect, 'manual')
+    const form = init!.body as FormData
+    assert.equal(form.get('u_idR'), 'SaisieCahierDeTextes')
+    assert.deepEqual(new Uint8Array(await (form.get('files[]') as Blob).arrayBuffer()), bytes)
+    return Response.json({ etat: 1 })
+  })
+  assert.ok(id)
+  assert.equal(session.information.order, 4)
+})
+
+test('sans iCal, une fiche reçoit les blocs natifs puis conserve un brouillon et détecte les changements concurrents', () => {
+  const remote = readSection(read(fixture([original, { ...original, N: 'b2', L: 'Suite' }], [homework])))
+  const empty = { kind: 'lesson' as const, title: 'Mathématiques' }
+  const first = reconcileNativeParts(empty, 'content', remote.content)
+  assert.equal(first.state, 'pulled')
+  assert.equal(first.data.additionalContents?.[0]?.id, 'b2')
+  const link = { native_base: JSON.stringify(first.common), base: '' }
+  assert.equal(reconcileNativeParts(first.data, 'content', remote.content, link).state, 'equal')
+  const local = { ...first.data, lessonTitle: 'Mon brouillon' }
+  assert.equal(reconcileNativeParts(local, 'content', remote.content, link).state, 'write')
+  const changed = remote.content.map(b => ({ ...b, title: 'Titre distant' }))
+  const conflict = reconcileNativeParts(local, 'content', changed, link)
+  assert.equal(conflict.state, 'conflict')
+  assert.equal(conflict.data.lessonTitle, 'Mon brouillon')
+  assert.equal(reconcileNativeParts(local, 'content', changed, link, true, false).data.lessonTitle, 'Mon brouillon')
+  assert.equal(reconcileNativeParts(local, 'content', changed, link, true, true).data.lessonTitle, 'Titre distant')
+  const work = reconcileNativeParts(empty, 'homework', remote.homework)
+  const moved = { ...work.data, assignments: [{ ...work.data.assignments![0]!, due: '2026-12-01' }] }
+  assert.equal(reconcileNativeParts(moved, 'homework', remote.homework, { native_base: JSON.stringify(work.common), base: '' }).state, 'write')
+})
+
+test('un titre conserve les liens intégrés et un document de même nom doit conserver son identité', () => {
+  const block = { ...original, descriptif: typed('<p>Lire <a href="https://example.org/cours">le cours</a>.</p>', 21) }
+  const page = read(fixture([block]))
+  const desired = readSection(page).content
+  desired[0]!.title = 'À lire'
+  assert.ok(desired[0]!.attachments.some(a => a.url === 'https://example.org/cours'))
+  const plan = sectionChange(page, 'content', desired)
+  assert.deepEqual(plan.edits[0]?.Descriptif, block.descriptif)
+  assert.equal(plan.edits[0]?.ListeDocumentsJoints, undefined)
+  const saved = { ...block, L: 'À lire' }
+  assert.equal(publicationMatches('content', desired, read(fixture([saved])), page), true)
+  assert.equal(publicationMatches('content', desired, read(fixture([{ ...saved, ListePieceJointe: typed([{ N: 'différent', G: 1, L: 'Fiche.pdf' }]) }])), page), false)
+})

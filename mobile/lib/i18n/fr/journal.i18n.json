@@ -1,0 +1,10 @@
+{
+  "compareMany": "Comparer {count} séances avec PRONOTE",
+  "compareOne": "Comparer une séance avec PRONOTE",
+  "hint": "Choisissez la version à conserver des deux côtés.",
+  "keepCafeLatte": "Conserver Café Latte",
+  "keepPronote": "Conserver PRONOTE",
+  "title": "Versions de la séance",
+  "upToDate": "Toutes les séances sont à jour.",
+  "valueLine": "{label} · {value}"
+}

@@ -1,0 +1,577 @@
+import 'package:cafe_latte/app.dart';
+import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/journal/data/journal_conflict.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
+import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/session.dart';
+import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/reminders/data/reminders.dart';
+import 'package:cafe_latte/features/school/data/teacher_qr.dart';
+import 'package:checks/checks.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
+
+import 'support/finder_checks.dart';
+import 'support/silent_reminders.dart';
+
+class LocalWorkspace extends Workspace {
+  LocalWorkspace() : super(reminders: SilentReminderScheduler()) {
+    store = AgendaStore(db: sqlite3.openInMemory());
+    session = const Session.local();
+    ready = true;
+  }
+  @override
+  Future<void> initialize() async {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'le lecteur QR ne transmet que les données d’un espace professeur HTTPS',
+    () {
+      String sample(String url) => '{"url":"$url","login":"essai","jeton":"exemple","autre":true}';
+      const base = 'https://college.example/pronote/';
+      check(parseTeacherQr(sample('${base}mobile.professeur.html')).keys).unorderedEquals(['url', 'login', 'jeton']);
+      for (final address in [
+        '${base}eleve.html',
+        '${base}professeur.html?session=exemple',
+        'https://college.example:9000/pronote/professeur.html',
+        'http://college.example/pronote/professeur.html',
+      ]) {
+        check(() => parseTeacherQr(sample(address))).throws<FormatException>();
+      }
+    },
+  );
+  setUpAll(() async {
+    await initializeDateFormatting('fr_FR');
+    // The app's own typefaces, so that layouts are measured as on a phone.
+    await (FontLoader(
+      'DM Sans',
+    )..addFont(rootBundle.load('assets/fonts/DMSans-Regular.ttf'))).load();
+    await (FontLoader(
+      'DM Serif Text',
+    )..addFont(rootBundle.load('assets/fonts/DMSerifText-Regular.ttf'))).load();
+  });
+  for (final coldStart in [true, false]) {
+    testWidgets(
+      'un rappel ouvre la fiche du bon carnet (démarrage à froid : $coldStart)',
+      (tester) async {
+        final w = LocalWorkspace();
+        addTearDown(w.store.db.close);
+        final String scope = w.session!.scope;
+        w.store.edit(scope, 'conseil', {
+          'kind': coldStart ? 'council' : 'meeting',
+          'title': 'Conseil de contrôle',
+          'start': '2026-12-02T17:00:00Z',
+          'end': '2026-12-02T18:00:00Z',
+        }, expectedGeneration: null);
+        final ({String id, String scope}) target = (scope: scope, id: 'conseil');
+        if (coldStart) {
+          w.reminders.reminders.opened.value = target;
+        }
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [workspaceProvider.overrideWith((_) => w)],
+            child: const LatteApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        if (!coldStart) {
+          w.reminders.reminders.opened.value = (scope: 'autre', id: 'conseil');
+          await tester.pumpAndSettle();
+          check(find.byType(EditableText)).findsNothing();
+          w.reminders.reminders.opened.value = target;
+          await tester.pumpAndSettle();
+        }
+        check(tester.widgetList<EditableText>(find.byType(EditableText)).map((field) => field.controller.text)).contains('Conseil de contrôle');
+        check(find.text('Événement')).findsOne();
+        check(w.reminders.reminders.opened.value).isNull;
+      },
+    );
+  }
+
+  test('les anciens rappels retrouvent leur fiche, les données illisibles sont ignorées', () {
+    check(reminderTarget('["local","fiche","titre","date",0]')).equals((
+      scope: 'local',
+      id: 'fiche',
+    ));
+    for (final String? payload in [null, '', '{}', '[]', '["local",3]']) {
+      check(reminderTarget(payload)).isNull;
+    }
+  });
+  testWidgets('un événement personnel se crée avec un seul choix de type', (
+    tester,
+  ) async {
+    final w = LocalWorkspace();
+    addTearDown(w.store.db.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [workspaceProvider.overrideWith((_) => w)],
+        child: const LatteApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cours').first);
+    await tester.pumpAndSettle();
+    check(find.text('Réunion')).findsNothing();
+    check(find.text('Conseil de classe')).findsNothing();
+    await tester.tap(find.text('Événement'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(FTextField, 'Titre'),
+      'RDV parents',
+    );
+    final Finder save = find.text('Enregistrer');
+    tester.testTextInput.hide();
+    await tester.scrollUntilVisible(
+      save,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    check(w.entries.single.kind).equals('meeting');
+    check(w.entries.single.agendaKind).equals('Événement');
+    check(find.text('RDV parents')).findsOne();
+  });
+  testWidgets(
+    'un cours répété chaque semaine crée la série, puis se supprime et revient',
+    (
+      tester,
+    ) async {
+      final w = LocalWorkspace();
+      addTearDown(w.store.db.close);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workspaceProvider.overrideWith((_) => w)],
+          child: const LatteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajouter'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(FTextField, 'Titre'),
+        'Mathématiques',
+      );
+      tester.testTextInput.hide();
+      final Finder repetition = find.ancestor(
+        of: find.text('Une seule fois'),
+        matching: find.byWidgetPredicate((w) => w is FSelect<int>),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Une seule fois'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(repetition);
+      await tester.pumpAndSettle();
+      await tester.tap(repetition);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chaque semaine').last);
+      await tester.pumpAndSettle();
+      check(find.textContaining('Indiquez votre zone')).findsOne();
+      final Finder save = find.text('Enregistrer');
+      await tester.scrollUntilVisible(
+        save,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      final List<Entry> series = w.entries.where((e) => e.title == 'Mathématiques').toList();
+      check(series.length).isGreaterThan(1);
+      final List<DateTime> starts = series.map((e) => e.start!).toList()..sort();
+      check(starts[1].difference(starts[0]).inDays).equals(7);
+      check(starts.every((d) => d.hour == starts.first.hour)).isTrue;
+
+      await tester.tap(find.text('Mathématiques').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Supprimer'));
+      await tester.pumpAndSettle();
+      final int remaining = w.entries.where((e) => !e.deleted).length;
+      check(remaining).equals(series.length - 1);
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      check(w.entries.where((e) => !e.deleted).length).equals(series.length);
+    },
+  );
+  testWidgets('un raccourci créé hors ligne reste modifiable dans le carnet', (
+    tester,
+  ) async {
+    final w = LocalWorkspace();
+    addTearDown(w.store.db.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [workspaceProvider.overrideWith((_) => w)],
+        child: const LatteApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Liens'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter un lien'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).at(0), 'Bibliothèque');
+    await tester.enterText(
+      find.byType(EditableText).at(1),
+      'https://bibliotheque.example/classe',
+    );
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    check(find.text('Bibliothèque')).findsOne();
+    check(w.entries.single.data['url']).equals('https://bibliotheque.example/classe');
+    await tester.tap(find.bySemanticsLabel('Modifier Bibliothèque'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).at(0), 'CDI');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    check(w.entries.single.title).equals('CDI');
+  });
+  testWidgets(
+    'les deux contenus et les deux devoirs sont lisibles avant de résoudre un conflit PRONOTE',
+    (tester) async {
+      final w = LocalWorkspace();
+      addTearDown(w.store.db.close);
+      w.session = const Session(
+        origin: 'https://cafe.example',
+        email: 'prof@example.test',
+        token: 'test',
+      );
+      w.store.receive(w.session!.scope, {
+        'id': 'cours',
+        'revision': 2,
+        'deleted': false,
+        'data': {
+          'kind': 'lesson',
+          'title': 'Géométrie',
+        },
+      });
+      w.journal.report([
+        const JournalConflict(
+          itemId: 'cours',
+          revision: 2,
+          remoteVersion: 'v8',
+          local: {'content': 'Triangles', 'homework': 'Exercice 2'},
+          remote: {'content': 'Triangles rectangles', 'homework': 'Exercice 3'},
+        ),
+      ]);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workspaceProvider.overrideWith((_) => w)],
+          child: const LatteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Comparer une séance avec PRONOTE'));
+      await tester.pumpAndSettle();
+      check(find.text('Géométrie')).findsOne();
+      for (final value in [
+        'Séance · Triangles',
+        'Séance · Triangles rectangles',
+        'Travail à faire · Exercice 2',
+        'Travail à faire · Exercice 3',
+        'Conserver Café Latte',
+        'Conserver PRONOTE',
+      ]) {
+        check(find.text(value)).findsOne();
+      }
+      check(tester.takeException()).isNull;
+    },
+  );
+  testWidgets(
+    'l’agenda affiche le contenu, les devoirs et l’historique filtré de la classe',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final workspace = LocalWorkspace();
+      addTearDown(workspace.store.db.close);
+      final today = DateTime.now();
+      for (final (id, group, offset) in [
+        ('aujourdhui', '5e B', 0),
+        ('precedent', '5e B', -7),
+        ('autre', '4e A', -2),
+        ('futur', '5e B', 4),
+      ]) {
+        final date = DateTime(today.year, today.month, today.day + offset, 9);
+        workspace.store.edit(const Session.local().scope, id, {
+          'kind': 'lesson',
+          'title': id,
+          'group': group,
+          'start': date.toUtc().toIso8601String(),
+          'content': 'Cours $id',
+          'homework': 'Exercice $id',
+          if (offset == 0) 'sourceStatusLabel': 'Cours déplacé',
+        }, expectedGeneration: null);
+      }
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workspaceProvider.overrideWith((_) => workspace)],
+          child: const LatteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      check(find.byType(FBottomNavigationBarItem)).findsExactly(4);
+      check(find.text('Liens')).findsOne();
+      check(find.text('Cahier')).findsNothing();
+      check(find.text('Cours aujourdhui')).findsOne();
+      check(find.textContaining('Cours déplacé')).findsOne();
+      check(find.text('À faire · Exercice aujourdhui')).findsOne();
+      check(find.text('precedent')).findsNothing();
+      await tester.tap(find.text('Toutes les classes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('5e B').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semaine'));
+      await tester.pumpAndSettle();
+      check(find.textContaining('Semaine du ')).findsOne();
+      check(find.textContaining('Cours déplacé')).findsOne();
+      check(find.text('aujourdhui')).findsOne();
+      check(find.text('precedent')).findsNothing();
+      await tester.tap(find.text('Historique'));
+      await tester.pumpAndSettle();
+      check(find.text('precedent')).findsOne();
+      check(find.text('autre')).findsNothing();
+      check(find.text('futur')).findsNothing();
+      await tester.ensureVisible(find.text('precedent'));
+      await tester.tap(find.text('precedent'));
+      await tester.pumpAndSettle();
+      check(find.text('Titre de la séance')).findsOne();
+      check(tester.takeException()).isNull;
+    },
+  );
+  testWidgets(
+    'les filtres établissement et classe passent du dialogue à la ligne',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 900);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final workspace = LocalWorkspace();
+      addTearDown(workspace.store.db.close);
+      for (final (school, group) in [
+        ('college-a', '6e 2'),
+        ('college-b', '5e 1'),
+      ]) {
+        workspace.store.edit(const Session.local().scope, school, {
+          'title': 'Maths $group',
+          'kind': 'lesson',
+          'group': group,
+          'schoolPortal': 'https://$school.example.invalid/pronote',
+          'start': DateTime.now().toUtc().toIso8601String(),
+        }, expectedGeneration: null);
+      }
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workspaceProvider.overrideWith((_) => workspace)],
+          child: const LatteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Filtres'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tous les établissements'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('college-a.example.invalid').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Toutes les classes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('6e 2').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Voir l’agenda'));
+      await tester.pumpAndSettle();
+      check(find.text('Maths 6e 2')).findsOne();
+      check(find.text('Maths 5e 1')).findsNothing();
+      tester.view.physicalSize = const Size(900, 900);
+      await tester.pumpAndSettle();
+      final Finder school = find.text('Établissement');
+      final Finder group = find.text('Classe');
+      check(tester.getTopLeft(school).dy).equals(tester.getTopLeft(group).dy);
+      await tester.tap(find.text('college-a.example.invalid'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('college-b.example.invalid').last);
+      await tester.pumpAndSettle();
+      check(find.text('Maths 5e 1')).findsOne();
+      check(find.text('Maths 6e 2')).findsNothing();
+      check(tester.takeException()).isNull;
+    },
+  );
+  testWidgets(
+    'le cours PRONOTE verrouillé conserve le créneau et accepte le pense-bête hors ligne',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(430, 1500);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final workspace = LocalWorkspace();
+      addTearDown(workspace.store.db.close);
+      final String scope = workspace.session!.scope;
+      final String start = DateTime.now().toUtc().toIso8601String();
+      workspace.store.edit(scope, 'cours', {
+        'kind': 'lesson',
+        'title': 'Mathématiques',
+        'start': start,
+        'fromFeed': true,
+        'group': '4D',
+        'location': 'B12',
+        'content': 'Fractions',
+        'journalAccess': 'unavailable',
+      }, expectedGeneration: null);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workspaceProvider.overrideWith((_) => workspace)],
+          child: const LatteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mathématiques'));
+      await tester.pumpAndSettle();
+      check(find.text('Début')).findsOne();
+      check(find.text('Fin')).findsOne();
+      check(find.widgetWithText(FTextField, 'Salle')).findsNothing();
+      check(find.text('B12')).findsOne();
+      check(find.text('4D')).findsOne();
+      check(
+        tester
+            .widget<FTextField>(
+              find.widgetWithText(FTextField, 'Titre de la séance'),
+            )
+            .readOnly,
+      ).isTrue;
+      await tester.enterText(
+        find.widgetWithText(FTextField, 'Ajouter une tâche'),
+        'Prendre les compas',
+      );
+      await tester.scrollUntilVisible(
+        find.text('Enregistrer'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      check(find.text('Ajouter un devoir')).findsNothing();
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      final Json data = workspace.store.get(scope, 'cours')!.data;
+      check(data['todos'].single['text']).equals('Prendre les compas');
+      check(data['content']).equals('Fractions');
+      check(data['start']).equals(start);
+      check(data.containsKey('end')).isFalse;
+      check(data.containsKey('contentOps')).isFalse;
+    },
+  );
+  testWidgets('un type peut être préparé hors ligne pour le deuxième contenu', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(420, 1500);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final w = LocalWorkspace();
+    addTearDown(w.store.db.close);
+    final String scope = w.session!.scope;
+    w.store.edit(scope, 'seance', {
+      'kind': 'lesson',
+      'title': 'Séance à deux blocs',
+      'start': DateTime.now().toUtc().toIso8601String(),
+      'lessonCategories': [
+        {'key': 'b1', 'title': 'Évaluation', 'name': 'Devoir sur table'},
+        {'key': 'b2', 'title': 'Correction', 'name': 'Cours'},
+      ],
+      'categoryOptions': ['Devoir sur table', 'Cours', 'Atelier local'],
+    }, expectedGeneration: null);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [workspaceProvider.overrideWith((_) => w)],
+        child: const LatteApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    check(find.text('Devoir sur table · Cours')).findsOne();
+    await tester.tap(find.text('Séance à deux blocs'));
+    await tester.pumpAndSettle();
+    final Finder field = find
+        .ancestor(
+          of: find.text('Type du contenu 2 · Correction'),
+          matching: find.byWidgetPredicate((w) => w is FSelect<String>),
+        )
+        .first;
+    await tester.ensureVisible(field);
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Atelier local').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Enregistrer'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    final Json data = w.store.get(scope, 'seance')!.data;
+    check(data['categoryDrafts']).isA<Map<dynamic, dynamic>>().deepEquals({'b2': 'Atelier local'});
+    check(data['lessonCategories'][0]['name']).equals('Devoir sur table');
+    check(tester.takeException()).isNull;
+  });
+  testWidgets(
+    'une note et un écran de classe sont enregistrés depuis les vues mobiles',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 760);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final workspace = LocalWorkspace();
+      addTearDown(workspace.store.db.close);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workspaceProvider.overrideWith((_) => workspace)],
+          child: const LatteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      check(find.text('La journée est libre')).findsOne();
+      await tester.tap(find.text('Pense-bête').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajouter'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(FTextField, 'Titre'),
+        'Préparer le conseil',
+      );
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      check(find.text('Préparer le conseil')).findsOne();
+      check(workspace.entries.single.kind).equals('note');
+      await tester.tap(find.text('Écran').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nouvel écran'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(FTextField, 'Nom de l’écran'),
+        'Entrée en classe',
+      );
+      await tester.tap(find.text('Horloge'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Valider'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Enregistrer'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      check(find.text('Entrée en classe')).findsOne();
+      final Entry board = workspace.entries.singleWhere((e) => e.kind == 'board');
+      check(board.data['layout']['widgets'].single['type']).equals('clock');
+      check(tester.takeException()).isNull;
+    },
+  );
+}

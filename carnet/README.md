@@ -1,0 +1,45 @@
+# Carnet
+
+Le carnet réunit l’agenda et le cahier de textes dans une même interface. Chaque séance regroupe le cours, les devoirs, les documents et la préparation. Le serveur Nitro synchronise ces fiches, les pense-bêtes, les écrans de classe et les liens avec le compagnon mobile.
+
+**Pour installer votre propre instance**, suivez le guide du carnet. Il couvre la messagerie, le stockage et les sauvegardes. [Auto-héberger le carnet](AUTO-HEBERGEMENT.md)
+
+## Essayer le carnet
+
+Depuis la racine du dépôt, `pnpm dev` ouvre le serveur sur le port 3000. Le carnet local permet de préparer une séance dans ce navigateur. Pour essayer la synchronisation, inscrivez-vous, créez une fiche et connectez un second appareil avec la même adresse. [Démarrage du projet](../README.md#essayer-en-local)
+
+Dans l’agenda, l’icône PDF exporte la sélection affichée. La vue **Jour** détaille le contenu et les devoirs en portrait. La vue **Semaine** présente les créneaux en paysage. Si vous fermez une fiche en cours de saisie, rouvrez-la pour reprendre le brouillon. Pour un nouvel événement, revenez au même jour.
+
+## Relier PRONOTE et publier une séance
+
+1. Dans **Carnet → Pronote**, importez le QR d’ajout de compte mobile de votre Espace Professeurs, puis saisissez son code temporaire. L’onglet **ENT** ouvre le portail de l’établissement pour y obtenir le QR. Les identifiants PRONOTE directs sont aussi acceptés lorsque l’établissement les propose.
+2. Choisissez **Rafraîchir la liste des cours**. Les cours rejoignent l’agenda avec les changements transmis par l’établissement. Une séance annulée apparaît barrée. **À vérifier** signale une séance qui a disparu du flux.
+3. Ouvrez une séance et choisissez **Enregistrer et synchroniser le cahier** pour comparer le contenu et les devoirs. Vous pouvez reprendre la version de PRONOTE ou choisir le champ à envoyer avec **Publier dans PRONOTE**. Le serveur relit la séance pour confirmer l’écriture.
+4. Pour passer de « Cours » à « TP », par exemple, choisissez **Changer le type** sur le bloc concerné, puis **Enregistrer le type**. Les catégories et les droits de saisie dépendent de l’établissement. Les cahiers verrouillés restent consultables.
+
+Le carnet conserve la dernière version commune pour repérer ce qui a changé de chaque côté. Si les deux versions ont évolué, vous choisissez celle à garder. Les évaluations liées et les devoirs ciblés se modifient dans PRONOTE.
+
+## Emporter son carnet
+
+Dans **Mon compte → Sauvegarde du carnet**, choisissez **Sauvegarder**. Le fichier JSON contient les fiches et les documents déposés dans Café Latte. Conservez-le dans un emplacement privé. Les connexions, les jetons et les brouillons en cours de saisie sont exclus de l’archive. Les documents hébergés chez PRONOTE nécessitent de relier à nouveau l’établissement sur le carnet de destination.
+
+Sur le web ou le téléphone, ouvrez la même rubrique et choisissez votre sauvegarde. Vérifiez le nombre de fiches et de fichiers, puis confirmez. La restauration ajoute les fiches manquantes, rétablit les fiches supprimées et conserve les versions déjà présentes. Vous pouvez reprendre un import interrompu avec le même fichier.
+
+## Développer et tester
+
+Les commandes ci-dessous se lancent à la racine, après l’installation des dépendances.
+
+| Commande | Usage |
+| --- | --- |
+| `pnpm dev:teacher` | Second serveur sur le port 3027 pour le parcours professeur ou l’émulateur Android. Il partage par défaut la base locale de `pnpm dev`. |
+| `pnpm --dir carnet dev --billing-test` | Essai d’un abonnement avec des clés RevenueCat sandbox et une base de test distincte. |
+| `pnpm dev:cloudflare` | Développement local sur D1 avec rechargement du carnet (port 8788) et de la vitrine (port 8787). |
+| `pnpm preview:cloudflare` | Prévisualisation des deux applications compilées sur les mêmes ports. Arrêtez d’abord les serveurs de développement. |
+
+Les deux modes Cloudflare utilisent Wrangler en local et partagent la base de `.cloudflare/state/`. La clé de l’instance est créée au premier lancement dans `dev/cloudflare/.dev.vars`. Pour tester l’envoi des codes en mode compilé, ajoutez les réglages de votre messagerie de test dans ce fichier.
+
+L’interface Vue est dans [app/](app/), l’API et les adaptateurs SQLite et D1 dans [server/](server/). Les clients et le serveur échangent des [fiches versionnées](shared/planner.ts). La comparaison avec PRONOTE est implémentée dans [journal.ts](server/utils/journal.ts).
+
+## Note sur l'utilisation des agents de code
+
+Ce projet, a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l'aide d'agents de code. Malgré cette utilisation de l'IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même, écrites à la main !

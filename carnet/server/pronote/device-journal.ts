@@ -1,0 +1,106 @@
+import { documentText, readFragment } from '../../shared/lesson-document.ts'
+import { validCategoryName } from '../../shared/lesson-categories.ts'
+
+type Row = Record<string, unknown>
+const row = (v: unknown): Row | undefined =>
+  v !== null && typeof v === 'object' && !Array.isArray(v) ? v as Row : undefined
+const unwrap = (v: unknown) => row(v)?.V
+function list(v: unknown): Row[] | undefined {
+  const values = unwrap(v)
+  return Array.isArray(values) && values.every(x => !!row(x)) ? values : undefined
+}
+function dateText(value: unknown) {
+  const date = unwrap(value)
+  const parts = typeof date === 'string' && /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s|$)/.exec(date)
+  return parts ? parts[1]!.padStart(2, '0') + '/' + parts[2]!.padStart(2, '0') + '/' + parts[3] : undefined
+}
+
+function blockText(block: Row) {
+  const html = unwrap(block.descriptif)
+  if (typeof html !== 'string') return
+  return documentText(readFragment(html).ops)
+}
+/** Decode the requested course's journal, optionally allowing a locked page for reading. */
+export function deviceJournalPage(data: unknown, course: string, includeLocked = false) {
+  const page = row(data)
+  const candidates = list(page?.listeCahiersDeTexte)?.filter(j => row(unwrap(j.cours))?.N === course)
+  const journal = candidates?.length === 1 ? candidates[0] : undefined
+  if (!journal || (journal.verrouille !== false && !(includeLocked && journal.verrouille === true))) return
+  if (journal.N != null && typeof journal.N !== 'string' && journal.N !== 0) return
+  // The native editor supplies empty lists when either optional property is absent.
+  const contents = journal.listeContenus === undefined ? [] : list(journal.listeContenus)
+  const allWork = journal.ListeTravailAFaire === undefined ? [] : list(journal.ListeTravailAFaire)
+  if (!contents || !allWork || contents.some(c => typeof c.N !== 'string' || !c.N)
+    || allWork.some(w => typeof w.N !== 'string' || !w.N)) return
+  // A page may also show homework assigned during another lesson and due in this one.
+  if (allWork.some(w => !row(unwrap(w.cours))?.N)) return
+  const work = allWork.filter(w => row(unwrap(w.cours))?.N === course)
+  if ([contents, work].some(blocks => new Set(blocks.map(b => b.N)).size !== blocks.length)) return
+  const texts = work.map(blockText)
+  const assignments = texts.every(t => typeof t === 'string')
+    ? work.map((w, i) => ({ text: texts[i]!, due: dateText(w.PourLe) }))
+    : undefined
+  return {
+    journal,
+    contents,
+    work,
+    assignments,
+    publication: dateText(journal.datePublication),
+    nextDue: dateText(page?.DateTravailAFaire)
+  }
+}
+
+/** A decoded, identified journal page suitable for subsequent reads or edits. */
+export type DeviceJournalPage = NonNullable<ReturnType<typeof deviceJournalPage>>
+function entity(v: unknown) {
+  const item = row(unwrap(v))
+  return item?.N != null ? { N: item.N, ...(item.G != null && { G: item.G }) } : undefined
+}
+function themes(block?: Row) {
+  return list(block?.ListeThemes)?.map(t => ({ N: t.N, ...(t.G != null && { G: t.G }) })) || []
+}
+
+/** Extract the available category rows from a teacher session response. */
+export function schoolCategories(response: unknown) {
+  const options = new Map<string, Row>()
+  const categories = list(row(response)?.ListeCategories)
+  if (!categories || categories.length > 250) return options
+  for (const category of categories) {
+    if (!validCategoryName(category.L) || !category.N || typeof category.N !== 'string' || options.has(category.L)) return new Map<string, Row>()
+    options.set(category.L, { N: category.N, ...(category.G != null && { G: category.G }) })
+  }
+  return options
+}
+
+/** A category edit leaves the rich description, the other blocks and the publication schedule intact. */
+export async function changeDeviceCategory(page: DeviceJournalPage, index: number, category: Row,
+  read: () => Promise<DeviceJournalPage | undefined>, save: (edit: Row) => Promise<unknown>) {
+  const fresh = await read(), block = page.contents[index]
+  if (!fresh || JSON.stringify(page.journal) !== JSON.stringify(fresh.journal) || !block
+    || !page.journal.N || typeof unwrap(block.descriptif) !== 'string' || (unwrap(page.journal.datePublication) && !page.publication)) return
+  await save({
+    N: page.journal.N,
+    E: 2,
+    Publie: !!page.publication,
+    DatePublication: page.journal.datePublication,
+    commentairePrive: page.journal.commentairePrive,
+    noteProchaineSeance: page.journal.noteProchaineSeance,
+    Contenus: [{ N: block.N, E: 2, L: block.L ?? '', Categorie: category, Descriptif: block.descriptif,
+      parcoursEducatif: block.parcoursEducatif ?? -1, ListeThemes: themes(block),
+      ...(block.objectifs != null && { objectifs: block.objectifs }) }]
+  })
+  const after = await read()
+  if (!after || after.journal.N !== page.journal.N || after.publication !== page.publication
+    || after.contents.length !== page.contents.length || after.work.length !== page.work.length
+    || unwrap(after.journal.datePublication) !== unwrap(page.journal.datePublication)
+    || !page.work.every(task => after.work.some(w => w.N === task.N && unwrap(w.descriptif) === unwrap(task.descriptif)
+      && dateText(w.PourLe) === dateText(task.PourLe)))) return
+  const intact = page.contents.every((before, i) => {
+    const confirmed = after.contents.find(c => c.N === before.N)
+    const files = (b: Row) => list(b.ListePieceJointe)?.map(f => f.N) || []
+    return confirmed && confirmed.L === before.L && unwrap(confirmed.descriptif) === unwrap(before.descriptif)
+      && JSON.stringify(files(confirmed)) === JSON.stringify(files(before))
+      && entity(confirmed.categorie)?.N === (i === index ? category.N : entity(before.categorie)?.N)
+  })
+  return intact ? after : undefined
+}

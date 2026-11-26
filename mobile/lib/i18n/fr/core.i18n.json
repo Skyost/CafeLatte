@@ -1,0 +1,4 @@
+{
+  "diagnosticsDisabled": "Les rapports d’erreur Sentry sont désactivés dans cette version mobile.",
+  "diagnosticsEnabled": "En cas d’erreur, cette version mobile envoie un rapport technique à {host}, y compris en mode local. Le contenu du carnet et les identifiants en sont exclus."
+}

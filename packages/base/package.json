@@ -1,0 +1,22 @@
+{
+  "name": "@cafe-latte/base",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./nuxt.config.ts",
+    "./instance": "./instance.ts",
+    "./notebook": "./notebook.ts",
+    "./origin": "./origin.ts",
+    "./brand/*": "./public/brand/*",
+    "./styles/*": "./app/assets/styles/_*.scss"
+  },
+  "dependencies": {
+    "@lucide/vue": "catalog:",
+    "@nuxt/eslint": "^1.17.0",
+    "@nuxt/fonts": "^1.2.0",
+    "nuxt": "catalog:",
+    "vue": "catalog:"
+  }
+}

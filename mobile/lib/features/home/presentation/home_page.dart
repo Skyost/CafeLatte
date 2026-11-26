@@ -1,0 +1,590 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:cafe_latte/core/network/api_exception.dart';
+import 'package:cafe_latte/core/utils/background.dart';
+import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/core/utils/text.dart';
+import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/bookmark.dart';
+import 'package:cafe_latte/design/widgets/date_sheet.dart';
+import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/headings.dart';
+import 'package:cafe_latte/design/widgets/icon_action.dart';
+import 'package:cafe_latte/design/widgets/paper_panel.dart';
+import 'package:cafe_latte/design/widgets/segmented.dart';
+import 'package:cafe_latte/features/account/presentation/account_page.dart';
+import 'package:cafe_latte/features/agenda/domain/agenda_pdf.dart';
+import 'package:cafe_latte/features/agenda/domain/agenda_range.dart';
+import 'package:cafe_latte/features/agenda/presentation/agenda_filters.dart';
+import 'package:cafe_latte/features/agenda/presentation/week_agenda.dart';
+import 'package:cafe_latte/features/board/presentation/board_page.dart';
+import 'package:cafe_latte/features/bookmarks/presentation/bookmark_list.dart';
+import 'package:cafe_latte/features/editor/presentation/entry_editor.dart';
+import 'package:cafe_latte/features/journal/domain/journal_status.dart';
+import 'package:cafe_latte/features/journal/presentation/journal_conflicts.dart';
+import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/session.dart';
+import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/reminders/data/reminders.dart';
+import 'package:cafe_latte/features/reminders/domain/reminder_scheduler.dart';
+import 'package:cafe_latte/features/search/presentation/search_page.dart';
+import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart' show DateUtils, MaterialPageRoute;
+
+part 'home_widgets.dart';
+
+/// Titles of the home tabs.
+final List<String> tabs = [translations.common.agenda, translations.common.memo, translations.common.classBoard, translations.home.myLinks];
+
+/// Icons of the home tabs.
+const List<IconData> tabIcons = [
+  FLucideIcons.calendarDays,
+  FLucideIcons.stickyNote,
+  FLucideIcons.monitor,
+  FLucideIcons.link2,
+];
+
+/// The notebook's home: agenda, notes, class screens and links.
+class AgendaHome extends ConsumerStatefulWidget {
+  /// Creates the home page.
+  const AgendaHome({super.key});
+  @override
+  ConsumerState<AgendaHome> createState() => _AgendaHomeState();
+}
+
+class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObserver {
+  int tab = 0;
+  final bookmarks = GlobalKey<BookmarkListState>();
+  DateTime day = DateUtils.dateOnly(DateTime.now());
+  String? school;
+  String? group;
+  bool history = false;
+  bool exporting = false;
+  late final Reminders reminders;
+  bool handlingReminder = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    reminders = ref.read(workspaceProvider).reminders.reminders;
+    reminders.opened.addListener(queueReminder);
+    queueReminder();
+  }
+
+  @override
+  void dispose() {
+    reminders.opened.removeListener(queueReminder);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Deliver cold starts after the first frame, and foreground taps on the same navigator.
+  void queueReminder() {
+    if (reminders.opened.value == null) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        runInBackground(openReminder, name: 'reminder');
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  Future<void> openReminder() async {
+    final ReminderTarget? target = reminders.opened.value;
+    if (target == null || handlingReminder || openingCourse) {
+      return;
+    }
+    reminders.opened.value = null;
+    final Workspace workspace = ref.read(workspaceProvider);
+    if (workspace.session?.scope != target.scope) {
+      feedback(context, translations.home.reminderOtherNotebook);
+      return;
+    }
+    final Entry? entry = workspace.store.get(target.scope, target.id);
+    if (entry == null || entry.deleted || entry.data['hidden'] == true || entry.data['sourceStatus'] == 'cancelled' || entry.data['sourceCalendarKind'] == 'excluded') {
+      feedback(context, translations.home.reminderMissing);
+      return;
+    }
+    setState(() {
+      tab = 0;
+      day = DateUtils.dateOnly(entry.start ?? day);
+      history = false;
+      school = null;
+      group = null;
+    });
+    handlingReminder = true;
+    try {
+      await edit(entry);
+    } finally {
+      handlingReminder = false;
+      if (mounted) {
+        queueReminder();
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) {
+      final Workspace w = ref.read(workspaceProvider);
+      runInBackground(w.refreshDeviceAgenda, name: 'device-agenda');
+      runInBackground(w.sync, name: 'sync');
+    }
+  }
+
+  bool openingCourse = false;
+  bool showHidden = false;
+  Future<void> edit([Entry? selected]) async {
+    Entry? entry = selected;
+    if (openingCourse) {
+      return;
+    }
+    String? reconnectPortal;
+    final Workspace w = ref.read(workspaceProvider);
+    final Session? session = w.session;
+    if (entry != null && entry.kind == 'lesson' && entry.data['schoolId'] != null && !entry.dirty && entry.conflict == null && session != null && !session.local) {
+      openingCourse = true;
+      try {
+        final Json result = await w.api.call(
+          session.origin,
+          'integrations/teacher',
+          method: 'POST',
+          token: session.token,
+          body: {
+            'action': 'read',
+            'itemId': entry.id,
+            'preferCalendar': true,
+          },
+        );
+        await w.api.pull(w.store, session);
+        if (!mounted || w.session != session) {
+          return;
+        }
+        entry = w.store.get(session.scope, entry.id) ?? entry;
+        final dynamic access = result['journalAccess'] ?? entry.data['journalAccess'];
+        if (!journalIsReadOnly(access) && result['categoryState'] == 'stale') {
+          feedback(
+            context,
+            translations.home.categoryRead,
+          );
+        } else if (!journalIsReadOnly(access) && result['categoryState'] == 'rateLimited') {
+          feedback(
+            context,
+            translations.home.pronoteRateLimited,
+          );
+        } else if (!journalIsReadOnly(access) && result['categoryState'] == 'unknown') {
+          feedback(
+            context,
+            translations.home.categoryUnread,
+          );
+        }
+      } catch (error) {
+        reconnectPortal = error is ApiException ? error.reconnectPortal : null;
+        if (mounted && w.session == session && reconnectPortal == null) {
+          feedback(context, message(error));
+        }
+      } finally {
+        openingCourse = false;
+        if (mounted) {
+          queueReminder();
+        }
+      }
+      if (!mounted || w.session != session) {
+        return;
+      }
+    }
+    if (entry?.kind == 'board' || (entry == null && tab == 2)) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => BoardPage(entry: entry)),
+      );
+      return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EntryEditor(
+          reconnectPortal: reconnectPortal,
+          entry: entry,
+          initialKind: entry?.kind ?? (tab == 1 ? 'note' : 'lesson'),
+          initialGroup: tab == 0 ? group : null,
+          day: day,
+        ),
+      ),
+    );
+  }
+
+  /// Search the notebook, then show the chosen entry where it lives.
+  Future<void> search() async {
+    final Entry? entry = await Navigator.push<Entry>(
+      context,
+      MaterialPageRoute(builder: (_) => const SearchPage()),
+    );
+    if (entry == null || !mounted) {
+      return;
+    }
+    if (entry.kind == 'link') {
+      setState(() => tab = 3);
+      return;
+    }
+    final DateTime? start = entry.start;
+    setState(() {
+      if (entry.kind == 'board') {
+        tab = 2;
+      } else if (start != null && entry.kind != 'task') {
+        tab = 0;
+        day = DateUtils.dateOnly(start);
+        history = false;
+        school = null;
+        group = null;
+      } else {
+        tab = 1;
+      }
+    });
+    await edit(entry);
+  }
+
+  Future<void> pickDay() async {
+    final DateTime? date = await pickDate(context, day);
+    if (date != null && mounted) {
+      setState(() => day = date);
+    }
+  }
+
+  DateTime shift(DateTime d, int offset) => DateTime(d.year, d.month, d.day + offset);
+
+  Future<void> exportPdf(
+    List<Entry> visible,
+    bool isWeek,
+    DateTime monday,
+    String filters,
+  ) async {
+    final DateTime date = day;
+    setState(() => exporting = true);
+    try {
+      final Uint8List bytes = await agendaPdf(date, isWeek, visible, filters);
+      if (!mounted) {
+        return;
+      }
+      final String stamp = DateFormat('yyyy-MM-dd').format(isWeek ? monday : date);
+      await FilePicker.saveFile(
+        fileName: 'cafe-latte-${isWeek ? 'semaine' : 'jour'}-$stamp.pdf',
+        bytes: bytes,
+        mimeType: 'application/pdf',
+      );
+    } catch (_) {
+      if (mounted) {
+        feedback(context, translations.home.pdfFailed);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => exporting = false);
+      }
+    }
+  }
+
+  String noteDetails(Entry e) => [
+    if (e.start != null) DateFormat('d MMMM à HH:mm', 'fr_FR').format(e.start!),
+    if ((e.data['content'] ?? '') != '') e.data['content'] as String,
+  ].join('\n');
+
+  void toggleDone(Entry e) {
+    try {
+      ref.read(workspaceProvider).save(e.id, {
+        ...e.data,
+        'done': e.data['done'] != true,
+      }, before: e);
+    } catch (error) {
+      feedback(context, message(error));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Workspace w = ref.watch(workspaceProvider);
+    final List<Entry> entries = w.entries.where((e) => !e.deleted && (showHidden || e.data['hidden'] != true)).toList();
+    final List<String> schools = entries.map((e) => e.data['schoolPortal']).whereType<String>().where((s) => s.isNotEmpty).toSet().toList()..sort();
+    final String? portal = schools.length > 1 && schools.contains(school) ? school : null;
+    final List<String> groups = agendaClasses(entries, portal);
+    final String? filter = groups.contains(group) ? group : null;
+    bool matchesAgendaFilters(Entry e) => (portal == null || e.data['schoolPortal'] == portal) && (filter == null || e.kind == 'lesson' && e.data['group'] == filter);
+    final DateTime cutoff = shift(day, 1);
+    final bool weekly = ref.watch(weeklyAgendaProvider);
+    final bool showWeek = tab == 0 && weekly && !history;
+    final List<Entry> visible =
+        entries.where((entry) {
+          if (tab == 1) {
+            return entry.kind == 'note' || entry.kind == 'task';
+          }
+          if (tab == 2) {
+            return entry.kind == 'board';
+          }
+          final DateTime? start = entry.start;
+          if (start == null || !matchesAgendaFilters(entry)) {
+            return false;
+          }
+          if (showWeek) {
+            return timedKinds.contains(entry.kind);
+          }
+          return history ? entry.kind == 'lesson' && start.isBefore(cutoff) : occursOn(entry, day);
+        }).toList()..sort((a, b) {
+          if (tab == 1 && (a.data['done'] == true) != (b.data['done'] == true)) {
+            return a.data['done'] == true ? 1 : -1;
+          }
+          final int chronology = (a.start?.millisecondsSinceEpoch ?? 0).compareTo(
+            b.start?.millisecondsSinceEpoch ?? 0,
+          );
+          if (chronology == 0) {
+            return a.title.compareTo(b.title);
+          }
+          return tab == 0 && history ? -chronology : chronology;
+        });
+    final DateTime monday = shift(day, 1 - day.weekday);
+    final int notes = w.entries.where((e) => e.conflict != null).length;
+    final bool local = w.session?.local ?? true;
+    final (String addLabel, IconData addIcon) = [
+      (translations.home.add, FLucideIcons.plus),
+      (translations.home.add, FLucideIcons.plus),
+      (translations.common.newBoard, FLucideIcons.plus),
+      (translations.common.addLink, FLucideIcons.link2),
+    ][tab];
+
+    final content = <Widget>[
+      _NoticeBanner(notes: notes),
+      if (tab == 0) ...[
+        Row(
+          children: [
+            Expanded(
+              child: Segmented<String>(
+                expand: true,
+                label: translations.common.agendaView,
+                values: {
+                  'day': translations.common.day,
+                  'week': translations.common.week,
+                  'history': translations.home.history,
+                },
+                value: history ? 'history' : (weekly ? 'week' : 'day'),
+                onChanged: (v) => setState(() {
+                  history = v == 'history';
+                  ref.read(weeklyAgendaProvider.notifier).choose(weekly: v == 'week');
+                }),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _WeekStrip(
+          day: day,
+          monday: monday,
+          showDays: !showWeek,
+          hasEvent: (d) => entries.any(
+            (e) => occursOn(e, d) && matchesAgendaFilters(e) && (!history || e.kind == 'lesson'),
+          ),
+          onSelect: (d) => setState(() => day = d),
+          onShift: (offset) => setState(() => day = shift(day, offset)),
+          onPick: pickDay,
+        ),
+        if (schools.length > 1 || groups.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          AgendaFilters(
+            schools: schools,
+            school: portal,
+            group: filter,
+            classesFor: (s) => agendaClasses(entries, s),
+            onChanged: (s, g) => setState(() {
+              school = s;
+              group = g;
+            }),
+          ),
+        ],
+        if (entries.any((e) => !e.deleted && e.data['hidden'] == true) || w.entries.any((e) => !e.deleted && e.data['hidden'] == true)) ...[
+          const SizedBox(height: 12),
+          FSwitch(
+            label: Text(translations.home.showHidden),
+            value: showHidden,
+            onChange: (v) => setState(() => showHidden = v),
+          ),
+        ],
+        const SizedBox(height: 20),
+        _DayHeading(
+          title: history
+              ? translations.home.lessonsOn(day: DateFormat('d MMMM', 'fr_FR').format(day))
+              : showWeek
+              ? translations.home.weekOf(monday: DateFormat('d MMMM', 'fr_FR').format(monday))
+              : capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)),
+          count: showWeek ? null : (history ? translations.home.lessonCount : translations.home.eventCount)(n: visible.length),
+          onToday: DateUtils.isSameDay(day, DateTime.now()) ? null : () => setState(() => day = DateUtils.dateOnly(DateTime.now())),
+        ),
+        const SizedBox(height: 10),
+      ],
+      if (showWeek)
+        WeekAgenda(
+          monday: monday,
+          entries: visible,
+          onEdit: edit,
+          onDay: (date) => setState(() {
+            day = date;
+            ref.read(weeklyAgendaProvider.notifier).choose(weekly: false);
+          }),
+        )
+      else if (visible.isEmpty && tab < 3)
+        _EmptyState(
+          icon: tabIcons[tab],
+          title: [
+            if (history) translations.home.emptyHistory else if (filter == null) translations.home.emptyDay else translations.home.emptyGroup,
+            translations.home.emptyNotes,
+            translations.home.emptyBoards,
+          ][tab],
+          text: [
+            if (history) translations.home.emptyFilteredHint else translations.home.emptyDayHint,
+            translations.home.emptyNotesHint,
+            translations.home.emptyBoardsHint,
+          ][tab],
+        )
+      else if (tab == 0 && history)
+        FTileGroup(
+          children: [
+            for (final e in visible)
+              AgendaTile(
+                entry: e,
+                showDate: true,
+                showSchool: schools.length > 1,
+                onPress: () => edit(e),
+              ),
+          ],
+        )
+      else if (tab == 0)
+        for (final (index, (name, list)) in services(visible, day).indexed) ...[
+          ServiceHeading(text: name, first: index == 0),
+          FTileGroup(
+            children: [
+              for (final e in list)
+                AgendaTile(
+                  entry: e,
+                  showSchool: schools.length > 1,
+                  onPress: () => edit(e),
+                ),
+            ],
+          ),
+        ]
+      else if (tab == 1) ...[
+        _NotesAndTasks(
+          entries: visible,
+          details: noteDetails,
+          onEdit: edit,
+          onToggle: toggleDone,
+        ),
+      ] else
+        FTileGroup(
+          children: [
+            for (final e in visible)
+              FTile(
+                onPress: () => edit(e),
+                prefix: const Icon(FLucideIcons.monitor),
+                title: Text(e.title),
+                suffix: const Icon(FLucideIcons.chevronRight),
+              ),
+          ],
+        ),
+    ];
+
+    return FScaffold(
+      header: FHeader(
+        style: headerStyle,
+        title: Text(tabs[tab]),
+        suffixes: [
+          _HeaderAction(icon: FLucideIcons.search, label: translations.common.search, onPress: search),
+          if (tab == 0 && !history)
+            _HeaderAction(
+              icon: FLucideIcons.fileDown,
+              label: translations.home.exportPdf,
+              onPress: exporting
+                  ? null
+                  : () => exportPdf(
+                      visible,
+                      showWeek,
+                      monday,
+                      [
+                        if (portal != null) agendaSchoolName(portal),
+                        ?filter,
+                      ].join(' · '),
+                    ),
+            ),
+          if (!local)
+            _HeaderAction(
+              icon: FLucideIcons.refreshCw,
+              label: tab == 0 ? translations.home.syncHint : translations.home.sync,
+              onPress: w.syncing ? null : () => w.sync(refreshCourses: tab == 0),
+            ),
+          _HeaderAction(
+            icon: FLucideIcons.circleUser,
+            label: translations.common.myAccount,
+            onPress: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AccountPage()),
+            ),
+          ),
+        ],
+      ),
+      footer: FBottomNavigationBar(
+        index: tab,
+        safeAreaBottom: true,
+        onChange: (i) => setState(() => tab = i),
+        children: [
+          for (var i = 0; i < tabs.length; i++)
+            FBottomNavigationBarItem(
+              icon: Icon(tabIcons[i]),
+              label: Text([translations.common.agenda, translations.common.memo, translations.common.board, translations.home.links][i]),
+            ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: w.syncing
+                ? Column(
+                    children: [
+                      const FProgress(),
+                      Expanded(
+                        child: _HomeBody(showLinks: tab == 3, bookmarks: bookmarks, children: content),
+                      ),
+                    ],
+                  )
+                : _HomeBody(showLinks: tab == 3, bookmarks: bookmarks, children: content),
+          ),
+          Positioned(
+            right: 4,
+            bottom: 16,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x332b1d16),
+                    blurRadius: 14,
+                    offset: Offset(0, 5),
+                  ),
+                ],
+              ),
+              child: FButton(
+                mainAxisSize: MainAxisSize.min,
+                onPress: () => tab == 3 ? bookmarks.currentState?.change() : edit(),
+                prefix: Icon(addIcon),
+                child: Text(addLabel),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

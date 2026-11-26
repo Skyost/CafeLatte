@@ -1,0 +1,138 @@
+<script setup lang="ts">
+import { Check, CircleAlert, X } from '@lucide/vue'
+
+const { notice, dismiss } = useNotice()
+const running = ref(false)
+async function act() {
+  const action = notice.value?.action
+  if (!action || running.value) return
+  running.value = true
+  try {
+    await action.run()
+  }
+  finally {
+    running.value = false
+  }
+}
+</script>
+
+<template>
+  <div
+    v-if="notice"
+    :role="notice.failed ? 'alert' : 'status'"
+    class="toast"
+    :class="{ bad: notice.failed }"
+  >
+    <CircleAlert
+      v-if="notice.failed"
+      :size="16"
+      aria-hidden="true"
+    /><Check
+      v-else
+      :size="16"
+      aria-hidden="true"
+    /><span>{{ notice.text }}</span>
+    <template v-if="notice.action">
+      <button
+        class="toast-action"
+        :disabled="running"
+        @click="act"
+      >
+        {{ notice.action.label }}
+      </button>
+      <button
+        class="toast-close"
+        aria-label="Fermer le message"
+        @click="dismiss"
+      >
+        <X :size="15" />
+      </button>
+    </template>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.toast {
+  position: fixed;
+  bottom: 23px;
+  left: calc(50% + 117px);
+  transform: translateX(-50%);
+  background: var(--chrome);
+  color: var(--on-chrome-strong);
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  max-width: min(90vw, 560px);
+  width: max-content;
+  border-radius: 10px;
+  padding: 11px 16px;
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--shadow) 26%, transparent);
+  z-index: 1100;
+  font-size: 0.9rem;
+
+  > svg {
+    flex: none;
+  }
+
+  &.bad {
+    background: var(--danger);
+    color: var(--on-danger);
+  }
+}
+
+.toast-action {
+  margin-inline-start: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  color: var(--accent-light);
+  font-weight: 650;
+
+  &:hover {
+    background: color-mix(in srgb, var(--on-chrome) 12%, transparent);
+  }
+}
+
+.toast-close {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 5px;
+  color: var(--on-chrome-muted);
+
+  &:hover {
+    color: var(--on-chrome-strong);
+  }
+}
+
+@media (width <= 1180px) {
+  .toast {
+    left: calc(50% + 102px);
+  }
+}
+
+@media (width <= 960px) {
+  .toast {
+    left: calc(50% + 92px);
+  }
+}
+
+@media (width <= 720px) {
+  .toast {
+    left: 50%;
+    bottom: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toast-in 0.18s ease-out;
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+}
+</style>

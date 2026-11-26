@@ -1,0 +1,17 @@
+{
+  "chooseBackup": "Choisir une sauvegarde",
+  "damagedAttachment": "Une pièce jointe de la sauvegarde est incomplète ou endommagée.",
+  "description": "Emportez les fiches et fichiers joints de ce téléphone dans une sauvegarde compatible avec le carnet web. Les documents hébergés uniquement par PRONOTE restent accessibles via l’établissement relié.",
+  "inconsistentAttachments": "La liste des pièces jointes est incohérente.",
+  "invalidEntry": "La sauvegarde contient une fiche invalide.",
+  "missingAttachment": "Une pièce jointe est absente ou illisible.",
+  "preparingBackup": "Préparation de la sauvegarde…",
+  "readingBackup": "Lecture de la sauvegarde…",
+  "restore": "Restaurer",
+  "restoreSummary": "{itemsCount} fiche(s) et {filesCount} fichier(s). Les fiches manquantes ou supprimées seront restaurées. Les fiches présentes garderont leur contenu actuel.",
+  "restoreTitle": "Restaurer dans ce carnet ?",
+  "restored": "Fiches restaurées : {count}. Déjà présentes : {countCount}.",
+  "save": "Sauvegarder",
+  "title": "Sauvegarde du carnet",
+  "unsupportedFormat": "Ce format de sauvegarde Café Latte n’est pas pris en charge."
+}

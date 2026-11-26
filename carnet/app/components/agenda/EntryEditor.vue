@@ -1,0 +1,883 @@
+<script setup lang="ts">
+import type { JournalBlock } from '#shared/journal-blocks'
+import { documentFor, plainDocument, type TextOp, type LessonAttachment } from '#shared/lesson-document'
+import { archiveFiles } from '#shared/notebook-archive'
+import { uploadDraftFiles, clearDraftFiles } from '~/utils/lesson-files'
+import { hasPronoteTimetable, timetableNotice } from '#shared/planner'
+import { journalIsReadOnly } from '#shared/teacher-journal'
+import { commonLessonCategories, type LessonCategory } from '#shared/lesson-categories'
+import { assignmentsOf, homeworkText } from '#shared/assignments'
+import Button from 'openvue/button'
+import InputText from 'openvue/inputtext'
+import { BookOpen, CalendarClock, Check, Copy, NotebookPen, Plus, Repeat, Trash2 } from '@lucide/vue'
+import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
+import { errorText, formatDate, kindNames, localInput } from '~/utils/planner'
+import { copyOfEntry, defaultRepeatEnd, repeatedEntries } from '~/utils/repeat'
+import { holidayAt } from '#shared/school-holidays'
+
+const props = defineProps<{
+  item?: PlannerItem
+  kind: ItemData['kind']
+  day: Date
+  /** Entry to copy into a new one, without its school links or identifiers. */
+  template?: ItemData
+  notice?: string
+  reconnectPortal?: string
+}>()
+const emit = defineEmits<{ close: [], saved: [string], exchange: [string], deleted: [string], duplicate: [ItemData] }>()
+const { save, saveMany, remove, items, mode, email, accountRequest } = useWorkspace()
+const { ask } = useAsk()
+const original = JSON.parse(JSON.stringify(props.item?.data ?? (props.template ? copyOfEntry(props.template) : {})))
+const linkedTimetable = hasPronoteTimetable(original)
+const schoolUrl = URL.canParse(original.schoolPortal) ? new URL(original.schoolPortal) : null
+const school = schoolUrl?.protocol === 'https:' && !schoolUrl.username && !schoolUrl.password ? schoolUrl : null
+const classes = computed(() => [...new Set(items.value.flatMap(({ data }) =>
+  data.group && (!original.schoolId || data.schoolId === original.schoolId) ? [data.group] : []
+))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })))
+const classList = useId()
+const kind = ref<ItemData['kind']>(props.item?.data.kind ?? props.kind)
+// A recovered council draft selects the same option as a newly created event.
+const formKind = computed(() => kind.value === 'council' ? 'meeting' : kind.value)
+const title = ref<string>(original.title ?? '')
+const group = ref<string>(original.group ?? '')
+const location = ref<string>(original.location ?? '')
+const primaryId = ref<string | undefined>(original.contentId)
+const editorVersion = ref(0)
+const content = ref<string>(original.content ?? '')
+const lessonTitle = ref<string>(original.lessonTitle || '')
+const readOnlyJournal = journalIsReadOnly(original.journalAccess)
+const categoryBlocks: LessonCategory[] = original.lessonCategories?.length ? original.lessonCategories : [{ key: 'single', title: '', name: '' }]
+const categoryDrafts = reactive(new Map(Object.entries<string>(original.categoryDrafts || {})))
+const categoryOptions: string[] = original.categoryOptions?.length ? original.categoryOptions : commonLessonCategories
+function draftFor(block: LessonCategory) {
+  if (readOnlyJournal) return block.name
+  return categoryDrafts.get(block.key) || (categoryBlocks.length === 1 && categoryDrafts.get('single')) || block.name
+}
+function setCategory(block: LessonCategory, event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  if (categoryBlocks.length === 1 || categoryDrafts.get('single') === value) categoryDrafts.delete('single')
+  if (!value || value === block.name) categoryDrafts.delete(block.key)
+  else categoryDrafts.set(block.key, value)
+}
+const contentOps = ref<TextOp[]>(documentFor(original))
+const attachments = ref<LessonAttachment[]>(structuredClone(original.attachments || []))
+const extraBlocks = ref<{ key: string, block: JournalBlock }[]>((original.additionalContents || []).map((block: JournalBlock) => ({ key: crypto.randomUUID(), block })))
+function addBlock() {
+  extraBlocks.value.push({
+    key: crypto.randomUUID(),
+    block: {
+      title: '',
+      ops: plainDocument(''),
+      attachments: []
+    }
+  })
+}
+function removePrimary() {
+  primaryId.value = undefined
+  lessonTitle.value = ''
+  content.value = ''
+  contentOps.value = plainDocument('')
+  attachments.value = []
+  editorVersion.value++
+}
+const hidden = ref(original.hidden === true)
+const activeTransfers = ref(0)
+const fileBusy = computed(() => activeTransfers.value > 0)
+function trackTransfer(started: boolean) {
+  activeTransfers.value += started ? 1 : -1
+}
+function setContent(text: string, ops: TextOp[]) {
+  content.value = text
+  contentOps.value = ops
+}
+const assignments = ref(assignmentsOf(original).map(row => ({ ...row, attachments: row.attachments || [] })))
+const todos = ref<NonNullable<ItemData['todos']>>(original.todos ?? [])
+const todoInput = ref('')
+const scheduled = computed(() => ['lesson', 'meeting', 'council'].includes(kind.value))
+const initialStart = new Date(props.day)
+initialStart.setHours(8, 0, 0, 0)
+const start = ref(
+  original.start ? localInput(original.start) : scheduled.value ? localInput(initialStart) : ''
+)
+const end = ref(
+  original.end
+    ? localInput(original.end)
+    : scheduled.value
+      ? localInput(new Date(initialStart.getTime() + 3600000))
+      : ''
+)
+const reminder = ref<number | undefined>(original.reminderMinutes)
+// Weeks between two repeated occurrences. 0 creates a single entry.
+const repeatEvery = ref(0)
+const repeatUntil = ref(defaultRepeatEnd(props.day))
+const canRepeat = computed(() => !props.item && scheduled.value)
+const { zone: holidayZone, zones: holidayZones, holidays, status: holidayStatus } = useSchoolHolidays()
+const avoidHolidays = ref(true)
+const repeatBase = computed(() => canRepeat.value && repeatEvery.value && start.value && end.value
+  ? { kind: kind.value, title: title.value, start: start.value, end: end.value }
+  : undefined)
+const allRepeats = computed(() => repeatBase.value ? repeatedEntries(repeatBase.value, repeatEvery.value, repeatUntil.value) : [])
+// Occurrences after the first one that fall during the selected zone's holidays.
+const clashes = computed(() => allRepeats.value.flatMap((entry) => {
+  const holiday = holidayAt(entry.start!, holidays.value)
+  return holiday ? [holiday.name] : []
+}))
+const clashNames = computed(() => [...new Set(clashes.value)].join(', '))
+const repeats = computed(() => repeatBase.value && avoidHolidays.value && clashes.value.length
+  ? repeatedEntries(repeatBase.value, repeatEvery.value, repeatUntil.value, date => !!holidayAt(date, holidays.value))
+  : allRepeats.value)
+const working = ref(false)
+const message = ref('')
+const owner = mode.value === 'account' ? email.value : 'local'
+const creationSlot = (props.kind === 'note' || props.kind === 'task' ? props.kind : props.kind + ':' + localInput(props.day).slice(0, 10))
+  + (props.template ? ':copy' : '')
+const draftKey = entryDraftPrefix(owner) + (props.item?.id || creationSlot)
+const draft = useEntryDraft(draftKey, reactive({
+  kind, title, group, location, start, end, reminder, content, contentOps, lessonTitle,
+  primaryId, attachments, assignments, todos, todoInput, hidden,
+  categories: computed({
+    get: () => Object.fromEntries(categoryDrafts),
+    set: (values: Record<string, string>) => {
+      categoryDrafts.clear()
+      for (const [key, value] of Object.entries(values)) categoryDrafts.set(key, value)
+    }
+  }),
+  blocks: computed({
+    get: () => extraBlocks.value.map(entry => entry.block),
+    set: (blocks: JournalBlock[]) => { extraBlocks.value = blocks.map(block => ({ key: crypto.randomUUID(), block })) }
+  })
+}), props.item?.id, () => mode.value === 'local' ? owner === 'local' : mode.value === 'account' && email.value === owner)
+const filePrefix = owner === 'local' ? undefined : entryDraftPrefix(owner) + draft.id + '/'
+function finishDraft() {
+  draft.finish()
+  if (filePrefix) void clearDraftFiles(filePrefix).catch(() => {})
+}
+async function closeEditor() {
+  if (!working.value && !fileBusy.value && await draft.guard()) emit('close')
+}
+async function discardDraft() {
+  if (working.value || fileBusy.value) return
+  if (!await ask({ title: 'Abandonner le brouillon ?', message: 'Les modifications non enregistrées de cette fiche seront perdues.', confirm: 'Abandonner', danger: true })) return
+  finishDraft()
+  emit('close')
+}
+function resolveDraft(restore: boolean) {
+  draft.resolve(restore)
+  editorVersion.value++
+}
+const lastLesson = computed(() => {
+  if (kind.value !== 'lesson' || !group.value.trim() || !start.value) return undefined
+  return items.value
+    .filter(
+      i =>
+        !i.deleted && !i.data.hidden
+        && i.id !== props.item?.id
+        && i.data.schoolId === original.schoolId
+        && i.data.kind === 'lesson'
+        && i.data.group?.trim().toLocaleLowerCase() === group.value.trim().toLocaleLowerCase()
+        && i.data.start
+        && Date.parse(i.data.start) < Date.parse(start.value)
+    )
+    .sort((a, b) => Date.parse(b.data.start!) - Date.parse(a.data.start!))[0]
+})
+function addTodo() {
+  if (todoInput.value.trim()) {
+    todos.value.push({ id: crypto.randomUUID(), text: todoInput.value.trim(), done: false })
+    todoInput.value = ''
+  }
+}
+function startChanged(value: string) {
+  const previous = Date.parse(start.value)
+  const duration = end.value && previous ? Date.parse(end.value) - previous : 3600000
+  start.value = value
+  if (value && scheduled.value)
+    end.value = localInput(new Date(Date.parse(value) + Math.max(60000, duration)))
+}
+async function persist(deleting = false, exchange = false) {
+  if (working.value || fileBusy.value || draft.conflicting.value) return
+  message.value = ''
+  if (!deleting && !title.value.trim()) {
+    message.value = 'Indiquez un titre.'
+    return
+  }
+  if (
+    !deleting && !linkedTimetable
+    && scheduled.value
+    && (!start.value || !end.value || Date.parse(end.value) <= Date.parse(start.value))
+  ) {
+    message.value = 'La fin doit suivre le début.'
+    return
+  }
+  if (!deleting && canRepeat.value && repeatEvery.value && !repeats.value.length) {
+    message.value = 'Choisissez une date de fin de répétition après le premier cours.'
+    return
+  }
+  if (!deleting && todoInput.value.trim()) addTodo()
+  working.value = true
+  try {
+    if (deleting && props.item) await remove(props.item.id, props.item.revision)
+    else {
+      const data: ItemData = {
+        ...original,
+        kind: kind.value,
+        title: linkedTimetable ? original.title : title.value.trim()
+      }
+      if (scheduled.value || kind.value === 'task') {
+        if (!linkedTimetable) {
+          data.start = start.value ? new Date(start.value).toISOString() : undefined
+          data.end = scheduled.value ? new Date(end.value).toISOString() : undefined
+        }
+        data.reminderMinutes = data.start ? reminder.value : undefined
+      }
+      if (scheduled.value) {
+        if (!linkedTimetable) {
+          data.group = group.value.trim()
+          data.location = location.value.trim()
+        }
+        data.todos = todos.value
+      }
+      if (kind.value === 'lesson') data.hidden = hidden.value
+      else data.content = content.value.trim()
+      if (kind.value === 'lesson' && !readOnlyJournal) {
+        data.contentId = primaryId.value
+        data.content = content.value
+        data.contentOps = contentOps.value
+        data.categoryDrafts = Object.fromEntries(categoryDrafts)
+        data.lessonTitle = lessonTitle.value.trim()
+        data.attachments = attachments.value
+        if (original.additionalContents || extraBlocks.value.length) data.additionalContents = extraBlocks.value.map(b => b.block)
+        data.assignments = assignments.value
+          .map(row => ({ ...row, text: row.text.trim() }))
+          .filter(row => row.text)
+        data.homework = homeworkText(data.assignments)
+      }
+      if (filePrefix) {
+        const check = () => {
+          if (owner !== email.value || mode.value !== 'account') throw Error('Le carnet ouvert a changé.')
+        }
+        await uploadDraftFiles(filePrefix, archiveFiles([{ id: draft.id, data }]), accountRequest, check)
+        check()
+      }
+      const stored = repeats.value.length
+        ? (await saveMany([{ id: draft.id, data }, ...repeats.value.map(entry => ({ id: crypto.randomUUID(), data: { ...entry, group: data.group, location: data.location, reminderMinutes: data.reminderMinutes } }))]))[0]!
+        : await save(data, draft.id, props.item?.revision ?? 0)
+      if (exchange) {
+        finishDraft()
+        emit('close')
+        emit('exchange', stored.id)
+        return
+      }
+    }
+    finishDraft()
+    if (deleting) emit('deleted', props.item!.id)
+    else emit('saved', repeats.value.length ? (repeats.value.length + 1) + ' ' + (kind.value === 'lesson' ? 'cours ajoutés' : 'événements ajoutés') + ' à l’agenda.' : 'Modifications enregistrées.')
+    emit('close')
+  }
+  catch (err) {
+    message.value = errorText(err)
+  }
+  finally {
+    working.value = false
+  }
+}
+</script>
+
+<template>
+  <LatteDialog
+    wide
+    :visible="true"
+    :title="
+      item
+        ? kindNames[kind]
+        : template
+          ? 'Copie de « ' + template.title + ' »'
+          : scheduled
+            ? 'Ajouter à l’agenda'
+            : {
+              lesson: 'Nouveau cours',
+              meeting: 'Nouvel événement',
+              task: 'Nouvelle tâche',
+              note: 'Nouvelle note',
+              board: 'Nouvel écran',
+              link: 'Nouveau lien',
+            }[formKind]
+    "
+    @update:visible="closeEditor"
+  >
+    <form
+      class="entry-form"
+      @submit.prevent="persist()"
+    >
+      <div
+        v-if="draft.conflicting.value"
+        class="source-info"
+        role="alert"
+      >
+        <p>La fiche a changé depuis votre brouillon. La version enregistrée est affichée.</p>
+        <button
+          class="button"
+          type="button"
+          @click="resolveDraft(true)"
+        >
+          Reprendre mes modifications
+        </button>
+        <button
+          class="text-button"
+          type="button"
+          @click="resolveDraft(false)"
+        >
+          Écarter mon brouillon
+        </button>
+      </div>
+      <p
+        v-else-if="draft.unavailable.value && draft.dirty.value"
+        role="alert"
+        class="alert"
+      >
+        Le navigateur ne peut pas conserver le brouillon. Gardez cette fiche ouverte jusqu’à son enregistrement.
+      </p>
+      <p
+        v-else-if="draft.restored.value"
+        class="source-info"
+        role="status"
+      >
+        Votre brouillon a été repris sur cet appareil.
+      </p>
+      <div
+        v-if="notice && !(readOnlyJournal && reconnectPortal)"
+        role="status"
+        class="source-info"
+      >
+        <p>{{ notice }}</p>
+        <TeacherReconnect
+          v-if="reconnectPortal && !readOnlyJournal"
+          :portal="reconnectPortal"
+        />
+      </div>
+      <div
+        v-if="scheduled && !item"
+        class="seg"
+        role="group"
+        aria-label="Type d’entrée"
+      >
+        <button
+          v-for="type in ['lesson', 'meeting'] as const"
+          :key="type"
+          type="button"
+          :class="{ selected: formKind === type }"
+          :aria-pressed="formKind === type"
+          @click="kind = type"
+        >
+          {{ kindNames[type] }}
+        </button>
+      </div>
+      <p
+        v-if="timetableNotice(original)"
+        class="source-info"
+      >
+        <strong v-if="original.sourceStatus === 'absent'">Cours absent du dernier calendrier PRONOTE. Vérifiez la séance.</strong>
+        <strong v-else>{{ timetableNotice(original) }}</strong>
+      </p>
+      <div
+        v-if="linkedTimetable"
+        class="timetable-source"
+      >
+        <p><strong>{{ title }}</strong></p>
+        <small>Emploi du temps PRONOTE, en lecture seule</small>
+        <dl class="timetable-facts">
+          <div
+            v-for="(value, label) in {
+              'Début': original.start && formatDate(original.start, { dateStyle: 'short', timeStyle: 'short' }),
+              'Fin': original.end && formatDate(original.end, { dateStyle: 'short', timeStyle: 'short' }),
+              'Classe ou groupe': group,
+              'Salle': location,
+            }"
+            :key="label"
+          >
+            <dt>{{ label }}</dt><dd>{{ value || 'Non renseigné' }}</dd>
+          </div>
+        </dl>
+      </div>
+      <template v-else>
+        <label>{{ kind === 'lesson' ? 'Matière ou intitulé du cours' : 'Titre' }}<InputText
+          v-model="title"
+          maxlength="200"
+          required
+          autofocus
+          :placeholder="kind === 'lesson' ? 'Ex. Mathématiques' : kind === 'task' ? 'Ex. Rendre les copies' : scheduled ? 'Ex. Réunion parents-professeurs' : 'Titre'"
+        /></label>
+        <fieldset
+          v-if="scheduled || kind === 'task'"
+          class="when-fields"
+        >
+          <legend class="sr-only">
+            {{ kind === 'task' ? 'Échéance' : 'Date, horaires et lieu' }}
+          </legend>
+          <div class="field-row">
+            <label>{{ kind === 'task' ? 'Échéance (facultative)' : 'Début' }}
+              <input
+                type="datetime-local"
+                :value="start"
+                :required="scheduled"
+                @input="startChanged(($event.target as HTMLInputElement).value)"
+              >
+            </label>
+            <label v-if="scheduled">Fin<input
+              v-model="end"
+              type="datetime-local"
+              required
+            ></label>
+          </div>
+          <div
+            v-if="scheduled"
+            class="field-row"
+          >
+            <label>Classe<InputText
+              v-model="group"
+              :list="classList"
+              maxlength="120"
+              placeholder="Ex. 4ᵉ B"
+            /></label>
+            <label>Salle<InputText
+              v-model="location"
+              maxlength="160"
+              placeholder="Ex. B12"
+            /></label>
+          </div>
+          <datalist :id="classList">
+            <option
+              v-for="name in classes"
+              :key="name"
+              :value="name"
+            />
+          </datalist>
+          <div
+            v-if="canRepeat"
+            class="repeat-row"
+          >
+            <label><span class="label-with-icon"><Repeat
+              :size="15"
+              aria-hidden="true"
+            />Répétition</span><select v-model.number="repeatEvery">
+              <option :value="0">Une seule fois</option>
+              <option :value="1">Chaque semaine</option>
+              <option :value="2">Une semaine sur deux</option>
+            </select></label>
+            <label v-if="repeatEvery">Jusqu’au<input
+              v-model="repeatUntil"
+              type="date"
+              required
+              :min="start.slice(0, 10)"
+            ></label>
+            <label v-if="repeatEvery">Vacances scolaires<select v-model="holidayZone">
+              <option value="">Ne pas en tenir compte</option>
+              <option
+                v-for="name in holidayZones"
+                :key="name"
+                :value="name"
+              >{{ name }}</option>
+            </select></label>
+            <label
+              v-if="repeatEvery && clashes.length"
+              class="check-label avoid-holidays"
+            ><input
+              v-model="avoidHolidays"
+              type="checkbox"
+            > Ne pas créer {{ clashes.length > 1 ? 'les ' + clashes.length : 'celui' }} qui {{ clashes.length > 1 ? 'tombent' : 'tombe' }} pendant les vacances</label>
+            <p
+              v-if="repeatEvery"
+              class="repeat-summary"
+              :class="{ warning: clashes.length && !avoidHolidays }"
+              role="status"
+            >
+              <template v-if="repeats.length">
+                {{ repeats.length + 1 }} {{ kind === 'lesson' ? 'cours' : 'événements' }}, jusqu’au {{ formatDate(repeats.at(-1)!.start!, { weekday: 'long', day: 'numeric', month: 'long' }) }}.
+                <template v-if="clashes.length && avoidHolidays">
+                  {{ clashes.length }} {{ clashes.length > 1 ? 'semaines de vacances sont sautées' : 'semaine de vacances est sautée' }} : {{ clashNames }}.
+                </template>
+                <template v-else-if="clashes.length">
+                  Attention, {{ clashes.length }} {{ clashes.length > 1 ? 'tombent' : 'tombe' }} pendant les vacances : {{ clashNames }}.
+                </template>
+                <template v-else-if="holidayStatus === 'loading'">
+                  Lecture du calendrier des vacances…
+                </template>
+                <template v-else-if="holidayStatus === 'error'">
+                  Le calendrier des vacances est indisponible. Vérifiez les semaines de vacances après l’ajout.
+                </template>
+                <template v-else-if="!holidayZone">
+                  Indiquez votre zone pour sauter les semaines de vacances scolaires.
+                </template>
+                <template v-else>
+                  Aucune séance ne tombe pendant les vacances.
+                </template>
+                Le contenu reste propre à chaque séance.
+              </template>
+              <template v-else>
+                Choisissez une date après le premier {{ kind === 'lesson' ? 'cours' : 'événement' }}.
+              </template>
+            </p>
+          </div>
+        </fieldset>
+      </template>
+      <TodoChecklist
+        v-if="scheduled"
+        v-model="todos"
+        v-model:pending="todoInput"
+      />
+      <PreviousLesson
+        v-if="lastLesson"
+        :lesson="lastLesson"
+      />
+      <section
+        v-if="kind === 'lesson'"
+        class="lesson-content"
+        aria-labelledby="lesson-content-title"
+      >
+        <h3
+          id="lesson-content-title"
+          class="form-section"
+        >
+          <NotebookPen
+            :size="18"
+            aria-hidden="true"
+          />Cahier de textes
+        </h3>
+        <p
+          v-if="readOnlyJournal"
+          class="source-info"
+        >
+          La saisie est indisponible dans PRONOTE pour ce créneau. Vous pouvez modifier votre pense-bête et votre rappel.
+        </p>
+        <label>Titre de la séance<InputText
+          v-model="lessonTitle"
+          :readonly="readOnlyJournal"
+          maxlength="1000"
+          :placeholder="readOnlyJournal ? 'Non renseigné' : 'Ex. Triangles et constructions'"
+        /></label>
+        <p v-if="!readOnlyJournal && categoryBlocks.length > 1 && categoryDrafts.get('single')">
+          Vous aviez préparé le type « {{ categoryDrafts.get('single') }} ». Choisissez le contenu auquel il s’applique.
+        </p>
+        <label
+          v-for="(block, index) in categoryBlocks"
+          :key="block.key + '-' + index"
+        >
+          {{ categoryBlocks.length === 1 ? 'Type de contenu' : 'Type du contenu ' + (index + 1) + (block.title ? ', ' + block.title : '') }}
+          <select
+            :value="draftFor(block)"
+            :disabled="readOnlyJournal || categoryBlocks.filter(b => b.key === block.key).length > 1"
+            @change="setCategory(block, $event)"
+          >
+            <option
+              v-if="!block.name"
+              value=""
+            >{{ readOnlyJournal ? 'Non renseigné' : 'Choisir un type' }}</option>
+            <option
+              v-for="name in [...new Set([...categoryOptions, block.name, draftFor(block)].filter(Boolean))]"
+              :key="name"
+              :value="name"
+            >{{ name }}</option>
+          </select>
+        </label>
+        <LessonContentEditor
+          :key="editorVersion"
+          :read-only="readOnlyJournal"
+          :initial="contentOps"
+          @change="setContent"
+        />
+        <LessonAttachments
+          v-model="attachments"
+          :read-only="readOnlyJournal"
+          :item-id="item?.id"
+          :draft-prefix="filePrefix"
+          @busy="trackTransfer"
+        />
+        <button
+          v-if="primaryId && !readOnlyJournal"
+          type="button"
+          class="text-button"
+          :disabled="fileBusy"
+          @click="removePrimary"
+        >
+          Retirer ce contenu
+        </button>
+        <section
+          v-for="(entry, i) in extraBlocks"
+          :key="entry.key"
+          class="assignment-editor"
+        >
+          <label>Titre du contenu {{ i + 2 }}<InputText
+            v-model="entry.block.title"
+            :readonly="readOnlyJournal"
+            maxlength="1000"
+          /></label>
+          <LessonContentEditor
+            :label="'Texte du contenu ' + (i + 2)"
+            :read-only="readOnlyJournal"
+            :initial="entry.block.ops"
+            @change="(_text, ops) => entry.block.ops=ops"
+          />
+          <LessonAttachments
+            v-model="entry.block.attachments"
+            :read-only="readOnlyJournal"
+            :item-id="item?.id"
+            :draft-prefix="filePrefix"
+            @busy="trackTransfer"
+          />
+          <button
+            v-if="!readOnlyJournal"
+            type="button"
+            class="text-button"
+            :disabled="fileBusy"
+            @click="extraBlocks.splice(i, 1)"
+          >
+            Retirer ce contenu
+          </button>
+        </section>
+        <button
+          v-if="!readOnlyJournal"
+          type="button"
+          class="button"
+          @click="addBlock"
+        >
+          <Plus :size="16" />Ajouter un contenu
+        </button>
+      </section>
+      <label v-else>Notes<textarea
+        v-model="content"
+        rows="3"
+        maxlength="16000"
+      /></label>
+      <AssignmentList
+        v-if="kind === 'lesson'"
+        v-model="assignments"
+        :read-only="readOnlyJournal"
+        :item-id="item?.id"
+        :draft-prefix="filePrefix"
+        :file-busy="fileBusy"
+        @busy="trackTransfer"
+      />
+      <details
+        v-if="(scheduled || kind === 'task') && (start || kind === 'lesson')"
+        class="event-details"
+        :open="reminder != null || hidden"
+      >
+        <summary>
+          <CalendarClock
+            :size="17"
+            aria-hidden="true"
+          />{{ kind === 'lesson' ? 'Rappel et affichage' : 'Rappel' }}
+        </summary>
+        <div class="event-fields">
+          <ReminderField
+            v-if="start"
+            v-model="reminder"
+          />
+          <label
+            v-if="kind === 'lesson'"
+            class="check-label"
+          ><input
+            v-model="hidden"
+            type="checkbox"
+          > Masquer ce cours de l’agenda</label>
+        </div>
+      </details>
+      <button
+        v-if="item?.data.schoolId && kind === 'lesson' && mode === 'account' && !readOnlyJournal"
+        type="button"
+        class="button"
+        :disabled="working || fileBusy || draft.conflicting.value"
+        @click="persist(false, true)"
+      >
+        <BookOpen :size="16" />Enregistrer et synchroniser le cahier
+      </button>
+      <p
+        v-if="message"
+        class="alert"
+        role="alert"
+      >
+        {{ message }}
+      </p>
+      <div class="dialog-actions">
+        <button
+          v-if="item"
+          type="button"
+          class="icon-button danger-icon"
+          aria-label="Supprimer"
+          title="Supprimer"
+          :disabled="working || fileBusy"
+          @click="persist(true)"
+        >
+          <Trash2 :size="18" />
+        </button>
+        <button
+          v-if="item && !linkedTimetable && kind !== 'board' && kind !== 'link'"
+          type="button"
+          class="icon-button"
+          aria-label="Dupliquer"
+          title="Dupliquer"
+          :disabled="working || fileBusy || draft.dirty.value"
+          @click="emit('duplicate', item.data)"
+        >
+          <Copy :size="18" />
+        </button>
+        <button
+          v-if="draft.dirty.value"
+          type="button"
+          class="text-button"
+          @click="discardDraft"
+        >
+          Abandonner le brouillon
+        </button>
+        <Button
+          type="submit"
+          class="button primary"
+          :disabled="working || fileBusy || draft.conflicting.value"
+        >
+          <Check :size="17" />{{ repeats.length ? 'Ajouter ' + (repeats.length + 1) + ' ' + (kind === 'lesson' ? 'cours' : 'événements') : 'Enregistrer' }}
+        </Button>
+      </div>
+      <a
+        v-if="school"
+        class="school-source"
+        :href="school.href"
+        target="_blank"
+        rel="noopener noreferrer"
+      >PRONOTE, {{ school.host }} ↗</a>
+    </form>
+  </LatteDialog>
+</template>
+
+<style scoped lang="scss">
+.assignment-editor,
+.event-fields {
+  display: grid;
+  gap: .75rem;
+}
+
+.entry-form {
+  gap: 1.25rem;
+
+  > .seg {
+    width: 100%;
+  }
+
+  > .seg button {
+    flex: 1;
+  }
+}
+
+@media (width <= 465px) {
+  .entry-form {
+    > .seg {
+      width: auto;
+    }
+
+    > .seg button {
+      padding: 6px;
+    }
+  }
+}
+
+.assignment-editor > button { justify-self: start; }
+
+.event-details {
+  border-top: 1px solid var(--line);
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    cursor: pointer;
+    padding: .9rem 0;
+    font-weight: 600;
+  }
+
+  .event-fields { padding-bottom: .5rem; }
+}
+
+.when-fields {
+  display: grid;
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.repeat-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem 13px;
+
+  @media (width <= 465px) { grid-template-columns: 1fr; }
+}
+
+.label-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.avoid-holidays {
+  align-self: end;
+  min-height: 42px;
+}
+
+.repeat-summary {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--panel-tint);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.5;
+
+  &.warning {
+    color: var(--crema);
+    background: var(--accent-tint);
+    border-color: var(--latte);
+  }
+}
+
+.lesson-content {
+  display: grid;
+  gap: .85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.form-section {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--espresso);
+}
+
+.timetable-source {
+  background: var(--paper);
+  border-radius: 8px;
+  padding: 1rem;
+  strong { font-size: 1.12rem; }
+  small { color: var(--muted); }
+}
+
+.timetable-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @media (width >= 800px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  gap: .85rem 1.25rem;
+  margin: .8rem 0 0;
+  dt { color: var(--muted); font-size: .85rem; }
+  dd { margin: .15rem 0 0; color: var(--ink); overflow-wrap: anywhere; }
+}
+
+.school-source { justify-self: end; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+</style>

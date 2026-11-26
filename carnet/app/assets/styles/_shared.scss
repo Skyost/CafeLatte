@@ -1,0 +1,309 @@
+.cover-date span,
+.cover-day,
+.month-heading h3,
+.widget small {
+  text-transform: none;
+}
+
+.cover-date span::first-letter,
+.month-heading h3::first-letter {
+  text-transform: uppercase;
+}
+
+.auth-symbol {
+  display: inline-grid;
+  place-items: center;
+  background: var(--foam);
+  color: var(--espresso);
+  border-radius: 10px;
+}
+
+.seg {
+  display: inline-flex;
+  width: fit-content;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+  background: var(--foam);
+
+  button {
+    padding: 6px 12px;
+    font-weight: 550;
+    border-radius: 5px;
+    color: var(--roast);
+    min-height: 30px;
+  }
+
+  .selected {
+    background: var(--page);
+    color: var(--espresso);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow) 15%, transparent);
+  }
+
+  &.range {
+    margin-left: auto;
+  }
+}
+
+.month-card,
+.memo-card,
+.task-sheet,
+.notes-sheet,
+.connection-card,
+.board-editor {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+}
+
+.memo-task:last-of-type {
+  border-bottom: 0;
+}
+
+.note-link,
+.personal-note {
+  overflow-wrap: anywhere;
+}
+
+.month-heading,
+.memo-head,
+.list-title,
+.connection-title,
+.widget-settings-head,
+.board-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.month-heading h3,
+.memo-head h3 {
+  font-size: 1rem;
+  flex: 1;
+  letter-spacing: -0.02em;
+}
+
+.quick-tasks > div,
+.memo-task,
+.todo-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.check-toggle {
+  padding: 0;
+  border: 1.5px solid var(--muted);
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  flex: none;
+  display: grid;
+  place-items: center;
+
+  &.checked {
+    background: var(--espresso);
+    color: var(--page);
+    border-color: var(--espresso);
+  }
+}
+
+.note-link {
+  text-align: left;
+  padding: 2px 0;
+  line-height: 1.4;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.struck {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.lesson-panel {
+  min-width: 0;
+  padding: clamp(.75rem, 2vw, 1rem);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-tint);
+}
+
+.source-info {
+  font-size: 0.88rem;
+  color: var(--crema);
+  background: var(--accent-tint);
+  border: 1px solid var(--latte);
+  border-radius: 7px;
+  padding: 9px 12px;
+  white-space: pre-line;
+}
+
+// A notice that offers to renew the PRONOTE connection keeps its button beside the message.
+.source-info:has(> .reconnect) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  white-space: normal;
+
+  > p {
+    margin: 0;
+    flex: 1 1 16rem;
+  }
+}
+
+.source-info > .reconnect {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  color: var(--crema);
+  border-color: color-mix(in srgb, var(--caramel) 60%, var(--latte));
+  background: var(--page);
+
+  &:hover {
+    background: var(--accent-tint);
+  }
+}
+
+.entry-form,
+.board-editor,
+.connection-card form,
+.widget-rows {
+  display: grid;
+  gap: 15px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.todo-row label,
+.check-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.dialog-actions,
+.confirm-delete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.dialog-actions {
+  > button:last-child {
+    margin-left: auto;
+  }
+
+  .text-button {
+    font-size: 0.83rem;
+  }
+}
+
+.danger-icon {
+  color: var(--danger);
+}
+
+.button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--page);
+
+  &:hover {
+    background: color-mix(in srgb, var(--danger) 75%, var(--espresso));
+  }
+}
+
+.task-sheet,
+.notes-sheet,
+.connection-card {
+  padding: 22px;
+}
+
+.note-link small {
+  margin-top: 3px;
+  display: block;
+}
+
+// Card titles follow the account cards: a bare icon beside the serif title.
+.connection-title {
+  gap: 0.65rem;
+  color: var(--espresso);
+
+  h2 {
+    font-size: var(--card-title);
+  }
+}
+
+.connection-card > p,
+.connection-sub > p,
+.connection-sub > div > p {
+  margin: 13px 0 16px;
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+
+.connection-card form .button {
+  width: fit-content;
+}
+
+@media (width <= 960px) {
+  .connection-card,
+  .notes-sheet,
+  .task-sheet {
+    padding: 16px;
+  }
+}
+
+@media (width <= 465px) {
+  .seg button {
+    padding: 5px 9px;
+    font-size: 0.84rem;
+  }
+
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .dialog-actions .button {
+    padding-inline: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  .week-strip button {
+    transition:
+      background-color 0.16s,
+      border-color 0.16s;
+  }
+}
+
+// Classroom screen modules keep one tint each, on the board and in their settings.
+.module-clock {
+  --module-surface: color-mix(in srgb, var(--board-green) 14%, var(--page));
+  --module-label: color-mix(in srgb, var(--board-green) 55%, var(--espresso));
+}
+
+.module-timer {
+  --module-surface: var(--accent-tint);
+  --module-label: var(--roast);
+}
+
+.module-instruction {
+  --module-surface: var(--paper);
+  --module-label: var(--muted);
+}

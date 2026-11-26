@@ -1,0 +1,292 @@
+<script setup lang="ts">
+import { Check, Download, ExternalLink, FileText, Link2, Paperclip, Pencil, Trash2 } from '@lucide/vue'
+import { webUrl, type LessonAttachment } from '#shared/lesson-document'
+import { addLessonFile, downloadLessonFile, saveBlob } from '~/utils/lesson-files'
+
+const props = defineProps<{ itemId?: string, draftPrefix?: string, readOnly?: boolean }>()
+const rows = defineModel<LessonAttachment[]>({ required: true })
+const emit = defineEmits<{ busy: [boolean] }>()
+const { mode, accountRequest } = useWorkspace()
+const chooser = ref<HTMLInputElement>(),
+  replaceAt = ref<number>()
+const busy = ref(false),
+  error = ref('')
+const resourceUrl = ref('')
+const linkSchool = ref('')
+const editing = ref<number>()
+function editRow(i: number) {
+  error.value = ''
+  if (editing.value !== undefined && editing.value !== i && !finishEdit()) return
+  editing.value = i
+}
+function finishEdit() {
+  const row = editing.value === undefined ? undefined : rows.value[editing.value]
+  if (row && (!row.label.trim() || (row.url !== undefined && !webUrl(row.url)))) {
+    error.value = 'Indiquez un nom et une adresse valide pour ce lien.'
+    return false
+  }
+  editing.value = undefined
+  error.value = ''
+  return true
+}
+function addLink() {
+  if (!finishEdit()) return
+  rows.value.push({ label: '', url: '' })
+  editing.value = rows.value.length - 1
+}
+function removeRow(i: number) {
+  rows.value.splice(i, 1)
+  if (editing.value === i) editing.value = undefined
+  else if (editing.value !== undefined && editing.value > i) editing.value--
+}
+function pick(index?: number) {
+  replaceAt.value = index
+  chooser.value?.click()
+}
+async function fileChanged(e: Event) {
+  const el = e.target as HTMLInputElement,
+    file = el.files?.[0]
+  if (!file) return
+  busy.value = true
+  emit('busy', true)
+  error.value = ''
+  try {
+    const result = await addLessonFile(file, mode.value === 'local', accountRequest, props.draftPrefix)
+    if (replaceAt.value === undefined) rows.value = [...rows.value, result]
+    else rows.value.splice(replaceAt.value, 1, result)
+  }
+  catch (e) {
+    error.value = e instanceof Error ? e.message : 'Le fichier n’a pas pu être ajouté.'
+  }
+  finally {
+    busy.value = false
+    emit('busy', false)
+    el.value = ''
+  }
+}
+async function open(a: LessonAttachment) {
+  busy.value = true
+  emit('busy', true)
+  error.value = ''
+  resourceUrl.value = ''
+  linkSchool.value = ''
+  try {
+    if (a.providerName) {
+      const file = await accountRequest<{ bytes?: string, name?: string, url?: string }>(
+        'integrations/teacher',
+        'POST',
+        { action: 'resource', itemId: props.itemId, name: a.providerName }
+      )
+      if (webUrl(file.url)) {
+        resourceUrl.value = file.url
+      }
+      else if (file.bytes)
+        saveBlob(new Blob([Uint8Array.from(atob(file.bytes), c => c.charCodeAt(0))]), file.name || a.label)
+      else throw new Error('PRONOTE n’a pas transmis ce document.')
+    }
+    else await downloadLessonFile(a, mode.value === 'local', accountRequest, props.draftPrefix)
+  }
+  catch (e) {
+    linkSchool.value = teacherReconnectPortal(e) || ''
+    error.value = e instanceof Error ? e.message : 'Le document n’a pas pu être ouvert.'
+  }
+  finally {
+    busy.value = false
+    emit('busy', false)
+  }
+}
+</script>
+
+<template>
+  <section class="files lesson-panel">
+    <h3><Paperclip :size="16" /> Documents et liens</h3>
+    <article
+      v-for="(a, i) in rows"
+      :key="i"
+      class="attachment"
+    >
+      <div class="file-summary">
+        <span class="file-symbol"><Link2
+          v-if="a.url !== undefined"
+          :size="19"
+        /><FileText
+          v-else
+          :size="19"
+        /></span>
+        <div class="file-name">
+          <strong>{{ a.label || 'Nouveau lien' }}</strong><small>{{ a.providerName ? 'Document PRONOTE' : a.url !== undefined ? 'Lien web' : 'Fichier joint' }}</small>
+        </div>
+        <a
+          v-if="webUrl(a.url)"
+          class="button"
+          :href="a.url"
+          target="_blank"
+          rel="noopener noreferrer"
+        ><ExternalLink :size="15" />Ouvrir</a>
+        <button
+          v-else-if="a.fileId || (a.providerName && itemId && mode === 'account')"
+          type="button"
+          class="button"
+          :disabled="busy"
+          @click="open(a)"
+        >
+          <Download :size="15" />{{ a.fileId ? 'Télécharger' : 'Voir dans PRONOTE' }}
+        </button>
+        <button
+          v-if="!readOnly"
+          type="button"
+          class="icon-button"
+          :aria-label="'Modifier ' + (a.label || 'le lien')"
+          :aria-expanded="editing === i"
+          :disabled="busy"
+          @click="editing === i ? finishEdit() : editRow(i)"
+        >
+          <Pencil :size="15" />
+        </button>
+      </div>
+      <div
+        v-if="editing === i"
+        class="file-edit"
+      >
+        <label>Nom du document<input
+          v-model.trim="a.label"
+          required
+          maxlength="500"
+        ></label>
+        <label v-if="a.url !== undefined">Adresse du lien<input
+          v-model.trim="a.url"
+          type="url"
+          required
+          placeholder="https://"
+        ></label>
+        <div class="file-actions">
+          <button
+            type="button"
+            class="button"
+            :disabled="busy"
+            @click="finishEdit"
+          >
+            <Check :size="15" />Terminer
+          </button>
+          <button
+            type="button"
+            class="text-button"
+            :disabled="busy"
+            @click="pick(i)"
+          >
+            Remplacer par un fichier
+          </button>
+          <button
+            v-if="a.url === undefined"
+            type="button"
+            class="text-button"
+            :disabled="busy"
+            @click="rows.splice(i, 1, { label: a.label, url: '' })"
+          >
+            Remplacer par un lien
+          </button>
+          <button
+            type="button"
+            class="icon-button danger-icon"
+            :aria-label="'Retirer ' + a.label"
+            :disabled="busy"
+            @click="removeRow(i)"
+          >
+            <Trash2 :size="16" />
+          </button>
+        </div>
+      </div>
+    </article>
+    <input
+      ref="chooser"
+      hidden
+      type="file"
+      @change="fileChanged"
+    >
+    <div
+      v-if="!readOnly"
+      class="file-actions"
+    >
+      <button
+        type="button"
+        class="button"
+        :disabled="busy"
+        @click="pick()"
+      >
+        <Paperclip :size="15" />Joindre un fichier
+      </button>
+      <button
+        type="button"
+        class="button"
+        :disabled="busy"
+        @click="addLink"
+      >
+        <Link2 :size="15" />Ajouter un lien
+      </button>
+    </div>
+    <p
+      v-if="busy"
+      role="status"
+    >
+      Traitement du document…
+    </p>
+    <a
+      v-if="resourceUrl"
+      class="text-button"
+      :href="resourceUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+    >Ouvrir le lien du cours <ExternalLink :size="15" /></a>
+    <TeacherReconnect
+      v-if="linkSchool"
+      :portal="linkSchool"
+    />
+    <p
+      v-if="error"
+      role="alert"
+    >
+      {{ error }}
+    </p>
+  </section>
+</template>
+
+<style scoped lang="scss">
+.files > button { justify-self: start; }
+
+.files {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.files h3,
+.file-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.attachment {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  background: var(--page);
+  border-radius: 0.5rem;
+}
+
+.file-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.files input[hidden] {
+  display: none;
+}
+.file-summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .5rem; .icon-button { grid-column: 4; } }
+.file-symbol { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--foam); color: var(--espresso); }
+.file-name { min-width: 0; overflow-wrap: anywhere; small { display: block; } }
+.file-edit { display: grid; gap: .65rem; border-top: 1px solid var(--line); padding-top: .7rem; }
+</style>

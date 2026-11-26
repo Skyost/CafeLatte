@@ -1,0 +1,17 @@
+import { database } from '#platform'
+
+export default defineTask({
+  meta: {
+    description: 'Supprimer les entrées expirées et les pièces jointes inutilisées du carnet.'
+  },
+  async run({ context }) {
+    const db = await database({ context })
+    const now = Date.now()
+    await db.batch(['throttles', 'challenges', 'sessions', 'teacher_challenges'].map(table => ({
+      sql: 'DELETE FROM ' + table + ' WHERE expires<=?',
+      args: [now]
+    })))
+    await pruneLessonFiles(db, now, instanceConfig({ context }).durations.unusedFileHours)
+    return { result: 'ok' }
+  }
+})

@@ -1,0 +1,436 @@
+// Daytime palette, also applied to surfaces that must keep it, such as a projected classroom screen.
+@mixin light-palette {
+  --paper: #faf6f0;
+  --page: #fffdfa;
+  --ink: var(--espresso);
+  --muted: #6b5446;
+  --line: #e6dacb;
+  --selection-bg: #f6dc91;
+
+  // Café palette: dark roast for structure, milk tones for surfaces, caramel and crema for accents.
+  --espresso: #2b1d16;
+  --roast: #64483a;
+  --latte: #e3d1bc;
+  --foam: #f3e9dd;
+  --caramel: #c59248;
+  --crema: #a3612a;
+  --panel-tint: color-mix(in srgb, var(--foam) 55%, var(--page));
+  --accent-tint: color-mix(in srgb, var(--caramel) 25%, var(--page));
+  --accent-light: color-mix(in srgb, var(--caramel) 55%, var(--foam));
+  --control-border: color-mix(in srgb, var(--muted) 38%, var(--paper));
+  --roast-dark: color-mix(in srgb, var(--roast) 55%, var(--espresso));
+  --danger: #944637;
+  --on-danger: #fffdfa;
+  --board-green: #213f34;
+  --board-slate: #344454;
+
+  // Roasted surfaces stay dark in both themes: navigation, covers and featured cards.
+  --chrome: #2b1d16;
+  --chrome-raised: #4a352a;
+  --on-chrome: #f3e9dd;
+  --on-chrome-strong: #fffdfa;
+  --on-chrome-muted: #e3d1bc;
+  --chrome-accent: color-mix(in srgb, #c59248 55%, #f3e9dd);
+
+  // Base of shadows and overlays, which must darken in both themes.
+  --shadow: #2b1d16;
+
+  color-scheme: light;
+}
+
+:root {
+  @include light-palette;
+
+  // Shared size of the serif titles that head each card.
+  --card-title: 1.45rem;
+  --serif: 'DM Serif Text', georgia, serif;
+  --sans: 'DM Sans', system-ui, sans-serif;
+  --display: 'Bricolage Grotesque', var(--sans);
+
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+}
+
+// Evening palette: the same café tones with milk and roast swapped. Chrome surfaces sink a little deeper.
+@mixin dark-palette {
+  --paper: #18110d;
+  --page: #211813;
+  --muted: #bca796;
+  --line: #3a2b22;
+  --selection-bg: #805c28;
+  --espresso: #f4e8d9;
+  --roast: #d3b59b;
+  --latte: #4c392d;
+  --foam: #2f2219;
+  --caramel: #d7a65f;
+  --crema: #e7a974;
+  --panel-tint: color-mix(in srgb, var(--foam) 60%, var(--page));
+  --accent-tint: color-mix(in srgb, var(--caramel) 16%, var(--page));
+  --accent-light: color-mix(in srgb, var(--caramel) 70%, #f4e8d9);
+  --control-border: color-mix(in srgb, var(--muted) 30%, var(--paper));
+  --danger: #e48d78;
+  --on-danger: #18110d;
+  --chrome: #0f0a07;
+  --chrome-raised: #2a1e17;
+  --shadow: #000;
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark-palette;
+  }
+}
+
+:root[data-theme='dark'] {
+  @include dark-palette;
+}
+
+// Keeps the daytime colors whatever the theme, for content shown to a class.
+.light-surface {
+  @include light-palette;
+
+  color: var(--ink);
+}
+
+@media (forced-colors: none) {
+  ::selection {
+    color: var(--ink);
+    background-color: var(--selection-bg);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button,
+input,
+textarea,
+select,
+a,
+summary {
+  outline-offset: 3px;
+}
+
+// Disclosures share the chevron used by the rest of the interface instead of the native triangle.
+summary {
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::after {
+    content: '';
+    display: inline-block;
+    width: 0.42em;
+    height: 0.42em;
+    margin-inline-start: 0.6em;
+    border: solid currentcolor;
+    border-width: 0 1.5px 1.5px 0;
+    opacity: 0.65;
+    transform: translateY(-0.18em) rotate(45deg);
+    transition: transform 0.15s;
+  }
+}
+
+details[open] > summary::after {
+  transform: translateY(0.08em) rotate(-135deg);
+}
+
+:focus-visible {
+  outline: 3px solid var(--crema);
+}
+
+button {
+  line-height: 1.25;
+}
+
+button,
+select,
+input,
+textarea {
+  font-size: 0.94rem;
+}
+
+button svg,
+a svg,
+span svg,
+h2 svg,
+h3 svg {
+  flex: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+}
+
+h2 {
+  font-size: 1.65rem;
+  line-height: 1.15;
+}
+
+h3 {
+  font-weight: 650;
+}
+
+p {
+  line-height: 1.55;
+}
+
+small,
+.muted,
+.help {
+  color: var(--muted);
+}
+
+small {
+  font-size: 0.83rem;
+}
+
+strong {
+  font-weight: 650;
+}
+
+input:not([type='checkbox']),
+select,
+textarea {
+  background: var(--page);
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  padding: 10px 12px;
+  min-height: 42px;
+  width: 100%;
+  min-width: 0;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+input[type='checkbox'] {
+  accent-color: var(--espresso);
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+select {
+  cursor: pointer;
+  appearance: none;
+  padding-inline-end: 2.65rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23465649' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .85rem center;
+
+  @media (forced-colors: active) { appearance: auto; background-image: none; }
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--roast);
+  outline-offset: 1px;
+}
+
+button .lucide {
+  vertical-align: middle;
+}
+
+.button,
+.text-button,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.button {
+  border: 1px solid var(--control-border);
+  border-radius: 99px;
+  background: var(--page);
+  color: var(--espresso);
+  padding: 10px 18px;
+  min-height: 41px;
+  text-align: center;
+}
+
+.button:hover,
+.icon-button:hover,
+.seg button:hover {
+  text-decoration: none;
+  background: var(--foam);
+}
+
+.button {
+  &.primary {
+    background: var(--espresso);
+    color: var(--page);
+    border-color: var(--espresso);
+  }
+
+  &.primary:hover {
+    background: var(--roast-dark);
+  }
+}
+
+.text-button {
+  color: var(--roast-dark);
+  padding: 6px 2px;
+  width: fit-content;
+  border-radius: 3px;
+  text-align: left;
+
+  &:hover {
+    background: transparent;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+.icon-button {
+  width: 38px;
+  height: 38px;
+  border-radius: 7px;
+  padding: 0;
+
+  &.small {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.input-with-icon {
+  display: flex;
+  align-items: center;
+  position: relative;
+
+  > svg {
+    position: absolute;
+    left: 13px;
+    color: var(--muted);
+  }
+
+  > input {
+    padding-left: 40px;
+  }
+}
+
+.sr-only,
+.skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.alert,
+.notice {
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-tint);
+  color: var(--espresso);
+  line-height: 1.4;
+  font-size: 0.9rem;
+}
+
+// An information note, with an optional leading icon, shared by the website and the carnet.
+.notice {
+  background: var(--foam);
+  border-color: var(--latte);
+  border-left: 3px solid var(--caramel);
+
+  &:has(> svg) {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+  }
+
+  > svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    color: var(--crema);
+  }
+}
+
+.alert {
+  border-color: color-mix(in srgb, var(--danger) 33%, var(--page));
+  background: color-mix(in srgb, var(--danger) 7%, var(--page));
+  color: var(--danger);
+}

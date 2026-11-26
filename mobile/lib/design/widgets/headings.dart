@@ -1,0 +1,109 @@
+import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:flutter/widgets.dart';
+
+/// A page title, like the ones heading each section of the web notebook.
+class PageTitle extends StatelessWidget {
+  /// Creates a page title with an optional [subtitle].
+  const PageTitle({super.key, required this.text, this.subtitle});
+
+  /// Title text.
+  final String text;
+
+  /// Line shown under the title.
+  final String? subtitle;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(text, style: display.copyWith(fontSize: 38, letterSpacing: -1)),
+        if (subtitle != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(subtitle!, style: const TextStyle(color: muted)),
+          ),
+      ],
+    ),
+  );
+}
+
+/// A card's title: a bare icon beside the serif title, as on the web cards.
+class CardTitle extends StatelessWidget {
+  /// Creates a card title.
+  const CardTitle({super.key, required this.text, this.icon, this.trailing});
+
+  /// Title text.
+  final String text;
+
+  /// Icon shown before the title.
+  final IconData? icon;
+
+  /// Widget aligned at the end of the row, such as an action.
+  final Widget? trailing;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      if (icon != null) ...[
+        Icon(icon, size: 20, color: espresso),
+        const SizedBox(width: 10),
+      ],
+      Expanded(
+        child: Text(
+          text,
+          style: display.copyWith(fontSize: 23, color: espresso),
+        ),
+      ),
+      ?trailing,
+    ],
+  );
+}
+
+/// The name of a service in the day list, followed by a hairline.
+class ServiceHeading extends StatelessWidget {
+  /// Creates a service heading.
+  const ServiceHeading({super.key, required this.text, this.first = false});
+
+  /// Service name.
+  final String text;
+
+  /// Whether this heading opens the list, which removes its top spacing.
+  final bool first;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Padding(
+      padding: EdgeInsets.only(top: first ? 0 : 18, bottom: 8, left: 2),
+      child: Row(
+        children: [
+          Text(
+            text,
+            style: const TextStyle(
+              fontFamily: serif,
+              fontSize: 17,
+              color: crema,
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: SizedBox(height: 1, child: ColoredBox(color: edge)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A section heading inside a form.
+class SectionLabel extends StatelessWidget {
+  /// Creates a form section heading.
+  const SectionLabel({super.key, required this.text});
+
+  /// Heading text.
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 22, bottom: 10),
+    child: Text(text, style: display.copyWith(fontSize: 22, color: espresso)),
+  );
+}

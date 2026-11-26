@@ -1,0 +1,575 @@
+import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/date_sheet.dart';
+import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/headings.dart';
+import 'package:cafe_latte/design/widgets/icon_action.dart';
+import 'package:cafe_latte/design/widgets/paper_panel.dart';
+import 'package:cafe_latte/design/widgets/segmented.dart';
+import 'package:cafe_latte/design/widgets/sub_page.dart';
+import 'package:cafe_latte/features/editor/domain/repeat.dart';
+import 'package:cafe_latte/features/editor/presentation/lesson_document.dart';
+import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
+import 'package:cafe_latte/features/holidays/domain/school_holidays_providers.dart';
+import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/school/presentation/teacher_portal.dart';
+import 'package:cafe_latte/features/school/presentation/teacher_reconnect.dart';
+import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_quill/flutter_quill.dart' as q;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
+import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
+
+part 'entry_editor_sections.dart';
+part 'lesson_journal.dart';
+part 'reminder_dialog.dart';
+
+/// Editor of an agenda entry, a task or a note.
+class EntryEditor extends ConsumerStatefulWidget {
+  /// Creates an editor for [entry], or for a new entry of [initialKind].
+  const EntryEditor({
+    super.key,
+    this.entry,
+    this.reconnectPortal,
+    required this.initialKind,
+    this.initialGroup,
+    required this.day,
+    this.template,
+  });
+
+  /// Entry being edited, or null for a new one.
+  final Entry? entry;
+
+  /// Entry copied into a new one, without its school links or identifiers.
+  final Json? template;
+
+  /// PRONOTE portal whose connection must be renewed before editing the journal.
+  final String? reconnectPortal;
+
+  /// Kind of a new entry.
+  final String initialKind;
+
+  /// Class prefilled in a new entry.
+  final String? initialGroup;
+
+  /// Day of a new entry.
+  final DateTime day;
+  @override
+  ConsumerState<EntryEditor> createState() => _EntryEditorState();
+}
+
+class _EntryEditorState extends ConsumerState<EntryEditor> {
+  /// Entry as it was opened, or the template of a copy.
+  Json get old => widget.entry?.data ?? widget.template ?? {};
+
+  /// Journal of a lesson, edited in its own section.
+  late final _LessonJournalDraft journal = _LessonJournalDraft(old: old);
+
+  /// Whether a file transfer is running, which blocks saving.
+  bool fileBusy = false;
+
+  /// Opens a text field on the stored value of [key].
+  TextEditingController field(String key) => TextEditingController(text: old[key] as String? ?? '');
+  late String kind = widget.initialKind;
+  late final TextEditingController title = field('title');
+  late final group = TextEditingController(
+    text: old['group'] as String? ?? (widget.entry == null ? widget.initialGroup : null),
+  );
+  late final TextEditingController location = field('location');
+  late final TextEditingController content = field('content');
+  final todoText = TextEditingController();
+  late List<Json> todos = [
+    for (final t in (old['todos'] as List? ?? [])) Map<String, dynamic>.from(t as Map),
+  ];
+  late DateTime start = widget.entry?.start ?? DateTime.tryParse(widget.template?['start'] as String? ?? '')?.toLocal() ?? DateTime(widget.day.year, widget.day.month, widget.day.day, 8);
+  late DateTime end = DateTime.tryParse(old['end'] as String? ?? '')?.toLocal() ?? start.add(const Duration(hours: 1));
+  late int? minutes = old['reminderMinutes'] as int?;
+  int reminderKey = 0;
+  late bool done = old['done'] == true;
+  bool saving = false;
+  late bool hidden = old['hidden'] == true;
+  bool connectionRestored = false;
+  bool get linkedTimetable => old['fromFeed'] == true || old['schoolId'] != null || old['teacherSubject'] != null || (old['sourceId'] != null && old['sourceSnapshot'] == null);
+  late bool hasDeadline = widget.entry == null || widget.entry!.start != null;
+
+  /// Weeks between two repeated occurrences of a new lesson or event. 0 creates one entry.
+  int repeatEvery = 0;
+  late DateTime repeatUntil = defaultRepeatEnd(start);
+  bool avoidHolidays = true;
+  List<SchoolHoliday> holidays = [];
+  String holidayState = 'idle';
+  bool get canRepeat => widget.entry == null && (kind == 'lesson' || kind == 'meeting');
+
+  List<DateTime> get allRepeats => canRepeat ? repeatedStarts(start, repeatEvery, repeatUntil) : const [];
+
+  /// Names of the holidays met by the following occurrences, once per occurrence.
+  List<String> get clashes => [
+    for (final date in allRepeats)
+      if (holidayAt(date, holidays) case final SchoolHoliday h) h.name,
+  ];
+
+  List<DateTime> get repeats => avoidHolidays && clashes.isNotEmpty
+      ? repeatedStarts(
+          start,
+          repeatEvery,
+          repeatUntil,
+          skip: (date) => holidayAt(date, holidays) != null,
+        )
+      : allRepeats;
+
+  @override
+  void initState() {
+    super.initState();
+    final String? zone = ref.read(holidayZoneProvider);
+    if (zone != null) {
+      loadHolidays(zone);
+    }
+  }
+
+  Future<void> loadHolidays(String? zone) async {
+    setState(() {
+      holidays = [];
+      holidayState = zone == null ? 'idle' : 'loading';
+    });
+    if (zone == null) {
+      return;
+    }
+    try {
+      final List<SchoolHoliday> result = await ref.read(schoolHolidaysProvider(zone).future);
+      if (mounted && ref.read(holidayZoneProvider) == zone) {
+        setState(() {
+          holidays = result;
+          holidayState = 'ready';
+        });
+      }
+    } catch (_) {
+      // Forget the failed download, so that choosing the zone again retries it.
+      ref.invalidate(schoolHolidaysProvider(zone));
+      if (mounted) {
+        setState(() => holidayState = 'error');
+      }
+    }
+  }
+
+  bool get dated => timedKinds.contains(kind) && (kind != 'task' || hasDeadline);
+  @override
+  void dispose() {
+    journal.dispose();
+    for (final TextEditingController c in [title, group, location, content, todoText]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String sourceTime(String key) {
+    final DateTime? value = DateTime.tryParse(old[key] as String? ?? '');
+    return value == null ? '' : DateFormat('dd/MM/y · HH:mm', 'fr_FR').format(value.toLocal());
+  }
+
+  // Moving the start keeps the event's length, as the web editor does.
+  void moveStart(DateTime next) => setState(() {
+    end = next.add(end.difference(start));
+    start = next;
+  });
+
+  void addTodo() {
+    final String text = todoText.text.trim();
+    if (text.isNotEmpty) {
+      todos.add({'id': const Uuid().v4(), 'text': text, 'done': false});
+      todoText.clear();
+    }
+  }
+
+  Future<void> save({bool publish = false}) async {
+    if (saving || fileBusy) {
+      return;
+    }
+    if (title.text.trim().isEmpty) {
+      feedback(context, translations.editor.titleRequired);
+      return;
+    }
+    if (!linkedTimetable && timedKinds.contains(kind) && !end.isAfter(start) && kind != 'task') {
+      feedback(context, translations.editor.endBeforeStart);
+      return;
+    }
+    final Workspace w = ref.read(workspaceProvider);
+    setState(() => saving = true);
+    try {
+      addTodo();
+      final data = <String, dynamic>{
+        ...old,
+        'kind': kind,
+        'title': linkedTimetable ? old['title'] : title.text.trim(),
+        if (kind != 'lesson') 'content': content.text.trim(),
+      };
+      if (dated) {
+        if (!linkedTimetable) {
+          data['start'] = start.toUtc().toIso8601String();
+          if (kind != 'task') {
+            data['end'] = end.toUtc().toIso8601String();
+          }
+          data['group'] = group.text.trim();
+          data['location'] = location.text.trim();
+        }
+        if (minutes != null) {
+          data['reminderMinutes'] = minutes;
+        } else {
+          data.remove('reminderMinutes');
+        }
+      }
+      if (kind == 'task' && !hasDeadline) {
+        data.remove('start');
+        data.remove('end');
+        data.remove('reminderMinutes');
+      }
+      if (['lesson', 'meeting', 'council'].contains(kind)) {
+        data['todos'] = todos;
+      }
+      if (kind == 'lesson') {
+        data['hidden'] = hidden;
+      }
+      if (kind == 'lesson' && !journal.readOnly) {
+        journal.write(data);
+      }
+      if (kind == 'task' || kind == 'note') {
+        data['done'] = done;
+      }
+      bool permission = true;
+      if (dated && minutes != null && (widget.entry == null || minutes != old['reminderMinutes'])) {
+        try {
+          permission = await w.reminders.requestPermission();
+        } catch (_) {
+          permission = false;
+        }
+      }
+      final String id = widget.entry?.id ?? const Uuid().v4();
+      final List<DateTime> following = repeatEvery > 0 ? repeats : const <DateTime>[];
+      w.save(id, data, before: widget.entry);
+      // Following occurrences share the schedule. Content stays with the first one.
+      for (final next in following) {
+        w.save(const Uuid().v4(), {
+          'kind': kind,
+          'title': data['title'],
+          'start': next.toUtc().toIso8601String(),
+          'end': next.add(end.difference(start)).toUtc().toIso8601String(),
+          'group': data['group'],
+          'location': data['location'],
+          'reminderMinutes': ?data['reminderMinutes'],
+          if (kind == 'lesson') 'hidden': false,
+        });
+      }
+      if (mounted) {
+        if (publish) {
+          await Navigator.pushReplacement(
+            context,
+            MaterialPageRoute<void>(builder: (_) => TeacherPortal(itemId: id)),
+          );
+          return;
+        }
+        Navigator.pop(context);
+        if (following.isNotEmpty) {
+          feedback(
+            context,
+            kind == 'lesson' ? translations.editor.addedLessons(count: following.length + 1) : translations.editor.addedEvents(count: following.length + 1),
+          );
+        }
+        if (!permission) {
+          feedback(
+            context,
+            translations.editor.savedWithoutNotifications,
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        feedback(context, message(e));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => saving = false);
+      }
+    }
+  }
+
+  Future<void> remove() async {
+    final Workspace w = ref.read(workspaceProvider);
+    final String id = widget.entry!.id;
+    try {
+      w.save(id, old, before: widget.entry, deleted: true);
+      // Shown before leaving: the toast belongs to the app, not to this page.
+      undoableFeedback(context, translations.editor.deleted, () {
+        try {
+          w.undoRemove(id);
+        } catch (e) {
+          if (mounted) {
+            feedback(context, message(e));
+          }
+        }
+      });
+      Navigator.pop(context);
+    } catch (e) {
+      feedback(context, message(e));
+    }
+  }
+
+  /// Open a new editor prefilled with this entry, to be saved as a separate one.
+  void duplicate() => Navigator.pushReplacement(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => EntryEditor(
+        initialKind: kind == 'council' ? 'meeting' : kind,
+        day: start,
+        template: copyOfEntry(old),
+      ),
+    ),
+  );
+
+  /// Remembers the holiday zone and loads its calendar.
+  void chooseHolidayZone(String? zone) {
+    ref.read(holidayZoneProvider.notifier).choose(zone);
+    loadHolidays(zone);
+  }
+
+  /// Opens the teacher portal to renew the PRONOTE connection.
+  Future<void> renewConnection() async {
+    final bool ok = await reconnectTeacher(
+      context,
+      ref.read(workspaceProvider),
+      widget.reconnectPortal!,
+    );
+    if (ok && mounted) {
+      setState(() => connectionRestored = true);
+    }
+  }
+
+  Future<void> customReminder() async {
+    final int? custom = await showFDialog<int>(
+      context: context,
+      builder: (context, style, animation) => _ReminderDialog(animation: animation),
+    );
+    if (mounted) {
+      setState(() {
+        if (custom != null) {
+          minutes = custom;
+        }
+        reminderKey++;
+      });
+    }
+  }
+
+  String reminderLabel(int n) => n == 0
+      ? translations.editor.reminderAtStart
+      : n == 1440
+      ? translations.editor.reminderDayBefore
+      : n == 4320
+      ? translations.editor.reminderThreeDays
+      : n % 1440 == 0
+      ? translations.editor.reminderDays(n: n ~/ 1440)
+      : n % 60 == 0
+      ? translations.editor.reminderHours(n: n ~/ 60)
+      : translations.editor.reminderMinutes(n: n);
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> groups =
+        ref
+            .watch(workspaceProvider)
+            .entries
+            .where(
+              (e) => !e.deleted && (old['schoolId'] == null || old['schoolId'] == e.data['schoolId']),
+            )
+            .map((e) => e.data['group'])
+            .whereType<String>()
+            .where((s) => s.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
+    final List<int> choices = <int>{0, 5, 10, 15, 30, 60, 1440, 4320, ?minutes}.toList()..sort();
+    return SubPage(
+      title: widget.entry == null ? (widget.template == null ? translations.editor.newEntry : translations.editor.copy) : kinds[kind]!,
+      actions: [
+        if (widget.entry != null && !linkedTimetable && kind != 'board')
+          IconAction(
+            icon: FLucideIcons.copy,
+            label: translations.editor.duplicate,
+            onPress: duplicate,
+          ),
+        if (widget.entry != null)
+          IconAction(
+            icon: FLucideIcons.trash2,
+            label: translations.editor.delete,
+            color: danger,
+            onPress: remove,
+          ),
+      ],
+      children: [
+        if (widget.reconnectPortal != null && !journal.readOnly) _ReconnectNotice(restored: connectionRestored, onRenew: renewConnection),
+        if (widget.entry == null) ...[
+          FSelect<String>(
+            label: Text(translations.editor.type),
+            items: {
+              for (final key in ['lesson', 'meeting', 'task', 'note']) kinds[key]!: key,
+            },
+            control: FSelectControl.managed(
+              initial: kind,
+              onChange: (s) => setState(() => kind = s ?? kind),
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (linkedTimetable) ...[
+          _TimetableSummary(
+            title: title.text,
+            start: sourceTime('start'),
+            end: sourceTime('end'),
+            group: group.text,
+            room: location.text,
+          ),
+          const SizedBox(height: 14),
+        ] else
+          _EditorField(
+            controller: title,
+            label: translations.editor.title,
+            hint: kind == 'lesson' ? translations.editor.titleHint : null,
+          ),
+        if (['lesson', 'meeting', 'council'].contains(kind)) ...[
+          SectionLabel(text: translations.editor.toPrepare),
+          _TodoList(
+            todos: todos,
+            input: todoText,
+            onToggle: (todo, done) => setState(() => todo['done'] = done),
+            onRemove: (todo) => setState(() => todos.remove(todo)),
+            onAdd: () => setState(addTodo),
+          ),
+        ],
+        if (kind == 'task') ...[
+          const SizedBox(height: 8),
+          FSwitch(
+            label: Text(translations.editor.addDue),
+            value: hasDeadline,
+            onChange: (v) => setState(() => hasDeadline = v),
+          ),
+        ],
+        if (dated) ...[
+          SectionLabel(
+            text: linkedTimetable
+                ? translations.editor.reminder
+                : kind == 'task'
+                ? translations.editor.dueAndReminder
+                : translations.editor.scheduleDetails,
+          ),
+          if (!linkedTimetable)
+            _ScheduleFields(
+              kind: kind,
+              start: start,
+              end: end,
+              groups: groups,
+              group: group,
+              location: location,
+              onStart: moveStart,
+              onEnd: (next) => setState(() => end = next),
+            ),
+          if (canRepeat) ...[
+            _RepeatFields(
+              kind: kind,
+              every: repeatEvery,
+              until: repeatUntil,
+              occurrences: repeats,
+              clashes: clashes,
+              avoidHolidays: avoidHolidays,
+              holidayState: holidayState,
+              onEvery: (every) => setState(() => repeatEvery = every),
+              onUntil: (until) => setState(() => repeatUntil = until),
+              onZone: chooseHolidayZone,
+              onAvoidHolidays: (avoid) => setState(() => avoidHolidays = avoid),
+            ),
+            const SizedBox(height: 14),
+          ],
+          FSelect<int>(
+            key: ValueKey((minutes, reminderKey)),
+            label: linkedTimetable ? null : Text(translations.editor.reminder),
+            items: {
+              translations.editor.noReminder: -1,
+              for (final n in choices) reminderLabel(n): n,
+              translations.editor.customDelay: -2,
+            },
+            control: FSelectControl.managed(
+              initial: minutes ?? -1,
+              onChange: (v) {
+                if (v == -2) {
+                  customReminder();
+                } else {
+                  setState(() => minutes = v == null || v == -1 ? null : v);
+                }
+              },
+            ),
+          ),
+        ],
+        if (widget.entry?.timetableNotice case final String notice) ...[
+          const SizedBox(height: 14),
+          FAlert(
+            icon: Icon(
+              old['sourceStatus'] == 'cancelled' ? FLucideIcons.calendarX : FLucideIcons.calendarDays,
+            ),
+            title: Text(notice),
+          ),
+        ],
+        if (kind != 'lesson') ...[
+          const SizedBox(height: 14),
+          _EditorField(controller: content, label: translations.common.notes, lines: 4),
+        ],
+        if (kind == 'lesson') ...[
+          _LessonJournalSection(
+            draft: journal,
+            start: start,
+            itemId: widget.entry?.id,
+            onBusy: (busy) => setState(() => fileBusy = busy),
+          ),
+          const SizedBox(height: 18),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: group,
+            builder: (context, value, _) => PreviousLesson(
+              group: value.text,
+              start: start,
+              id: widget.entry?.id,
+              schoolId: old['schoolId'] as String?,
+            ),
+          ),
+          FSwitch(
+            label: Text(translations.editor.hideLesson),
+            description: Text(
+              translations.editor.hideLessonHint,
+            ),
+            value: hidden,
+            onChange: (v) => setState(() => hidden = v),
+          ),
+        ],
+        if (kind == 'task' || kind == 'note') ...[
+          const SizedBox(height: 8),
+          FCheckbox(
+            label: Text(translations.common.done),
+            value: done,
+            onChange: (v) => setState(() => done = v),
+          ),
+        ],
+        const SizedBox(height: 26),
+        _SaveActions(
+          enabled: !saving && !fileBusy,
+          canPublish: kind == 'lesson' && !journal.readOnly && old['schoolId'] is String && (old['schoolId'] as String).isNotEmpty && ref.read(workspaceProvider).session?.local == false,
+          portal: switch (Uri.tryParse(old['schoolPortal']?.toString() ?? '')) {
+            final Uri portal when portal.scheme == 'https' && portal.host.isNotEmpty && portal.userInfo.isEmpty => portal,
+            _ => null,
+          },
+          onSave: save,
+          onPublish: () => save(publish: true),
+        ),
+      ],
+    );
+  }
+}

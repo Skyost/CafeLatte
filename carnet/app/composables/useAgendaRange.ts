@@ -1,0 +1,11 @@
+const preference = 'cafe-latte.agenda.range'
+
+/** Share the selected day or week view between agenda controls. */
+export function useAgendaRange() {
+  const range = useState<'day' | 'week'>('agenda-range', () => 'day')
+  onMounted(() => {
+    range.value = localStorage.getItem(preference) === 'week' ? 'week' : 'day'
+  })
+  watch(range, value => localStorage.setItem(preference, value), { flush: 'sync' })
+  return range
+}

@@ -1,0 +1,80 @@
+import 'dart:convert';
+
+import 'package:cafe_latte/design/widgets/latte_frame.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
+import 'package:cafe_latte/features/notebook/data/session.dart';
+import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/school/presentation/teacher_reconnect.dart';
+import 'package:checks/checks.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
+
+import '../../../support/finder_checks.dart';
+
+void main() {
+  testWidgets(
+    'la liaison ouvre les modes de connexion et conserve la fiche au retour',
+    (tester) async {
+      const school = 'https://college.example.invalid/pronote/professeur.html';
+      final client = MockClient((request) async {
+        check(request.method).equals('GET');
+        return http.Response(
+          jsonEncode({
+            'schools': [
+              {'portal': school, 'label': 'Professeur'},
+            ],
+            'portal': school,
+            'native': true,
+          }),
+          200,
+        );
+      });
+      final w = Workspace(api: AgendaApi(client: client))
+        ..store = AgendaStore(db: sqlite3.openInMemory())
+        ..session = const Session(
+          origin: 'https://instance.example.invalid',
+          email: 'prof@example.invalid',
+          token: 'jeton',
+        );
+      addTearDown(w.store.db.close);
+      addTearDown(client.close);
+      bool? result;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workspaceProvider.overrideWith((_) => w)],
+          child: MaterialApp(
+            builder: (context, child) => LatteFrame(child: child),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Column(
+                  children: [
+                    const TextField(),
+                    TextButton(
+                      onPressed: () async {
+                        result = await reconnectTeacher(context, w, school);
+                      },
+                      child: const Text('Aide'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), 'Préparation en cours');
+      await tester.tap(find.text('Aide'));
+      await tester.pumpAndSettle();
+      check(find.text('QR code')).findsOne();
+      await tester.tap(find.bySemanticsLabel('Retour'));
+      await tester.pumpAndSettle();
+      check(result).equals(false);
+      check(find.text('Préparation en cours')).findsOne();
+    },
+  );
+}

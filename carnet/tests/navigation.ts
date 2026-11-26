@@ -1,0 +1,767 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFile } from 'node:fs/promises'
+import { chromium, type Page } from 'playwright-core'
+
+const origin = process.env.CAFELATTE_TEST_ORIGIN || 'http://localhost:3000'
+const pages = [
+  ['Pense-bête', '/carnet/notes'],
+  ['Écran de classe', '/carnet/ecran'],
+  ['Mes liens', '/carnet/liens'],
+  ['PRONOTE', '/carnet/pronote'],
+  ['Mon compte', '/carnet/compte'],
+  ['Agenda', '/carnet']
+]
+
+async function mockSignIn(page: Page, offerMode: 'free' | 'revenuecat') {
+  const email = 'prof@example.invalid'
+  let signedIn = false
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/me' && !signedIn) return route.fulfill({ status: 401, json: {} })
+    if (path === '/api/auth/verify') {
+      if (route.request().postDataJSON().code !== '123456')
+        return route.fulfill({ status: 400, json: { message: 'Code incorrect.' } })
+      signedIn = true
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email },
+      '/api/auth/verify': { email },
+      '/api/items': { items: [] },
+      '/api/integrations/pronote': { connected: false },
+      '/api/integrations/teacher': { schools: [] },
+      '/api/instance': { emailLogin: true, offer: { mode: offerMode, available: true } },
+      '/api/billing': { enabled: true, active: false }
+    }
+    await route.fulfill({ json: responses[path] ?? {} })
+  })
+  return email
+}
+
+test('la connexion ouvre la rubrique demandée après le code ou avec une session existante', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const email = await mockSignIn(page, 'revenuecat')
+  await page.goto(origin + '/connexion?suivant=/carnet/notes')
+  await page.getByLabel('Adresse e-mail').fill(email)
+  await page.getByRole('button', { name: 'Recevoir un code' }).click()
+  const code = page.getByLabel('Code de connexion')
+  const verify = page.getByRole('button', { name: 'Vérifier le code' })
+  await code.fill('000000')
+  await verify.click()
+  await page.getByRole('alert').waitFor()
+  await code.fill('123456')
+  await verify.click()
+  await page.waitForURL(origin + '/carnet/notes')
+
+  await page.goto(origin + '/connexion')
+  await page.waitForURL(origin + '/carnet')
+  await page.goBack()
+  await page.waitForURL(origin + '/carnet/notes')
+  await page.goto(origin + '/connexion?suivant=/carnet/liens')
+  await page.waitForURL(origin + '/carnet/liens')
+  await page.goto(origin + '/connexion?suivant=https://example.invalid')
+  await page.waitForURL(origin + '/carnet')
+
+  await page.goto(origin + '/connexion?carnet=local')
+  await page.getByRole('button', { name: 'Quitter ma session et ouvrir le carnet local' }).waitFor()
+  await page.goto(origin + '/inscription')
+  await page.getByRole('button', { name: 'Souscrire à l’abonnement' }).waitFor()
+})
+
+test('l’inscription ouvre le carnet si l’instance est gratuite ou si l’abonnement est actif', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const email = await mockSignIn(page, 'free')
+  await page.goto(origin + '/inscription?suivant=/carnet/notes')
+  await page.getByLabel('Adresse e-mail').fill(email)
+  await page.getByRole('button', { name: 'Recevoir un code' }).click()
+  await page.getByLabel('Code de connexion').fill('123456')
+  await page.getByRole('button', { name: 'Vérifier le code' }).click()
+  await page.waitForURL(origin + '/carnet/notes')
+  await page.goto(origin + '/inscription')
+  await page.waitForURL(origin + '/carnet')
+
+  let releaseOffer!: () => void
+  const offerPending = new Promise<void>((resolve) => {
+    releaseOffer = resolve
+  })
+  await page.route(new URL('/api/instance', origin).href, async (route) => {
+    await offerPending
+    await route.fulfill({ json: { emailLogin: true, offer: { mode: 'revenuecat', available: true } } })
+  })
+  await page.route(new URL('/api/billing', origin).href, route => route.fulfill({
+    status: 503,
+    json: { message: 'Service momentanément indisponible.' }
+  }), { times: 1 })
+  await page.goto(origin + '/inscription?suivant=/carnet/liens')
+  await page.getByText('Session ouverte avec ' + email + '.').waitFor()
+  await page.getByRole('status').filter({ hasText: 'Vérification de votre inscription' }).waitFor()
+  releaseOffer()
+  await page.getByRole('alert').waitFor()
+  await page.getByRole('button', { name: 'Réessayer' }).click()
+  await page.getByRole('button', { name: 'Souscrire à l’abonnement' }).waitFor()
+  assert.equal(await page.getByRole('alert').count(), 0)
+
+  await page.route(new URL('/api/billing', origin).href, route => route.fulfill({ json: { active: true } }))
+  await page.reload()
+  await page.waitForURL(origin + '/carnet/liens')
+  await page.goBack()
+  await page.waitForURL(origin + '/carnet')
+})
+
+test('un carnet local fermé est reconnu même vide et conserve ses événements', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const reopen = page.getByRole('button', { name: 'Retrouver mon carnet local', exact: true })
+  const close = page.getByRole('button', { name: 'Fermer le carnet local', exact: true })
+  await page.goto(origin + '/connexion')
+  await page.getByRole('button', { name: 'Créer un carnet local', exact: true }).click()
+  await close.click()
+  await reopen.waitFor()
+  await page.goto(origin + '/inscription')
+  await reopen.click()
+
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).first().click()
+  const dialog = page.getByRole('dialog')
+  assert.deepEqual(await dialog.locator('[aria-label="Type d’entrée"] button').allTextContents(), ['Cours', 'Événement'])
+  await dialog.getByRole('button', { name: 'Événement', exact: true }).click()
+  await dialog.getByLabel('Titre', { exact: true }).fill('Conseil de classe')
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  await close.click()
+  await reopen.waitFor()
+
+  // A notebook from before the creation marker has only its saved entries.
+  await page.evaluate(() => localStorage.removeItem('cafe-latte.local.created'))
+  await page.reload()
+  await reopen.click()
+  await page.getByRole('button', { name: /Conseil de classe/ }).first().waitFor()
+})
+
+test('le minuteur conserve sa durée au démarrage et à la reprise en projection', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.clock.install({ time: new Date('2026-11-19T12:00:00Z') })
+  await page.goto(new URL('/connexion?carnet=local', origin).href)
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  await page.getByRole('link', { name: 'Écran de classe', exact: true }).click()
+  const preview = page.locator('.board-shell .widget.module-timer > strong')
+  assert.equal(await preview.innerText(), '5:00')
+  await page.clock.pauseAt(new Date('2026-11-19T12:05:00Z'))
+  await page.clock.runFor(375)
+  await page.getByRole('button', { name: 'Démarrer le minuteur' }).dispatchEvent('click')
+  assert.equal(await preview.innerText(), '5:00')
+  await page.clock.runFor(1000)
+  assert.equal(await preview.innerText(), '4:59')
+
+  await page.clock.runFor(400)
+  await page.getByRole('button', { name: 'Mettre en pause' }).dispatchEvent('click')
+  await page.clock.runFor(3000)
+  await page.getByRole('button', { name: 'Projeter' }).dispatchEvent('click')
+  const projection = page.getByRole('dialog')
+  const projectedTime = projection.locator('.widget.module-timer > strong')
+  assert.equal(await projectedTime.innerText(), '4:59')
+  await projection.getByRole('button', { name: 'Démarrer' }).dispatchEvent('click')
+  assert.equal(await projectedTime.innerText(), '4:59')
+  await page.clock.runFor(600)
+  assert.equal(await projectedTime.innerText(), '4:58')
+})
+
+for (const width of [1280, 390]) {
+  test(`navigation du carnet à ${width} px`, async (t) => {
+    const browser = await chromium.launch({ channel: 'chromium' })
+    t.after(() => browser.close())
+    const page = await browser.newPage({
+      viewport: {
+        width,
+        height: 844
+      }
+    })
+    await page.goto(new URL('/connexion?carnet=local', origin).href)
+    await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+    const toggle = page.getByRole('button', { name: 'Navigation', exact: true })
+    const sidebar = page.locator('#carnet-navigation')
+    for (const [title, path] of pages) {
+      if (width === 390) await toggle.click()
+      const link = sidebar.getByRole('link', {
+        name: title === 'Mon compte' ? /Carnet local/ : title,
+        includeHidden: true
+      })
+      assert.equal(await link.getAttribute('href'), path)
+      await link.click()
+      await page.getByRole('heading', { level: 1, name: title, exact: true }).waitFor()
+      assert.equal(new URL(page.url()).pathname, path)
+      assert.equal(await link.getAttribute('aria-current'), 'page')
+      if (width === 390) assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+    }
+    const background = (selector: string) =>
+      page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor)
+    const transparent = 'rgba(0, 0, 0, 0)'
+    await page.mouse.move(0, 0)
+    assert.equal(await background('.range [aria-pressed="false"]'), transparent)
+    assert.equal(await background('.memo-card .text-button'), transparent)
+    assert.equal(await background('.memo-head .icon-button'), transparent)
+    assert.notEqual(await background('.today-button'), transparent)
+    await page.goBack()
+    await page.getByRole('heading', { level: 1, name: 'Mon compte' }).waitFor()
+    await page.reload()
+    await page.getByRole('heading', { level: 1, name: 'Mon compte' }).waitFor()
+    await page.goForward()
+    await page.getByRole('heading', { level: 1, name: 'Agenda' }).waitFor()
+  })
+}
+
+test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({
+    viewport: {
+      width: 390,
+      height: 844
+    }
+  })
+  const portal = 'https://college.example.invalid/pronote/professeur.html'
+  const otherSchool = 'https://lycee.example.invalid/pronote/professeur.html'
+  const start = new Date()
+  start.setHours(10, 0, 0, 0)
+  const record = {
+    id: 'cours-test',
+    revision: 1,
+    deleted: false,
+    data: {
+      title: 'Mathématiques',
+      kind: 'lesson',
+      schoolId: 'college',
+      schoolPortal: portal,
+      start: start.toISOString()
+    }
+  }
+  const windowRequests: {
+    action: string
+    portal: string
+  }[] = []
+  let locked = false
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const path = new URL(route.request().url()).pathname
+    let body: unknown = {}
+    let status = 200
+    if (path.endsWith('/auth/me')) body = { email: 'prof@example.invalid' }
+    if (path.endsWith('/instance')) body = {
+      offer: {
+        mode: 'free'
+      }
+    }
+    if (path.endsWith('/items')) body = { items: [{
+      ...record,
+      data: {
+        ...record.data,
+        journalAccess: locked ? 'locked' : 'editable'
+      }
+    }] }
+    if (path.endsWith('/journal/sync')) body = { provider: 'device', conflicts: 0 }
+    if (path.endsWith('/integrations/teacher')) {
+      if (route.request().method() === 'GET') body = {
+        native: true, portal: otherSchool, label: 'Professeur',
+        schools: [otherSchool, portal].map(portal => ({ portal, label: 'Professeur' })), windows: []
+      }
+      else {
+        const request = route.request().postDataJSON()
+        if (request.action === 'read') {
+          if (locked) body = {
+            journalAccess: 'locked',
+            categoryState: 'unknown',
+            fields: {}
+          }
+          else {
+            status = 409
+            body = {
+              data: {
+                code: 'teacher_login_required',
+                portal,
+                message: 'Reconnectez votre Espace Professeurs.'
+              }
+            }
+          }
+        }
+        else {
+          windowRequests.push(request)
+          status = 400
+          body = {
+            data: {
+              message: 'Action inattendue.'
+            }
+          }
+        }
+      }
+    }
+    return route.fulfill({ status, json: body })
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: /Mathématiques/ }).click()
+  const draft = page.getByLabel('Titre de la séance')
+  await draft.fill('Préparation conservée')
+  const relink = page.getByRole('link', { name: 'Renouveler la connexion' })
+  assert.equal(new URL(await relink.getAttribute('href') || '', origin).searchParams.get('etablissement'), portal)
+  assert.equal(await draft.inputValue(), 'Préparation conservée')
+  await page.goto(origin + '/carnet/pronote')
+  await page.getByLabel('Établissement', { exact: true }).selectOption('')
+  await page.getByRole('button', { name: 'ENT', exact: true }).click()
+  await page.getByLabel('Code UAI ou adresse du portail PRONOTE').fill('0352318E')
+  const posted = windowRequests.length
+  const ownPortal = page.getByRole('link', { name: 'Ouvrir mon portail professeur' })
+  assert.equal(await ownPortal.getAttribute('href'), 'https://0352318e.index-education.net/pronote/professeur.html')
+  await page.getByRole('button', { name: 'Importer mon QR professeur' }).click()
+  assert.equal(await page.getByRole('button', { name: 'QR code' }).getAttribute('aria-pressed'), 'true')
+  assert.equal(windowRequests.length, posted)
+
+  locked = true
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: /Mathématiques/ }).click()
+  await page.getByText(/La saisie est indisponible/).waitFor()
+  assert.equal(await page.getByText(/type de contenu n’a pas pu être relu/).count(), 0)
+  assert.equal(await page.getByRole('link', { name: 'Relier le compte professeur' }).count(), 0)
+})
+
+test('le choix de vue du compte se retrouve dans les exports de l’agenda', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.goto(new URL('/connexion?carnet=local', origin).href)
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  // Stagger the bell times so a separate row for every minute would spill into several pages.
+  await page.evaluate(() => {
+    const rows = Array.from({ length: 35 }, (_, i) => {
+      const weekday = Math.floor(i / 7)
+      const start = new Date(2026, 10, 16 + weekday, 8 + i % 7, 5 + weekday * 3)
+      return {
+        id: 'seance-' + i,
+        revision: 1,
+        deleted: false,
+        data: {
+          kind: 'lesson',
+          title: 'Mathématiques',
+          group: '6e A',
+          location: 'Salle 203',
+          start: start.toISOString(),
+          end: new Date(+start + 50 * 60_000).toISOString(),
+          content: 'Recherche en binôme, puis correction.',
+          homework: 'Reprendre le dernier exercice.'
+        }
+      }
+    })
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify(rows))
+  })
+  await page.goto(new URL('/carnet/compte', origin).href)
+  await page.getByRole('button', { name: 'Semaine', exact: true }).click()
+  await page.goto(new URL('/carnet', origin).href)
+  await page.getByRole('region', { name: 'Emploi du temps hebdomadaire' }).waitFor()
+  await page.getByLabel('Aller à une date').fill('2026-11-19')
+  for (const [view, name] of [['Semaine', 'semaine-2026-11-16'], ['Jour', 'jour-2026-11-19']]) {
+    await page.getByRole('button', { name: view, exact: true }).click()
+    const lessons = page.getByRole('button', { name: /Mathématiques/ })
+    await lessons.first().waitFor()
+    assert.equal(await lessons.count(), view === 'Semaine' ? 35 : 7)
+    const exportButton = page.getByRole('button', { name: 'Exporter en PDF' })
+    assert.equal(await exportButton.innerText(), '')
+    assert.equal(await exportButton.getAttribute('title'), 'Exporter en PDF')
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      exportButton.click()
+    ])
+    assert.equal(file.suggestedFilename(), 'cafe-latte-' + name + '.pdf')
+    const stream = await file.createReadStream()
+    const chunks = []
+    for await (const chunk of stream!) chunks.push(chunk)
+    const bytes = Buffer.concat(chunks)
+    assert.equal(bytes.subarray(0, 5).toString(), '%PDF-')
+    assert.equal(bytes.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length, 1)
+  }
+})
+
+test('les filtres partagent une ligne ou un dialogue selon la largeur disponible', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({
+    viewport: {
+      width: 1280,
+      height: 900
+    }
+  })
+  const schools = ['https://college-a.example.invalid/pronote', 'https://college-b.example.invalid/pronote']
+  await page.addInitScript(([a, b]) => {
+    const start = new Date()
+    start.setHours(10, 0, 0, 0)
+    localStorage.setItem('cafe-latte.mode', 'local')
+    const rows = [[a, '6e 2'], [a, '5e 1'], [b, '4e 3']].map(([schoolPortal, group], i) => ({
+      id: 'cours-' + i,
+      revision: 1,
+      deleted: false,
+      data: {
+        title: 'Maths ' + group,
+        kind: 'lesson',
+        schoolPortal,
+        group,
+        start: start.toISOString()
+      }
+    }))
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify(rows))
+  }, schools)
+  await page.goto(origin + '/carnet')
+  const school = page.getByRole('combobox', { name: 'Établissement', exact: true })
+  const group = page.getByRole('combobox', { name: 'Classe', exact: true })
+  const filters = page.getByRole('button', { name: /^Filtres/ })
+  await group.waitFor()
+  assert.equal((await school.boundingBox())?.y, (await group.boundingBox())?.y)
+  await school.selectOption(schools[0]!)
+  await group.selectOption('6e 2')
+  assert.equal(await page.locator('.timeline-row').count(), 1)
+  await page.setViewportSize({ width: 320, height: 850 })
+  await filters.click()
+  const dialog = page.getByRole('dialog', { name: 'Filtres de l’agenda' })
+  assert.equal(await group.inputValue(), '6e 2')
+  await school.selectOption(schools[1]!)
+  assert.deepEqual(await group.locator('option').allTextContents(), ['Toutes les classes', '4e 3'])
+  assert.equal(await group.inputValue(), '')
+  await group.selectOption('4e 3')
+  await dialog.getByRole('button', { name: 'Voir l’agenda' }).click()
+  assert.match(await filters.innerText(), /4e 3/)
+  assert.equal(await filters.evaluate(el => el === document.activeElement), true)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  await page.getByRole('button', { name: 'Semaine', exact: true }).click()
+  await filters.click()
+  await dialog.getByRole('button', { name: 'Réinitialiser' }).click()
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  assert.equal(await school.inputValue(), '')
+  assert.equal(await group.inputValue(), '')
+})
+
+test('la fiche distingue le créneau PRONOTE, le cahier et la préparation personnelle', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.addInitScript(() => {
+    const start = new Date()
+    start.setHours(9, 0, 15, 123)
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify(['Lié', 'Verrouillé', 'Local'].map((title, i) => ({
+      id: 'cours-' + i,
+      revision: 1,
+      deleted: false,
+      data: {
+        kind: 'lesson',
+        title,
+        group: '4D',
+        location: 'B12',
+        start: start.toISOString(),
+        end: new Date(+start + 3600000).toISOString(),
+        lessonTitle: 'Calcul',
+        content: 'Fractions',
+        ...(i < 2 && { fromFeed: true, journalAccess: i === 0 ? 'editable' : 'locked' })
+      }
+    }))))
+  })
+  await page.goto(origin + '/carnet')
+  for (const title of ['Lié', 'Verrouillé', 'Local']) {
+    await page.getByRole('button', { name: new RegExp(title) }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.locator('.event-details summary').click()
+    const locked = title === 'Verrouillé'
+    assert.equal(await dialog.getByLabel('Titre de la séance').isEditable(), !locked)
+    assert.equal(await dialog.getByLabel('Type de contenu').isEnabled(), !locked)
+    const content = dialog.getByRole('textbox', { name: 'Contenu de la séance' })
+    await content.waitFor()
+    assert.equal(await content.getAttribute('contenteditable'), String(!locked))
+    assert.equal(await dialog.getByRole('button', { name: 'Ajouter un devoir' }).count(), locked ? 0 : 1)
+    if (title === 'Local') {
+      await dialog.getByRole('button', { name: 'Ajouter un contenu' }).click()
+      await dialog.getByLabel('Titre du contenu 2').fill('Exercices')
+      await dialog.getByRole('textbox', { name: 'Texte du contenu 2' }).fill('Comparer deux fractions.')
+      await dialog.getByRole('button', { name: 'Ajouter un devoir' }).click()
+      await dialog.getByLabel('Devoir 1', { exact: true }).fill('Finir la fiche.')
+      await dialog.getByLabel('Échéance', { exact: true }).fill('2026-11-27')
+      for (const label of ['Matière ou intitulé du cours', 'Début', 'Fin', 'Classe', 'Salle'])
+        assert.equal(await dialog.getByLabel(label, { exact: true }).isEditable(), true)
+    }
+    else {
+      assert.equal(await dialog.locator('input[type="datetime-local"]').count(), 0)
+      assert.deepEqual(await dialog.locator('dl dd').allTextContents().then(values => values.slice(-2)), ['4D', 'B12'])
+      await dialog.getByLabel('Tâche à prévoir').fill('Prendre les compas')
+      await dialog.getByLabel('Rappel sur le téléphone').selectOption('15')
+    }
+    await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+    await dialog.waitFor({ state: 'hidden' })
+  }
+  const rows = await page.evaluate(() => JSON.parse(localStorage.getItem('cafe-latte.local.v1')!))
+  const local = rows.find((row: {
+    data: {
+      title: string
+    }
+  }) => row.data.title === 'Local').data
+  assert.equal(local.additionalContents[0].title, 'Exercices')
+  assert.equal(local.additionalContents[0].ops[0].insert.trim(), 'Comparer deux fractions.')
+  assert.deepEqual(local.assignments.map((w: {
+    text: string
+    due: string
+  }) => [w.text, w.due]), [['Finir la fiche.', '2026-11-27']])
+  for (const { data } of rows.filter((row: {
+    data: {
+      fromFeed?: boolean
+    }
+  }) => row.data.fromFeed)) {
+    assert.match(data.start, /:15\.123Z$/)
+    assert.equal(data.todos[0].text, 'Prendre les compas')
+    assert.equal(data.reminderMinutes, 15)
+    assert.equal(data.content, 'Fractions')
+  }
+})
+
+test('une interruption de l’instance conserve l’agenda et autorise une nouvelle tentative', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.clock.install()
+  let interrupted = true
+  const requests: string[] = []
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    requests.push(route.request().method())
+    if (interrupted) return route.abort('connectionrefused')
+    const path = new URL(route.request().url()).pathname
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'test@example.invalid' },
+      '/api/items': { items: [] },
+      '/api/integrations/teacher': { label: '', schools: [] },
+      '/api/integrations/pronote': { connected: false },
+      '/api/integrations/journal/sync': { conflicts: 0 }
+    }
+    await route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(new URL('/carnet', origin).href)
+  await page.getByRole('alert').filter({ hasText: 'serveur du carnet' }).waitFor()
+  assert.equal(new URL(page.url()).pathname, '/carnet')
+  interrupted = false
+  await page.getByRole('button', { name: 'Réessayer' }).click()
+  const connect = page.getByRole('button', { name: 'Relier mon compte professeur pour importer mes cours' })
+  await connect.waitFor()
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 })
+    const button = await connect.boundingBox()
+    const agenda = await page.locator('.agenda-layout').boundingBox()
+    assert.ok(button && agenda && agenda.y - button.y - button.height >= 15)
+  }
+  interrupted = true
+  const refresh = page.getByRole('button', { name: 'Actualiser le carnet' })
+  await refresh.click()
+  await page.getByRole('alert').filter({ hasText: 'serveur du carnet' }).waitFor()
+  assert.doesNotMatch(await page.locator('main').innerText(), /Failed to fetch/)
+  interrupted = false
+  requests.length = 0
+  await page.getByRole('button', { name: 'Vérifier la connexion' }).click()
+  await page.getByRole('status').filter({ hasText: 'Connexion rétablie' }).waitFor()
+  assert.deepEqual(requests, ['GET'])
+  interrupted = true
+  await page.clock.fastForward(120_000)
+  await page.getByRole('alert').filter({ hasText: 'serveur du carnet' }).waitFor()
+  interrupted = false
+  await page.clock.fastForward(120_000)
+  await page.getByRole('alert').waitFor({ state: 'hidden' })
+})
+
+test('une réponse perdue conserve la fiche, le brouillon et la position de synchronisation', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const start = new Date()
+  start.setHours(9, 0, 0, 0)
+  const manual = {
+    id: 'cours-personnel', revision: 1, deleted: false,
+    data: { kind: 'lesson', title: 'Cours personnel', start: start.toISOString() }
+  }
+  const ids: string[] = [], positions: number[] = []
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const request = route.request(), url = new URL(request.url())
+    if (url.pathname.startsWith('/api/items/') && request.method() === 'PUT') {
+      ids.push(url.pathname)
+      assert.equal(request.postDataJSON().baseRevision, 0)
+      if (ids.length === 1) return route.abort('failed')
+      return route.fulfill({ json: { item: { id: url.pathname.split('/').pop(), data: request.postDataJSON().data, revision: 1, deleted: false } } })
+    }
+    if (url.pathname === '/api/items') {
+      const after = Number(url.searchParams.get('after'))
+      positions.push(after)
+      return route.fulfill({ json: { items: after ? [] : [manual], cursor: 23 } })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'essai@example.invalid' },
+      '/api/integrations/teacher': { label: '', schools: [] },
+      '/api/integrations/pronote': { connected: false },
+      '/api/integrations/journal/sync': { conflicts: 0 }
+    }
+    return route.fulfill({ json: responses[url.pathname] ?? {} })
+  })
+  await page.goto(origin + '/carnet')
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: /Cours personnel/ }).first().click()
+  assert.equal(await dialog.getByText('Enregistrer et synchroniser le cahier').count(), 0)
+  await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
+  const add = page.getByRole('button', { name: 'Ajouter', exact: true }).first()
+  await add.click()
+  await dialog.getByRole('button', { name: 'Événement', exact: true }).click()
+  await dialog.getByLabel('Titre', { exact: true }).fill('Conseil de contrôle')
+  const leaving = page.getByRole('dialog', { name: 'Quitter la fiche ?' })
+  await dialog.getByRole('button', { name: 'Fermer', exact: true }).first().click()
+  await leaving.getByRole('button', { name: 'Continuer la saisie' }).click()
+  await leaving.waitFor({ state: 'hidden' })
+  assert.equal(await dialog.isVisible(), true)
+  await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
+  await leaving.getByRole('button', { name: 'Quitter', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  await page.reload()
+  await add.click()
+  assert.equal(await dialog.getByLabel('Titre', { exact: true }).inputValue(), 'Conseil de contrôle')
+  const save = dialog.getByRole('button', { name: 'Enregistrer', exact: true })
+  await save.click()
+  await dialog.getByRole('alert').waitFor()
+  await save.click()
+  await dialog.waitFor({ state: 'hidden' })
+  assert.equal(ids.length, 2)
+  assert.equal(ids[0], ids[1])
+  positions.length = 0
+  const refresh = page.waitForResponse(r => new URL(r.url()).pathname === '/api/items')
+  await page.getByRole('button', { name: 'Actualiser le carnet' }).click()
+  await refresh
+  assert.equal(positions[0], 23)
+  await add.click()
+  assert.equal(await dialog.getByLabel('Matière ou intitulé du cours').inputValue(), '')
+})
+
+test('une sauvegarde mobile se restaure en local et se télécharge avec ses documents', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.goto(origin + '/connexion?carnet=local')
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  // The public footer also links to the local notebook: wait for the notebook's own navigation.
+  await page.waitForURL(origin + '/carnet')
+  await page.getByRole('link', { name: /Carnet local/ }).click()
+  const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Sauvegarde du carnet' }) }).last()
+  const input = panel.locator('input[type=file]')
+  const buffer = await readFile(new URL('./fixtures/notebook-v1.json', import.meta.url))
+  const file = { name: 'archive.json', mimeType: 'application/json', buffer }
+  const archive = JSON.parse(buffer.toString())
+  const damaged = { ...archive, files: {} }
+  await input.setInputFiles({ ...file, buffer: Buffer.from(JSON.stringify(damaged)) })
+  await panel.getByRole('alert').waitFor()
+  assert.equal(await page.evaluate(() => localStorage.getItem('cafe-latte.local.v1')), null)
+  for (const count of [5, 0]) {
+    await input.setInputFiles(file)
+    await panel.getByRole('button', { name: 'Restaurer dans ce carnet' }).click()
+    await panel.getByRole('status').filter({ hasText: 'Fiches restaurées : ' + count }).waitFor()
+  }
+  const ready = page.waitForEvent('download')
+  await panel.getByRole('button', { name: 'Sauvegarder', exact: true }).click()
+  const download = await ready
+  const copy = JSON.parse(await readFile((await download.path())!, 'utf8'))
+  assert.deepEqual(copy, archive)
+})
+
+test('le fichier d’un brouillon est repris puis transféré à l’enregistrement', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const bytes = Buffer.from('Fiche fractions\n')
+  const { createHash } = await import('node:crypto')
+  const id = createHash('sha256').update(bytes).digest('hex')
+  let uploads = 0
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const request = route.request(), path = new URL(request.url()).pathname
+    if (path === '/api/files') {
+      uploads++
+      assert.deepEqual(request.postDataBuffer(), bytes)
+      return route.fulfill({ json: { id } })
+    }
+    if (path.startsWith('/api/items/')) {
+      const data = request.postDataJSON().data
+      assert.deepEqual(data.attachments, [{ label: 'fiche.txt', fileId: id }])
+      return route.fulfill({ json: { item: { id: path.split('/').pop(), data, revision: 1, deleted: false } } })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' },
+      '/api/items': { cursor: 1, items: [] },
+      '/api/integrations/teacher': { schools: [] },
+      '/api/integrations/pronote': { connected: false },
+      '/api/integrations/journal/sync': { conflicts: 0 }
+    }
+    await route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet')
+  const add = page.getByRole('button', { name: 'Ajouter', exact: true })
+  const dialog = page.getByRole('dialog')
+  await add.click()
+  await dialog.getByLabel('Matière ou intitulé du cours').fill('Préparation locale')
+  await dialog.locator('input[type=file]').first().setInputFiles({ name: 'fiche.txt', mimeType: 'text/plain', buffer: bytes })
+  await dialog.getByText('fiche.txt', { exact: true }).waitFor()
+  assert.equal(uploads, 0)
+  await page.reload()
+  await add.click()
+  await dialog.getByText('fiche.txt', { exact: true }).waitFor()
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  assert.equal(uploads, 1)
+})
+
+test('la première carte du compte annonce le résultat de la vérification du paiement', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  let release!: () => void
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let refresh = 0
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/billing/refresh') {
+      assert.equal(route.request().method(), 'POST')
+      await waiting
+      refresh++
+      if (refresh === 2) return route.fulfill({ status: 503, json: { message: 'Vérification indisponible.' } })
+      return route.fulfill({ json: { enabled: true, active: refresh === 3 } })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' },
+      '/api/items': { items: [] },
+      '/api/integrations/teacher': { schools: [] },
+      '/api/integrations/pronote': { connected: false },
+      '/api/billing': { enabled: true, active: false }
+    }
+    await route.fulfill({ json: responses[path] ?? {} })
+  })
+
+  await page.goto(new URL('/carnet/compte', origin).href)
+  const card = page.getByRole('region', { name: 'Abonnement' })
+  const verify = card.getByRole('button', { name: 'Vérifier le paiement' })
+  await verify.waitFor()
+  assert.equal(await page.locator('.account-card h2').first().innerText(), 'Abonnement')
+  await verify.click()
+  try {
+    assert.ok(await card.getByRole('button', { name: 'Vérification en cours…' }).isDisabled())
+  }
+  finally {
+    release()
+  }
+  await card.getByRole('status').filter({ hasText: 'Aucun abonnement actif trouvé' }).waitFor()
+  await verify.click()
+  await card.getByRole('alert').waitFor()
+  await verify.click()
+  await card.getByRole('status').filter({ hasText: 'Votre abonnement est actif.' }).waitFor()
+  await card.getByRole('button', { name: 'Gérer l’abonnement' }).waitFor()
+  assert.equal(await card.getByRole('alert').count(), 0)
+  assert.equal(await verify.count(), 0)
+})

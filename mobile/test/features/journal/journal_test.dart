@@ -1,0 +1,151 @@
+import 'dart:convert';
+
+import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
+import 'package:cafe_latte/features/notebook/data/session.dart';
+import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:checks/checks.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
+
+import '../../support/silent_reminders.dart';
+
+class TestWorkspace extends Workspace {
+  TestWorkspace(http.Client client)
+    : super(
+        api: AgendaApi(client: client),
+        reminders: SilentReminderScheduler(),
+      ) {
+    session = const Session(
+      origin: 'https://instance.example',
+      email: 'prof@example.test',
+      token: 'jeton',
+    );
+    store = AgendaStore(db: sqlite3.openInMemory());
+  }
+}
+
+http.Response reply(Object value) => http.Response.bytes(utf8.encode(jsonEncode(value)), 200);
+
+void main() {
+  test('une panne PRONOTE laisse le changement disponible sur le serveur Café Latte', () async {
+    final calls = <String>[];
+    final w = TestWorkspace(
+      MockClient((request) async {
+        calls.add(request.url.path);
+        if (request.method == 'GET') {
+          return reply({'items': []});
+        }
+        if (request.method == 'PUT') {
+          return reply({
+            'item': {
+              'id': 'cours',
+              'revision': 1,
+              'deleted': false,
+              'data': jsonDecode(request.body)['data'],
+            },
+          });
+        }
+        check(request.url.path).equals('/api/integrations/journal/sync');
+        check(request.method).equals('POST');
+        check(jsonDecode(request.body) as Map<String, dynamic>).isEmpty;
+        return http.Response('{}', 503);
+      }),
+    );
+    addTearDown(w.store.db.close);
+    w.store.edit(w.session!.scope, 'cours', {
+      'kind': 'lesson',
+      'title': 'Mesures',
+      'content': 'Aires',
+    }, expectedGeneration: null);
+    await w.sync();
+    check(calls).isA<Iterable<dynamic>>().deepEquals([
+      '/api/items',
+      '/api/items/cours',
+      '/api/integrations/journal/sync',
+    ]);
+    check(w.entries.single.dirty).equals(false);
+    check(w.entries.single.revision).equals(1);
+    check(w.notice).isNull;
+    check(w.journal.notice).isNotNull().contains('PRONOTE');
+  });
+  test('le texte PRONOTE et le conflit sont chargés, puis la résolution est vérifiée par une nouvelle lecture', () async {
+    var journalRead = false;
+    var resolved = false;
+    final Map<String, Object> conflict = {
+      'itemId': 'cours',
+      'revision': 2,
+      'remoteVersion': 'r8',
+      'local': {
+        'content': 'Local',
+        'homework': 'A',
+      },
+      'remote': {
+        'content': 'PRONOTE',
+        'homework': 'B',
+      },
+    };
+    final w = TestWorkspace(
+      MockClient((request) async {
+        check(request.headers['Authorization']).equals('Bearer jeton');
+        switch (request.url.path) {
+          case '/api/items':
+            return reply({
+              'items': [
+                {
+                  'id': 'cours',
+                  'deleted': false,
+                  'revision': resolved
+                      ? 3
+                      : journalRead
+                      ? 2
+                      : 1,
+                  'data': {
+                    'kind': 'lesson',
+                    'title': 'Les mesures',
+                    'content': resolved
+                        ? 'PRONOTE'
+                        : journalRead
+                        ? 'Local'
+                        : 'Avant',
+                  },
+                },
+              ],
+            });
+          case '/api/integrations/journal/sync':
+            journalRead = true;
+            return reply({
+              'status': 'ready',
+              'pulled': 1,
+              'pushed': 0,
+              'conflicts': resolved ? 0 : 1,
+            });
+          case '/api/integrations/journal/conflicts':
+            return reply({
+              'conflicts': [conflict],
+            });
+          case '/api/integrations/journal/resolve':
+            check(jsonDecode(request.body)).isA<Map<dynamic, dynamic>>().deepEquals({
+              'itemId': 'cours',
+              'revision': 2,
+              'remoteVersion': 'r8',
+              'choice': 'remote',
+            });
+            resolved = true;
+            return reply({'ok': true});
+          default:
+            throw StateError(request.url.path);
+        }
+      }),
+    );
+    addTearDown(w.store.db.close);
+    await w.sync();
+    check(w.entries.single.data['content']).equals('Local');
+    check(w.journal.conflicts.single.remote['homework']).equals('B');
+    await w.resolveJournal(w.journal.conflicts.single, useRemote: true);
+    check(w.journal.conflicts).isEmpty;
+    check(w.entries.single.data['content']).equals('PRONOTE');
+  });
+}

@@ -1,0 +1,17 @@
+node_modules/
+.nuxt/
+.output/
+dist
+.data/
+.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars*
+wrangler*.json
+wrangler*.jsonc
+wrangler*.toml
+.idea/
+.DS_Store
+.cloudflare/
+migrations/

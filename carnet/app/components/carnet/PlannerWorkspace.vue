@@ -1,0 +1,535 @@
+<script setup lang="ts">
+import { CircleAlert, Link2, Plus, RefreshCw } from '@lucide/vue'
+import { journalIsReadOnly, type JournalAccess } from '#shared/teacher-journal'
+import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
+import { errorText, sectionNames, sectionPaths as paths, type Section } from '~/utils/planner'
+
+const {
+  mode,
+  email,
+  items,
+  busy,
+  error,
+  refresh,
+  refreshFeed,
+  feedConnected,
+  reloadItems,
+  restoreSession,
+  checkConnection,
+  connectionLost,
+  logout,
+  save,
+  accountRequest
+} = useWorkspace()
+const day = ref(new Date()),
+  today = ref(new Date()),
+  menu = ref(false)
+const savedLinks = ref<{ add: () => void }>()
+const { signIn } = useCarnetLinks()
+const route = useRoute()
+const section = computed<Section>(() => {
+  const path = route.path.replace(/\/$/, '').toLowerCase()
+  return (Object.keys(paths) as Section[]).find(key => paths[key] === path) || 'agenda'
+})
+type TeacherSummary = {
+  label: string
+  schools: {
+    portal: string
+  }[]
+}
+const teacher = ref<TeacherSummary>()
+const teacherFailed = ref(false)
+const teacherRevision = ref(0)
+watch([email, mode, section, teacherRevision], async (_, __, onCleanup) => {
+  let current = true
+  onCleanup(() => {
+    current = false
+  })
+  teacher.value = undefined
+  teacherFailed.value = false
+  if (mode.value !== 'account' || !['agenda', 'account'].includes(section.value)) return
+  try {
+    const result = await accountRequest<TeacherSummary>('integrations/teacher')
+    if (current) teacher.value = result
+  }
+  catch {
+    if (current) teacherFailed.value = true
+  }
+}, { immediate: true })
+const journalItemId = ref('')
+function showConnections() {
+  journalItemId.value = ''
+  go('pronote')
+}
+const editor = ref<{
+  item?: PlannerItem
+  kind: ItemData['kind']
+  day: Date
+  template?: ItemData
+  loading?: boolean
+  reconnectPortal?: string
+  notice?: string
+}>()
+// Each opening gets a fresh editor, including when a copy replaces the entry being viewed.
+const editorRun = ref(0)
+watch(editor, () => editorRun.value++)
+const { notice: feedback, tell: show, dismiss, deleted } = useNotice()
+const searching = ref(false)
+const visibleItems = computed(() => items.value.filter(i => !i.deleted))
+function go(id: Section) {
+  void navigateTo(paths[id])
+}
+watch(section, () => {
+  menu.value = false
+  dismiss()
+  editor.value = undefined
+  journalItemId.value = ''
+})
+function tell(text: string, err = false) {
+  // The same error is already displayed above the page.
+  if (err && text === error.value) dismiss()
+  else show(text, err)
+}
+onUnmounted(dismiss)
+function openSearch(event?: KeyboardEvent) {
+  if (event && !(event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey))) return
+  event?.preventDefault()
+  if (!editor.value && !journalItemId.value) searching.value = true
+}
+onMounted(() => window.addEventListener('keydown', openSearch))
+onUnmounted(() => window.removeEventListener('keydown', openSearch))
+/** Open a search result where it lives: its day in the agenda, its list, or its editor. */
+async function reveal(item: PlannerItem) {
+  searching.value = false
+  const { kind, start } = item.data
+  if (kind === 'link') return go('links')
+  if (kind === 'board') return go('board')
+  const scheduled = ['lesson', 'meeting', 'council'].includes(kind) && start
+  if (scheduled) day.value = new Date(start)
+  const target: Section = scheduled ? 'agenda' : section.value === 'agenda' ? 'agenda' : 'notes'
+  if (section.value !== target) {
+    await navigateTo(paths[target])
+    // Changing section closes any editor, so open this one once the new section is shown.
+    await nextTick()
+  }
+  await edit(item)
+}
+function duplicate(data: ItemData) {
+  editor.value = { kind: data.kind, day: data.start ? new Date(data.start) : day.value, template: data }
+}
+watch(
+  mode,
+  () => {
+    if (mode.value === 'loading') return
+    journalItemId.value = ''
+    editor.value = undefined
+    const query = new URLSearchParams(window.location.search)
+    if (mode.value === 'signed-out') {
+      void navigateTo({ path: signIn, query: section.value === 'agenda' ? {} : { suivant: paths[section.value] } }, { replace: true })
+      return
+    }
+    if (mode.value === 'account' && query.has('subscription') && section.value !== 'account')
+      void navigateTo({ path: paths.account, query: route.query }, { replace: true })
+    day.value = new Date()
+  },
+  { immediate: true }
+)
+function add(kind: ItemData['kind'], when?: Date) {
+  dismiss()
+  editor.value = { kind, day: when ?? day.value }
+}
+async function edit(item: PlannerItem) {
+  const read = mode.value === 'account' && item.data.kind === 'lesson' && !!item.data.schoolId
+  const model = {
+    kind: item.data.kind,
+    item: JSON.parse(JSON.stringify(item)),
+    day: day.value
+  }
+  editor.value = { ...model, loading: read }
+  if (!read) return
+  const opening = editor.value
+  let notice = ''
+  let reconnectPortal: string | undefined
+  try {
+    const result = await accountRequest<{
+      journalAccess?: JournalAccess
+      categoryState?: string
+      fields: Record<string, { state: string }>
+    }>('integrations/teacher', 'POST', { action: 'read', itemId: item.id, preferCalendar: true })
+    await reloadItems()
+    const stored = items.value.find(i => i.id === item.id) ?? item
+    const readOnly = journalIsReadOnly(result.journalAccess ?? stored.data.journalAccess)
+    if (!readOnly && result.categoryState === 'stale')
+      notice = 'Type relevé lors de la dernière lecture de PRONOTE.'
+    else if (!readOnly && result.categoryState === 'rateLimited')
+      notice = 'PRONOTE limite temporairement les connexions. Rouvrez la séance dans quelques minutes pour actualiser son type.'
+    else if (!readOnly && result.categoryState === 'unknown')
+      notice = 'Le type de contenu n’a pas pu être relu dans PRONOTE.'
+    else if (!readOnly && Object.values(result.fields).some(f => f.state === 'unavailable'))
+      notice = 'Une partie du cahier est indisponible dans PRONOTE.'
+  }
+  catch (error) {
+    reconnectPortal = teacherReconnectPortal(error)
+    notice = errorText(error)
+  }
+  if (editor.value === opening)
+    editor.value = { ...model, item: items.value.find(i => i.id === item.id) || item, notice, reconnectPortal }
+}
+async function toggle(i: PlannerItem) {
+  try {
+    await save({ ...i.data, done: !i.data.done }, i.id, i.revision)
+  }
+  catch (e) {
+    tell(errorText(e), true)
+  }
+}
+async function retryConnection() {
+  try {
+    await checkConnection()
+    tell('Connexion rétablie.')
+  }
+  catch (e) {
+    tell(errorText(e), true)
+  }
+}
+async function reload() {
+  try {
+    if (section.value === 'agenda' && feedConnected.value) {
+      const changed = await refreshFeed(true)
+      tell(changed ? changed + ' cours ajouté(s) ou actualisé(s).' : 'Vos cours PRONOTE sont à jour.')
+    }
+    else {
+      await refresh()
+      if (section.value === 'account') teacherRevision.value++
+      tell('Carnet actualisé.')
+    }
+  }
+  catch (e) {
+    tell(errorText(e), true)
+  }
+}
+async function leave() {
+  try {
+    await logout()
+  }
+  catch (e) {
+    tell(errorText(e), true)
+  }
+}
+useHead({
+  title: computed(() =>
+    mode.value === 'account' || mode.value === 'local'
+      ? sectionNames[section.value] + ' · Café Latte'
+      : 'Café Latte'
+  ),
+  htmlAttrs: {
+    lang: 'fr'
+  },
+  meta: [{ name: 'theme-color', content: '#2b1d16' }]
+})
+</script>
+
+<template>
+  <div
+    v-if="mode === 'loading'"
+    class="loading"
+  >
+    <LatteBrand />
+    <p role="status">
+      Ouverture du carnet…
+    </p>
+  </div>
+  <div
+    v-else-if="mode === 'unavailable'"
+    class="loading"
+  >
+    <LatteBrand />
+    <p
+      class="alert"
+      role="alert"
+    >
+      {{ error }}
+    </p>
+    <button
+      class="button"
+      @click="restoreSession"
+    >
+      Réessayer
+    </button>
+    <NuxtLink
+      :to="{ path: signIn, query: { carnet: 'local' } }"
+      class="text-button"
+    >Ouvrir le carnet local</NuxtLink>
+  </div>
+  <p
+    v-else-if="mode === 'signed-out'"
+    role="status"
+  >
+    Ouverture de la connexion…
+  </p>
+  <div
+    v-else
+    class="workspace"
+  >
+    <a
+      class="skip"
+      href="#work-content"
+    >Aller au contenu</a>
+    <WorkspaceSidebar
+      v-model:menu="menu"
+      @leave="leave"
+      @search="openSearch()"
+    />
+    <main
+      id="work-content"
+      class="work-content"
+      tabindex="-1"
+    >
+      <header class="page-head">
+        <NotebookHeading
+          :section="section"
+          :today="today"
+        />
+        <div class="head-actions">
+          <button
+            v-if="mode === 'account'"
+            class="icon-button sync"
+            :aria-label="
+              section === 'agenda' && feedConnected
+                ? 'Rafraîchir la liste des cours PRONOTE'
+                : 'Actualiser le carnet'
+            "
+            :title="
+              section === 'agenda' && feedConnected
+                ? 'Rafraîchir la liste des cours PRONOTE'
+                : 'Actualiser le carnet'
+            "
+            :disabled="busy"
+            @click="reload"
+          >
+            <RefreshCw :size="17" />
+          </button><button
+            v-if="section === 'agenda'"
+            class="button primary"
+            @click="add('lesson')"
+          >
+            <Plus :size="17" />Ajouter
+          </button><button
+            v-else-if="section === 'links'"
+            class="button primary"
+            @click="savedLinks?.add()"
+          >
+            <Plus :size="17" />Lien
+          </button>
+        </div>
+      </header>
+      <div
+        v-if="error && !editor && !feedback"
+        class="alert workspace-notice"
+        role="alert"
+      >
+        <CircleAlert
+          :size="17"
+          aria-hidden="true"
+        /><span>{{ error }}</span>
+        <button
+          v-if="connectionLost && mode === 'account'"
+          class="text-button"
+          :disabled="busy"
+          @click="retryConnection"
+        >
+          Vérifier la connexion
+        </button>
+      </div>
+      <button
+        v-if="section === 'agenda' && teacher && !teacher.label"
+        class="button import-courses"
+        @click="showConnections"
+      >
+        <Link2 :size="16" />Relier mon compte professeur pour importer mes cours
+      </button>
+      <AgendaView
+        v-if="section === 'agenda'"
+        :day="day"
+        :items="visibleItems"
+        @select="day = $event"
+        @edit="edit"
+        @add="add"
+        @notes="go('notes')"
+        @toggle="toggle"
+      />
+      <LibraryView
+        v-else-if="section === 'notes'"
+        :items="visibleItems"
+        @edit="edit"
+        @add="add"
+        @toggle="toggle"
+      />
+      <ClassBoard v-else-if="section === 'board'" /><SavedLinks
+        v-else-if="section === 'links'"
+        ref="savedLinks"
+      />
+      <PronoteConnections v-else-if="section === 'pronote'" />
+      <AccountOverview
+        v-else
+        :schools="teacher?.schools"
+        :teacher-failed="teacherFailed"
+        @leave="leave"
+      />
+    </main>
+    <TeacherLesson
+      v-if="journalItemId"
+      :item-id="journalItemId"
+      @close="journalItemId = ''"
+      @connections="showConnections"
+    />
+    <LatteDialog
+      v-if="editor?.loading"
+      :visible="true"
+      title="Cahier de textes"
+      @update:visible="editor = undefined"
+    >
+      <p role="status">
+        Lecture de la séance dans PRONOTE…
+      </p>
+    </LatteDialog>
+    <EntryEditor
+      v-else-if="editor"
+      :key="editorRun"
+      :notice="editor.notice"
+      :reconnect-portal="editor.reconnectPortal"
+      :item="editor.item"
+      :kind="editor.kind"
+      :day="editor.day"
+      :template="editor.template"
+      @close="editor = undefined"
+      @exchange="journalItemId = $event"
+      @saved="tell"
+      @deleted="deleted('Élément supprimé.', $event)"
+      @duplicate="duplicate"
+    />
+    <SearchDialog
+      v-if="searching"
+      @close="searching = false"
+      @open="reveal"
+    />
+    <LatteConfirm />
+    <WorkspaceToast />
+  </div>
+</template>
+
+<style scoped lang="scss">
+.workspace {
+  display: grid;
+  grid-template-columns: 235px minmax(0, 1fr);
+  min-height: 100svh;
+}
+
+.work-content {
+  min-width: 0;
+  width: 100%;
+  max-width: 1550px;
+  margin: 0 auto;
+  padding: clamp(25px, 4vw, 65px) clamp(22px, 3.6vw, 65px) 60px;
+}
+
+.workspace-notice,
+.import-courses {
+  margin-block-end: clamp(1rem, 2vw, 1.5rem);
+}
+
+.workspace-notice {
+  display: flex;
+  align-items: center;
+  gap: .5rem .7rem;
+  flex-wrap: wrap;
+
+  span {
+    flex: 1 1 15rem;
+  }
+}
+
+.workspace-notice svg,
+.import-courses svg {
+  flex-shrink: 0;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 30px;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (width <= 1180px) {
+  .workspace {
+    grid-template-columns: 205px minmax(0, 1fr);
+  }
+
+  .work-content {
+    padding-inline: 24px;
+  }
+}
+
+@media (width <= 960px) {
+  .workspace {
+    grid-template-columns: 185px minmax(0, 1fr);
+  }
+
+  .work-content {
+    padding-inline: 21px;
+  }
+}
+
+@media (width <= 720px) {
+  .workspace {
+    display: block;
+  }
+
+  .work-content {
+    padding: 25px 16px 40px;
+  }
+
+  .page-head {
+    margin-bottom: 20px;
+
+    h1 {
+      font-size: clamp(2.1rem, 7vw, 3rem);
+    }
+  }
+
+  .head-actions .button {
+    padding: 9px 11px;
+    min-height: 37px;
+  }
+}
+
+@media (width <= 465px) {
+  .page-head {
+    align-items: end;
+  }
+
+  .head-actions {
+    gap: 1px;
+  }
+
+  .sync {
+    width: 29px;
+  }
+}
+
+.loading {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  min-height: 100svh;
+}
+</style>

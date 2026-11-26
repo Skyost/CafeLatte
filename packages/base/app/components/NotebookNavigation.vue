@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import { CalendarDays, Link2, Monitor, School, StickyNote } from '@lucide/vue'
+import { NuxtLink } from '#components'
+import { sectionNames, sectionPaths, type Section } from '@cafe-latte/base/notebook'
+
+/** A static selection illustrates the sidebar without introducing links into the demo. */
+defineProps<{ illustration?: Section }>()
+const emit = defineEmits<{ navigate: [] }>()
+const links = [
+  { id: 'agenda', icon: CalendarDays },
+  { id: 'notes', icon: StickyNote },
+  { id: 'board', icon: Monitor },
+  { id: 'links', icon: Link2 },
+  { id: 'pronote', icon: School }
+] as const
+function linkProps(section: Section) {
+  return {
+    to: sectionPaths[section],
+    exactActiveClass: 'active',
+    onClick: () => emit('navigate')
+  }
+}
+</script>
+
+<template>
+  <component
+    :is="illustration ? 'div' : 'nav'"
+    class="notebook-navigation"
+    :aria-label="illustration ? undefined : 'Carnet'"
+  >
+    <component
+      :is="illustration ? 'span' : NuxtLink"
+      v-for="link in links"
+      :key="link.id"
+      class="section-link"
+      :class="{ active: illustration === link.id }"
+      v-bind="illustration ? {} : linkProps(link.id)"
+    >
+      <component
+        :is="link.icon"
+        :size="19"
+        :stroke-width="1.7"
+      />{{ sectionNames[link.id] }}
+    </component>
+  </component>
+</template>
+
+<style scoped lang="scss">
+.notebook-navigation {
+  display: grid;
+  gap: 5px;
+}
+
+.section-link {
+  min-height: 43px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-radius: 7px;
+  text-align: left;
+  color: var(--on-chrome, var(--foam));
+  font-size: 0.92rem;
+  font-weight: 500;
+
+  &.active,
+  &:any-link:hover {
+    background: color-mix(in srgb, var(--on-chrome, var(--foam)) 11%, transparent);
+    color: var(--on-chrome-strong, var(--page));
+  }
+
+  &.active { box-shadow: inset 3px 0 var(--accent-light); }
+  &:last-child { margin-top: 17px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .section-link:any-link { transition: background-color 0.16s, border-color 0.16s; }
+}
+
+@media (width <= 960px) {
+  .section-link { padding-inline: 8px; gap: 8px; }
+}
+
+@media (width <= 720px) {
+  .section-link:last-child { margin-top: 2px; }
+}
+</style>

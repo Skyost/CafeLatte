@@ -1,0 +1,80 @@
+import { validCategoryBlocks, type LessonCategory } from './lesson-categories.ts'
+import type { ItemData } from './planner.ts'
+
+type ObjectMap = Record<string, unknown>
+const object = (v: unknown): ObjectMap | undefined =>
+  v && typeof v === 'object' && !Array.isArray(v) ? v as ObjectMap : undefined
+const value = (v: unknown) => object(v)?.V
+
+/** Last known editing capability for a specific lesson's journal. */
+export type JournalAccess = 'editable' | 'locked' | 'unavailable'
+/** Access and category metadata extracted from a teacher journal response. */
+export interface NativeJournal {
+  /** Known write capability, absent when the provider result is inconclusive. */
+  access?: JournalAccess
+  /** Observed content types, absent if the result could not be decoded. */
+  categories?: LessonCategory[]
+}
+
+/** Return whether the provider explicitly disallows a journal write. */
+export function journalIsReadOnly(access: JournalAccess | undefined) {
+  return access === 'locked' || access === 'unavailable'
+}
+
+/** 'stale' means PRONOTE could not be read again, but the type from an earlier read is shown. */
+export function categoryReadState(native: NativeJournal | undefined, access: JournalAccess | undefined, hasContent: boolean,
+  rateLimited = false, known = false) {
+  if (!journalIsReadOnly(access) && native?.categories === undefined && (access === 'editable' || hasContent || known))
+    return known ? 'stale' : rateLimited ? 'rateLimited' : 'unknown'
+}
+
+/** Extract metadata only when the provider response identifies the requested course. */
+export function nativeJournal(response: unknown, courseId: string): NativeJournal {
+  const data = object(response)
+  const journals = value(data?.listeCahiersDeTexte)
+  if (!Array.isArray(journals)) return {}
+  if (!journals.length) return data?.voirTousLeCDTetCharge === true ? { access: 'unavailable' } : {}
+  const matches = journals.map(object).filter(j => object(value(j?.cours))?.N === courseId)
+  if (matches.length !== 1) return {}
+  const journal = matches[0]!
+  const access = journal.verrouille === true ? 'locked' : journal.verrouille === false ? 'editable' : undefined
+  const rows = value(journal.listeContenus)
+  if (!Array.isArray(rows)) return { access }
+  const categories: LessonCategory[] = []
+  for (const r of rows) {
+    const row = object(r), category = object(value(row?.categorie))
+    if (typeof row?.N !== 'string' || !row.N || (row.categorie != null && typeof category?.L !== 'string')) return { access }
+    let hash = 2166136261
+    for (const c of row.N) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619)
+    categories.push({
+      key: (hash >>> 0).toString(16),
+      title: typeof row.L === 'string' ? row.L : '',
+      name: typeof category?.L === 'string' ? category.L : 'Aucune'
+    })
+  }
+  return { access, categories: validCategoryBlocks(categories) ? categories : undefined }
+}
+
+/** Reconcile observed block identities and remove already applied local type changes. */
+export function applyLessonCategories(data: ItemData, blocks: LessonCategory[]) {
+  const previous = data.lessonCategories || []
+  data.lessonCategories = blocks
+  if (!data.categoryDrafts) return
+  const drafts = new Map(Object.entries(data.categoryDrafts))
+  for (const block of blocks) {
+    if (blocks.filter(b => b.key === block.key).length !== 1) continue
+    // The web editor and the mobile protocol identify content blocks differently.
+    const old = previous.filter(b => b.title === block.title)
+    if (old.length === 1 && blocks.filter(b => b.title === block.title).length === 1) {
+      const key = old[0]!.key
+      const draft = drafts.get(key)
+      if (key !== block.key && draft && !drafts.get(block.key) && !blocks.some(b => b.key === key)) {
+        drafts.set(block.key, draft)
+        drafts.delete(key)
+      }
+    }
+    if (drafts.get(block.key) === block.name) drafts.delete(block.key)
+  }
+  if (blocks.length === 1 && drafts.get('single') === blocks[0]?.name) drafts.delete('single')
+  data.categoryDrafts = Object.fromEntries(drafts)
+}

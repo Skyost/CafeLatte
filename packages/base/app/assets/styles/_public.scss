@@ -1,0 +1,121 @@
+@use 'typography';
+
+.public-site {
+  background: color-mix(in srgb, var(--page) 75%, var(--paper));
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+
+  main {
+    flex: 1;
+  }
+
+  h1,
+  h2 {
+    @include typography.menu-type;
+  }
+
+  .button {
+    border-radius: 99px;
+    padding-inline: 20px;
+  }
+}
+
+.public-width,
+.public-nav,
+.public-footer {
+  width: min(1200px, calc(100% - 96px));
+  margin-inline: auto;
+}
+
+.interior {
+  padding: clamp(45px, 6vw, 85px) 0 clamp(50px, 7vw, 95px);
+}
+
+.public-intro {
+  margin-bottom: clamp(24px, 4vw, 48px);
+
+  h1 {
+    font-size: clamp(2.6rem, 4.9vw, 4.5rem);
+    line-height: 0.95;
+    color: var(--espresso);
+  }
+
+  > p {
+    max-width: 55ch;
+    margin-top: 15px;
+    color: var(--roast);
+    font-size: clamp(1rem, 1.45vw, 1.2rem);
+    line-height: 1.55;
+  }
+}
+
+.legal-page {
+  max-width: 900px;
+}
+
+.legal-text {
+  section + section {
+    margin-top: 32px;
+  }
+
+  h2 {
+    @include typography.menu-type(700);
+
+    font-size: clamp(1.4rem, 2.4vw, 1.75rem);
+    line-height: 1.2;
+    color: var(--espresso);
+    margin-bottom: 10px;
+  }
+
+  p,
+  li,
+  dd {
+    color: var(--ink);
+    line-height: 1.65;
+    max-width: 75ch;
+  }
+
+  p + p {
+    margin-top: 10px;
+  }
+
+  ul {
+    padding-left: 20px;
+    display: grid;
+    gap: 6px;
+    margin: 8px 0;
+  }
+
+  a {
+    color: var(--espresso);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.legal-updated {
+  margin-top: 40px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+@media (width <= 1000px) {
+  .public-width,
+  .public-nav,
+  .public-footer {
+    width: calc(100% - 56px);
+  }
+}
+
+@media (width <= 750px) {
+  .public-width,
+  .public-nav,
+  .public-footer {
+    width: calc(100% - 36px);
+  }
+
+  .public-intro > p {
+    margin-top: 12px;
+  }
+}

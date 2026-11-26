@@ -1,0 +1,392 @@
+<script setup lang="ts">
+import { ArrowRight, Check, CodeXml } from '@lucide/vue'
+
+const carnetLinks = useCarnetLinks()
+const highlights = ['Utilisation hors-ligne possible', 'Synchronisation optionnelle', 'Export en PDF', 'Logiciel open-source']
+const scenes = [
+  {
+    time: '7 h 45',
+    title: 'Préparer la séance',
+    text: 'Ouvrez le cours dans votre agenda. Retrouvez le travail donné la séance passée, ce que vous avez prévu de faire, et ce que vous ne devez pas oublier. Si vous utilisez PRONOTE, vous pouvez aussi relier votre cahier de textes.',
+    tags: ['Agenda', 'Cahier de textes', 'Pense-bête'],
+    art: resolveComponent('SceneLesson')
+  },
+  {
+    time: '10 h 00',
+    title: 'Projeter en classe',
+    text: 'Une horloge, un minuteur et la consigne, en grand pour toute la classe. Fond d\'écran sobre, utile pour la concentration.',
+    tags: ['Écran de classe', 'Minuteur'],
+    art: resolveComponent('SceneBoard')
+  },
+  {
+    time: '17 h 30',
+    title: 'Retrouver sa journée',
+    mobile: true,
+    text: 'Le carnet vous suit sur le téléphone, même sans réseau, avec un rappel avant chaque rendez-vous.',
+    tags: ['Android et iOS', 'Hors ligne', 'Rappels', 'Export PDF'],
+    art: resolveComponent('ScenePhone')
+  }
+]
+// Each illustration plays once, the first time it scrolls into view.
+const seen = ref<boolean[]>(scenes.map(() => false))
+const sceneElements = ref<HTMLElement[]>([])
+let observer: IntersectionObserver | undefined
+onMounted(() => {
+  if (!('IntersectionObserver' in window)) {
+    seen.value = scenes.map(() => true)
+    return
+  }
+  observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        seen.value[Number((entry.target as HTMLElement).dataset.index)] = true
+        observer?.unobserve(entry.target)
+      }
+    },
+    { threshold: 0.35 }
+  )
+  sceneElements.value.forEach(element => observer!.observe(element))
+})
+onBeforeUnmount(() => observer?.disconnect())
+usePublicPageSeo({
+  title: 'Café Latte · ' + tagline,
+  description: introduction
+})
+</script>
+
+<template>
+  <PublicFrame>
+    <div class="public-width hero home-hero">
+      <div class="hero-copy">
+        <h1>{{ tagline }}.</h1>
+        <p>{{ introduction }}</p>
+        <div class="public-actions">
+          <a
+            :href="carnetLinks.signUp"
+            class="button primary"
+          >Créer mon carnet<ArrowRight :size="17" /></a><NuxtLink
+            class="text-button"
+            to="/tarifs"
+          >Voir les formules</NuxtLink>
+        </div>
+        <ul class="hero-points">
+          <li
+            v-for="point in highlights"
+            :key="point"
+          >
+            <Check :size="15" />{{ point }}
+          </li>
+        </ul>
+      </div>
+      <CarnetPreview />
+    </div>
+
+    <section
+      id="fonctionnalites"
+      class="day"
+      aria-labelledby="day-title"
+    >
+      <div class="public-width">
+        <h2 id="day-title">
+          Une journée avec Café Latte
+        </h2>
+        <article
+          v-for="(scene, index) in scenes"
+          :id="scene.mobile ? 'application-mobile' : undefined"
+          :key="scene.time"
+          ref="sceneElements"
+          :data-index="index"
+          class="scene"
+          :class="{ 'is-playing': seen[index] }"
+        >
+          <div class="scene-art">
+            <component :is="scene.art" />
+          </div>
+          <div class="scene-copy">
+            <time>{{ scene.time }}</time>
+            <h3>{{ scene.title }}</h3>
+            <p>{{ scene.text }}</p>
+            <ul class="scene-tags">
+              <li
+                v-for="tag in scene.tags"
+                :key="tag"
+              >
+                {{ tag }}
+              </li>
+            </ul>
+            <MobileStoreButtons v-if="scene.mobile" />
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="public-width free-strip">
+      <CodeXml
+        :size="30"
+        :stroke-width="1.5"
+      />
+      <p>
+        <strong>Logiciel libre sous licence MIT.</strong>
+        <br>Sans publicité, sans mesure d’audience, et auto-hébergeable.
+      </p>
+      <a
+        class="button"
+        :href="sourceCode.url"
+        target="_blank"
+        rel="noopener"
+      >Voir le code source</a>
+    </section>
+  </PublicFrame>
+</template>
+
+<style scoped lang="scss">
+@use '@cafe-latte/base/styles/typography';
+
+// The home page opening: its title, actions and the points under them.
+.hero {
+  display: grid;
+  grid-template-columns: 0.94fr 1.06fr;
+  align-items: center;
+  gap: clamp(45px, 6.6vw, 104px);
+  padding-block: clamp(55px, 7vw, 105px);
+}
+
+.hero-copy {
+  padding-bottom: 10px;
+
+  h1 {
+    font-size: clamp(3.4rem, 7vw, 6rem);
+    line-height: 0.9;
+    max-width: 13ch;
+    text-wrap: balance;
+    color: var(--espresso);
+  }
+
+  p {
+    margin: 22px 0 26px;
+    max-width: 44ch;
+    color: var(--roast);
+    font-size: clamp(1rem, 1.45vw, 1.2rem);
+    line-height: 1.55;
+  }
+}
+
+.public-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+
+  .button {
+    min-height: 43px;
+    padding-block: 11px;
+  }
+
+  .text-button {
+    font-size: 0.94rem;
+  }
+}
+
+.hero-points {
+  list-style: none;
+  padding: 0;
+  margin: 26px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.88rem;
+    font-weight: 550;
+    color: var(--ink);
+  }
+
+  svg {
+    color: var(--roast);
+  }
+}
+
+@media (width <= 1000px) {
+  .hero {
+    gap: 35px;
+  }
+}
+
+@media (width <= 750px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 35px;
+    padding-block: 38px 45px;
+  }
+
+  .hero-copy {
+    padding-bottom: 0;
+
+    p {
+      margin: 16px 0 19px;
+    }
+  }
+}
+
+@media (width <= 450px) {
+  .public-actions {
+    gap: 13px;
+  }
+}
+
+// The day told in three scenes, then the strip about the free notebook.
+.day {
+  background: var(--foam);
+  border-block: 1px solid var(--latte);
+  padding-block: clamp(48px, 7vw, 100px);
+
+  h2 {
+    font-size: clamp(2.1rem, 4vw, 3.4rem);
+    line-height: 1.05;
+    color: var(--espresso);
+    text-align: center;
+    margin-bottom: clamp(28px, 5vw, 64px);
+  }
+}
+
+.scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: clamp(28px, 6vw, 96px);
+
+  & + .scene {
+    margin-top: clamp(40px, 6vw, 88px);
+  }
+
+  &:nth-of-type(even) {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+
+    .scene-art {
+      order: 2;
+    }
+  }
+}
+
+// The three scenes sit on the same card, slightly raised from the section in both themes.
+.scene-art {
+  --scene-surface: var(--paper);
+
+  border-radius: 24px;
+  padding: clamp(14px, 3vw, 34px);
+  background: var(--scene-surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+@media (prefers-color-scheme: dark) {
+  .scene-art {
+    --scene-surface: color-mix(in srgb, var(--foam) 91%, var(--espresso));
+  }
+}
+
+.scene-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.scene-copy {
+  time {
+    @include typography.menu-type(700);
+
+    font-size: 1.15rem;
+    color: var(--crema);
+  }
+
+  h3 {
+    @include typography.menu-type;
+
+    font-size: clamp(1.9rem, 3.2vw, 2.7rem);
+    line-height: 1.05;
+    color: var(--espresso);
+    margin: 4px 0 12px;
+  }
+
+  p {
+    color: var(--roast);
+    font-size: 1.06rem;
+    line-height: 1.6;
+    max-width: 36ch;
+  }
+}
+
+.scene-tags {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  li {
+    padding: 5px 12px;
+    border-radius: 99px;
+    background: var(--page);
+    border: 1px solid var(--line);
+    font-size: 0.82rem;
+    font-weight: 550;
+    color: var(--ink);
+  }
+}
+
+.free-strip {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-block: clamp(34px, 5vw, 60px);
+
+  > svg {
+    flex: none;
+    color: var(--muted);
+  }
+
+  p {
+    color: var(--roast);
+    line-height: 1.55;
+    max-width: 68ch;
+  }
+
+  strong {
+    color: var(--ink);
+    font-weight: 650;
+  }
+
+  .button {
+    margin-left: auto;
+    flex: none;
+  }
+}
+
+@media (width <= 750px) {
+  .scene,
+  .scene:nth-of-type(even) {
+    grid-template-columns: 1fr;
+    gap: 20px;
+
+    .scene-art {
+      order: 0;
+    }
+  }
+
+  .day h2 {
+    text-align: left;
+  }
+
+  .free-strip {
+    flex-wrap: wrap;
+
+    .button {
+      margin-left: 0;
+    }
+  }
+}
+</style>

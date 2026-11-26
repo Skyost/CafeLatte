@@ -1,0 +1,19 @@
+services:
+  cafe-latte:
+    build:
+      context: .
+      args:
+        CAFELATTE_PUBLIC_ORIGIN: ${CAFELATTE_PUBLIC_ORIGIN:-}
+        CAFELATTE_SITE_ORIGIN: ${CAFELATTE_SITE_ORIGIN:-}
+    env_file: ./carnet/.env
+    environment:
+      CAFELATTE_SQLITE_PATH: /app/data/cafe-latte.sqlite
+      # The port is only published on 127.0.0.1, so requests come through the local reverse proxy.
+      CAFELATTE_TRUSTED_PROXIES: ${CAFELATTE_TRUSTED_PROXIES:-1}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - carnet:/app/data
+    restart: unless-stopped
+volumes:
+  carnet: {}

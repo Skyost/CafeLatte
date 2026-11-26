@@ -1,0 +1,59 @@
+import { database } from '#platform'
+import { journalIsReadOnly } from '../../../shared/teacher-journal'
+import { hasPronoteTimetable, timetableFields, validateItem, type ItemData } from '../../../shared/planner'
+
+export default defineEventHandler(async (event) => {
+  const email = await currentEmail(event)
+  const id = getRouterParam(event, 'id') || ''
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id))
+    problem(400, 'Identifiant de fiche invalide.')
+  const body = event.context.input
+  if (
+    !body
+    || !Number.isSafeInteger(body.baseRevision)
+    || body.baseRevision < 0
+    || typeof body.deleted !== 'boolean'
+  )
+    problem(400, 'Révision de fiche invalide.')
+  if (!body.deleted) await requireSubscription(event, email)
+  const db = await database(event)
+  if (body.data && typeof body.data === 'object') {
+    const [row] = await db.rows<{ data: string }>('SELECT data FROM items WHERE email=? AND id=?', email, id)
+    const original: ItemData | undefined = row && JSON.parse(row.data)
+    delete body.data.schoolId
+    delete body.data.schoolPortal
+    if (original && hasPronoteTimetable(original)) {
+      const protectedKeys: string[] = [
+        ...timetableFields, 'kind', 'schoolId', 'schoolPortal', 'teacherSubject', 'fromFeed',
+        'sourceId', 'nativeJournalRead', 'sourceSnapshot', 'sourceStatus', 'sourceStatusLabel', 'sourceCalendarKind', 'journalAccess'
+      ]
+      if (journalIsReadOnly(original.journalAccess)) protectedKeys.push(
+        'lessonTitle', 'lessonCategories', 'categoryOptions', 'categoryDrafts', 'content',
+        'contentOps', 'additionalContents', 'contentId', 'assignments', 'homework', 'attachments'
+      )
+      for (const key of protectedKeys) {
+        if (original[key] === undefined) Reflect.deleteProperty(body.data, key)
+        else body.data[key] = original[key]
+      }
+    }
+  }
+  const message = validateItem(body.data)
+  if (message) problem(400, message)
+  if (!body.deleted && (body.data.attachments || body.data.additionalContents || body.data.assignments)) {
+    const data = body.data as ItemData
+    const nested = [...(data.additionalContents || []), ...(data.assignments || [])]
+    const documents = [...(data.attachments || []), ...nested.flatMap(block => block.attachments || [])]
+    const files = [...new Set(documents.flatMap(file => file.fileId ? [file.fileId] : []))]
+    if (files.length) {
+      const found = await db.rows(
+        'SELECT file_id FROM lesson_file_parts WHERE email=? AND part=0 AND file_id IN (SELECT value FROM json_each(?))',
+        email,
+        JSON.stringify(files)
+      )
+      if (found.length !== files.length) problem(400, 'Un fichier doit encore être transféré.')
+    }
+  }
+  return {
+    item: await storeItem(db, email, id, body.baseRevision, body.deleted, body.data)
+  }
+})

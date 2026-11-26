@@ -1,0 +1,213 @@
+import 'dart:io';
+
+import 'package:cafe_latte/app.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
+import 'package:cafe_latte/features/notebook/data/session.dart';
+import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:checks/checks.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:simple_secure_storage/simple_secure_storage.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
+
+import '../../../support/finder_checks.dart';
+import '../../../support/silent_reminders.dart';
+
+class _Workspace extends Workspace {
+  _Workspace({super.api}) : super(reminders: SilentReminderScheduler()) {
+    store = AgendaStore(db: sqlite3.openInMemory());
+    ready = true;
+  }
+
+  @override
+  Future<void> initialize() async {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await initializeDateFormatting('fr_FR');
+    await (FontLoader(
+      'DM Sans',
+    )..addFont(rootBundle.load('assets/fonts/DMSans-Regular.ttf'))).load();
+  });
+  const custom = 'http://college.example.test:3027';
+  const old = Session(
+    origin: 'https://ancien.example.test',
+    email: 'prof@example.test',
+    token: 'ancien',
+  );
+
+  test('accepte les origines HTTP et HTTPS explicites', () {
+    check(normalizeOrigin(' https://College.test/ ')).equals('https://college.test');
+    check(normalizeOrigin('http://192.168.1.42:3027/')).equals('http://192.168.1.42:3027');
+    check(normalizeOrigin('http://[fd00::42]:3027/')).equals('http://[fd00::42]:3027');
+    for (final address in [
+      'college.test',
+      'ftp://college.test',
+      'http://user@college.test',
+      'http://college.test/carnet',
+      'http://college.test?token=x',
+      'http://college.test#fragment',
+    ]) {
+      check(() => normalizeOrigin(address)).throws<FormatException>();
+    }
+  });
+
+  test(
+    'le choix de l’instance persiste après réouverture du carnet SQLite',
+    () {
+      final Directory directory = Directory.systemTemp.createTempSync();
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final path = '${directory.path}/carnet.sqlite3';
+      final w = Workspace()..store = AgendaStore(db: sqlite3.open(path));
+      const configured = String.fromEnvironment('CAFELATTE_INSTANCE');
+      check(w.preferredInstance).equals(configured.trim().isEmpty ? 'https://carnet.cafe-latte.fr' : configured.trim());
+      w.session = old;
+      check(w.preferredInstance).equals(old.origin);
+      w.setPreferredInstance('$custom/');
+      w.store.db.close();
+      final reopened = AgendaStore(db: sqlite3.open(path));
+      addTearDown(reopened.db.close);
+      check(reopened.preferredInstance).equals(custom);
+    },
+  );
+
+  testWidgets(
+    'l’adresse proposée à la connexion peut être modifiée et rétablie',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 760);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final w = _Workspace();
+      addTearDown(w.store.db.close);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workspaceProvider.overrideWith((_) => w)],
+          child: const LatteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      check(find.text(defaultInstance)).findsOne();
+      Future<void> edit() async {
+        await tester.tap(find.text('Serveur du carnet'));
+        await tester.pumpAndSettle();
+      }
+
+      await edit();
+      final int defaultHint = Uri.parse(defaultInstance).isScheme('http') ? 1 : 0;
+      check(find.textContaining('circulent en clair')).findsExactly(defaultHint);
+      await tester.enterText(find.byType(EditableText), '$custom/connexion');
+      await tester.pump();
+      check(find.textContaining('circulent en clair')).findsOne();
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      check(find.textContaining('sans chemin')).findsOne();
+      check(w.preferredInstance).equals(defaultInstance);
+      await tester.enterText(find.byType(EditableText), '$custom/');
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      check(find.text(custom)).findsOne();
+      await edit();
+      await tester.tap(find.text('Rétablir l’adresse par défaut'));
+      await tester.pump();
+      check(find.textContaining('circulent en clair')).findsExactly(defaultHint);
+      await tester.tap(find.bySemanticsLabel('Retour'));
+      await tester.pumpAndSettle();
+      check(w.preferredInstance).equals(custom);
+      await edit();
+      await tester.tap(find.text('Rétablir l’adresse par défaut'));
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      check(find.text(defaultInstance)).findsOne();
+    },
+  );
+
+  testWidgets(
+    'changer d’instance depuis le compte isole les jetons et les brouillons',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const storage = MethodChannel('fr.skyost.simple_secure_storage');
+      final TestDefaultBinaryMessenger messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(storage, (_) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(storage, null));
+      await SimpleSecureStorage.initialize();
+
+      final requests = <http.Request>[];
+      final client = MockClient((request) async {
+        requests.add(request);
+        return http.Response(switch (request.url.path) {
+          '/api/auth/verify' => '{"email":"prof@example.test","token":"nouveau"}',
+          '/api/items' => '{"items":[]}',
+          '/api/integrations/journal/sync' => '{"status":"disabled"}',
+          _ => '{}',
+        }, 200);
+      });
+      addTearDown(client.close);
+      final w = _Workspace(api: AgendaApi(client: client))..session = old;
+      addTearDown(w.store.db.close);
+      w.store.edit(old.scope, 'note', {
+        'kind': 'note',
+        'title': 'Brouillon',
+      }, expectedGeneration: null);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workspaceProvider.overrideWith((_) => w)],
+          child: const LatteApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mon compte'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Serveur du carnet'),
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Serveur du carnet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Serveur du carnet'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText), custom);
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+      check(w.session).identicalTo(old);
+      check(requests.single.url.toString()).equals('${old.origin}/api/billing');
+      check(requests.single.headers['Authorization']).equals('Bearer ancien');
+      requests.clear();
+      await tester.ensureVisible(find.text('Se connecter à ce serveur'));
+      await tester.tap(find.text('Se connecter à ce serveur'));
+      await tester.pumpAndSettle();
+      check(w.session).isNull;
+      check(requests.single.url.toString()).equals('${old.origin}/api/auth/logout');
+      check(requests.single.headers['Authorization']).equals('Bearer ancien');
+      await tester.enterText(find.byType(EditableText), old.email);
+      await tester.ensureVisible(find.text('Recevoir mon code'));
+      await tester.tap(find.text('Recevoir mon code'));
+      await tester.pumpAndSettle();
+      // A verification code belongs to the instance that issued it.
+      w.setPreferredInstance(defaultInstance);
+      await tester.enterText(find.byType(EditableText), '123456');
+      await tester.ensureVisible(find.text('Se connecter'));
+      await tester.tap(find.text('Se connecter'));
+      await tester.pumpAndSettle();
+      check(w.session?.origin).equals(custom);
+      check(w.entries).isEmpty;
+      check(w.store.get(old.scope, 'note')?.dirty).equals(true);
+      for (final http.Request request in requests.skip(1)) {
+        check(request.url.origin).equals(custom);
+        check(request.headers['Authorization']).equals(request.url.path.startsWith('/api/auth/') ? null : 'Bearer nouveau');
+      }
+    },
+  );
+}

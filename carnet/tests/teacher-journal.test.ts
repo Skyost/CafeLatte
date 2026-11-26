@@ -1,0 +1,55 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { nativeJournal, applyLessonCategories, categoryReadState } from '../shared/teacher-journal.ts'
+import type { ItemData } from '../shared/planner.ts'
+
+const wrap = (V: unknown) => ({ V })
+const row = (N: string, L: string, category: string) => ({ N, L, categorie: wrap({ L: category }) })
+const journal = (rows: unknown[], locked = false, id = 'seance') => ({
+  cours: wrap({ N: id }), verrouille: locked, listeContenus: wrap(rows)
+})
+const read = (...rows: unknown[]) => nativeJournal({ listeCahiersDeTexte: wrap(rows), voirTousLeCDTetCharge: true }, 'seance')
+
+test('les catégories du cahier correspondent au cours et à chacun de ses contenus', () => {
+  const result = read(journal([], false, 'autre'), journal([row('a', 'Fractions', 'Cours'), row('b', 'Mesure', 'TP')]))
+  assert.equal(result.access, 'editable')
+  assert.deepEqual(result.categories?.map(b => b.name), ['Cours', 'TP'])
+  assert.deepEqual(read(journal([], true)), { access: 'locked', categories: [] })
+  assert.deepEqual(read(), { access: 'unavailable' })
+  assert.deepEqual(read(journal([], true, 'autre')), {})
+  assert.deepEqual(nativeJournal({}, 'seance'), {})
+  assert.deepEqual(nativeJournal({ listeCahiersDeTexte: wrap([]) }, 'seance'), {})
+})
+test('les brouillons suivent leur contenu quand la source de lecture change', () => {
+  const data: ItemData = {
+    kind: 'lesson',
+    title: 'Maths',
+    lessonCategories: [{ key: 'b1', title: 'Fractions', name: 'Cours' }],
+    categoryDrafts: {
+      b1: 'TP'
+    }
+  }
+  const blocks = read(journal([row('a', 'Fractions', 'Cours')])).categories!
+  applyLessonCategories(data, blocks)
+  assert.deepEqual(data.categoryDrafts, { [blocks[0]!.key]: 'TP' })
+  applyLessonCategories(data, [{ ...blocks[0]!, name: 'TP' }])
+  assert.deepEqual(data.categoryDrafts, {})
+})
+
+test('la relecture du type tient compte des droits connus et du contenu publié', () => {
+  for (const access of ['locked', 'unavailable'] as const) {
+    assert.equal(categoryReadState(undefined, access, true), undefined)
+    assert.equal(categoryReadState(undefined, access, true, true), undefined)
+    assert.equal(categoryReadState({ access }, access, false), undefined)
+  }
+  assert.equal(categoryReadState(undefined, undefined, false), undefined)
+  assert.equal(categoryReadState(undefined, undefined, true), 'unknown')
+  assert.equal(categoryReadState(undefined, undefined, true, true), 'rateLimited')
+  assert.equal(categoryReadState({ categories: [] }, 'editable', true, true), undefined)
+  assert.equal(categoryReadState(undefined, 'editable', false), 'unknown')
+  assert.equal(categoryReadState({ categories: [] }, 'editable', true), undefined)
+  assert.equal(categoryReadState(undefined, undefined, true, true, true), 'stale')
+  assert.equal(categoryReadState(undefined, 'editable', true, false, true), 'stale')
+  assert.equal(categoryReadState(undefined, 'locked', true, true, true), undefined)
+  assert.equal(categoryReadState({ categories: [] }, 'editable', true, true, true), undefined)
+})

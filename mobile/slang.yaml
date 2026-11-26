@@ -1,0 +1,19 @@
+base_locale: fr
+fallback_strategy: base_locale
+input_directory: lib/i18n
+input_file_pattern: .i18n.json
+output_directory: lib/i18n
+output_file_name: strings.g.dart
+translate_var: translations
+lazy: false
+locale_handling: true
+flutter_integration: true
+namespaces: true
+class_name: AppLocalizations
+translation_class_visibility: public
+string_interpolation: braces
+timestamp: false
+statistics: true
+format:
+  enabled: true
+  width: 200

@@ -1,0 +1,2260 @@
+///
+/// Generated file. Do not edit.
+///
+// coverage:ignore-file
+// ignore_for_file: type=lint, unused_import
+
+part of 'strings.g.dart';
+
+// Path: <root>
+typedef AppLocalizationsFr = AppLocalizations; // ignore: unused_element
+
+class AppLocalizations with BaseTranslations<AppLocale, AppLocalizations> {
+  /// Returns the current translations of the given [context].
+  ///
+  /// Usage:
+  /// final translations = AppLocalizations.of(context);
+  static AppLocalizations of(BuildContext context) => InheritedLocaleData.of<AppLocale, AppLocalizations>(context).translations;
+
+  /// You can call this constructor and build your own translation instance of this locale.
+  /// Constructing via the enum [AppLocale.build] is preferred.
+  AppLocalizations({Map<String, Node>? overrides, PluralResolver? cardinalResolver, PluralResolver? ordinalResolver, TranslationMetadata<AppLocale, AppLocalizations>? meta})
+    : assert(overrides == null, 'Set "translation_overrides: true" in order to enable this feature.'),
+      _meta =
+          meta ??
+          TranslationMetadata(
+            locale: AppLocale.fr,
+            overrides: overrides ?? {},
+            cardinalResolver: cardinalResolver,
+            ordinalResolver: ordinalResolver,
+          ) {
+    _meta.setFlatMapFunction(_flatMapFunction);
+  }
+
+  /// Metadata for the translations of <fr>.
+  final TranslationMetadata<AppLocale, AppLocalizations> _meta;
+  @override
+  TranslationMetadata<AppLocale, AppLocalizations> get $meta => _meta;
+
+  /// Access flat map
+  dynamic operator [](String key) => _meta.getTranslation(key);
+
+  late final AppLocalizations _root = this; // ignore: unused_field
+
+  AppLocalizations $copyWith({TranslationMetadata<AppLocale, AppLocalizations>? meta}) => AppLocalizations(meta: meta ?? this.$meta);
+
+  // Translations
+  late final AppLocalizations$account$fr account = AppLocalizations$account$fr.internal(_root);
+  late final AppLocalizations$agenda$fr agenda = AppLocalizations$agenda$fr.internal(_root);
+  late final AppLocalizations$backup$fr backup = AppLocalizations$backup$fr.internal(_root);
+  late final AppLocalizations$board$fr board = AppLocalizations$board$fr.internal(_root);
+  late final AppLocalizations$bookmarks$fr bookmarks = AppLocalizations$bookmarks$fr.internal(_root);
+  late final AppLocalizations$common$fr common = AppLocalizations$common$fr.internal(_root);
+  late final AppLocalizations$core$fr core = AppLocalizations$core$fr.internal(_root);
+  late final AppLocalizations$deviceCalendar$fr deviceCalendar = AppLocalizations$deviceCalendar$fr.internal(_root);
+  late final AppLocalizations$editor$fr editor = AppLocalizations$editor$fr.internal(_root);
+  late final AppLocalizations$holidays$fr holidays = AppLocalizations$holidays$fr.internal(_root);
+  late final AppLocalizations$home$fr home = AppLocalizations$home$fr.internal(_root);
+  late final AppLocalizations$journal$fr journal = AppLocalizations$journal$fr.internal(_root);
+  late final AppLocalizations$notebook$fr notebook = AppLocalizations$notebook$fr.internal(_root);
+  late final AppLocalizations$reminders$fr reminders = AppLocalizations$reminders$fr.internal(_root);
+  late final AppLocalizations$school$fr school = AppLocalizations$school$fr.internal(_root);
+  late final AppLocalizations$search$fr search = AppLocalizations$search$fr.internal(_root);
+  late final AppLocalizations$signIn$fr signIn = AppLocalizations$signIn$fr.internal(_root);
+  late final AppLocalizations$subscription$fr subscription = AppLocalizations$subscription$fr.internal(_root);
+}
+
+// Path: account
+class AppLocalizations$account$fr {
+  AppLocalizations$account$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Le carnet retient la dernière vue choisie sur ce téléphone.'
+  String get agendaViewHint => 'Le carnet retient la dernière vue choisie sur ce téléphone.';
+
+  /// fr: 'Autorisez les notifications dans les réglages du téléphone.'
+  String get allowNotifications => 'Autorisez les notifications dans les réglages du téléphone.';
+
+  /// fr: 'Autoriser les rappels'
+  String get allowReminders => 'Autoriser les rappels';
+
+  /// fr: 'Vérifiez les autorisations dans les réglages du téléphone.'
+  String get checkPermissions => 'Vérifiez les autorisations dans les réglages du téléphone.';
+
+  /// fr: 'Fermer le carnet local'
+  String get closeLocalNotebook => 'Fermer le carnet local';
+
+  /// fr: 'Fiche supprimée'
+  String get deletedEntry => 'Fiche supprimée';
+
+  /// fr: 'Rapports d’erreur'
+  String get errorReports => 'Rapports d’erreur';
+
+  /// fr: 'Garder la version du téléphone'
+  String get keepPhoneVersion => 'Garder la version du téléphone';
+
+  /// fr: 'Garder la version du serveur'
+  String get keepServerVersion => 'Garder la version du serveur';
+
+  /// fr: 'Carnet local'
+  String get localNotebook => 'Carnet local';
+
+  /// fr: 'Aucune modification en attente.'
+  String get noPendingChanges => 'Aucune modification en attente.';
+
+  /// fr: 'Sur le serveur'
+  String get onTheServer => 'Sur le serveur';
+
+  /// fr: 'Sur cet appareil'
+  String get onThisDevice => 'Sur cet appareil';
+
+  /// fr: 'Sur ce téléphone'
+  String get onThisPhone => 'Sur ce téléphone';
+
+  /// fr: '(one) {{n} modification en attente.} (other) {{n} modifications en attente.}'
+  String pendingChanges({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+    n,
+    one: '${n} modification en attente.',
+    other: '${n} modifications en attente.',
+  );
+
+  /// fr: 'Se reconnecter au serveur'
+  String get reconnectToServer => 'Se reconnecter au serveur';
+
+  /// fr: 'Rappel à {reminderMinutes} min'
+  String reminderMinutes({required Object reminderMinutes}) => 'Rappel à ${reminderMinutes} min';
+
+  /// fr: 'Rappels'
+  String get reminders => 'Rappels';
+
+  /// fr: 'Rappels autorisés.'
+  String get remindersAllowed => 'Rappels autorisés.';
+
+  /// fr: 'Une notification avant les événements qui ont un rappel.'
+  String get remindersHint => 'Une notification avant les événements qui ont un rappel.';
+
+  /// fr: 'Enregistré sur cet appareil.'
+  String get savedOnDevice => 'Enregistré sur cet appareil.';
+
+  /// fr: 'Vos établissements, l’emploi du temps et le cahier de textes.'
+  String get schoolsHint => 'Vos établissements, l’emploi du temps et le cahier de textes.';
+
+  /// fr: 'Se connecter à ce serveur'
+  String get signInToServer => 'Se connecter à ce serveur';
+
+  /// fr: 'Se déconnecter'
+  String get signOut => 'Se déconnecter';
+
+  /// fr: 'Synchroniser maintenant'
+  String get syncNow => 'Synchroniser maintenant';
+
+  /// fr: 'Carnet synchronisé'
+  String get syncedNotebook => 'Carnet synchronisé';
+
+  /// fr: 'Synchronisation'
+  String get synchronisation => 'Synchronisation';
+
+  /// fr: 'Synchronisation…'
+  String get synchronising => 'Synchronisation…';
+
+  /// fr: 'Deux versions de « {title} »'
+  String twoVersionsOf({required Object title}) => 'Deux versions de « ${title} »';
+}
+
+// Path: agenda
+class AppLocalizations$agenda$fr {
+  AppLocalizations$agenda$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Après-midi'
+  String get afternoon => 'Après-midi';
+
+  /// fr: 'Toutes les classes'
+  String get allGroups => 'Toutes les classes';
+
+  /// fr: 'Tous les établissements'
+  String get allSchools => 'Tous les établissements';
+
+  /// fr: 'Agenda du jour'
+  String get dayAgenda => 'Agenda du jour';
+
+  /// fr: 'Soirée'
+  String get evening => 'Soirée';
+
+  /// fr: 'Filtres'
+  String get filters => 'Filtres';
+
+  /// fr: 'Filtres · {summary}'
+  String filtersSummary({required Object summary}) => 'Filtres · ${summary}';
+
+  /// fr: 'Filtres de l’agenda'
+  String get filtersTitle => 'Filtres de l’agenda';
+
+  /// fr: 'Classe'
+  String get group => 'Classe';
+
+  /// fr: 'Cours masqué'
+  String get hiddenLesson => 'Cours masqué';
+
+  /// fr: 'Travail à faire '
+  String get homeworkLabel => 'Travail à faire   ';
+
+  /// fr: 'Matinée'
+  String get morning => 'Matinée';
+
+  /// fr: 'Aucun événement'
+  String get noEvent => 'Aucun événement';
+
+  /// fr: 'Aucun événement.'
+  String get noEventSentence => 'Aucun événement.';
+
+  /// fr: 'Aucun événement cette semaine.'
+  String get noEventThisWeek => 'Aucun événement cette semaine.';
+
+  /// fr: 'Aucune classe'
+  String get noGroup => 'Aucune classe';
+
+  /// fr: 'Voir l’agenda'
+  String get showAgenda => 'Voir l’agenda';
+
+  /// fr: 'À faire · {text}'
+  String todo({required Object text}) => 'À faire · ${text}';
+
+  /// fr: 'À faire · {text} · {due}'
+  String todoDue({required Object text, required Object due}) => 'À faire · ${text} · ${due}';
+
+  /// fr: 'Agenda de la semaine'
+  String get weekAgenda => 'Agenda de la semaine';
+}
+
+// Path: backup
+class AppLocalizations$backup$fr {
+  AppLocalizations$backup$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Choisir une sauvegarde'
+  String get chooseBackup => 'Choisir une sauvegarde';
+
+  /// fr: 'Une pièce jointe de la sauvegarde est incomplète ou endommagée.'
+  String get damagedAttachment => 'Une pièce jointe de la sauvegarde est incomplète ou endommagée.';
+
+  /// fr: 'Emportez les fiches et fichiers joints de ce téléphone dans une sauvegarde compatible avec le carnet web. Les documents hébergés uniquement par PRONOTE restent accessibles via l’établissement relié.'
+  String get description =>
+      'Emportez les fiches et fichiers joints de ce téléphone dans une sauvegarde compatible avec le carnet web. Les documents hébergés uniquement par PRONOTE restent accessibles via l’établissement relié.';
+
+  /// fr: 'La liste des pièces jointes est incohérente.'
+  String get inconsistentAttachments => 'La liste des pièces jointes est incohérente.';
+
+  /// fr: 'La sauvegarde contient une fiche invalide.'
+  String get invalidEntry => 'La sauvegarde contient une fiche invalide.';
+
+  /// fr: 'Une pièce jointe est absente ou illisible.'
+  String get missingAttachment => 'Une pièce jointe est absente ou illisible.';
+
+  /// fr: 'Préparation de la sauvegarde…'
+  String get preparingBackup => 'Préparation de la sauvegarde…';
+
+  /// fr: 'Lecture de la sauvegarde…'
+  String get readingBackup => 'Lecture de la sauvegarde…';
+
+  /// fr: 'Restaurer'
+  String get restore => 'Restaurer';
+
+  /// fr: '{itemsCount} fiche(s) et {filesCount} fichier(s). Les fiches manquantes ou supprimées seront restaurées. Les fiches présentes garderont leur contenu actuel.'
+  String restoreSummary({required Object itemsCount, required Object filesCount}) =>
+      '${itemsCount} fiche(s) et ${filesCount} fichier(s). Les fiches manquantes ou supprimées seront restaurées. Les fiches présentes garderont leur contenu actuel.';
+
+  /// fr: 'Restaurer dans ce carnet ?'
+  String get restoreTitle => 'Restaurer dans ce carnet ?';
+
+  /// fr: 'Fiches restaurées : {count}. Déjà présentes : {countCount}.'
+  String restored({required Object count, required Object countCount}) => 'Fiches restaurées : ${count}. Déjà présentes : ${countCount}.';
+
+  /// fr: 'Sauvegarder'
+  String get save => 'Sauvegarder';
+
+  /// fr: 'Sauvegarde du carnet'
+  String get title => 'Sauvegarde du carnet';
+
+  /// fr: 'Ce format de sauvegarde Café Latte n’est pas pris en charge.'
+  String get unsupportedFormat => 'Ce format de sauvegarde Café Latte n’est pas pris en charge.';
+}
+
+// Path: board
+class AppLocalizations$board$fr {
+  AppLocalizations$board$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Fond de l’écran'
+  String get background => 'Fond de l’écran';
+
+  /// fr: 'Bing · Photo du jour'
+  String get bing => 'Bing · Photo du jour';
+
+  /// fr: 'Tableau vert'
+  String get chalk => 'Tableau vert';
+
+  /// fr: 'Horloge'
+  String get clock => 'Horloge';
+
+  /// fr: 'Affiche l’heure et la date du jour.'
+  String get clockHint => 'Affiche l’heure et la date du jour.';
+
+  /// fr: 'Colonnes'
+  String get columns => 'Colonnes';
+
+  /// fr: 'Valider'
+  String get confirm => 'Valider';
+
+  /// fr: 'Supprimer l’écran'
+  String get deleteBoard => 'Supprimer l’écran';
+
+  /// fr: 'Écran « {title} » supprimé.'
+  String deleted({required Object title}) => 'Écran « ${title} » supprimé.';
+
+  /// fr: 'Ajoutez une horloge, un minuteur ou une consigne.'
+  String get emptyHint => 'Ajoutez une horloge, un minuteur ou une consigne.';
+
+  /// fr: 'Consigne'
+  String get instruction => 'Consigne';
+
+  /// fr: 'Saisissez une consigne'
+  String get instructionRequired => 'Saisissez une consigne';
+
+  /// fr: 'Texte de la consigne'
+  String get instructionText => 'Texte de la consigne';
+
+  /// fr: 'Module'
+  String get module => 'Module';
+
+  /// fr: 'Modules à projeter'
+  String get modules => 'Modules à projeter';
+
+  /// fr: 'Déplacer vers le haut'
+  String get moveUp => 'Déplacer vers le haut';
+
+  /// fr: 'Nom de l’écran'
+  String get name => 'Nom de l’écran';
+
+  /// fr: 'Donnez un nom à cet écran.'
+  String get nameRequired => 'Donnez un nom à cet écran.';
+
+  /// fr: 'NASA · Image du jour'
+  String get nasa => 'NASA · Image du jour';
+
+  /// fr: 'NASA · {innerText}'
+  String nasaCredit({required Object innerText}) => 'NASA · ${innerText}';
+
+  /// fr: '1 colonne'
+  String get oneColumn => '1 colonne';
+
+  /// fr: 'Pause'
+  String get pause => 'Pause';
+
+  /// fr: 'Photo indisponible · Fond uni'
+  String get photoFallback => 'Photo indisponible · Fond uni';
+
+  /// fr: 'Photo indisponible'
+  String get photoUnavailable => 'Photo indisponible';
+
+  /// fr: 'Projeter'
+  String get project => 'Projeter';
+
+  /// fr: 'Retirer le module'
+  String get removeModule => 'Retirer le module';
+
+  /// fr: 'Réglages de l’écran'
+  String get settings => 'Réglages de l’écran';
+
+  /// fr: 'Ardoise bleue'
+  String get slate => 'Ardoise bleue';
+
+  /// fr: 'Démarrer'
+  String get start => 'Démarrer';
+
+  /// fr: 'Minuteur'
+  String get timer => 'Minuteur';
+
+  /// fr: 'Durée en minutes'
+  String get timerMinutes => 'Durée en minutes';
+
+  /// fr: 'Entre 1 et 180 minutes'
+  String get timerRange => 'Entre 1 et 180 minutes';
+}
+
+// Path: bookmarks
+class AppLocalizations$bookmarks$fr {
+  AppLocalizations$bookmarks$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Adresse du site'
+  String get address => 'Adresse du site';
+
+  /// fr: 'Indiquez une adresse HTTP ou HTTPS sans identifiants.'
+  String get addressRequired => 'Indiquez une adresse HTTP ou HTTPS sans identifiants.';
+
+  /// fr: 'Supprimer {title}'
+  String delete({required Object title}) => 'Supprimer ${title}';
+
+  /// fr: 'Lien « {title} » supprimé.'
+  String deleted({required Object title}) => 'Lien « ${title} » supprimé.';
+
+  /// fr: 'Les sites que vous ouvrez en classe.'
+  String get description => 'Les sites que vous ouvrez en classe.';
+
+  /// fr: 'Modifier {title}'
+  String edit({required Object title}) => 'Modifier ${title}';
+
+  /// fr: 'Modifier le lien'
+  String get editLink => 'Modifier le lien';
+
+  /// fr: 'Aucun lien'
+  String get empty => 'Aucun lien';
+
+  /// fr: 'Ajoutez un dossier, une ressource ou le site de votre établissement.'
+  String get emptyHint => 'Ajoutez un dossier, une ressource ou le site de votre établissement.';
+
+  /// fr: 'Nom du lien'
+  String get name => 'Nom du lien';
+
+  /// fr: 'Indiquez un nom.'
+  String get nameRequired => 'Indiquez un nom.';
+
+  /// fr: 'Impossible d’ouvrir ce lien.'
+  String get openFailed => 'Impossible d’ouvrir ce lien.';
+
+  /// fr: 'Portail de mon établissement'
+  String get schoolPortal => 'Portail de mon établissement';
+}
+
+// Path: common
+class AppLocalizations$common$fr {
+  AppLocalizations$common$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Ajouter un lien'
+  String get addLink => 'Ajouter un lien';
+
+  /// fr: 'Agenda'
+  String get agenda => 'Agenda';
+
+  /// fr: 'Vue de l’agenda'
+  String get agendaView => 'Vue de l’agenda';
+
+  /// fr: 'Café Latte'
+  String get appName => 'Café Latte';
+
+  /// fr: 'Retour'
+  String get back => 'Retour';
+
+  /// fr: 'Écran'
+  String get board => 'Écran';
+
+  /// fr: 'Annuler'
+  String get cancel => 'Annuler';
+
+  /// fr: 'Écran de classe'
+  String get classBoard => 'Écran de classe';
+
+  /// fr: 'Contenu {index}'
+  String contentNumber({required Object index}) => 'Contenu ${index}';
+
+  /// fr: 'Jour'
+  String get day => 'Jour';
+
+  /// fr: 'Terminé'
+  String get done => 'Terminé';
+
+  /// fr: 'Aller à une date'
+  String get goToDate => 'Aller à une date';
+
+  /// fr: 'Travail à faire'
+  String get homework => 'Travail à faire';
+
+  /// fr: 'Adresse web invalide.'
+  String get invalidUrl => 'Adresse web invalide.';
+
+  /// fr: 'Cahier de textes'
+  String get journal => 'Cahier de textes';
+
+  /// fr: 'Séance'
+  String get lesson => 'Séance';
+
+  /// fr: 'Contenu de la séance'
+  String get lessonContent => 'Contenu de la séance';
+
+  /// fr: 'Cours'
+  String get lessons => 'Cours';
+
+  /// fr: 'Pense-bête'
+  String get memo => 'Pense-bête';
+
+  /// fr: 'Mon compte'
+  String get myAccount => 'Mon compte';
+
+  /// fr: 'Nouvel écran'
+  String get newBoard => 'Nouvel écran';
+
+  /// fr: 'Non renseigné'
+  String get notProvided => 'Non renseigné';
+
+  /// fr: 'Le carnet ouvert a changé.'
+  String get notebookChanged => 'Le carnet ouvert a changé.';
+
+  /// fr: 'Notes'
+  String get notes => 'Notes';
+
+  /// fr: 'Ouvrir PRONOTE'
+  String get openPronote => 'Ouvrir PRONOTE';
+
+  /// fr: 'Connexion PRONOTE à renouveler'
+  String get pronoteReconnect => 'Connexion PRONOTE à renouveler';
+
+  /// fr: 'Connexion rétablie.'
+  String get reconnected => 'Connexion rétablie.';
+
+  /// fr: 'Renouveler la connexion'
+  String get renewConnection => 'Renouveler la connexion';
+
+  /// fr: 'Réinitialiser'
+  String get reset => 'Réinitialiser';
+
+  /// fr: 'Réessayer'
+  String get retry => 'Réessayer';
+
+  /// fr: 'Enregistrer'
+  String get save => 'Enregistrer';
+
+  /// fr: 'Scanner le QR'
+  String get scanQr => 'Scanner le QR';
+
+  /// fr: 'Établissement'
+  String get school => 'Établissement';
+
+  /// fr: 'Rechercher'
+  String get search => 'Rechercher';
+
+  /// fr: 'Aujourd’hui'
+  String get today => 'Aujourd’hui';
+
+  /// fr: 'Annuler'
+  String get undo => 'Annuler';
+
+  /// fr: 'Impossible de joindre le serveur. Vérifiez l’adresse et la connexion.'
+  String get unreachable => 'Impossible de joindre le serveur. Vérifiez l’adresse et la connexion.';
+
+  /// fr: 'Semaine'
+  String get week => 'Semaine';
+}
+
+// Path: core
+class AppLocalizations$core$fr {
+  AppLocalizations$core$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Les rapports d’erreur Sentry sont désactivés dans cette version mobile.'
+  String get diagnosticsDisabled => 'Les rapports d’erreur Sentry sont désactivés dans cette version mobile.';
+
+  /// fr: 'En cas d’erreur, cette version mobile envoie un rapport technique à {host}, y compris en mode local. Le contenu du carnet et les identifiants en sont exclus.'
+  String diagnosticsEnabled({required Object host}) =>
+      'En cas d’erreur, cette version mobile envoie un rapport technique à ${host}, y compris en mode local. Le contenu du carnet et les identifiants en sont exclus.';
+}
+
+// Path: deviceCalendar
+class AppLocalizations$deviceCalendar$fr {
+  AppLocalizations$deviceCalendar$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Tous les types'
+  String get allTypes => 'Tous les types';
+
+  /// fr: 'Appliquer'
+  String get apply => 'Appliquer';
+
+  /// fr: 'Le calendrier du téléphone n’a pas pu être mis à jour. Réessayez pour terminer la synchronisation.'
+  String get calendarFailed => 'Le calendrier du téléphone n’a pas pu être mis à jour. Réessayez pour terminer la synchronisation.';
+
+  /// fr: 'Le calendrier « Café Latte » est introuvable. Vérifiez les calendriers du téléphone, puis réessayez.'
+  String get calendarMissing => 'Le calendrier « Café Latte » est introuvable. Vérifiez les calendriers du téléphone, puis réessayez.';
+
+  /// fr: 'Autorisez l’accès aux calendriers dans les réglages du téléphone, puis réessayez.'
+  String get calendarPermission => 'Autorisez l’accès aux calendriers dans les réglages du téléphone, puis réessayez.';
+
+  /// fr: 'Choisir les types'
+  String get chooseTypes => 'Choisir les types';
+
+  /// fr: 'Conseils de classe'
+  String get councils => 'Conseils de classe';
+
+  /// fr: 'Copiez les événements de ce carnet dans le calendrier « Café Latte » du téléphone. Modifiez-les depuis le carnet.'
+  String get description => 'Copiez les événements de ce carnet dans le calendrier « Café Latte » du téléphone. Modifiez-les depuis le carnet.';
+
+  /// fr: 'Désactivé'
+  String get disabled => 'Désactivé';
+
+  /// fr: 'Événements'
+  String get events => 'Événements';
+
+  /// fr: 'Réf. Café Latte · {ref}'
+  String reference({required Object ref}) => 'Réf. Café Latte · ${ref}';
+
+  /// fr: 'Travaux à rendre'
+  String get tasks => 'Travaux à rendre';
+
+  /// fr: 'Calendrier du téléphone'
+  String get title => 'Calendrier du téléphone';
+
+  /// fr: 'Décocher un type retire ses copies du calendrier. Le service associé au calendrier peut les synchroniser sur vos autres appareils.'
+  String get typesHint => 'Décocher un type retire ses copies du calendrier. Le service associé au calendrier peut les synchroniser sur vos autres appareils.';
+
+  /// fr: 'Mise à jour du calendrier…'
+  String get updating => 'Mise à jour du calendrier…';
+}
+
+// Path: editor
+class AppLocalizations$editor$fr {
+  AppLocalizations$editor$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Ajouter un devoir'
+  String get addAssignment => 'Ajouter un devoir';
+
+  /// fr: 'Ajouter un contenu'
+  String get addContent => 'Ajouter un contenu';
+
+  /// fr: 'Ajouter une échéance'
+  String get addDue => 'Ajouter une échéance';
+
+  /// fr: 'Ajouter une tâche'
+  String get addTask => 'Ajouter une tâche';
+
+  /// fr: 'Ajouter la tâche'
+  String get addThisTask => 'Ajouter la tâche';
+
+  /// fr: '{count} événements ajoutés à l’agenda.'
+  String addedEvents({required Object count}) => '${count} événements ajoutés à l’agenda.';
+
+  /// fr: '{count} cours ajoutés à l’agenda.'
+  String addedLessons({required Object count}) => '${count} cours ajoutés à l’agenda.';
+
+  /// fr: 'Consigne du devoir'
+  String get assignmentText => 'Consigne du devoir';
+
+  /// fr: 'Joindre un fichier'
+  String get attachFile => 'Joindre un fichier';
+
+  /// fr: 'Gras'
+  String get bold => 'Gras';
+
+  /// fr: 'Liste à puces'
+  String get bulletList => 'Liste à puces';
+
+  /// fr: 'Choisir'
+  String get choose => 'Choisir';
+
+  /// fr: 'Choisir une échéance'
+  String get chooseDue => 'Choisir une échéance';
+
+  /// fr: 'Choisir un type'
+  String get chooseType => 'Choisir un type';
+
+  /// fr: 'Titre du contenu'
+  String get contentTitle => 'Titre du contenu';
+
+  /// fr: 'Type de contenu'
+  String get contentType => 'Type de contenu';
+
+  /// fr: 'Type du contenu {index}'
+  String contentTypeNumber({required Object index}) => 'Type du contenu ${index}';
+
+  /// fr: 'Type du contenu {index} · {title}'
+  String contentTypeTitled({required Object index, required Object title}) => 'Type du contenu ${index} · ${title}';
+
+  /// fr: 'Copie'
+  String get copy => 'Copie';
+
+  /// fr: 'Délai personnalisé…'
+  String get customDelay => 'Délai personnalisé…';
+
+  /// fr: 'Rappel personnalisé'
+  String get customReminder => 'Rappel personnalisé';
+
+  /// fr: 'Date'
+  String get date => 'Date';
+
+  /// fr: 'Jours'
+  String get days => 'Jours';
+
+  /// fr: 'Supprimer'
+  String get delete => 'Supprimer';
+
+  /// fr: 'Fiche supprimée.'
+  String get deleted => 'Fiche supprimée.';
+
+  /// fr: 'Nom du document'
+  String get documentName => 'Nom du document';
+
+  /// fr: 'Donnez un nom au document.'
+  String get documentNameRequired => 'Donnez un nom au document.';
+
+  /// fr: 'PRONOTE n’a pas transmis ce document.'
+  String get documentNotSent => 'PRONOTE n’a pas transmis ce document.';
+
+  /// fr: 'Ce document est indisponible sur cet appareil.'
+  String get documentUnavailable => 'Ce document est indisponible sur cet appareil.';
+
+  /// fr: 'Documents et liens'
+  String get documents => 'Documents et liens';
+
+  /// fr: 'Télécharger'
+  String get download => 'Télécharger';
+
+  /// fr: 'Échéance'
+  String get due => 'Échéance';
+
+  /// fr: 'Échéance et rappel'
+  String get dueAndReminder => 'Échéance et rappel';
+
+  /// fr: 'Pour le {due}'
+  String dueOn({required Object due}) => 'Pour le ${due}';
+
+  /// fr: 'Dupliquer'
+  String get duplicate => 'Dupliquer';
+
+  /// fr: 'Le fichier est vide.'
+  String get emptyFile => 'Le fichier est vide.';
+
+  /// fr: 'Fin'
+  String get end => 'Fin';
+
+  /// fr: 'La fin doit suivre le début.'
+  String get endBeforeStart => 'La fin doit suivre le début.';
+
+  /// fr: 'Fichier'
+  String get file => 'Fichier';
+
+  /// fr: 'Choisissez un fichier de 8 Mo maximum.'
+  String get fileTooLarge => 'Choisissez un fichier de 8 Mo maximum.';
+
+  /// fr: 'Choisissez une date après le premier événement.'
+  String get firstDateEvent => 'Choisissez une date après le premier événement.';
+
+  /// fr: 'Choisissez une date après le premier cours.'
+  String get firstDateLesson => 'Choisissez une date après le premier cours.';
+
+  /// fr: 'Classe ou groupe'
+  String get group => 'Classe ou groupe';
+
+  /// fr: 'Ex. 5e B'
+  String get groupHint => 'Ex. 5e B';
+
+  /// fr: 'Intertitre'
+  String get heading => 'Intertitre';
+
+  /// fr: 'Masquer ce cours de l’agenda'
+  String get hideLesson => 'Masquer ce cours de l’agenda';
+
+  /// fr: 'Il reste dans le carnet et se réaffiche depuis l’agenda.'
+  String get hideLessonHint => 'Il reste dans le carnet et se réaffiche depuis l’agenda.';
+
+  /// fr: '(one) {Attention, {n} tombe pendant les vacances : {names}. } (other) {Attention, {n} tombent pendant les vacances : {names}. }'
+  String holidayClash({required num n, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+    n,
+    one: 'Attention, ${n} tombe pendant les vacances : ${names}. ',
+    other: 'Attention, ${n} tombent pendant les vacances : ${names}. ',
+  );
+
+  /// fr: 'Indiquez votre zone pour sauter les semaines de vacances scolaires. '
+  String get holidayZoneHint => 'Indiquez votre zone pour sauter les semaines de vacances scolaires. ';
+
+  /// fr: 'Vacances scolaires'
+  String get holidays => 'Vacances scolaires';
+
+  /// fr: 'Le calendrier des vacances est indisponible. Vérifiez les semaines de vacances après l’ajout. '
+  String get holidaysUnavailable => 'Le calendrier des vacances est indisponible. Vérifiez les semaines de vacances après l’ajout. ';
+
+  /// fr: 'Heures'
+  String get hours => 'Heures';
+
+  /// fr: 'Ne pas en tenir compte'
+  String get ignoreHolidays => 'Ne pas en tenir compte';
+
+  /// fr: 'Italique'
+  String get italic => 'Italique';
+
+  /// fr: 'Saisie indisponible dans PRONOTE'
+  String get journalUnavailable => 'Saisie indisponible dans PRONOTE';
+
+  /// fr: 'Vous pouvez modifier votre pense-bête et votre rappel.'
+  String get journalUnavailableHint => 'Vous pouvez modifier votre pense-bête et votre rappel.';
+
+  /// fr: 'Déroulé, notions, exercices…'
+  String get lessonPlaceholder => 'Déroulé, notions, exercices…';
+
+  /// fr: 'Titre de la séance'
+  String get lessonTitle => 'Titre de la séance';
+
+  /// fr: 'Lien'
+  String get link => 'Lien';
+
+  /// fr: 'Adresse du lien'
+  String get linkAddress => 'Adresse du lien';
+
+  /// fr: 'Minutes'
+  String get minutes => 'Minutes';
+
+  /// fr: 'Nouvelle fiche'
+  String get newEntry => 'Nouvelle fiche';
+
+  /// fr: 'Aucun devoir.'
+  String get noAssignment => 'Aucun devoir.';
+
+  /// fr: 'Aucun document.'
+  String get noDocument => 'Aucun document.';
+
+  /// fr: 'Aucune séance ne tombe pendant les vacances. '
+  String get noHolidayClash => 'Aucune séance ne tombe pendant les vacances. ';
+
+  /// fr: 'Aucun contenu de séance saisi.'
+  String get noLessonContent => 'Aucun contenu de séance saisi.';
+
+  /// fr: 'Aucun rappel'
+  String get noReminder => 'Aucun rappel';
+
+  /// fr: 'Liste numérotée'
+  String get numberedList => 'Liste numérotée';
+
+  /// fr: 'Ouverture impossible.'
+  String get openFailed => 'Ouverture impossible.';
+
+  /// fr: 'Ouvrez la séance dans votre espace professeur.'
+  String get openInTeacherSpace => 'Ouvrez la séance dans votre espace professeur.';
+
+  /// fr: 'Ouvrir le lien'
+  String get openLink => 'Ouvrir le lien';
+
+  /// fr: 'Vous aviez préparé le type « {single} ». Choisissez le contenu auquel il s’applique.'
+  String plannedCategory({required Object single}) => 'Vous aviez préparé le type « ${single} ». Choisissez le contenu auquel il s’applique.';
+
+  /// fr: 'Travaux pratiques'
+  String get practicalWork => 'Travaux pratiques';
+
+  /// fr: 'Séance précédente · {start}'
+  String previousLesson({required Object start}) => 'Séance précédente · ${start}';
+
+  /// fr: 'Document PRONOTE'
+  String get pronoteDocument => 'Document PRONOTE';
+
+  /// fr: 'PRONOTE · {host}'
+  String pronoteHost({required Object host}) => 'PRONOTE · ${host}';
+
+  /// fr: 'Emploi du temps PRONOTE · Lecture seule'
+  String get pronoteReadOnly => 'Emploi du temps PRONOTE · Lecture seule';
+
+  /// fr: 'Reconnectez votre Espace Professeurs pour ouvrir ce document.'
+  String get pronoteReconnectDocument => 'Reconnectez votre Espace Professeurs pour ouvrir ce document.';
+
+  /// fr: 'Reconnectez votre Espace Professeurs pour accéder au cahier de textes.'
+  String get pronoteReconnectJournal => 'Reconnectez votre Espace Professeurs pour accéder au cahier de textes.';
+
+  /// fr: 'Lecture du calendrier des vacances… '
+  String get readingHolidays => 'Lecture du calendrier des vacances… ';
+
+  /// fr: 'Connexion rétablie. Vous pouvez ouvrir le document.'
+  String get reconnectedDocument => 'Connexion rétablie. Vous pouvez ouvrir le document.';
+
+  /// fr: 'Rappel'
+  String get reminder => 'Rappel';
+
+  /// fr: 'À l’heure prévue'
+  String get reminderAtStart => 'À l’heure prévue';
+
+  /// fr: 'La veille'
+  String get reminderDayBefore => 'La veille';
+
+  /// fr: '{n} jours avant'
+  String reminderDays({required Object n}) => '${n} jours avant';
+
+  /// fr: 'Délai avant l’événement'
+  String get reminderDelay => 'Délai avant l’événement';
+
+  /// fr: '{n} h avant'
+  String reminderHours({required Object n}) => '${n} h avant';
+
+  /// fr: '{n} min avant'
+  String reminderMinutes({required Object n}) => '${n} min avant';
+
+  /// fr: 'Choisissez un délai entre 1 minute et 30 jours.'
+  String get reminderRange => 'Choisissez un délai entre 1 minute et 30 jours.';
+
+  /// fr: '3 jours avant'
+  String get reminderThreeDays => '3 jours avant';
+
+  /// fr: 'Retirer le devoir'
+  String get removeAssignment => 'Retirer le devoir';
+
+  /// fr: 'Retirer ce contenu'
+  String get removeContent => 'Retirer ce contenu';
+
+  /// fr: 'Retirer le document'
+  String get removeDocument => 'Retirer le document';
+
+  /// fr: 'Enlever la tâche'
+  String get removeTask => 'Enlever la tâche';
+
+  /// fr: 'Répétition'
+  String get repeat => 'Répétition';
+
+  /// fr: 'Le contenu reste propre à chaque séance.'
+  String get repeatContentHint => 'Le contenu reste propre à chaque séance.';
+
+  /// fr: '{count} événements, jusqu’au {date}. '
+  String repeatEvents({required Object count, required Object date}) => '${count} événements, jusqu’au ${date}. ';
+
+  /// fr: 'Une semaine sur deux'
+  String get repeatEveryOtherWeek => 'Une semaine sur deux';
+
+  /// fr: '{count} cours, jusqu’au {date}. '
+  String repeatLessons({required Object count, required Object date}) => '${count} cours, jusqu’au ${date}. ';
+
+  /// fr: 'Une seule fois'
+  String get repeatOnce => 'Une seule fois';
+
+  /// fr: 'Jusqu’au'
+  String get repeatUntil => 'Jusqu’au';
+
+  /// fr: 'Chaque semaine'
+  String get repeatWeekly => 'Chaque semaine';
+
+  /// fr: 'Remplacer par un fichier'
+  String get replaceWithFile => 'Remplacer par un fichier';
+
+  /// fr: 'Remplacer par un lien'
+  String get replaceWithLink => 'Remplacer par un lien';
+
+  /// fr: 'Salle'
+  String get room => 'Salle';
+
+  /// fr: 'Ex. B12'
+  String get roomHint => 'Ex. B12';
+
+  /// fr: 'Enregistrer et synchroniser le cahier'
+  String get saveAndSync => 'Enregistrer et synchroniser le cahier';
+
+  /// fr: 'Fiche enregistrée. Autorisez les notifications dans les réglages du téléphone.'
+  String get savedWithoutNotifications => 'Fiche enregistrée. Autorisez les notifications dans les réglages du téléphone.';
+
+  /// fr: 'Horaires, classe et rappel'
+  String get scheduleDetails => 'Horaires, classe et rappel';
+
+  /// fr: 'Ne pas créer celui qui tombe pendant les vacances'
+  String get skipHoliday => 'Ne pas créer celui qui tombe pendant les vacances';
+
+  /// fr: 'Ne pas créer les {clashCount} qui tombent pendant les vacances'
+  String skipHolidays({required Object clashCount}) => 'Ne pas créer les ${clashCount} qui tombent pendant les vacances';
+
+  /// fr: '(one) {{n} semaine de vacances est sautée : {names}. } (other) {{n} semaines de vacances sont sautées : {names}. }'
+  String skippedWeeks({required num n, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+    n,
+    one: '${n} semaine de vacances est sautée : ${names}. ',
+    other: '${n} semaines de vacances sont sautées : ${names}. ',
+  );
+
+  /// fr: 'Début'
+  String get start => 'Début';
+
+  /// fr: 'Barré'
+  String get strike => 'Barré';
+
+  /// fr: 'Devoir sur table'
+  String get test => 'Devoir sur table';
+
+  /// fr: 'Heure'
+  String get time => 'Heure';
+
+  /// fr: 'Titre'
+  String get title => 'Titre';
+
+  /// fr: 'Ex. Mathématiques'
+  String get titleHint => 'Ex. Mathématiques';
+
+  /// fr: 'Donnez un titre à la fiche.'
+  String get titleRequired => 'Donnez un titre à la fiche.';
+
+  /// fr: 'À préparer'
+  String get toPrepare => 'À préparer';
+
+  /// fr: 'Travaux dirigés'
+  String get tutorial => 'Travaux dirigés';
+
+  /// fr: 'Type'
+  String get type => 'Type';
+
+  /// fr: 'Souligné'
+  String get underline => 'Souligné';
+
+  /// fr: 'Unité'
+  String get unit => 'Unité';
+
+  /// fr: 'Voir dans PRONOTE'
+  String get viewInPronote => 'Voir dans PRONOTE';
+}
+
+// Path: holidays
+class AppLocalizations$holidays$fr {
+  AppLocalizations$holidays$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Le calendrier des vacances scolaires est momentanément indisponible.'
+  String get unavailable => 'Le calendrier des vacances scolaires est momentanément indisponible.';
+}
+
+// Path: home
+class AppLocalizations$home$fr {
+  AppLocalizations$home$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Ajouter'
+  String get add => 'Ajouter';
+
+  /// fr: 'Type relevé lors de la dernière lecture de PRONOTE.'
+  String get categoryRead => 'Type relevé lors de la dernière lecture de PRONOTE.';
+
+  /// fr: 'Le type de contenu n’a pas pu être relu dans PRONOTE.'
+  String get categoryUnread => 'Le type de contenu n’a pas pu être relu dans PRONOTE.';
+
+  /// fr: '{notes} fiches sont à comparer.'
+  String conflicts({required Object notes}) => '${notes} fiches sont à comparer.';
+
+  /// fr: 'Votre premier écran'
+  String get emptyBoards => 'Votre premier écran';
+
+  /// fr: 'Composez un écran avec une consigne, une horloge ou un minuteur.'
+  String get emptyBoardsHint => 'Composez un écran avec une consigne, une horloge ou un minuteur.';
+
+  /// fr: 'La journée est libre'
+  String get emptyDay => 'La journée est libre';
+
+  /// fr: 'Ajoutez un cours ou un événement à votre agenda.'
+  String get emptyDayHint => 'Ajoutez un cours ou un événement à votre agenda.';
+
+  /// fr: 'Choisissez une autre date ou une autre classe.'
+  String get emptyFilteredHint => 'Choisissez une autre date ou une autre classe.';
+
+  /// fr: 'Aucune séance pour cette classe'
+  String get emptyGroup => 'Aucune séance pour cette classe';
+
+  /// fr: 'Aucune séance dans l’historique'
+  String get emptyHistory => 'Aucune séance dans l’historique';
+
+  /// fr: 'Une page libre'
+  String get emptyNotes => 'Une page libre';
+
+  /// fr: 'Notez ce qu’il faudra préparer ou rendre.'
+  String get emptyNotesHint => 'Notez ce qu’il faudra préparer ou rendre.';
+
+  /// fr: '(one) {{n} événement} (other) {{n} événements}'
+  String eventCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+    n,
+    one: '${n} événement',
+    other: '${n} événements',
+  );
+
+  /// fr: 'Exporter en PDF'
+  String get exportPdf => 'Exporter en PDF';
+
+  /// fr: 'Historique'
+  String get history => 'Historique';
+
+  /// fr: 'Des séances diffèrent de PRONOTE.'
+  String get journalDiffers => 'Des séances diffèrent de PRONOTE.';
+
+  /// fr: '(one) {{n} séance} (other) {{n} séances}'
+  String lessonCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+    n,
+    one: '${n} séance',
+    other: '${n} séances',
+  );
+
+  /// fr: 'Séances au {day}'
+  String lessonsOn({required Object day}) => 'Séances au ${day}';
+
+  /// fr: 'Liens'
+  String get links => 'Liens';
+
+  /// fr: 'Marquer comme terminée'
+  String get markDone => 'Marquer comme terminée';
+
+  /// fr: 'Marquer comme à faire'
+  String get markTodo => 'Marquer comme à faire';
+
+  /// fr: 'Mes liens'
+  String get myLinks => 'Mes liens';
+
+  /// fr: 'Semaine suivante'
+  String get nextWeek => 'Semaine suivante';
+
+  /// fr: 'Une fiche est à comparer.'
+  String get oneConflict => 'Une fiche est à comparer.';
+
+  /// fr: 'Voir mon carnet'
+  String get openNotebook => 'Voir mon carnet';
+
+  /// fr: 'Le PDF n’a pas pu être enregistré.'
+  String get pdfFailed => 'Le PDF n’a pas pu être enregistré.';
+
+  /// fr: 'Semaine précédente'
+  String get previousWeek => 'Semaine précédente';
+
+  /// fr: 'PRONOTE limite temporairement les connexions. Rouvrez la séance dans quelques minutes pour actualiser son type.'
+  String get pronoteRateLimited => 'PRONOTE limite temporairement les connexions. Rouvrez la séance dans quelques minutes pour actualiser son type.';
+
+  /// fr: 'Cette fiche ne figure plus dans votre agenda.'
+  String get reminderMissing => 'Cette fiche ne figure plus dans votre agenda.';
+
+  /// fr: 'Ce rappel appartient à un autre carnet.'
+  String get reminderOtherNotebook => 'Ce rappel appartient à un autre carnet.';
+
+  /// fr: 'Afficher les cours masqués'
+  String get showHidden => 'Afficher les cours masqués';
+
+  /// fr: 'Synchroniser'
+  String get sync => 'Synchroniser';
+
+  /// fr: 'Rafraîchir les cours PRONOTE et le carnet'
+  String get syncHint => 'Rafraîchir les cours PRONOTE et le carnet';
+
+  /// fr: 'Tâches'
+  String get tasks => 'Tâches';
+
+  /// fr: 'Semaine du {monday}'
+  String weekOf({required Object monday}) => 'Semaine du ${monday}';
+}
+
+// Path: journal
+class AppLocalizations$journal$fr {
+  AppLocalizations$journal$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Comparer {count} séances avec PRONOTE'
+  String compareMany({required Object count}) => 'Comparer ${count} séances avec PRONOTE';
+
+  /// fr: 'Comparer une séance avec PRONOTE'
+  String get compareOne => 'Comparer une séance avec PRONOTE';
+
+  /// fr: 'Choisissez la version à conserver des deux côtés.'
+  String get hint => 'Choisissez la version à conserver des deux côtés.';
+
+  /// fr: 'Conserver Café Latte'
+  String get keepCafeLatte => 'Conserver Café Latte';
+
+  /// fr: 'Conserver PRONOTE'
+  String get keepPronote => 'Conserver PRONOTE';
+
+  /// fr: 'Versions de la séance'
+  String get title => 'Versions de la séance';
+
+  /// fr: 'Toutes les séances sont à jour.'
+  String get upToDate => 'Toutes les séances sont à jour.';
+
+  /// fr: '{label} · {value}'
+  String valueLine({required Object label, required Object value}) => '${label} · ${value}';
+}
+
+// Path: notebook
+class AppLocalizations$notebook$fr {
+  AppLocalizations$notebook$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Une pièce jointe est indisponible sur cet appareil.'
+  String get attachmentUnavailable => 'Une pièce jointe est indisponible sur cet appareil.';
+
+  /// fr: 'Cours annulé'
+  String get cancelled => 'Cours annulé';
+
+  /// fr: 'Cette fiche a été modifiée sur un autre appareil.'
+  String get changedElsewhere => 'Cette fiche a été modifiée sur un autre appareil.';
+
+  /// fr: 'Cette fiche a changé. Rouvrez-la avant d’enregistrer.'
+  String get entryChanged => 'Cette fiche a changé. Rouvrez-la avant d’enregistrer.';
+
+  /// fr: 'La fiche a changé. Consultez les deux versions à nouveau.'
+  String get entryChangedCompare => 'La fiche a changé. Consultez les deux versions à nouveau.';
+
+  /// fr: 'La fiche dépasse la taille disponible.'
+  String get entryTooLarge => 'La fiche dépasse la taille disponible.';
+
+  /// fr: 'Événement'
+  String get event => 'Événement';
+
+  /// fr: 'Un champ dépasse 32 000 caractères.'
+  String get fieldTooLong => 'Un champ dépasse 32 000 caractères.';
+
+  /// fr: 'Le transfert du fichier est incomplet.'
+  String get incompleteTransfer => 'Le transfert du fichier est incomplet.';
+
+  /// fr: 'Indiquez l’adresse HTTP ou HTTPS de votre serveur, sans chemin.'
+  String get invalidOrigin => 'Indiquez l’adresse HTTP ou HTTPS de votre serveur, sans chemin.';
+
+  /// fr: 'Cet élément n’est plus disponible.'
+  String get itemUnavailable => 'Cet élément n’est plus disponible.';
+
+  /// fr: 'La séance a changé. Comparez les nouvelles versions.'
+  String get lessonChanged => 'La séance a changé. Comparez les nouvelles versions.';
+
+  /// fr: 'Le carnet local n’a pas pu être ouvert.'
+  String get localFailed => 'Le carnet local n’a pas pu être ouvert.';
+
+  /// fr: 'Note'
+  String get note => 'Note';
+
+  /// fr: 'Prévu · {draft}'
+  String planned({required Object draft}) => 'Prévu · ${draft}';
+
+  /// fr: 'Agenda synchronisé avec Café Latte. PRONOTE est indisponible, réessayez plus tard.'
+  String get pronoteUnavailable => 'Agenda synchronisé avec Café Latte. PRONOTE est indisponible, réessayez plus tard.';
+
+  /// fr: 'Le serveur a refusé ces fiches : {rejected}. Elles restent sur le téléphone.'
+  String rejectedEntries({required Object rejected}) => 'Le serveur a refusé ces fiches : ${rejected}. Elles restent sur le téléphone.';
+
+  /// fr: 'Vérifiez les autorisations de rappel dans les réglages du téléphone.'
+  String get reminderPermission => 'Vérifiez les autorisations de rappel dans les réglages du téléphone.';
+
+  /// fr: 'Le serveur a répondu avec le code {statusCode}.'
+  String serverStatus({required Object statusCode}) => 'Le serveur a répondu avec le code ${statusCode}.';
+
+  /// fr: 'Le serveur du carnet est momentanément injoignable. Réessayez dans un instant.'
+  String get serverUnreachable => 'Le serveur du carnet est momentanément injoignable. Réessayez dans un instant.';
+
+  /// fr: 'La session ou le code a expiré. Demandez un nouveau code.'
+  String get sessionExpired => 'La session ou le code a expiré. Demandez un nouveau code.';
+
+  /// fr: 'Synchronisez les modifications du téléphone avant de choisir une version PRONOTE.'
+  String get syncBeforeChoosing => 'Synchronisez les modifications du téléphone avant de choisir une version PRONOTE.';
+
+  /// fr: 'Synchronisation indisponible. Vos modifications restent sur cet appareil.'
+  String get syncUnavailable => 'Synchronisation indisponible. Vos modifications restent sur cet appareil.';
+
+  /// fr: 'Travail à rendre'
+  String get task => 'Travail à rendre';
+
+  /// fr: 'Le titre est limité à 300 caractères.'
+  String get titleTooLong => 'Le titre est limité à 300 caractères.';
+
+  /// fr: 'À vérifier'
+  String get toCheck => 'À vérifier';
+
+  /// fr: 'Trop de tentatives. Patientez avant de réessayer.'
+  String get tooManyAttempts => 'Trop de tentatives. Patientez avant de réessayer.';
+
+  /// fr: 'Une séance peut contenir 300 tâches au maximum.'
+  String get tooManyTasks => 'Une séance peut contenir 300 tâches au maximum.';
+
+  /// fr: 'État de PRONOTE inconnu.'
+  String get unknownPronoteState => 'État de PRONOTE inconnu.';
+
+  /// fr: 'La réponse du serveur est illisible. Réessayez dans un instant.'
+  String get unreadableResponse => 'La réponse du serveur est illisible. Réessayez dans un instant.';
+}
+
+// Path: reminders
+class AppLocalizations$reminders$fr {
+  AppLocalizations$reminders$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Rappels du calendrier'
+  String get channelDescription => 'Rappels du calendrier';
+
+  /// fr: 'Agenda'
+  String get channelName => 'Agenda';
+}
+
+// Path: school
+class AppLocalizations$school$fr {
+  AppLocalizations$school$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Le compte ouvert a changé.'
+  String get accountChanged => 'Le compte ouvert a changé.';
+
+  /// fr: 'Compte professeur lié'
+  String get accountLinked => 'Compte professeur lié';
+
+  /// fr: 'Ajouter un établissement…'
+  String get addSchool => 'Ajouter un établissement…';
+
+  /// fr: 'Redirection automatique par PRONOTE'
+  String get automaticRedirect => 'Redirection automatique par PRONOTE';
+
+  /// fr: 'Autorisez la caméra ou importez une image du QR.'
+  String get cameraPermission => 'Autorisez la caméra ou importez une image du QR.';
+
+  /// fr: 'Type enregistré et relu dans PRONOTE.'
+  String get categoryConfirmed => 'Type enregistré et relu dans PRONOTE.';
+
+  /// fr: 'PRONOTE n’a pas confirmé le type.'
+  String get categoryNotConfirmed => 'PRONOTE n’a pas confirmé le type.';
+
+  /// fr: 'Changer le type'
+  String get changeCategory => 'Changer le type';
+
+  /// fr: 'Vérifier le PIN'
+  String get checkPin => 'Vérifier le PIN';
+
+  /// fr: 'Choisissez le QR d’ajout de compte de votre Espace Professeurs.'
+  String get chooseQr => 'Choisissez le QR d’ajout de compte de votre Espace Professeurs.';
+
+  /// fr: 'Choisissez un mode pour renouveler la connexion'
+  String get chooseRenewMode => 'Choisissez un mode pour renouveler la connexion';
+
+  /// fr: 'Type de contenu · {block}'
+  String contentCategory({required Object block}) => 'Type de contenu · ${block}';
+
+  /// fr: '{changed} cours ajouté(s) ou actualisé(s).'
+  String coursesChanged({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).';
+
+  /// fr: 'Identifiant'
+  String get credentials => 'Identifiant';
+
+  /// fr: 'Indiquez vos identifiants PRONOTE.'
+  String get credentialsRequired => 'Indiquez vos identifiants PRONOTE.';
+
+  /// fr: 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.'
+  String get credentialsWarning => 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.';
+
+  /// fr: 'Ouvrez PRONOTE dans votre ENT et générez un QR d’ajout de compte. Revenez ensuite l’importer ici.'
+  String get entHint => 'Ouvrez PRONOTE dans votre ENT et générez un QR d’ajout de compte. Revenez ensuite l’importer ici.';
+
+  /// fr: 'Portail de connexion'
+  String get entPortal => 'Portail de connexion';
+
+  /// fr: 'Champ indisponible'
+  String get fieldUnavailable => 'Champ indisponible';
+
+  /// fr: 'Cadrez le QR d’ajout de compte PRONOTE.'
+  String get frameQr => 'Cadrez le QR d’ajout de compte PRONOTE.';
+
+  /// fr: 'Masquer les modes'
+  String get hideModes => 'Masquer les modes';
+
+  /// fr: 'Choisissez une image de moins de 12 Mo.'
+  String get imageTooLarge => 'Choisissez une image de moins de 12 Mo.';
+
+  /// fr: 'Image trop volumineuse.'
+  String get imageTooLargeShort => 'Image trop volumineuse.';
+
+  /// fr: 'Importer'
+  String get import => 'Importer';
+
+  /// fr: 'Importé depuis PRONOTE'
+  String get imported => 'Importé depuis PRONOTE';
+
+  /// fr: 'Cahier en lecture seule'
+  String get journalReadOnly => 'Cahier en lecture seule';
+
+  /// fr: 'La saisie du cahier est indisponible pour ce créneau. Votre préparation reste dans Café Latte.'
+  String get journalReadOnlyHint => 'La saisie du cahier est indisponible pour ce créneau. Votre préparation reste dans Café Latte.';
+
+  /// fr: 'Cahier de textes PRONOTE'
+  String get journalTitle => 'Cahier de textes PRONOTE';
+
+  /// fr: 'Préparation conservée dans Café Latte.'
+  String get keptInCafeLatte => 'Préparation conservée dans Café Latte.';
+
+  /// fr: 'Préparation locale conservée. Connectez votre espace professeur pour la publier.'
+  String get keptLocally => 'Préparation locale conservée. Connectez votre espace professeur pour la publier.';
+
+  /// fr: 'La liaison est facultative. Le serveur Café Latte conserve un jeton chiffré pour synchroniser le cahier. Café Latte est indépendant d’Index Éducation, éditeur de PRONOTE.'
+  String get linkHint => 'La liaison est facultative. Le serveur Café Latte conserve un jeton chiffré pour synchroniser le cahier. Café Latte est indépendant d’Index Éducation, éditeur de PRONOTE.';
+
+  /// fr: 'Relier mon compte professeur'
+  String get linkTeacherAccount => 'Relier mon compte professeur';
+
+  /// fr: 'Relier le compte professeur'
+  String get linkTeacherAccountShort => 'Relier le compte professeur';
+
+  /// fr: 'Reliez votre compte professeur pour modifier ce cahier.'
+  String get linkToEdit => 'Reliez votre compte professeur pour modifier ce cahier.';
+
+  /// fr: 'Compte professeur relié. {changed} cours ajouté(s) ou actualisé(s).'
+  String linked({required Object changed}) => 'Compte professeur relié. ${changed} cours ajouté(s) ou actualisé(s).';
+
+  /// fr: 'Mode de connexion'
+  String get mode => 'Mode de connexion';
+
+  /// fr: 'Échéance proposée pour un nouveau devoir : {nextDue}.'
+  String nextDue({required Object nextDue}) => 'Échéance proposée pour un nouveau devoir : ${nextDue}.';
+
+  /// fr: 'Aucun QR lisible dans cette image.'
+  String get noReadableQr => 'Aucun QR lisible dans cette image.';
+
+  /// fr: 'Ouvrir mon ENT'
+  String get openEnt => 'Ouvrir mon ENT';
+
+  /// fr: 'Mot de passe PRONOTE'
+  String get password => 'Mot de passe PRONOTE';
+
+  /// fr: 'PIN de sécurité du compte PRONOTE'
+  String get pin => 'PIN de sécurité du compte PRONOTE';
+
+  /// fr: 'Indiquez votre PIN de sécurité.'
+  String get pinRequired => 'Indiquez votre PIN de sécurité.';
+
+  /// fr: 'Code UAI ou adresse du portail PRONOTE'
+  String get portal => 'Code UAI ou adresse du portail PRONOTE';
+
+  /// fr: 'Impossible d’ouvrir le portail de votre établissement.'
+  String get portalFailed => 'Impossible d’ouvrir le portail de votre établissement.';
+
+  /// fr: 'Type dans PRONOTE'
+  String get pronoteCategory => 'Type dans PRONOTE';
+
+  /// fr: 'Date de publication conservée : {publication}.'
+  String publicationKept({required Object publication}) => 'Date de publication conservée : ${publication}.';
+
+  /// fr: 'Le cahier de cette séance sera publié à la date du jour.'
+  String get publicationToday => 'Le cahier de cette séance sera publié à la date du jour.';
+
+  /// fr: 'Publier'
+  String get publish => 'Publier';
+
+  /// fr: 'Les autres éléments actuellement en brouillon deviendront également visibles.'
+  String get publishAllDescription => 'Les autres éléments actuellement en brouillon deviendront également visibles.';
+
+  /// fr: 'Publier tout le cahier ?'
+  String get publishAllTitle => 'Publier tout le cahier ?';
+
+  /// fr: 'Envoi confirmé par une relecture du cahier PRONOTE.'
+  String get publishConfirmed => 'Envoi confirmé par une relecture du cahier PRONOTE.';
+
+  /// fr: 'Publier dans PRONOTE'
+  String get publishToPronote => 'Publier dans PRONOTE';
+
+  /// fr: 'QR code'
+  String get qrCode => 'QR code';
+
+  /// fr: 'Code temporaire du QR'
+  String get qrCodeLabel => 'Code temporaire du QR';
+
+  /// fr: 'Indiquez les quatre chiffres choisis pour le QR.'
+  String get qrCodeRequired => 'Indiquez les quatre chiffres choisis pour le QR.';
+
+  /// fr: 'Dans votre Espace Professeurs, ouvrez le QR d’ajout de compte mobile et choisissez son code à quatre chiffres.'
+  String get qrHint => 'Dans votre Espace Professeurs, ouvrez le QR d’ajout de compte mobile et choisissez son code à quatre chiffres.';
+
+  /// fr: 'QR professeur lu · {host}'
+  String qrRead({required Object host}) => 'QR professeur lu · ${host}';
+
+  /// fr: 'Importez le QR d’ajout de compte généré dans votre Espace Professeurs.'
+  String get qrRequired => 'Importez le QR d’ajout de compte généré dans votre Espace Professeurs.';
+
+  /// fr: 'QR trop volumineux.'
+  String get qrTooLarge => 'QR trop volumineux.';
+
+  /// fr: 'Lire la séance PRONOTE'
+  String get readLesson => 'Lire la séance PRONOTE';
+
+  /// fr: 'Prêt à envoyer'
+  String get ready => 'Prêt à envoyer';
+
+  /// fr: 'Rafraîchir la liste des cours'
+  String get refreshCourses => 'Rafraîchir la liste des cours';
+
+  /// fr: 'Enregistrer le type'
+  String get saveCategory => 'Enregistrer le type';
+
+  /// fr: 'Établissements PRONOTE'
+  String get schools => 'Établissements PRONOTE';
+
+  /// fr: 'La fiche doit être synchronisée avec Café Latte avant de comparer son cahier.'
+  String get syncBeforeCompare => 'La fiche doit être synchronisée avec Café Latte avant de comparer son cahier.';
+
+  /// fr: 'Un QR de l’Espace Professeurs est requis.'
+  String get teacherQrRequired => 'Un QR de l’Espace Professeurs est requis.';
+
+  /// fr: 'La connexion professeur est indisponible sur ce serveur.'
+  String get teacherUnavailable => 'La connexion professeur est indisponible sur ce serveur.';
+
+  /// fr: 'Aucun texte publié dans l’emploi du temps pour cette séance'
+  String get timetableEmpty => 'Aucun texte publié dans l’emploi du temps pour cette séance';
+
+  /// fr: 'À jour dans l’emploi du temps PRONOTE'
+  String get timetableUpToDate => 'À jour dans l’emploi du temps PRONOTE';
+
+  /// fr: 'Deux versions à départager dans Mon carnet.'
+  String get twoVersions => 'Deux versions à départager dans Mon carnet.';
+
+  /// fr: 'Dissocier'
+  String get unlink => 'Dissocier';
+
+  /// fr: 'Les cours resteront dans le carnet. Leur synchronisation sera interrompue.'
+  String get unlinkDescription => 'Les cours resteront dans le carnet. Leur synchronisation sera interrompue.';
+
+  /// fr: 'Dissocier cet établissement ?'
+  String get unlinkTitle => 'Dissocier cet établissement ?';
+
+  /// fr: 'Compte dissocié.'
+  String get unlinked => 'Compte dissocié.';
+
+  /// fr: 'À jour'
+  String get upToDate => 'À jour';
+
+  /// fr: 'Utilisez la saisie PRONOTE pour cette modification.'
+  String get usePronote => 'Utilisez la saisie PRONOTE pour cette modification.';
+
+  /// fr: 'Identifiant PRONOTE'
+  String get username => 'Identifiant PRONOTE';
+}
+
+// Path: search
+class AppLocalizations$search$fr {
+  AppLocalizations$search$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Cherchez dans les cours, les événements, le pense-bête et vos liens. Les accents et les majuscules sont ignorés.'
+  String get hint => 'Cherchez dans les cours, les événements, le pense-bête et vos liens. Les accents et les majuscules sont ignorés.';
+
+  /// fr: 'Rien ne correspond à « {text} ». Essayez un autre mot, une classe ou une salle.'
+  String noResult({required Object text}) => 'Rien ne correspond à « ${text} ». Essayez un autre mot, une classe ou une salle.';
+
+  /// fr: 'Un cours, une classe, un devoir, une note…'
+  String get placeholder => 'Un cours, une classe, un devoir, une note…';
+}
+
+// Path: signIn
+class AppLocalizations$signIn$fr {
+  AppLocalizations$signIn$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Consultez vos e-mails'
+  String get checkEmails => 'Consultez vos e-mails';
+
+  /// fr: 'Code temporaire'
+  String get code => 'Code temporaire';
+
+  /// fr: 'Recevez un code de connexion à usage unique, sans mot de passe.'
+  String get codeHint => 'Recevez un code de connexion à usage unique, sans mot de passe.';
+
+  /// fr: 'Saisissez les six chiffres du code.'
+  String get codeRequired => 'Saisissez les six chiffres du code.';
+
+  /// fr: 'Saisissez le code envoyé à {text}.'
+  String codeSent({required Object text}) => 'Saisissez le code envoyé à ${text}.';
+
+  /// fr: 'Adresse e-mail'
+  String get email => 'Adresse e-mail';
+
+  /// fr: 'En HTTP, votre code de connexion et les données du carnet circulent en clair. Utilisez un réseau de confiance.'
+  String get httpWarning => 'En HTTP, votre code de connexion et les données du carnet circulent en clair. Utilisez un réseau de confiance.';
+
+  /// fr: 'Indiquez une adresse e-mail valide.'
+  String get invalidEmail => 'Indiquez une adresse e-mail valide.';
+
+  /// fr: 'Impossible d’ouvrir le carnet local.'
+  String get localFailed => 'Impossible d’ouvrir le carnet local.';
+
+  /// fr: 'Gratuit, avec les fiches sur cet appareil.'
+  String get offlineHint => 'Gratuit, avec les fiches sur cet appareil.';
+
+  /// fr: 'Ouvrir mon carnet'
+  String get openMyNotebook => 'Ouvrir mon carnet';
+
+  /// fr: 'Confidentialité de ce serveur'
+  String get privacy => 'Confidentialité de ce serveur';
+
+  /// fr: 'Impossible d’ouvrir la politique de confidentialité.'
+  String get privacyFailed => 'Impossible d’ouvrir la politique de confidentialité.';
+
+  /// fr: 'Demander un autre code'
+  String get requestAnotherCode => 'Demander un autre code';
+
+  /// fr: 'Recevoir mon code'
+  String get requestCode => 'Recevoir mon code';
+
+  /// fr: 'Rétablir l’adresse par défaut'
+  String get resetServer => 'Rétablir l’adresse par défaut';
+
+  /// fr: 'Adresse du serveur'
+  String get serverAddress => 'Adresse du serveur';
+
+  /// fr: 'Adresse du carnet web à utiliser pour votre prochaine connexion.'
+  String get serverHint => 'Adresse du carnet web à utiliser pour votre prochaine connexion.';
+
+  /// fr: 'Serveur du carnet'
+  String get serverSetting => 'Serveur du carnet';
+
+  /// fr: 'Se connecter'
+  String get signIn => 'Se connecter';
+
+  /// fr: 'Connexion'
+  String get title => 'Connexion';
+
+  /// fr: 'Utiliser hors-ligne'
+  String get useOffline => 'Utiliser hors-ligne';
+
+  /// fr: 'Un instant…'
+  String get waiting => 'Un instant…';
+}
+
+// Path: subscription
+class AppLocalizations$subscription$fr {
+  AppLocalizations$subscription$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Sur {authority}, utilisez le compte {email}.'
+  String accountHint({required Object authority, required Object email}) => 'Sur ${authority}, utilisez le compte ${email}.';
+
+  /// fr: 'Votre carnet synchronisé est actif.'
+  String get active => 'Votre carnet synchronisé est actif.';
+
+  /// fr: 'Impossible d’ouvrir le carnet dans le navigateur.'
+  String get browserFailed => 'Impossible d’ouvrir le carnet dans le navigateur.';
+
+  /// fr: 'Vérifier mon abonnement'
+  String get check => 'Vérifier mon abonnement';
+
+  /// fr: 'Vérification de l’abonnement…'
+  String get checking => 'Vérification de l’abonnement…';
+
+  /// fr: 'La synchronisation est gratuite sur ce serveur.'
+  String get freeOnServer => 'La synchronisation est gratuite sur ce serveur.';
+
+  /// fr: 'Aucun abonnement actif sur ce serveur.'
+  String get inactive => 'Aucun abonnement actif sur ce serveur.';
+
+  /// fr: 'Gérer mon abonnement'
+  String get manage => 'Gérer mon abonnement';
+
+  /// fr: 'Gérer mon abonnement sur le web'
+  String get manageOnWeb => 'Gérer mon abonnement sur le web';
+
+  /// fr: 'Cet abonnement se gère dans Mon compte sur le carnet web.'
+  String get managedOnWeb => 'Cet abonnement se gère dans Mon compte sur le carnet web.';
+
+  /// fr: 'La formule mensuelle est indisponible pour le moment.'
+  String get monthlyUnavailable => 'La formule mensuelle est indisponible pour le moment.';
+
+  /// fr: 'Aucun abonnement actif retrouvé pour ce compte.'
+  String get noActiveSubscription => 'Aucun abonnement actif retrouvé pour ce compte.';
+
+  /// fr: 'Impossible d’ouvrir cette page.'
+  String get pageFailed => 'Impossible d’ouvrir cette page.';
+
+  /// fr: 'Votre paiement est en cours de confirmation.'
+  String get paymentPending => 'Votre paiement est en cours de confirmation.';
+
+  /// fr: 'Confidentialité'
+  String get privacy => 'Confidentialité';
+
+  /// fr: 'Actualiser'
+  String get refresh => 'Actualiser';
+
+  /// fr: 'Renouvellement automatique. Résiliation dans les réglages de votre boutique.'
+  String get renewalHint => 'Renouvellement automatique. Résiliation dans les réglages de votre boutique.';
+
+  /// fr: 'Restaurer mes achats'
+  String get restorePurchases => 'Restaurer mes achats';
+
+  /// fr: 'Impossible d’ouvrir votre boutique.'
+  String get storeFailed => 'Impossible d’ouvrir votre boutique.';
+
+  /// fr: 'La boutique est momentanément indisponible.'
+  String get storeUnavailable => 'La boutique est momentanément indisponible.';
+
+  /// fr: 'Souscrire · {priceString} / mois'
+  String subscribeMonthly({required Object priceString}) => 'Souscrire · ${priceString} / mois';
+
+  /// fr: 'Souscrire sur le web'
+  String get subscribeOnWeb => 'Souscrire sur le web';
+
+  /// fr: 'Conditions d’utilisation'
+  String get terms => 'Conditions d’utilisation';
+
+  /// fr: 'Abonnement au carnet'
+  String get title => 'Abonnement au carnet';
+}
+
+/// The flat map containing all translations for locale <fr>.
+/// Only for edge cases! For simple maps, use the map function of this library.
+///
+/// The Dart AOT compiler has issues with very large switch statements,
+/// so the map is split into smaller functions (512 entries each).
+extension on AppLocalizations {
+  dynamic _flatMapFunction(String path) {
+    return switch (path) {
+      'account.agendaViewHint' => 'Le carnet retient la dernière vue choisie sur ce téléphone.',
+      'account.allowNotifications' => 'Autorisez les notifications dans les réglages du téléphone.',
+      'account.allowReminders' => 'Autoriser les rappels',
+      'account.checkPermissions' => 'Vérifiez les autorisations dans les réglages du téléphone.',
+      'account.closeLocalNotebook' => 'Fermer le carnet local',
+      'account.deletedEntry' => 'Fiche supprimée',
+      'account.errorReports' => 'Rapports d’erreur',
+      'account.keepPhoneVersion' => 'Garder la version du téléphone',
+      'account.keepServerVersion' => 'Garder la version du serveur',
+      'account.localNotebook' => 'Carnet local',
+      'account.noPendingChanges' => 'Aucune modification en attente.',
+      'account.onTheServer' => 'Sur le serveur',
+      'account.onThisDevice' => 'Sur cet appareil',
+      'account.onThisPhone' => 'Sur ce téléphone',
+      'account.pendingChanges' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+        n,
+        one: '${n} modification en attente.',
+        other: '${n} modifications en attente.',
+      ),
+      'account.reconnectToServer' => 'Se reconnecter au serveur',
+      'account.reminderMinutes' => ({required Object reminderMinutes}) => 'Rappel à ${reminderMinutes} min',
+      'account.reminders' => 'Rappels',
+      'account.remindersAllowed' => 'Rappels autorisés.',
+      'account.remindersHint' => 'Une notification avant les événements qui ont un rappel.',
+      'account.savedOnDevice' => 'Enregistré sur cet appareil.',
+      'account.schoolsHint' => 'Vos établissements, l’emploi du temps et le cahier de textes.',
+      'account.signInToServer' => 'Se connecter à ce serveur',
+      'account.signOut' => 'Se déconnecter',
+      'account.syncNow' => 'Synchroniser maintenant',
+      'account.syncedNotebook' => 'Carnet synchronisé',
+      'account.synchronisation' => 'Synchronisation',
+      'account.synchronising' => 'Synchronisation…',
+      'account.twoVersionsOf' => ({required Object title}) => 'Deux versions de « ${title} »',
+      'agenda.afternoon' => 'Après-midi',
+      'agenda.allGroups' => 'Toutes les classes',
+      'agenda.allSchools' => 'Tous les établissements',
+      'agenda.dayAgenda' => 'Agenda du jour',
+      'agenda.evening' => 'Soirée',
+      'agenda.filters' => 'Filtres',
+      'agenda.filtersSummary' => ({required Object summary}) => 'Filtres · ${summary}',
+      'agenda.filtersTitle' => 'Filtres de l’agenda',
+      'agenda.group' => 'Classe',
+      'agenda.hiddenLesson' => 'Cours masqué',
+      'agenda.homeworkLabel' => 'Travail à faire   ',
+      'agenda.morning' => 'Matinée',
+      'agenda.noEvent' => 'Aucun événement',
+      'agenda.noEventSentence' => 'Aucun événement.',
+      'agenda.noEventThisWeek' => 'Aucun événement cette semaine.',
+      'agenda.noGroup' => 'Aucune classe',
+      'agenda.showAgenda' => 'Voir l’agenda',
+      'agenda.todo' => ({required Object text}) => 'À faire · ${text}',
+      'agenda.todoDue' => ({required Object text, required Object due}) => 'À faire · ${text} · ${due}',
+      'agenda.weekAgenda' => 'Agenda de la semaine',
+      'backup.chooseBackup' => 'Choisir une sauvegarde',
+      'backup.damagedAttachment' => 'Une pièce jointe de la sauvegarde est incomplète ou endommagée.',
+      'backup.description' => 'Emportez les fiches et fichiers joints de ce téléphone dans une sauvegarde compatible avec le carnet web. Les documents hébergés uniquement par PRONOTE restent accessibles via l’établissement relié.',
+      'backup.inconsistentAttachments' => 'La liste des pièces jointes est incohérente.',
+      'backup.invalidEntry' => 'La sauvegarde contient une fiche invalide.',
+      'backup.missingAttachment' => 'Une pièce jointe est absente ou illisible.',
+      'backup.preparingBackup' => 'Préparation de la sauvegarde…',
+      'backup.readingBackup' => 'Lecture de la sauvegarde…',
+      'backup.restore' => 'Restaurer',
+      'backup.restoreSummary' => ({
+        required Object itemsCount,
+        required Object filesCount,
+      }) => '${itemsCount} fiche(s) et ${filesCount} fichier(s). Les fiches manquantes ou supprimées seront restaurées. Les fiches présentes garderont leur contenu actuel.',
+      'backup.restoreTitle' => 'Restaurer dans ce carnet ?',
+      'backup.restored' => ({required Object count, required Object countCount}) => 'Fiches restaurées : ${count}. Déjà présentes : ${countCount}.',
+      'backup.save' => 'Sauvegarder',
+      'backup.title' => 'Sauvegarde du carnet',
+      'backup.unsupportedFormat' => 'Ce format de sauvegarde Café Latte n’est pas pris en charge.',
+      'board.background' => 'Fond de l’écran',
+      'board.bing' => 'Bing · Photo du jour',
+      'board.chalk' => 'Tableau vert',
+      'board.clock' => 'Horloge',
+      'board.clockHint' => 'Affiche l’heure et la date du jour.',
+      'board.columns' => 'Colonnes',
+      'board.confirm' => 'Valider',
+      'board.deleteBoard' => 'Supprimer l’écran',
+      'board.deleted' => ({required Object title}) => 'Écran « ${title} » supprimé.',
+      'board.emptyHint' => 'Ajoutez une horloge, un minuteur ou une consigne.',
+      'board.instruction' => 'Consigne',
+      'board.instructionRequired' => 'Saisissez une consigne',
+      'board.instructionText' => 'Texte de la consigne',
+      'board.module' => 'Module',
+      'board.modules' => 'Modules à projeter',
+      'board.moveUp' => 'Déplacer vers le haut',
+      'board.name' => 'Nom de l’écran',
+      'board.nameRequired' => 'Donnez un nom à cet écran.',
+      'board.nasa' => 'NASA · Image du jour',
+      'board.nasaCredit' => ({required Object innerText}) => 'NASA · ${innerText}',
+      'board.oneColumn' => '1 colonne',
+      'board.pause' => 'Pause',
+      'board.photoFallback' => 'Photo indisponible · Fond uni',
+      'board.photoUnavailable' => 'Photo indisponible',
+      'board.project' => 'Projeter',
+      'board.removeModule' => 'Retirer le module',
+      'board.settings' => 'Réglages de l’écran',
+      'board.slate' => 'Ardoise bleue',
+      'board.start' => 'Démarrer',
+      'board.timer' => 'Minuteur',
+      'board.timerMinutes' => 'Durée en minutes',
+      'board.timerRange' => 'Entre 1 et 180 minutes',
+      'bookmarks.address' => 'Adresse du site',
+      'bookmarks.addressRequired' => 'Indiquez une adresse HTTP ou HTTPS sans identifiants.',
+      'bookmarks.delete' => ({required Object title}) => 'Supprimer ${title}',
+      'bookmarks.deleted' => ({required Object title}) => 'Lien « ${title} » supprimé.',
+      'bookmarks.description' => 'Les sites que vous ouvrez en classe.',
+      'bookmarks.edit' => ({required Object title}) => 'Modifier ${title}',
+      'bookmarks.editLink' => 'Modifier le lien',
+      'bookmarks.empty' => 'Aucun lien',
+      'bookmarks.emptyHint' => 'Ajoutez un dossier, une ressource ou le site de votre établissement.',
+      'bookmarks.name' => 'Nom du lien',
+      'bookmarks.nameRequired' => 'Indiquez un nom.',
+      'bookmarks.openFailed' => 'Impossible d’ouvrir ce lien.',
+      'bookmarks.schoolPortal' => 'Portail de mon établissement',
+      'common.addLink' => 'Ajouter un lien',
+      'common.agenda' => 'Agenda',
+      'common.agendaView' => 'Vue de l’agenda',
+      'common.appName' => 'Café Latte',
+      'common.back' => 'Retour',
+      'common.board' => 'Écran',
+      'common.cancel' => 'Annuler',
+      'common.classBoard' => 'Écran de classe',
+      'common.contentNumber' => ({required Object index}) => 'Contenu ${index}',
+      'common.day' => 'Jour',
+      'common.done' => 'Terminé',
+      'common.goToDate' => 'Aller à une date',
+      'common.homework' => 'Travail à faire',
+      'common.invalidUrl' => 'Adresse web invalide.',
+      'common.journal' => 'Cahier de textes',
+      'common.lesson' => 'Séance',
+      'common.lessonContent' => 'Contenu de la séance',
+      'common.lessons' => 'Cours',
+      'common.memo' => 'Pense-bête',
+      'common.myAccount' => 'Mon compte',
+      'common.newBoard' => 'Nouvel écran',
+      'common.notProvided' => 'Non renseigné',
+      'common.notebookChanged' => 'Le carnet ouvert a changé.',
+      'common.notes' => 'Notes',
+      'common.openPronote' => 'Ouvrir PRONOTE',
+      'common.pronoteReconnect' => 'Connexion PRONOTE à renouveler',
+      'common.reconnected' => 'Connexion rétablie.',
+      'common.renewConnection' => 'Renouveler la connexion',
+      'common.reset' => 'Réinitialiser',
+      'common.retry' => 'Réessayer',
+      'common.save' => 'Enregistrer',
+      'common.scanQr' => 'Scanner le QR',
+      'common.school' => 'Établissement',
+      'common.search' => 'Rechercher',
+      'common.today' => 'Aujourd’hui',
+      'common.undo' => 'Annuler',
+      'common.unreachable' => 'Impossible de joindre le serveur. Vérifiez l’adresse et la connexion.',
+      'common.week' => 'Semaine',
+      'core.diagnosticsDisabled' => 'Les rapports d’erreur Sentry sont désactivés dans cette version mobile.',
+      'core.diagnosticsEnabled' => ({
+        required Object host,
+      }) => 'En cas d’erreur, cette version mobile envoie un rapport technique à ${host}, y compris en mode local. Le contenu du carnet et les identifiants en sont exclus.',
+      'deviceCalendar.allTypes' => 'Tous les types',
+      'deviceCalendar.apply' => 'Appliquer',
+      'deviceCalendar.calendarFailed' => 'Le calendrier du téléphone n’a pas pu être mis à jour. Réessayez pour terminer la synchronisation.',
+      'deviceCalendar.calendarMissing' => 'Le calendrier « Café Latte » est introuvable. Vérifiez les calendriers du téléphone, puis réessayez.',
+      'deviceCalendar.calendarPermission' => 'Autorisez l’accès aux calendriers dans les réglages du téléphone, puis réessayez.',
+      'deviceCalendar.chooseTypes' => 'Choisir les types',
+      'deviceCalendar.councils' => 'Conseils de classe',
+      'deviceCalendar.description' => 'Copiez les événements de ce carnet dans le calendrier « Café Latte » du téléphone. Modifiez-les depuis le carnet.',
+      'deviceCalendar.disabled' => 'Désactivé',
+      'deviceCalendar.events' => 'Événements',
+      'deviceCalendar.reference' => ({required Object ref}) => 'Réf. Café Latte · ${ref}',
+      'deviceCalendar.tasks' => 'Travaux à rendre',
+      'deviceCalendar.title' => 'Calendrier du téléphone',
+      'deviceCalendar.typesHint' => 'Décocher un type retire ses copies du calendrier. Le service associé au calendrier peut les synchroniser sur vos autres appareils.',
+      'deviceCalendar.updating' => 'Mise à jour du calendrier…',
+      'editor.addAssignment' => 'Ajouter un devoir',
+      'editor.addContent' => 'Ajouter un contenu',
+      'editor.addDue' => 'Ajouter une échéance',
+      'editor.addTask' => 'Ajouter une tâche',
+      'editor.addThisTask' => 'Ajouter la tâche',
+      'editor.addedEvents' => ({required Object count}) => '${count} événements ajoutés à l’agenda.',
+      'editor.addedLessons' => ({required Object count}) => '${count} cours ajoutés à l’agenda.',
+      'editor.assignmentText' => 'Consigne du devoir',
+      'editor.attachFile' => 'Joindre un fichier',
+      'editor.bold' => 'Gras',
+      'editor.bulletList' => 'Liste à puces',
+      'editor.choose' => 'Choisir',
+      'editor.chooseDue' => 'Choisir une échéance',
+      'editor.chooseType' => 'Choisir un type',
+      'editor.contentTitle' => 'Titre du contenu',
+      'editor.contentType' => 'Type de contenu',
+      'editor.contentTypeNumber' => ({required Object index}) => 'Type du contenu ${index}',
+      'editor.contentTypeTitled' => ({required Object index, required Object title}) => 'Type du contenu ${index} · ${title}',
+      'editor.copy' => 'Copie',
+      'editor.customDelay' => 'Délai personnalisé…',
+      'editor.customReminder' => 'Rappel personnalisé',
+      'editor.date' => 'Date',
+      'editor.days' => 'Jours',
+      'editor.delete' => 'Supprimer',
+      'editor.deleted' => 'Fiche supprimée.',
+      'editor.documentName' => 'Nom du document',
+      'editor.documentNameRequired' => 'Donnez un nom au document.',
+      'editor.documentNotSent' => 'PRONOTE n’a pas transmis ce document.',
+      'editor.documentUnavailable' => 'Ce document est indisponible sur cet appareil.',
+      'editor.documents' => 'Documents et liens',
+      'editor.download' => 'Télécharger',
+      'editor.due' => 'Échéance',
+      'editor.dueAndReminder' => 'Échéance et rappel',
+      'editor.dueOn' => ({required Object due}) => 'Pour le ${due}',
+      'editor.duplicate' => 'Dupliquer',
+      'editor.emptyFile' => 'Le fichier est vide.',
+      'editor.end' => 'Fin',
+      'editor.endBeforeStart' => 'La fin doit suivre le début.',
+      'editor.file' => 'Fichier',
+      'editor.fileTooLarge' => 'Choisissez un fichier de 8 Mo maximum.',
+      'editor.firstDateEvent' => 'Choisissez une date après le premier événement.',
+      'editor.firstDateLesson' => 'Choisissez une date après le premier cours.',
+      'editor.group' => 'Classe ou groupe',
+      'editor.groupHint' => 'Ex. 5e B',
+      'editor.heading' => 'Intertitre',
+      'editor.hideLesson' => 'Masquer ce cours de l’agenda',
+      'editor.hideLessonHint' => 'Il reste dans le carnet et se réaffiche depuis l’agenda.',
+      'editor.holidayClash' => ({required num n, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+        n,
+        one: 'Attention, ${n} tombe pendant les vacances : ${names}. ',
+        other: 'Attention, ${n} tombent pendant les vacances : ${names}. ',
+      ),
+      'editor.holidayZoneHint' => 'Indiquez votre zone pour sauter les semaines de vacances scolaires. ',
+      'editor.holidays' => 'Vacances scolaires',
+      'editor.holidaysUnavailable' => 'Le calendrier des vacances est indisponible. Vérifiez les semaines de vacances après l’ajout. ',
+      'editor.hours' => 'Heures',
+      'editor.ignoreHolidays' => 'Ne pas en tenir compte',
+      'editor.italic' => 'Italique',
+      'editor.journalUnavailable' => 'Saisie indisponible dans PRONOTE',
+      'editor.journalUnavailableHint' => 'Vous pouvez modifier votre pense-bête et votre rappel.',
+      'editor.lessonPlaceholder' => 'Déroulé, notions, exercices…',
+      'editor.lessonTitle' => 'Titre de la séance',
+      'editor.link' => 'Lien',
+      'editor.linkAddress' => 'Adresse du lien',
+      'editor.minutes' => 'Minutes',
+      'editor.newEntry' => 'Nouvelle fiche',
+      'editor.noAssignment' => 'Aucun devoir.',
+      'editor.noDocument' => 'Aucun document.',
+      'editor.noHolidayClash' => 'Aucune séance ne tombe pendant les vacances. ',
+      'editor.noLessonContent' => 'Aucun contenu de séance saisi.',
+      'editor.noReminder' => 'Aucun rappel',
+      'editor.numberedList' => 'Liste numérotée',
+      'editor.openFailed' => 'Ouverture impossible.',
+      'editor.openInTeacherSpace' => 'Ouvrez la séance dans votre espace professeur.',
+      'editor.openLink' => 'Ouvrir le lien',
+      'editor.plannedCategory' => ({required Object single}) => 'Vous aviez préparé le type « ${single} ». Choisissez le contenu auquel il s’applique.',
+      'editor.practicalWork' => 'Travaux pratiques',
+      'editor.previousLesson' => ({required Object start}) => 'Séance précédente · ${start}',
+      'editor.pronoteDocument' => 'Document PRONOTE',
+      'editor.pronoteHost' => ({required Object host}) => 'PRONOTE · ${host}',
+      'editor.pronoteReadOnly' => 'Emploi du temps PRONOTE · Lecture seule',
+      'editor.pronoteReconnectDocument' => 'Reconnectez votre Espace Professeurs pour ouvrir ce document.',
+      'editor.pronoteReconnectJournal' => 'Reconnectez votre Espace Professeurs pour accéder au cahier de textes.',
+      'editor.readingHolidays' => 'Lecture du calendrier des vacances… ',
+      'editor.reconnectedDocument' => 'Connexion rétablie. Vous pouvez ouvrir le document.',
+      'editor.reminder' => 'Rappel',
+      'editor.reminderAtStart' => 'À l’heure prévue',
+      'editor.reminderDayBefore' => 'La veille',
+      'editor.reminderDays' => ({required Object n}) => '${n} jours avant',
+      'editor.reminderDelay' => 'Délai avant l’événement',
+      'editor.reminderHours' => ({required Object n}) => '${n} h avant',
+      'editor.reminderMinutes' => ({required Object n}) => '${n} min avant',
+      'editor.reminderRange' => 'Choisissez un délai entre 1 minute et 30 jours.',
+      'editor.reminderThreeDays' => '3 jours avant',
+      'editor.removeAssignment' => 'Retirer le devoir',
+      'editor.removeContent' => 'Retirer ce contenu',
+      'editor.removeDocument' => 'Retirer le document',
+      'editor.removeTask' => 'Enlever la tâche',
+      'editor.repeat' => 'Répétition',
+      'editor.repeatContentHint' => 'Le contenu reste propre à chaque séance.',
+      'editor.repeatEvents' => ({required Object count, required Object date}) => '${count} événements, jusqu’au ${date}. ',
+      'editor.repeatEveryOtherWeek' => 'Une semaine sur deux',
+      'editor.repeatLessons' => ({required Object count, required Object date}) => '${count} cours, jusqu’au ${date}. ',
+      'editor.repeatOnce' => 'Une seule fois',
+      'editor.repeatUntil' => 'Jusqu’au',
+      'editor.repeatWeekly' => 'Chaque semaine',
+      'editor.replaceWithFile' => 'Remplacer par un fichier',
+      'editor.replaceWithLink' => 'Remplacer par un lien',
+      'editor.room' => 'Salle',
+      'editor.roomHint' => 'Ex. B12',
+      'editor.saveAndSync' => 'Enregistrer et synchroniser le cahier',
+      'editor.savedWithoutNotifications' => 'Fiche enregistrée. Autorisez les notifications dans les réglages du téléphone.',
+      'editor.scheduleDetails' => 'Horaires, classe et rappel',
+      'editor.skipHoliday' => 'Ne pas créer celui qui tombe pendant les vacances',
+      'editor.skipHolidays' => ({required Object clashCount}) => 'Ne pas créer les ${clashCount} qui tombent pendant les vacances',
+      'editor.skippedWeeks' => ({required num n, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+        n,
+        one: '${n} semaine de vacances est sautée : ${names}. ',
+        other: '${n} semaines de vacances sont sautées : ${names}. ',
+      ),
+      'editor.start' => 'Début',
+      'editor.strike' => 'Barré',
+      'editor.test' => 'Devoir sur table',
+      'editor.time' => 'Heure',
+      'editor.title' => 'Titre',
+      'editor.titleHint' => 'Ex. Mathématiques',
+      'editor.titleRequired' => 'Donnez un titre à la fiche.',
+      'editor.toPrepare' => 'À préparer',
+      'editor.tutorial' => 'Travaux dirigés',
+      'editor.type' => 'Type',
+      'editor.underline' => 'Souligné',
+      'editor.unit' => 'Unité',
+      'editor.viewInPronote' => 'Voir dans PRONOTE',
+      'holidays.unavailable' => 'Le calendrier des vacances scolaires est momentanément indisponible.',
+      'home.add' => 'Ajouter',
+      'home.categoryRead' => 'Type relevé lors de la dernière lecture de PRONOTE.',
+      'home.categoryUnread' => 'Le type de contenu n’a pas pu être relu dans PRONOTE.',
+      'home.conflicts' => ({required Object notes}) => '${notes} fiches sont à comparer.',
+      'home.emptyBoards' => 'Votre premier écran',
+      'home.emptyBoardsHint' => 'Composez un écran avec une consigne, une horloge ou un minuteur.',
+      'home.emptyDay' => 'La journée est libre',
+      'home.emptyDayHint' => 'Ajoutez un cours ou un événement à votre agenda.',
+      'home.emptyFilteredHint' => 'Choisissez une autre date ou une autre classe.',
+      'home.emptyGroup' => 'Aucune séance pour cette classe',
+      'home.emptyHistory' => 'Aucune séance dans l’historique',
+      'home.emptyNotes' => 'Une page libre',
+      'home.emptyNotesHint' => 'Notez ce qu’il faudra préparer ou rendre.',
+      'home.eventCount' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+        n,
+        one: '${n} événement',
+        other: '${n} événements',
+      ),
+      'home.exportPdf' => 'Exporter en PDF',
+      'home.history' => 'Historique',
+      'home.journalDiffers' => 'Des séances diffèrent de PRONOTE.',
+      'home.lessonCount' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+        n,
+        one: '${n} séance',
+        other: '${n} séances',
+      ),
+      'home.lessonsOn' => ({required Object day}) => 'Séances au ${day}',
+      'home.links' => 'Liens',
+      'home.markDone' => 'Marquer comme terminée',
+      'home.markTodo' => 'Marquer comme à faire',
+      'home.myLinks' => 'Mes liens',
+      'home.nextWeek' => 'Semaine suivante',
+      'home.oneConflict' => 'Une fiche est à comparer.',
+      'home.openNotebook' => 'Voir mon carnet',
+      'home.pdfFailed' => 'Le PDF n’a pas pu être enregistré.',
+      'home.previousWeek' => 'Semaine précédente',
+      'home.pronoteRateLimited' => 'PRONOTE limite temporairement les connexions. Rouvrez la séance dans quelques minutes pour actualiser son type.',
+      'home.reminderMissing' => 'Cette fiche ne figure plus dans votre agenda.',
+      'home.reminderOtherNotebook' => 'Ce rappel appartient à un autre carnet.',
+      'home.showHidden' => 'Afficher les cours masqués',
+      'home.sync' => 'Synchroniser',
+      'home.syncHint' => 'Rafraîchir les cours PRONOTE et le carnet',
+      'home.tasks' => 'Tâches',
+      'home.weekOf' => ({required Object monday}) => 'Semaine du ${monday}',
+      'journal.compareMany' => ({required Object count}) => 'Comparer ${count} séances avec PRONOTE',
+      'journal.compareOne' => 'Comparer une séance avec PRONOTE',
+      'journal.hint' => 'Choisissez la version à conserver des deux côtés.',
+      'journal.keepCafeLatte' => 'Conserver Café Latte',
+      'journal.keepPronote' => 'Conserver PRONOTE',
+      'journal.title' => 'Versions de la séance',
+      'journal.upToDate' => 'Toutes les séances sont à jour.',
+      'journal.valueLine' => ({required Object label, required Object value}) => '${label} · ${value}',
+      'notebook.attachmentUnavailable' => 'Une pièce jointe est indisponible sur cet appareil.',
+      'notebook.cancelled' => 'Cours annulé',
+      'notebook.changedElsewhere' => 'Cette fiche a été modifiée sur un autre appareil.',
+      'notebook.entryChanged' => 'Cette fiche a changé. Rouvrez-la avant d’enregistrer.',
+      'notebook.entryChangedCompare' => 'La fiche a changé. Consultez les deux versions à nouveau.',
+      'notebook.entryTooLarge' => 'La fiche dépasse la taille disponible.',
+      'notebook.event' => 'Événement',
+      'notebook.fieldTooLong' => 'Un champ dépasse 32 000 caractères.',
+      'notebook.incompleteTransfer' => 'Le transfert du fichier est incomplet.',
+      'notebook.invalidOrigin' => 'Indiquez l’adresse HTTP ou HTTPS de votre serveur, sans chemin.',
+      'notebook.itemUnavailable' => 'Cet élément n’est plus disponible.',
+      'notebook.lessonChanged' => 'La séance a changé. Comparez les nouvelles versions.',
+      'notebook.localFailed' => 'Le carnet local n’a pas pu être ouvert.',
+      'notebook.note' => 'Note',
+      'notebook.planned' => ({required Object draft}) => 'Prévu · ${draft}',
+      'notebook.pronoteUnavailable' => 'Agenda synchronisé avec Café Latte. PRONOTE est indisponible, réessayez plus tard.',
+      'notebook.rejectedEntries' => ({required Object rejected}) => 'Le serveur a refusé ces fiches : ${rejected}. Elles restent sur le téléphone.',
+      'notebook.reminderPermission' => 'Vérifiez les autorisations de rappel dans les réglages du téléphone.',
+      'notebook.serverStatus' => ({required Object statusCode}) => 'Le serveur a répondu avec le code ${statusCode}.',
+      'notebook.serverUnreachable' => 'Le serveur du carnet est momentanément injoignable. Réessayez dans un instant.',
+      'notebook.sessionExpired' => 'La session ou le code a expiré. Demandez un nouveau code.',
+      'notebook.syncBeforeChoosing' => 'Synchronisez les modifications du téléphone avant de choisir une version PRONOTE.',
+      'notebook.syncUnavailable' => 'Synchronisation indisponible. Vos modifications restent sur cet appareil.',
+      'notebook.task' => 'Travail à rendre',
+      'notebook.titleTooLong' => 'Le titre est limité à 300 caractères.',
+      'notebook.toCheck' => 'À vérifier',
+      'notebook.tooManyAttempts' => 'Trop de tentatives. Patientez avant de réessayer.',
+      'notebook.tooManyTasks' => 'Une séance peut contenir 300 tâches au maximum.',
+      'notebook.unknownPronoteState' => 'État de PRONOTE inconnu.',
+      'notebook.unreadableResponse' => 'La réponse du serveur est illisible. Réessayez dans un instant.',
+      'reminders.channelDescription' => 'Rappels du calendrier',
+      'reminders.channelName' => 'Agenda',
+      'school.accountChanged' => 'Le compte ouvert a changé.',
+      'school.accountLinked' => 'Compte professeur lié',
+      'school.addSchool' => 'Ajouter un établissement…',
+      'school.automaticRedirect' => 'Redirection automatique par PRONOTE',
+      'school.cameraPermission' => 'Autorisez la caméra ou importez une image du QR.',
+      'school.categoryConfirmed' => 'Type enregistré et relu dans PRONOTE.',
+      'school.categoryNotConfirmed' => 'PRONOTE n’a pas confirmé le type.',
+      'school.changeCategory' => 'Changer le type',
+      'school.checkPin' => 'Vérifier le PIN',
+      'school.chooseQr' => 'Choisissez le QR d’ajout de compte de votre Espace Professeurs.',
+      'school.chooseRenewMode' => 'Choisissez un mode pour renouveler la connexion',
+      'school.contentCategory' => ({required Object block}) => 'Type de contenu · ${block}',
+      'school.coursesChanged' => ({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).',
+      'school.credentials' => 'Identifiant',
+      'school.credentialsRequired' => 'Indiquez vos identifiants PRONOTE.',
+      'school.credentialsWarning' => 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.',
+      'school.entHint' => 'Ouvrez PRONOTE dans votre ENT et générez un QR d’ajout de compte. Revenez ensuite l’importer ici.',
+      'school.entPortal' => 'Portail de connexion',
+      'school.fieldUnavailable' => 'Champ indisponible',
+      'school.frameQr' => 'Cadrez le QR d’ajout de compte PRONOTE.',
+      'school.hideModes' => 'Masquer les modes',
+      'school.imageTooLarge' => 'Choisissez une image de moins de 12 Mo.',
+      'school.imageTooLargeShort' => 'Image trop volumineuse.',
+      'school.import' => 'Importer',
+      'school.imported' => 'Importé depuis PRONOTE',
+      'school.journalReadOnly' => 'Cahier en lecture seule',
+      'school.journalReadOnlyHint' => 'La saisie du cahier est indisponible pour ce créneau. Votre préparation reste dans Café Latte.',
+      'school.journalTitle' => 'Cahier de textes PRONOTE',
+      'school.keptInCafeLatte' => 'Préparation conservée dans Café Latte.',
+      'school.keptLocally' => 'Préparation locale conservée. Connectez votre espace professeur pour la publier.',
+      'school.linkHint' => 'La liaison est facultative. Le serveur Café Latte conserve un jeton chiffré pour synchroniser le cahier. Café Latte est indépendant d’Index Éducation, éditeur de PRONOTE.',
+      'school.linkTeacherAccount' => 'Relier mon compte professeur',
+      'school.linkTeacherAccountShort' => 'Relier le compte professeur',
+      'school.linkToEdit' => 'Reliez votre compte professeur pour modifier ce cahier.',
+      'school.linked' => ({required Object changed}) => 'Compte professeur relié. ${changed} cours ajouté(s) ou actualisé(s).',
+      'school.mode' => 'Mode de connexion',
+      'school.nextDue' => ({required Object nextDue}) => 'Échéance proposée pour un nouveau devoir : ${nextDue}.',
+      'school.noReadableQr' => 'Aucun QR lisible dans cette image.',
+      'school.openEnt' => 'Ouvrir mon ENT',
+      'school.password' => 'Mot de passe PRONOTE',
+      'school.pin' => 'PIN de sécurité du compte PRONOTE',
+      'school.pinRequired' => 'Indiquez votre PIN de sécurité.',
+      'school.portal' => 'Code UAI ou adresse du portail PRONOTE',
+      'school.portalFailed' => 'Impossible d’ouvrir le portail de votre établissement.',
+      'school.pronoteCategory' => 'Type dans PRONOTE',
+      'school.publicationKept' => ({required Object publication}) => 'Date de publication conservée : ${publication}.',
+      'school.publicationToday' => 'Le cahier de cette séance sera publié à la date du jour.',
+      'school.publish' => 'Publier',
+      'school.publishAllDescription' => 'Les autres éléments actuellement en brouillon deviendront également visibles.',
+      'school.publishAllTitle' => 'Publier tout le cahier ?',
+      'school.publishConfirmed' => 'Envoi confirmé par une relecture du cahier PRONOTE.',
+      'school.publishToPronote' => 'Publier dans PRONOTE',
+      'school.qrCode' => 'QR code',
+      'school.qrCodeLabel' => 'Code temporaire du QR',
+      'school.qrCodeRequired' => 'Indiquez les quatre chiffres choisis pour le QR.',
+      'school.qrHint' => 'Dans votre Espace Professeurs, ouvrez le QR d’ajout de compte mobile et choisissez son code à quatre chiffres.',
+      'school.qrRead' => ({required Object host}) => 'QR professeur lu · ${host}',
+      'school.qrRequired' => 'Importez le QR d’ajout de compte généré dans votre Espace Professeurs.',
+      'school.qrTooLarge' => 'QR trop volumineux.',
+      'school.readLesson' => 'Lire la séance PRONOTE',
+      'school.ready' => 'Prêt à envoyer',
+      'school.refreshCourses' => 'Rafraîchir la liste des cours',
+      'school.saveCategory' => 'Enregistrer le type',
+      'school.schools' => 'Établissements PRONOTE',
+      'school.syncBeforeCompare' => 'La fiche doit être synchronisée avec Café Latte avant de comparer son cahier.',
+      'school.teacherQrRequired' => 'Un QR de l’Espace Professeurs est requis.',
+      'school.teacherUnavailable' => 'La connexion professeur est indisponible sur ce serveur.',
+      'school.timetableEmpty' => 'Aucun texte publié dans l’emploi du temps pour cette séance',
+      'school.timetableUpToDate' => 'À jour dans l’emploi du temps PRONOTE',
+      'school.twoVersions' => 'Deux versions à départager dans Mon carnet.',
+      'school.unlink' => 'Dissocier',
+      'school.unlinkDescription' => 'Les cours resteront dans le carnet. Leur synchronisation sera interrompue.',
+      'school.unlinkTitle' => 'Dissocier cet établissement ?',
+      'school.unlinked' => 'Compte dissocié.',
+      'school.upToDate' => 'À jour',
+      'school.usePronote' => 'Utilisez la saisie PRONOTE pour cette modification.',
+      'school.username' => 'Identifiant PRONOTE',
+      'search.hint' => 'Cherchez dans les cours, les événements, le pense-bête et vos liens. Les accents et les majuscules sont ignorés.',
+      'search.noResult' => ({required Object text}) => 'Rien ne correspond à « ${text} ». Essayez un autre mot, une classe ou une salle.',
+      'search.placeholder' => 'Un cours, une classe, un devoir, une note…',
+      'signIn.checkEmails' => 'Consultez vos e-mails',
+      'signIn.code' => 'Code temporaire',
+      'signIn.codeHint' => 'Recevez un code de connexion à usage unique, sans mot de passe.',
+      'signIn.codeRequired' => 'Saisissez les six chiffres du code.',
+      'signIn.codeSent' => ({required Object text}) => 'Saisissez le code envoyé à ${text}.',
+      'signIn.email' => 'Adresse e-mail',
+      'signIn.httpWarning' => 'En HTTP, votre code de connexion et les données du carnet circulent en clair. Utilisez un réseau de confiance.',
+      'signIn.invalidEmail' => 'Indiquez une adresse e-mail valide.',
+      'signIn.localFailed' => 'Impossible d’ouvrir le carnet local.',
+      'signIn.offlineHint' => 'Gratuit, avec les fiches sur cet appareil.',
+      'signIn.openMyNotebook' => 'Ouvrir mon carnet',
+      'signIn.privacy' => 'Confidentialité de ce serveur',
+      'signIn.privacyFailed' => 'Impossible d’ouvrir la politique de confidentialité.',
+      'signIn.requestAnotherCode' => 'Demander un autre code',
+      'signIn.requestCode' => 'Recevoir mon code',
+      'signIn.resetServer' => 'Rétablir l’adresse par défaut',
+      'signIn.serverAddress' => 'Adresse du serveur',
+      'signIn.serverHint' => 'Adresse du carnet web à utiliser pour votre prochaine connexion.',
+      'signIn.serverSetting' => 'Serveur du carnet',
+      'signIn.signIn' => 'Se connecter',
+      'signIn.title' => 'Connexion',
+      'signIn.useOffline' => 'Utiliser hors-ligne',
+      'signIn.waiting' => 'Un instant…',
+      'subscription.accountHint' => ({required Object authority, required Object email}) => 'Sur ${authority}, utilisez le compte ${email}.',
+      'subscription.active' => 'Votre carnet synchronisé est actif.',
+      'subscription.browserFailed' => 'Impossible d’ouvrir le carnet dans le navigateur.',
+      'subscription.check' => 'Vérifier mon abonnement',
+      'subscription.checking' => 'Vérification de l’abonnement…',
+      'subscription.freeOnServer' => 'La synchronisation est gratuite sur ce serveur.',
+      'subscription.inactive' => 'Aucun abonnement actif sur ce serveur.',
+      'subscription.manage' => 'Gérer mon abonnement',
+      'subscription.manageOnWeb' => 'Gérer mon abonnement sur le web',
+      'subscription.managedOnWeb' => 'Cet abonnement se gère dans Mon compte sur le carnet web.',
+      'subscription.monthlyUnavailable' => 'La formule mensuelle est indisponible pour le moment.',
+      'subscription.noActiveSubscription' => 'Aucun abonnement actif retrouvé pour ce compte.',
+      'subscription.pageFailed' => 'Impossible d’ouvrir cette page.',
+      'subscription.paymentPending' => 'Votre paiement est en cours de confirmation.',
+      'subscription.privacy' => 'Confidentialité',
+      'subscription.refresh' => 'Actualiser',
+      'subscription.renewalHint' => 'Renouvellement automatique. Résiliation dans les réglages de votre boutique.',
+      'subscription.restorePurchases' => 'Restaurer mes achats',
+      'subscription.storeFailed' => 'Impossible d’ouvrir votre boutique.',
+      'subscription.storeUnavailable' => 'La boutique est momentanément indisponible.',
+      'subscription.subscribeMonthly' => ({required Object priceString}) => 'Souscrire · ${priceString} / mois',
+      'subscription.subscribeOnWeb' => 'Souscrire sur le web',
+      'subscription.terms' => 'Conditions d’utilisation',
+      'subscription.title' => 'Abonnement au carnet',
+      _ => null,
+    };
+  }
+}

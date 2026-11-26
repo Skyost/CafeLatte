@@ -1,0 +1,551 @@
+import { archiveFiles, type NotebookArchive } from '#shared/notebook-archive'
+import { addLessonFile, clearDraftFiles, readLessonFile } from '~/utils/lesson-files'
+import { ref, computed, shallowRef } from 'vue'
+import { ApiError, readApiResponse } from '~/utils/api-response'
+import { errorText } from '~/utils/planner'
+import type { JournalConflict } from '../../shared/journal'
+import { validateItem, type ItemData, type PlannerItem } from '#shared/planner'
+
+export type { ItemData, PlannerItem } from '#shared/planner'
+
+const localKey = 'cafe-latte.local.v1'
+const localCreatedKey = 'cafe-latte.local.created'
+const preferenceKey = 'cafe-latte.mode'
+const mode = ref<'loading' | 'unavailable' | 'signed-out' | 'local' | 'account'>('loading')
+const hasLocalNotebook = ref<boolean>()
+const email = ref('')
+const records = ref<PlannerItem[]>([])
+const items = computed(() => records.value.filter(item => !item.deleted && item.data.sourceCalendarKind !== 'excluded'))
+const feedConnected = ref(false)
+const schoolCalendar = ref(false)
+const journalState = ref<{
+  status: string
+  pulled: number
+  pushed: number
+  pending: number
+  conflicts: number
+}>()
+const conflicts = ref<JournalConflict[]>([])
+let journalQueue: Promise<void> = Promise.resolve()
+let lastJournal = 0
+const pending = ref(0)
+const busy = computed(() => pending.value > 0)
+const error = shallowRef<unknown>()
+const syncError = shallowRef<unknown>()
+const currentError = computed(() => error.value ?? syncError.value)
+const displayError = computed(() => currentError.value ? errorText(currentError.value) : '')
+const connectionLost = computed(() => currentError.value instanceof ApiError && currentError.value.code === 'connection')
+let initialized = false
+let generation = 0
+let refreshId = 0
+let itemCursor = 0
+let lastFeed = 0
+
+/** Extract the school portal when a provider session must be renewed. */
+export function teacherReconnectPortal(error: unknown) {
+  return error instanceof ApiError && error.code === 'teacher_login_required' ? error.portal : undefined
+}
+// A Blob body is sent as is. With `binary`, a successful answer is returned as a Blob.
+async function api<T>(path: string, method = 'GET', body?: unknown, binary = false): Promise<T> {
+  const requestGeneration = generation
+  const raw = body instanceof Blob
+  const request = fetch('/api/' + path, {
+    method,
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: {
+      ...(method !== 'GET' && { 'Content-Type': raw ? 'application/octet-stream' : 'application/json' }),
+      ...(binary && { Accept: 'application/octet-stream' }),
+      ...(email.value && { 'X-Cafe-Account': email.value })
+    },
+    ...(method !== 'GET' && { body: raw ? body : JSON.stringify(body ?? {}) })
+  })
+  try {
+    return await readApiResponse<T>(request, binary)
+  }
+  catch (error) {
+    if (requestGeneration === generation && mode.value === 'account' && error instanceof ApiError
+      && error.status === 401 && !path.startsWith('auth/verify')) clear()
+    throw error
+  }
+}
+async function action<T>(work: () => Promise<T>) {
+  pending.value++
+  error.value = undefined
+  try {
+    return await work()
+  }
+  catch (e) {
+    error.value = e
+    throw e
+  }
+  finally {
+    pending.value--
+  }
+}
+function clear() {
+  ++generation
+  ++refreshId
+  itemCursor = 0
+  syncError.value = undefined
+  mode.value = 'signed-out'
+  records.value = []
+  email.value = ''
+  feedConnected.value = false
+  schoolCalendar.value = false
+  lastFeed = 0
+  lastJournal = 0
+  journalState.value = undefined
+  conflicts.value = []
+}
+function localRows(): PlannerItem[] {
+  const value: unknown = JSON.parse(localStorage.getItem(localKey) || '[]')
+  if (!Array.isArray(value) || value.some(x => !x?.id || !x.revision || validateItem(x.data)))
+    throw new Error('Impossible de lire l’agenda de ce navigateur.')
+  return value
+}
+function loadLocal() {
+  const stored = localRows()
+  // Remember even an empty notebook after closing it or signing in to an account.
+  localStorage.setItem(localCreatedKey, '1')
+  hasLocalNotebook.value = true
+  clear()
+  mode.value = 'local'
+  records.value = stored
+  localStorage.setItem(preferenceKey, 'local')
+}
+async function loadRemote() {
+  const ticket = ++refreshId
+  const account = generation
+  let more: boolean
+  do {
+    const page = await api<{ items: PlannerItem[], cursor?: number, reset?: boolean, more?: boolean }>('items?after=' + itemCursor)
+    if (account !== generation || ticket !== refreshId) return
+    const rows = new Map((page.reset ? [] : records.value).map(i => [i.id, i]))
+    for (const item of page.items) {
+      if ((rows.get(item.id)?.revision ?? 0) <= item.revision) rows.set(item.id, item)
+    }
+    records.value = [...rows.values()]
+    itemCursor = page.cursor ?? 0
+    more = page.more === true
+  } while (more)
+}
+async function account(address: string) {
+  clear()
+  mode.value = 'account'
+  email.value = address
+  localStorage.removeItem(preferenceKey)
+  const revision = generation
+  const [, feed] = await Promise.all([
+    loadRemote(),
+    api<{ connected: boolean, linkedSchool: boolean, lastRefresh: number }>('integrations/pronote')
+  ])
+  if (revision !== generation) return
+  feedConnected.value = feed.connected
+  schoolCalendar.value = feed.linkedSchool
+  lastFeed = feed.lastRefresh
+  backgroundSync()
+}
+function syncJournalNow() {
+  const session = generation
+  const work = journalQueue
+    .catch(() => {})
+    .then(async () => {
+      if (session !== generation || mode.value !== 'account') return
+      lastJournal = Date.now()
+      const state = await api<NonNullable<typeof journalState.value>>('integrations/journal/sync', 'POST')
+      if (session !== generation) return
+      const result = state.conflicts
+        ? await api<{ conflicts: JournalConflict[] }>('integrations/journal/conflicts')
+        : { conflicts: [] }
+      if (session !== generation) return
+      journalState.value = state
+      conflicts.value = result.conflicts
+      await loadRemote()
+    })
+  journalQueue = work
+  return work
+}
+function resolveConflict(conflict: JournalConflict, choice: 'local' | 'remote') {
+  return action(async () => {
+    await api('integrations/journal/resolve', 'POST', {
+      itemId: conflict.itemId,
+      revision: conflict.revision,
+      remoteVersion: conflict.remoteVersion,
+      choice
+    })
+    await syncJournalNow()
+  })
+}
+let backgroundSession: number | undefined
+async function backgroundSync() {
+  const session = generation
+  if (mode.value !== 'account' || document.hidden || backgroundSession === session) return
+  backgroundSession = session
+  let syncIssue: unknown
+  function report(errorCaught: unknown) {
+    if (session !== generation) return
+    if (errorCaught instanceof ApiError && (errorCaught.code === 'journal_busy' || errorCaught.status === 402)) return
+    syncIssue = errorCaught
+  }
+  try {
+    if (feedConnected.value && Date.now() - lastFeed >= 15 * 60_000) {
+      await refreshFeedNow(false).catch(report)
+    }
+    if (session === generation && Date.now() - lastJournal >= 60_000) {
+      await syncJournalNow().catch(report)
+      if (session === generation) syncError.value = syncIssue
+    }
+    else if (session === generation && syncIssue) syncError.value = syncIssue
+  }
+  finally {
+    if (backgroundSession === session) backgroundSession = undefined
+  }
+}
+async function init() {
+  function detectLocalNotebook() {
+    // Older notebooks can have saved entries without a creation marker.
+    hasLocalNotebook.value = localCreatedKey in localStorage || localKey in localStorage
+  }
+  detectLocalNotebook()
+  window.addEventListener('storage', (e) => {
+    if (e.storageArea === localStorage && (e.key === localCreatedKey || e.key === localKey || e.key === null))
+      detectLocalNotebook()
+    if (mode.value === 'local' && e.key === localKey)
+      void action(async () => {
+        records.value = localRows()
+      }).catch(() => {})
+  })
+  document.addEventListener('visibilitychange', backgroundSync)
+  window.addEventListener('online', backgroundSync)
+  window.setInterval(backgroundSync, 60_000)
+  await restoreSession()
+}
+/** Retry the initial session check without attaching another set of listeners. */
+async function restoreSession() {
+  error.value = undefined
+  mode.value = 'loading'
+  if (localStorage.getItem(preferenceKey) === 'local') {
+    loadLocal()
+    return
+  }
+  try {
+    const me = await api<{ email: string }>('auth/me')
+    await account(me.email)
+  }
+  catch (e) {
+    if (e instanceof ApiError && e.status === 401) clear()
+    else {
+      mode.value = 'unavailable'
+      error.value = e
+    }
+  }
+}
+/** Verify connectivity with a read; a failed save or publication must not be replayed here. */
+function checkConnection() {
+  return action(async () => {
+    await loadRemote()
+    syncError.value = undefined
+  })
+}
+function requestCode(address: string) {
+  return action(() => api('auth/request', 'POST', { email: address }))
+}
+function verifyCode(address: string, code: string) {
+  return action(async () => {
+    const result = await api<{ email: string }>('auth/verify', 'POST', { email: address, code })
+    await account(result.email)
+  })
+}
+function logout() {
+  return action(async () => {
+    if (mode.value === 'account') {
+      const prefix = entryDraftPrefix(email.value)
+      await api('auth/logout', 'POST')
+      await clearDraftFiles(prefix).catch(() => {})
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith(prefix)) localStorage.removeItem(key)
+      }
+    }
+    localStorage.removeItem(preferenceKey)
+    clear()
+  })
+}
+function refresh() {
+  return action(async () => {
+    if (mode.value === 'local') records.value = localRows()
+    else if (mode.value === 'account') {
+      await loadRemote()
+      await syncJournalNow()
+      syncError.value = undefined
+    }
+  })
+}
+async function mutate(data: ItemData, id: string, base: number, deleted = false) {
+  const message = validateItem(data)
+  if (message) throw new Error(message)
+  const session = generation
+  if (mode.value === 'local') {
+    const update = () => {
+      if (session !== generation) throw new Error('L’espace de travail a changé.')
+      const rows = localRows()
+      const index = rows.findIndex(x => x.id === id)
+      if ((rows[index]?.revision || 0) !== base)
+        throw new Error('Cette fiche a changé dans un autre onglet. Actualisez votre agenda.')
+      const item = {
+        id,
+        data,
+        deleted,
+        revision: base + 1
+      }
+      if (index < 0) rows.push(item)
+      else rows[index] = item
+      localStorage.setItem(localKey, JSON.stringify(rows))
+      records.value = rows
+      return item
+    }
+    if (navigator.locks) return navigator.locks.request(localKey, update)
+    return update()
+  }
+  if (mode.value !== 'account') throw new Error('Ouvrez un espace pour enregistrer une fiche.')
+  let item: PlannerItem
+  try {
+    ;({ item } = await api<{ item: PlannerItem }>('items/' + encodeURIComponent(id), 'PUT', {
+      baseRevision: base,
+      deleted,
+      data
+    }))
+  }
+  catch (e) {
+    if (e instanceof ApiError && e.status === 409) await loadRemote()
+    throw e
+  }
+  if (session === generation) {
+    // Keep the last fully applied page. Other devices may have written since that cursor.
+    ++refreshId
+    const current = records.value.find(x => x.id === id)
+    if (!current || current.revision < item.revision)
+      records.value = [...records.value.filter(x => x.id !== id), item]
+  }
+  return item
+}
+function save(data: ItemData, id: string, base?: number) {
+  return action(async () => {
+    const item = await mutate(data, id, base ?? records.value.find(x => x.id === id)?.revision ?? 0)
+    if (mode.value === 'account' && data.kind === 'lesson') {
+      void syncJournalNow().catch((e) => {
+        syncError.value = new Error('Séance enregistrée. ' + errorText(e))
+      })
+    }
+    return item
+  })
+}
+/** Save several new or changed entries, then exchange with PRONOTE once for the whole set. */
+function saveMany(entries: { id: string, data: ItemData }[]) {
+  return action(async () => {
+    const stored: PlannerItem[] = []
+    for (const { id, data } of entries)
+      stored.push(await mutate(data, id, records.value.find(x => x.id === id)?.revision ?? 0))
+    if (mode.value === 'account' && entries.some(({ data }) => data.kind === 'lesson')) {
+      void syncJournalNow().catch((e) => {
+        syncError.value = new Error('Séances enregistrées. ' + errorText(e))
+      })
+    }
+    return stored
+  })
+}
+function remove(id: string, base?: number) {
+  return action(async () => {
+    const old = records.value.find(x => x.id === id)
+    if (old) await mutate(old.data, id, base ?? old.revision, true)
+  })
+}
+/** Bring back an entry deleted from this notebook, as long as no other device changed it since. */
+function undoRemove(id: string) {
+  return action(async () => {
+    const old = records.value.find(x => x.id === id)
+    if (!old?.deleted) throw new Error('Cet élément n’est plus disponible.')
+    await mutate(old.data, id, old.revision, false)
+  })
+}
+function importCalendar(file: File) {
+  return action(async () => {
+    const session = generation
+    const { readCalendar, matchCalendar, mergeLesson, calendarLimit } = await import('#shared/calendar')
+    if (file.size > calendarLimit) throw new Error('Ce calendrier dépasse 1,5 Mo.')
+    if (mode.value === 'account') {
+      const { changed } = await api<{ changed: number }>('items/import', 'POST', { calendar: await file.text() })
+      if (session === generation) await loadRemote()
+      return changed
+    }
+    const lessons = matchCalendar(await readCalendar(await file.text()), records.value)
+    let changed = 0
+    for (const lesson of lessons) {
+      if (session !== generation) throw new Error('L’espace de travail a changé.')
+      const old = records.value.find(x => x.id === lesson.id)
+      if (old?.deleted || (!old && lesson.data.sourceCalendarKind === 'excluded')) continue
+      const data = mergeLesson(old?.data, lesson.data)
+      if (JSON.stringify(data) === JSON.stringify(old?.data)) continue
+      await mutate(data, lesson.id, old?.revision || 0)
+      changed++
+    }
+    return changed
+  })
+}
+function connectFeed(url: string) {
+  return action(async () => {
+    const session = generation
+    const { changed } = await api<{ changed: number }>('integrations/pronote', 'POST', { url })
+    if (session === generation) {
+      feedConnected.value = true
+      lastFeed = Date.now()
+      await loadRemote()
+    }
+    return changed
+  })
+}
+async function refreshFeedNow(force: boolean) {
+  const session = generation
+  const { changed } = await api<{ changed: number }>('integrations/pronote/refresh', 'POST', { force })
+  if (session === generation) {
+    lastFeed = Date.now()
+    await loadRemote()
+  }
+  return changed
+}
+function refreshFeed(force = false) {
+  return action(() => refreshFeedNow(force))
+}
+function disconnectFeed() {
+  return action(async () => {
+    const session = generation
+    await api('integrations/pronote', 'DELETE')
+    if (session === generation) feedConnected.value = false
+  })
+}
+/** Bind every asynchronous step to the notebook that initiated the transfer. */
+function archiveSession() {
+  const ticket = generation
+  const local = mode.value === 'local'
+  function check() {
+    if (ticket !== generation || (!local && mode.value !== 'account')) throw Error('Le carnet ouvert a changé.')
+  }
+  check()
+  return { local, check }
+}
+async function exportNotebook() {
+  const { local, check } = archiveSession()
+  const rows = local ? localRows() : (await api<{ items: PlannerItem[] }>('items')).items
+  const { createArchive } = await import('~/utils/notebook-archive')
+  const result = await createArchive(rows, (id) => {
+    check()
+    return readLessonFile(id, local, api)
+  })
+  check()
+  return result
+}
+async function restoreNotebook(archive: NotebookArchive) {
+  const { local, check } = archiveSession()
+  const { decodeArchiveFile } = await import('~/utils/notebook-archive')
+  const rows = local ? localRows() : (await api<{ items: PlannerItem[] }>('items')).items
+  const active = new Set(rows.filter(i => !i.deleted).map(i => i.id))
+  const missing = archive.items.filter(i => !active.has(i.id))
+  for (const id of archiveFiles(missing)) {
+    check()
+    const bytes = decodeArchiveFile(archive.files[id]!)
+    const uploaded = await addLessonFile(new File([bytes], id), local, api)
+    if (uploaded.fileId !== id) throw Error('Le transfert d’une pièce jointe a échoué.')
+  }
+  check()
+  if (local) {
+    const merge = () => {
+      check()
+      const current = new Map(localRows().map(item => [item.id, item]))
+      let restored = 0
+      for (const { id, data } of missing) {
+        const old = current.get(id)
+        if (old && !old.deleted) continue
+        current.set(id, { id, revision: (old?.revision ?? 0) + 1, deleted: false, data })
+        restored++
+      }
+      const result = [...current.values()]
+      localStorage.setItem(localKey, JSON.stringify(result))
+      records.value = result
+      return restored
+    }
+    return navigator.locks ? navigator.locks.request(localKey, merge) : merge()
+  }
+  let restored = 0, size = 0
+  let batch: NotebookArchive['items'] = []
+  const encoder = new TextEncoder()
+  async function send() {
+    check()
+    const result = await api<{ restored: number }>('items/restore', 'POST', { items: batch })
+    restored += result.restored
+    batch = []
+    size = 0
+  }
+  try {
+    for (const item of missing) {
+      const bytes = encoder.encode(JSON.stringify(item)).length + 1
+      if (batch.length && (batch.length >= 100 || size + bytes > 256 * 1024)) await send()
+      batch.push(item)
+      size += bytes
+    }
+    if (batch.length) await send()
+  }
+  finally {
+    if (mode.value === 'account') {
+      check()
+      await loadRemote()
+    }
+  }
+  return restored
+}
+
+/** Expose the shared notebook state and account-aware commands to the browser views. */
+export function useWorkspace() {
+  if (import.meta.client && !initialized) {
+    initialized = true
+    onNuxtReady(() => {
+      void init().catch(() => {
+        clear()
+        error.value = new Error('Stockage du navigateur indisponible.')
+      })
+    })
+  }
+  return {
+    accountRequest: api,
+    reloadItems: loadRemote,
+    restoreSession,
+    email,
+    mode,
+    hasLocalNotebook,
+    items,
+    busy,
+    error: displayError,
+    connectionLost,
+    checkConnection,
+    journalState,
+    conflicts,
+    resolveConflict,
+    syncJournal: () => action(syncJournalNow),
+    feedConnected,
+    schoolCalendar,
+    requestCode,
+    verifyCode,
+    openLocal: () => action(async () => loadLocal()),
+    logout,
+    refresh,
+    save,
+    saveMany,
+    remove,
+    undoRemove,
+    exportNotebook,
+    restoreNotebook,
+    importCalendar,
+    connectFeed,
+    refreshFeed,
+    disconnectFeed
+  }
+}

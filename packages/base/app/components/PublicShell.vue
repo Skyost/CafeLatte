@@ -1,0 +1,351 @@
+<script setup lang="ts">
+import { ArrowRight, CodeXml, Menu, X } from '@lucide/vue'
+
+/** The website uses its own root. A standalone notebook passes null. */
+const { siteRoot = '/' } = defineProps<{ siteRoot?: string | null }>()
+defineEmits<{ about: [] }>()
+
+const carnetLinks = useCarnetLinks()
+const route = useRoute()
+const menu = ref(false)
+const onWebsite = computed(() => siteRoot === '/')
+const homeLabel = computed(() => siteRoot ? 'Café Latte, accueil' : 'Café Latte, mon carnet')
+const discovery = [
+  { path: '#fonctionnalites', title: 'Fonctionnalités' },
+  { path: 'tarifs', title: 'Tarifs' },
+  { path: 'faq', title: 'Questions fréquentes', shortTitle: 'FAQ' }
+]
+watch(() => route.fullPath, () => {
+  menu.value = false
+})
+</script>
+
+<template>
+  <div class="public-site">
+    <a
+      class="skip"
+      href="#page-content"
+    >Aller au contenu</a>
+    <header class="public-header">
+      <div class="public-nav">
+        <NuxtLink
+          :to="siteRoot || '/carnet'"
+          :aria-label="homeLabel"
+        ><LatteBrand /></NuxtLink>
+        <button
+          class="public-menu"
+          type="button"
+          aria-controls="public-links"
+          :aria-expanded="menu"
+          :aria-label="menu ? 'Fermer le menu' : 'Ouvrir le menu'"
+          @click="menu = !menu"
+        >
+          <X v-if="menu" /><Menu v-else />
+        </button>
+        <nav
+          id="public-links"
+          :class="{ open: menu }"
+          aria-label="Navigation principale"
+        >
+          <template v-if="siteRoot">
+            <NuxtLink
+              v-for="link in discovery"
+              :key="link.path"
+              :to="siteRoot + link.path"
+              :active-class="link.path.startsWith('#') ? '' : undefined"
+              :exact-active-class="link.path.startsWith('#') ? '' : undefined"
+              :aria-current="onWebsite && route.path === '/' && route.hash === link.path ? 'location' : undefined"
+              @click="menu = false"
+            >{{ link.shortTitle ?? link.title }}</NuxtLink>
+          </template>
+          <button
+            v-else
+            type="button"
+            class="about-link"
+            aria-haspopup="dialog"
+            @click="$emit('about')"
+          >
+            À propos
+          </button>
+          <NuxtLink
+            class="public-login"
+            :to="carnetLinks.signIn"
+            :external="onWebsite"
+            @click="menu = false"
+          >Connexion</NuxtLink>
+          <NuxtLink
+            class="bordered button primary"
+            :to="carnetLinks.signUp"
+            :external="onWebsite"
+            @click="menu = false"
+          >Créer mon carnet<ArrowRight :size="15" /></NuxtLink>
+        </nav>
+      </div>
+    </header>
+    <main
+      id="page-content"
+      tabindex="-1"
+    >
+      <slot />
+    </main>
+    <footer class="public-footer">
+      <div class="footer-about">
+        <NuxtLink
+          :to="siteRoot || '/carnet'"
+          :aria-label="homeLabel"
+        ><LatteBrand /></NuxtLink>
+        <p>Un carnet libre pour les enseignants, sous licence MIT.</p>
+        <a
+          class="footer-source"
+          :href="sourceCode.url"
+          target="_blank"
+          rel="noopener"
+        ><CodeXml :size="16" />Code source sur La Forge des communs numériques éducatifs</a>
+      </div>
+      <nav aria-label="Pied de page">
+        <div>
+          <h2>Découvrir</h2>
+          <template v-if="siteRoot">
+            <NuxtLink
+              v-for="link in discovery"
+              :key="link.path"
+              :to="siteRoot + link.path"
+            >{{ link.title }}</NuxtLink>
+          </template>
+          <button
+            v-else
+            type="button"
+            class="about-link"
+            aria-haspopup="dialog"
+            @click="$emit('about')"
+          >
+            À propos
+          </button>
+        </div>
+        <div>
+          <h2>Mon carnet</h2>
+          <NuxtLink
+            :to="carnetLinks.signUp"
+            :external="onWebsite"
+          >Ouvrir un carnet</NuxtLink>
+          <NuxtLink
+            :to="carnetLinks.signIn"
+            :external="onWebsite"
+          >Connexion</NuxtLink>
+          <NuxtLink
+            :to="carnetLinks.local"
+            :external="onWebsite"
+          >Carnet local</NuxtLink>
+        </div>
+        <div>
+          <h2>Informations</h2>
+          <NuxtLink
+            :to="carnetLinks.privacy"
+            :external="onWebsite"
+          >Confidentialité</NuxtLink>
+          <NuxtLink
+            :to="carnetLinks.terms"
+            :external="onWebsite"
+          >Conditions d’utilisation</NuxtLink>
+          <a
+            :href="sourceCode.url"
+            target="_blank"
+            rel="noopener"
+          >Code source</a>
+        </div>
+      </nav>
+    </footer>
+  </div>
+</template>
+
+<style scoped lang="scss">
+@use '@cafe-latte/base/styles/typography';
+
+.about-link {
+  width: fit-content;
+  padding: 0;
+  text-align: start;
+}
+
+.public-header {
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.public-nav {
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  justify-content: space-between;
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+  }
+
+  nav > :is(a:not(.button), .about-link) {
+    font-size: 0.91rem;
+    font-weight: 550;
+    color: var(--ink);
+  }
+
+  nav > :is(a:not(.button), .about-link):hover,
+  nav > a.router-link-exact-active:not(.button),
+  nav > a[aria-current='location'] {
+    color: var(--espresso);
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+
+  .public-login {
+    border-left: 1px solid var(--line);
+    padding-left: 25px;
+  }
+
+  .button {
+    min-height: 43px;
+    padding-block: 11px;
+  }
+}
+
+.public-menu {
+  display: none;
+}
+
+.public-footer {
+  --brand-width: 145px;
+
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 34px 0 40px;
+
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    align-items: start;
+    gap: 20px 56px;
+
+    > div {
+      display: grid;
+      gap: 9px;
+    }
+
+    a,
+    .about-link {
+      font-size: 0.84rem;
+      font-weight: 550;
+      color: var(--ink);
+    }
+  }
+
+  :is(a, .about-link):hover {
+    color: var(--espresso);
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+
+  h2 {
+    @include typography.menu-type(700);
+
+    font-size: 1rem;
+    letter-spacing: 0;
+    color: var(--espresso);
+    margin-bottom: 3px;
+  }
+}
+
+.footer-about {
+  display: grid;
+  gap: 12px;
+  max-width: 34ch;
+
+  p {
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.5;
+  }
+}
+
+.footer-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--espresso);
+}
+
+@media (width <= 1000px) {
+  .public-nav nav { gap: 17px; }
+  .public-footer nav { gap: 20px 32px; }
+}
+
+@media (width <= 750px) {
+  .public-menu {
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    width: 38px;
+    height: 36px;
+    color: var(--espresso);
+  }
+
+  .public-nav {
+    --brand-width: 146px;
+
+    min-height: 64px;
+    position: relative;
+    flex-wrap: wrap;
+    gap: 0;
+
+    nav {
+      width: 100%;
+      display: none;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      padding-bottom: 12px;
+    }
+
+    nav.open { display: flex; }
+
+    nav > a,
+    .about-link,
+    .public-login {
+      border: 0;
+      padding: 9px 3px;
+    }
+
+    nav > a.button {
+      width: fit-content;
+      padding: 9px 15px;
+    }
+  }
+
+  .public-footer {
+    flex-direction: column;
+    gap: 28px;
+
+    nav {
+      width: 100%;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
+.skip:focus {
+  position: fixed;
+  z-index: 10;
+  top: 8px;
+  left: 8px;
+  padding: 12px;
+  background: var(--page);
+}
+</style>

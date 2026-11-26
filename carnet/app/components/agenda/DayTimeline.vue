@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { timetableNotice } from '#shared/planner'
+import { lessonBody } from '#shared/journal-blocks'
+import { assignmentsOf } from '#shared/assignments'
+import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
+import { schoolName } from '~/utils/planner'
+
+const props = defineProps<{ day: Date, items: PlannerItem[], showSchool: boolean }>()
+const emit = defineEmits<{ edit: [PlannerItem] }>()
+function contentTypes(data: ItemData) {
+  if (data.kind !== 'lesson') return ''
+  const names = [...new Set(data.lessonCategories?.map(block => block.name))]
+  return names.join(', ') || (data.categoryDrafts?.single ? 'Prévu : ' + data.categoryDrafts.single : '')
+}
+
+const entries = computed(() => props.items.map((item) => {
+  const data = item.data
+  return {
+    ...data,
+    id: item.id,
+    start: data.start!,
+    school: props.showSchool && data.schoolPortal ? schoolName(data.schoolPortal) : undefined,
+    category: contentTypes(data),
+    notice: timetableNotice(data),
+    cancelled: data.sourceStatus === 'cancelled',
+    summary: data.kind === 'lesson' ? lessonBody(data) : undefined,
+    work: data.kind === 'lesson' && data.homework ? assignmentsOf(data) : undefined,
+    item
+  }
+}))
+</script>
+
+<template>
+  <AgendaDayTimeline
+    :day="day"
+    :entries="entries"
+    :open="entry => emit('edit', entry.item)"
+  />
+</template>

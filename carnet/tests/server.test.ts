@@ -1,0 +1,499 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:net'
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { once } from 'node:events'
+import { setTimeout as delay } from 'node:timers/promises'
+import { SMTPServer } from 'smtp-server'
+
+for (const paid of [false, true])
+  test(
+    'Parcours API avec SMTP local, abonnement ' + (paid ? 'RevenueCat simulé' : 'gratuit'),
+    { timeout: 30000 },
+    async (t) => {
+      const messages: string[] = []
+      const mail = new SMTPServer({
+        disabledCommands: ['AUTH', 'STARTTLS'],
+        authOptional: true,
+        onRcptTo(address, _session, done) {
+          done(address.address === 'refus@example.invalid' ? new Error('Rejected by test relay') : undefined)
+        },
+        onData(stream, _session, done) {
+          const pieces: Buffer[] = []
+          stream.on('data', chunk => pieces.push(chunk))
+          stream.on('end', () => {
+            messages.push(Buffer.concat(pieces).toString())
+            done()
+          })
+        }
+      })
+      await new Promise<void>(resolve => mail.listen(0, '127.0.0.1', resolve))
+      t.after(() => mail.close())
+      const smtpPort = (mail.server.address() as { port: number }).port
+      const probe = createServer().listen(0, '127.0.0.1')
+      await once(probe, 'listening')
+      const port = (probe.address() as { port: number }).port
+      await new Promise<void>(resolve => probe.close(() => resolve()))
+      const dir = await mkdtemp(join(tmpdir(), 'cafe-latte-api-'))
+      const statusFile = join(dir, 'revenuecat-status')
+      await writeFile(statusFile, 'inactive')
+      const appOrigin = 'http://127.0.0.1:' + port
+      const child = spawn(
+        process.execPath,
+        ['--import', './tests/fixtures/providers.ts', '.output/server/index.mjs'],
+        {
+          env: {
+            ...process.env,
+            HOST: '127.0.0.1',
+            PORT: String(port),
+            CAFELATTE_PUBLIC_ORIGIN: appOrigin,
+            CAFELATTE_SENTRY_DSN: '',
+            CAFELATTE_LOGIN_CODE_MINUTES: '4',
+            CAFELATTE_REVENUECAT_SECRET_KEY: 'sk_fixture',
+            CAFELATTE_REVENUECAT_PROJECT_ID: 'proj_fixture',
+            CAFELATTE_BILLING_DISPLAY_PRICE: '2,75 €',
+            CAFELATTE_BILLING_DISPLAY_PERIOD: 'par mois',
+            CAFELATTE_REVENUECAT_WEB_KEY: 'rcb_fixture',
+            CAFELATTE_BILLING_MODE: paid ? 'revenuecat' : 'free',
+            MOCK_STATUS: statusFile,
+            CAFELATTE_PRONOTE_HOSTS: 'school.example.invalid',
+            CAFELATTE_CALENDAR_CRON_SECRET: 'test-clock-'.repeat(5),
+            CAFELATTE_SECRET: randomBytes(32).toString('hex'),
+            CAFELATTE_SQLITE_PATH: join(dir, 'db'),
+            CAFELATTE_MAIL_FROM: 'test@example.invalid',
+            CAFELATTE_MAIL_DRIVER: 'smtp',
+            CAFELATTE_SMTP_URL: 'smtp://127.0.0.1:' + smtpPort
+          },
+          stdio: ['ignore', 'pipe', 'pipe']
+        }
+      )
+      let log = ''
+      child.stdout.on('data', b => (log += b))
+      child.stderr.on('data', b => (log += b))
+      t.after(async () => {
+        if (child.exitCode === null) {
+          const end = once(child, 'exit')
+          child.kill()
+          await end
+        }
+        await rm(dir, { recursive: true, force: true })
+      })
+      const base = 'http://127.0.0.1:' + port + '/api/'
+      for (let i = 0; i < 100; i++) {
+        try {
+          if ((await fetch(base + 'auth/me')).status === 401) break
+        }
+        catch {
+          // The server may not be listening yet. Retry until it responds.
+        }
+        if (child.exitCode !== null || i === 99)
+          assert.fail('Construire avec pnpm build avant ce test. ' + log)
+        await delay(50)
+      }
+      function api(path: string, method = 'GET', body?: unknown, headers: Record<string, string> = {}) {
+        return fetch(base + path, {
+          method,
+          headers: {
+            ...(body ? { 'Content-Type': 'application/json' } : {}),
+            ...headers
+          },
+          ...(body ? { body: JSON.stringify(body) } : {})
+        })
+      }
+      const instance = await (await api('instance')).json()
+      assert.equal(instance.emailLogin, true)
+      assert.equal(instance.privacy.diagnostics, false)
+      assert.equal(instance.durations.loginCodeMinutes, 4)
+      assert.deepEqual(Object.keys(instance).sort(), ['durations', 'emailLogin', 'offer', 'operator', 'privacy'])
+      const refusedEmail = 'refus@example.invalid'
+      assert.equal((await api('auth/request', 'POST', { email: refusedEmail })).status, 503)
+      const reader = new DatabaseSync(join(dir, 'db'), { readOnly: true })
+      try {
+        assert.equal(reader.prepare('SELECT 1 FROM challenges WHERE email=?').get(refusedEmail), undefined)
+      }
+      finally {
+        reader.close()
+      }
+      assert.deepEqual(instance.offer, {
+        mode: paid ? 'revenuecat' : 'free',
+        available: true,
+        amount: paid ? '2,75 €' : null,
+        period: paid ? 'par mois' : null
+      })
+      async function login(email: string, mobile: boolean) {
+        const req = await api('auth/request', 'POST', { email })
+        assert.equal(req.status, 200, await req.text())
+        const db = new DatabaseSync(join(dir, 'db'))
+        try {
+          const challenge = db.prepare('SELECT expires-issued AS lifetime FROM challenges WHERE email=?').get(email)
+          assert.equal(challenge?.lifetime, instance.durations.loginCodeMinutes * 60_000)
+        }
+        finally {
+          db.close()
+        }
+        const code = messages
+          .at(-1)!
+          .replace(/=\r?\n/g, '')
+          .match(/^(\d{6})\r?$/m)?.[1]
+        assert.ok(code, 'Code reçu par SMTP')
+        const response = await api('auth/verify', 'POST', { email, code, client: mobile ? 'mobile' : 'web' })
+        assert.equal(response.status, 200)
+        const data = await response.json()
+        assert.equal(data.email, email)
+        assert.equal((await api('auth/verify', 'POST', { email, code })).status, 401)
+        if (mobile) return { Authorization: 'Bearer ' + data.token } as Record<string, string>
+        assert.equal(data.token, undefined)
+        assert.match(response.headers.get('set-cookie')!, /HttpOnly/i)
+        assert.ok(response.headers.get('set-cookie')!.includes('Max-Age=' + instance.durations.webSessionHours * 3600 + ';'))
+        return { Cookie: response.headers.get('set-cookie')!.split(';')[0]! } as Record<string, string>
+      }
+      const teacher = await login('enseignant@example.invalid', false),
+        second = await login('collegue@example.invalid', true)
+      const path = 'items/' + randomUUID(),
+        create = {
+          baseRevision: 0,
+          deleted: false,
+          data: {
+            kind: 'note',
+            title: 'Photocopies'
+          }
+        }
+      if (paid) {
+        assert.equal((await api(path, 'PUT', create, teacher)).status, 402)
+        const checkout = await (await api('billing/checkout', 'POST', {}, teacher)).json()
+        assert.match(checkout.appUserId, /^[a-f0-9-]{36}$/)
+        assert.equal(checkout.webKey, 'rcb_fixture')
+        assert.deepEqual(await (await api('billing/checkout', 'POST', {}, teacher)).json(), checkout)
+        assert.notEqual((await (await api('billing', 'GET', undefined, second)).json()).appUserId, checkout.appUserId)
+        for (const state of ['expired', 'sandbox', 'other']) {
+          await writeFile(statusFile, state)
+          assert.equal((await (await api('billing/refresh', 'POST', {}, teacher)).json()).active, false)
+        }
+        for (const state of ['offline', 'redirect']) {
+          await writeFile(statusFile, state)
+          assert.equal((await api('billing/refresh', 'POST', {}, teacher)).status, 503)
+        }
+        await writeFile(statusFile, 'active')
+        assert.equal((await (await api('billing/refresh', 'POST', {}, teacher)).json()).active, true)
+        assert.equal((await api('billing/checkout', 'POST', {}, teacher)).status, 409)
+        assert.equal(
+          (await (await api('billing/portal', 'POST', {}, teacher)).json()).url,
+          'https://billing.example.invalid/manage'
+        )
+      }
+      if (!paid) {
+        // Opening the carnet reads the journal while another client can be importing the timetable.
+        const db = new DatabaseSync(join(dir, 'db'))
+        try {
+          db.prepare('INSERT INTO journal_runs VALUES(?,?,?)').run('enseignant@example.invalid', 'fixture', Date.now() + 60_000)
+          assert.equal((await api('integrations/journal/sync', 'POST', {}, teacher)).status, 200)
+          const refresh = await api('integrations/pronote/refresh', 'POST', {}, teacher)
+          assert.equal(refresh.status, 409)
+          assert.equal((await refresh.json()).data.code, 'journal_busy')
+        }
+        finally {
+          db.prepare('DELETE FROM journal_runs WHERE nonce=?').run('fixture')
+          db.close()
+        }
+        const bytes = Buffer.alloc(204800, 42).toString('base64')
+        const first = await api('files', 'POST', { bytes }, teacher)
+        assert.equal(first.status, 200)
+        const { id } = await first.json()
+        assert.match(id, /^[a-f0-9]{64}$/)
+        assert.equal((await (await api('files', 'POST', { bytes }, teacher)).json()).id, id)
+        assert.equal((await (await api('files/' + id, 'GET', undefined, teacher)).json()).bytes, bytes)
+        assert.equal((await api('files/' + id, 'GET', undefined, second)).status, 404)
+        const fileItem = 'items/' + randomUUID()
+        const draft = {
+          baseRevision: 0,
+          deleted: false,
+          data: {
+            kind: 'lesson',
+            title: 'Cours avec pièce jointe',
+            start: '2026-11-23T09:00:00Z',
+            attachments: [{ label: 'Fiche.pdf', fileId: id }]
+          }
+        }
+        assert.equal((await api(fileItem, 'PUT', draft, second)).status, 400)
+        assert.equal((await api(fileItem, 'PUT', draft, teacher)).status, 200)
+      }
+      assert.equal(
+        (await api(path, 'PUT', create, { ...teacher, 'X-Cafe-Account': 'collegue@example.invalid' })).status,
+        401
+      )
+      assert.equal((await api(path, 'PUT', create, teacher)).status, 200)
+      assert.equal((await (await api(path, 'PUT', create, teacher)).json()).item.revision, 1)
+      assert.deepEqual((await (await api('items', 'GET', undefined, second)).json()).items, [])
+      assert.equal(
+        (await api(path, 'PUT', {
+          ...create,
+          data: {
+            kind: 'note',
+            title: 'Périmé'
+          }
+        }, teacher)).status,
+        409
+      )
+      const delta = async (after: number) => (await api('items?after=' + after, 'GET', undefined, teacher)).json()
+      const initial = await delta(0)
+      assert.deepEqual((await delta(initial.cursor)).items, [])
+      assert.equal((await api('maintenance/calendar', 'POST', {}, teacher)).status, 403)
+      const cron = { Authorization: 'Bearer ' + 'test-clock-'.repeat(5) }
+      assert.deepEqual(await (await api('maintenance/calendar', 'POST', {}, cron)).json(), { processed: 0 })
+      assert.equal(
+        (await api(path, 'PUT', { ...create, baseRevision: 1, deleted: true }, teacher)).status,
+        200
+      )
+      const changes = (await delta(initial.cursor)).items
+      assert.equal(changes.length, 1)
+      assert.equal(changes[0].deleted, true)
+      assert.equal('items/' + changes[0].id, path)
+      assert.equal((await (await api('items', 'GET', undefined, teacher)).json()).items.find((row: {
+        id: string
+      }) => path === 'items/' + row.id)?.deleted, true)
+      assert.equal(
+        (await api('integrations/pronote', 'POST', { url: 'https://example.invalid/cal' }, teacher)).status,
+        400
+      )
+      assert.equal(
+        (await api('auth/logout', 'POST', {}, { ...teacher, Origin: 'https://other.example.invalid' }))
+          .status,
+        403
+      )
+      assert.equal(
+        (
+          await (
+            await api(
+              'integrations/pronote',
+              'POST',
+              { url: 'https://school.example.invalid/calendar.ics' },
+              teacher
+            )
+          ).json()
+        ).changed,
+        1
+      )
+      {
+        const db = new DatabaseSync(join(dir, 'db'))
+        db.prepare('UPDATE feeds SET last_refresh=0').run()
+        db.close()
+        assert.equal((await (await api('maintenance/calendar', 'POST', {}, cron)).json()).processed, 1)
+        assert.equal((await (await api('maintenance/calendar', 'POST', {}, cron)).json()).processed, 0)
+      }
+      const lessons = (await (await api('items', 'GET', undefined, teacher)).json()).items
+      assert.ok(lessons.some((i: {
+        data: {
+          title: string
+        }
+      }) => i.data.title === 'Fractions'))
+      assert.equal((await api('integrations/pronote', 'DELETE', {}, teacher)).status, 200)
+      const lesson = lessons.find((i: {
+        data: {
+          title: string
+        }
+      }) => i.data.title === 'Fractions')
+      if (!paid) await t.test('le compteur des publications détecte un changement de titre sans modification du texte', async () => {
+        const db = new DatabaseSync(join(dir, 'db'))
+        try {
+          const data = {
+            ...lesson.data,
+            contentId: 'bloc',
+            lessonTitle: 'Titre',
+            content: 'Texte',
+            contentOps: [{ insert: 'Texte\n' }]
+          }
+          db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify(data), lesson.id)
+          db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,native_base) SELECT email,id,'content','Texte','Texte',? FROM items WHERE id=?`).run(
+            JSON.stringify([{ id: 'bloc', title: 'Titre', ops: data.contentOps, attachments: [] }]), lesson.id)
+          const pending = async () => (await (await api('integrations/journal/sync', 'POST', {}, teacher)).json()).pending
+          assert.equal(await pending(), 0)
+          db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify({ ...data, lessonTitle: 'Autre titre' }), lesson.id)
+          assert.equal(await pending(), 1)
+          db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify(data), lesson.id)
+          assert.equal(await pending(), 0)
+        }
+        finally { db.close() }
+      })
+      if (!paid) await t.test('un conflit PRONOTE est privé et seule la dernière version peut être acceptée', async () => {
+        const email = 'enseignant@example.invalid'
+        const id = randomUUID()
+        const data = {
+          kind: 'lesson',
+          title: 'Géométrie',
+          start: '2026-11-30T09:00:00Z',
+          content: 'Préparation'
+        }
+        assert.equal((await api('items/' + id, 'PUT', { ...create, data }, teacher)).status, 200)
+        const block = (text: string) => JSON.stringify([{ id: 'bloc', title: '', ops: [{ insert: text + '\n' }], attachments: [] }])
+        const db = new DatabaseSync(join(dir, 'db'))
+        try {
+          db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,native_base,native_observed,conflict)
+            VALUES(?,?,'content','Avant','Droite',?,?,1)`).run(email, id, block('Avant'), block('Droite'))
+          const conflicts = async (auth = teacher) =>
+            (await (await api('integrations/journal/conflicts', 'GET', undefined, auth)).json()).conflicts
+          assert.deepEqual(await conflicts(second), [])
+          const [first] = await conflicts()
+          assert.equal(first.remote.content, 'Droite')
+          db.prepare('UPDATE journal_links SET native_observed=?,observed=? WHERE item_id=?').run(block('Segment'), 'Segment', id)
+          const resolve = (conflict: object) => api('integrations/journal/resolve', 'POST', { ...conflict, choice: 'remote' }, teacher)
+          assert.equal((await resolve(first)).status, 409)
+          const [current] = await conflicts()
+          assert.equal((await resolve(current)).status, 200)
+          assert.deepEqual(await conflicts(), [])
+          const items = (await (await api('items', 'GET', undefined, teacher)).json()).items
+          assert.equal(items.find((item: {
+            id: string
+          }) => item.id === id).data.content, 'Segment')
+        }
+        finally { db.close() }
+      })
+      if (!paid) {
+        for (const retired of ['pair', 'observe'])
+          assert.equal((await api('integrations/journal/' + retired, 'POST', {}, teacher)).status, 404)
+        const teacherRoute = 'integrations/teacher'
+        const portal = 'https://school.example.invalid/pronote/professeur.html'
+        const info = await (await api(teacherRoute, 'GET', undefined, teacher)).json()
+        assert.ok(info.entPortals.some((p: {
+          id: string
+        }) => p.id === 'toutatice'))
+        const unknown = { action: 'entStart', ent: 'https://other.example', portal }
+        assert.equal((await api(teacherRoute, 'POST', unknown, teacher)).status, 400)
+        const ent = await (await api(teacherRoute, 'POST', { action: 'entStart', portal, ent: 'toutatice' }, teacher)).json()
+        assert.equal(ent.entUrl, 'https://www.toutatice.fr/')
+        assert.equal(ent.flow, undefined)
+        assert.equal((await api(teacherRoute, 'POST', {
+          action: 'devicePin',
+          portal,
+          pin: '1234',
+          challenge: 'expired'
+        }, teacher)).status, 409)
+        assert.equal((await api(teacherRoute, 'POST', {
+          action: 'deviceQr',
+          code: '1234',
+          qr: {
+            url: 'https://offsite.invalid/mobile.professeur.html',
+            login: 'test',
+            jeton: 'test'
+          }
+        }, teacher)).status, 400)
+      }
+      const shortcut = randomUUID()
+      const link = {
+        ...create,
+        data: {
+          kind: 'link',
+          title: 'Médiathèque',
+          url: 'https://exemple.fr/ressources'
+        }
+      }
+      assert.equal((await api('items/' + shortcut, 'PUT', link, teacher)).status, 200)
+      assert.equal((await api('items/' + randomUUID(), 'PUT', {
+        ...link,
+        data: {
+          ...link.data,
+          url: 'javascript:alert(1)'
+        }
+      }, teacher)).status, 400)
+      if (paid) {
+        await writeFile(statusFile, 'inactive')
+        assert.equal((await (await api('billing/refresh', 'POST', {}, teacher)).json()).active, false)
+        assert.equal((await api('items/' + randomUUID(), 'PUT', create, teacher)).status, 402)
+      }
+      if (!paid) {
+        const route = 'integrations/teacher'
+        const run = (action: string, body: object = {}, auth = teacher) =>
+          api(route, 'POST', { action, ...body }, auth)
+        const portal = 'https://school.example.invalid/professeur.html'
+        assert.equal((await api('integrations/pronote', 'POST', { url: 'https://school.example.invalid/calendar.ics' }, teacher)).status, 200)
+        assert.equal((await run('start', { portal })).status, 400)
+        const db = new DatabaseSync(join(dir, 'db'))
+        try {
+          db.prepare('INSERT INTO teacher_links(email,portal,identity,label,url,last_refresh) SELECT email,?,?,?,url,? FROM feeds WHERE email=?')
+            .run(portal, 'old-account', 'Professeur', Date.now(), 'enseignant@example.invalid')
+          db.prepare('UPDATE items SET data=json_set(data,\'$.schoolId\',?,\'$.schoolPortal\',?) WHERE id=?')
+            .run('old-account', portal, lesson.id)
+        }
+        finally { db.close() }
+        const status = await (await api(route, 'GET', undefined, teacher)).json()
+        assert.equal(status.label, 'Professeur')
+        assert.deepEqual(status.windows, [])
+        assert.equal((await (await api(route, 'GET', undefined, second)).json()).schools.length, 0)
+        assert.equal((await run('read', { itemId: lesson.id }, second)).status, 404)
+        const calendar = await (await run('read', { itemId: lesson.id })).json()
+        assert.equal(calendar.provider, 'calendar')
+        assert.equal(calendar.connectPortal, portal)
+        const edit = await run('categorySet', { itemId: lesson.id })
+        assert.equal(edit.status, 409)
+        assert.equal((await edit.json()).data.code, 'teacher_login_required')
+        assert.equal((await run('unlink', { portal })).status, 200)
+        assert.equal((await (await api(route, 'GET', undefined, teacher)).json()).schools.length, 0)
+      }
+      if (!paid) await t.test('un ancien client peut enregistrer le pense-bête sans écraser le créneau ni le cahier verrouillé', async () => {
+        const id = randomUUID(), path = 'items/' + id
+        const data = {
+          kind: 'lesson',
+          fromFeed: true,
+          title: 'Mathématiques',
+          start: '2026-11-23T08:00:00.000Z',
+          end: '2026-11-23T09:00:00.000Z',
+          group: '4D',
+          location: 'A12',
+          journalAccess: 'locked',
+          content: 'Séance publiée',
+          homework: 'Exercice 2'
+        }
+        const db = new DatabaseSync(join(dir, 'db'))
+        try {
+          db.prepare('INSERT INTO items(email,id,revision,deleted,data) VALUES(?,?,1,0,?)')
+            .run('enseignant@example.invalid', id, JSON.stringify(data))
+        }
+        finally { db.close() }
+        const todos = [{ id: '1', text: 'Prendre les compas', done: false }]
+        const response = await api(path, 'PUT', {
+          baseRevision: 1,
+          deleted: false,
+          data: {
+            kind: 'meeting',
+            title: 'Autre séance',
+            start: '2026-11-24T08:00:00Z',
+            location: 'B14',
+            journalAccess: 'editable',
+            content: '',
+            homework: '',
+            assignments: [],
+            todos,
+            reminderMinutes: 15
+          }
+        }, teacher)
+        assert.equal(response.status, 200)
+        assert.deepEqual((await response.json()).item.data, { ...data, todos, reminderMinutes: 15 })
+      })
+      if (!paid) {
+        const archive = JSON.parse(await readFile(new URL('./fixtures/notebook-v1.json', import.meta.url), 'utf8'))
+        const restore = (items = archive.items) => api('items/restore', 'POST', { items }, teacher)
+        const [fileId, bytes] = Object.entries(archive.files)[0]!
+        assert.equal((await restore()).status, 400)
+        assert.equal((await api('files', 'POST', { bytes }, teacher)).status, 200)
+        // Client archives must never be allowed to attach an entry to a teacher account.
+        archive.items[0].data.schoolId = 'foreign'
+        assert.deepEqual(await (await restore()).json(), { restored: 5 })
+        assert.deepEqual(await (await restore()).json(), { restored: 0 })
+        assert.equal((await restore([archive.items[0], archive.items[0]])).status, 400)
+        const list = (await (await api('items', 'GET', undefined, teacher)).json()).items
+        const row = list.find((i: { id: string }) => i.id === archive.items[0].id)
+        assert.equal(row.data.schoolId, undefined)
+        assert.equal(row.data.additionalContents[0].attachments[0].fileId, fileId)
+        const path = 'items/' + row.id
+        assert.equal((await api(path, 'PUT', { data: row.data, deleted: true, baseRevision: row.revision }, teacher)).status, 200)
+        assert.deepEqual(await (await restore()).json(), { restored: 1 })
+        assert.equal((await api('items/restore', 'POST', { items: archive.items }, second)).status, 400)
+      }
+      assert.equal((await api('auth/logout', 'POST', {}, teacher)).status, 200)
+      assert.equal((await api('items', 'GET', undefined, teacher)).status, 401)
+    }
+  )

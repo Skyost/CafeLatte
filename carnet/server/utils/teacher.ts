@@ -1,0 +1,204 @@
+import { categoryReadState, journalIsReadOnly } from '../../shared/teacher-journal'
+import { entPortals, entPortal } from '../../shared/ent-portals'
+import { teacherQr } from '../../shared/teacher-qr'
+import { teacherPortal, isPronoteHost } from '../../shared/pronote-portal'
+import { calendarJournal } from '../../shared/pronote-calendar'
+import { homeworkText } from '../../shared/assignments'
+import { isError, type H3Event } from 'h3'
+import { database } from '#platform'
+import type { JournalField } from '../../shared/journal'
+import type { Database } from './platform-types'
+
+interface TeacherLink {
+  identity: string
+  native_id: string | null
+  device: string | null
+  url: string | null
+  portal: string
+  label: string
+}
+function school(event: H3Event, raw: unknown) {
+  let url: URL
+  try {
+    url = teacherPortal(String(raw))
+  }
+  catch {
+    problem(400, 'Saisissez le code UAI ou l’adresse HTTPS de l’Espace Professeurs.')
+  }
+  if (!isPronoteHost(url.hostname, instanceConfig(event).pronote.hosts))
+    problem(400, 'Ce serveur PRONOTE doit être ajouté à CAFELATTE_PRONOTE_HOSTS sur votre serveur.')
+  return url.href
+}
+function schoolsFor(db: Database, email: string) {
+  return db.rows<TeacherLink>(
+    'SELECT portal,identity,label,native_id,url,device FROM teacher_links WHERE email=? ORDER BY portal',
+    email
+  )
+}
+function requireDevice(portal: string): never {
+  throw createError({
+    statusCode: 409,
+    data: {
+      code: 'teacher_login_required',
+      portal,
+      message: 'Reliez votre compte professeur dans la rubrique Pronote pour continuer.'
+    }
+  })
+}
+
+/** Describe connected schools and the available login choices without returning credentials. */
+export async function teacherStatus(event: H3Event, email: string) {
+  const schools = await schoolsFor(await database(event), email)
+  return {
+    schools: schools.map(({ portal, label }) => ({ portal, label })),
+    // The previous web client iterates windows when opening the connection settings.
+    windows: [],
+    mode: null,
+    portal: schools[0]?.portal || instanceConfig(event).pronote.defaultPortal || '',
+    label: schools[0]?.label || '',
+    native: true,
+    entPortals: entPortals(instanceConfig(event).pronote.entPortals)
+  }
+}
+async function readPublishedLesson(
+  event: H3Event,
+  db: Database,
+  email: string,
+  id: string,
+  link: TeacherLink,
+  refreshFeed: boolean
+) {
+  const [feed] = await db.rows<{ url: string, last_refresh: number }>(
+    'SELECT url,last_refresh FROM teacher_links WHERE email=? AND identity=? AND url IS NOT NULL',
+    email,
+    link.identity
+  )
+  if (!feed && !link.device) requireDevice(link.portal)
+  if (refreshFeed && feed && Date.now() - feed.last_refresh > 60000) {
+    await limit(event, 'refresh-feed:' + email, 10, 600000)
+    await syncFeed(event, email, feed.url, link)
+    await db.run(
+      'UPDATE teacher_links SET last_refresh=? WHERE email=? AND identity=? AND url=?',
+      Date.now(),
+      email,
+      link.identity,
+      feed.url
+    )
+  }
+  const item = await journalItem(db, email, id)
+  const { data } = item
+  const source = (data.sourceSnapshot as typeof data | undefined) || data
+  let rateLimited = false
+  if (link.device && source.start) {
+    try {
+      const direct = await exchangeDeviceJournal(event, db, email, link, item, { action: 'read' })
+      if (direct) return direct
+      if (!feed) problem(409, 'La séance ne correspond plus au créneau de cet établissement.')
+    }
+    catch (error) {
+      // A rejected device link must be renewed, so the reconnection is offered instead of a stale type.
+      if (!feed || (isError(error) && (error.data as { code?: string } | undefined)?.code === 'teacher_login_required')) throw error
+      if (import.meta.dev) console.warn('[pronote] Relecture du type impossible :', error)
+      rateLimited = isError(error) && error.statusCode === 429
+    }
+  }
+  const journal = calendarJournal((data.sourceDescription as string) || '')
+  const local = { content: data.content || '', homework: data.homework || '' }
+  const remote = {
+    content: journal?.content ?? null,
+    homework: journal ? homeworkText(journal.assignments) : null
+  }
+  const state = (field: JournalField) =>
+    !journal ? 'unpublished' : local[field] === remote[field] ? 'published' : 'localDraft'
+  const journalAccess = data.journalAccess
+  const hasContent = Boolean(data.lessonCategories?.length || journal?.lessonTitle || journal?.content)
+  return {
+    provider: 'calendar',
+    connectPortal: !link.device && !journalIsReadOnly(journalAccess) ? link.portal : undefined,
+    categories: data.lessonCategories,
+    categoryState: link.device ? categoryReadState(undefined, journalAccess, hasContent, rateLimited, Boolean(data.lessonCategories?.length)) : undefined,
+    journalAccess,
+    key: '',
+    fields: {
+      content: {
+        state: state('content')
+      },
+      homework: {
+        state: state('homework')
+      }
+    },
+    local,
+    remote
+  }
+}
+type TeacherInput = Record<string, any>
+const deviceActions = ['deviceQr', 'devicePassword', 'devicePin']
+
+/** Dispatch a teacher connection or journal action within the signed-in account. */
+export async function teacherAction(event: H3Event, email: string, input: TeacherInput) {
+  const db = await database(event)
+  if (input.action === 'entStart') {
+    const portal = school(event, input.portal)
+    try {
+      return { portal, entUrl: entPortal(input.ent, instanceConfig(event).pronote.entPortals)?.url || portal }
+    }
+    catch (error) {
+      problem(400, (error as Error).message)
+    }
+  }
+  return journalLock(db, email, async () => {
+    if (deviceActions.includes(input.action)) return pairDevice(event, email, input)
+    const schools = await schoolsFor(db, email)
+    const requested = input.portal ? school(event, input.portal) : undefined
+    if (input.action === 'unlink') return unlinkSchool(db, email, schools, requested || (schools.length === 1 ? schools[0]!.portal : ''))
+    const item = await journalItem(db, email, String(input.itemId))
+    const link = schools.find(s => s.identity === item.data.schoolId)
+    if (!link || (requested && requested !== link.portal))
+      problem(409, 'Reliez le compte professeur de cet établissement et importez son emploi du temps.')
+    if (input.action === 'resource') {
+      if (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 500)
+        problem(400, 'Nom de document invalide.')
+      if (!link.device) requireDevice(link.portal)
+      const source = (item.data.sourceSnapshot as typeof item.data | undefined) || item.data
+      if (!source.start) problem(409, 'Cette séance doit avoir une date.')
+      return teacherDeviceResource(event, db, email, link, source.start, source.group || '', input.name)
+    }
+    if (input.action === 'read') return readPublishedLesson(event, db, email, item.id, link, input.preferCalendar === true || !link.device)
+    if (link.device) {
+      const result = await exchangeDeviceJournal(event, db, email, link, item, input)
+      if (result) return result
+    }
+    if (!link.device) requireDevice(link.portal)
+    problem(409, 'Cette séance ne permet pas cette modification. Relisez le cahier ou ouvrez votre Espace Professeurs.')
+  }, deviceActions.includes(input.action) || input.action === 'resource' ? 15000 : 0)
+}
+async function pairDevice(event: H3Event, email: string, input: TeacherInput) {
+  let qr
+  if (input.action === 'deviceQr') {
+    try {
+      qr = teacherQr(input.qr)
+    }
+    catch (error) {
+      problem(400, (error as Error).message)
+    }
+  }
+  const portal = school(event, qr ? qr.url.replace(/\/(?:mobile\.)?professeur\.html$/, '/professeur.html') : input.portal)
+  return pairTeacherDevice(event, email, input, portal, qr)
+}
+
+async function unlinkSchool(db: Database, email: string, schools: TeacherLink[], portal: string) {
+  const target = schools.find(s => s.portal === portal)
+  if (!target) problem(404, 'Choisissez un établissement lié.')
+  const itemIds = 'SELECT id FROM items WHERE email=? AND json_extract(data,\'$.schoolId\')=?'
+  await db.batch([
+    ...['teacher_pending', 'teacher_course_pairs', 'journal_pairs', 'journal_links'].map(table => ({
+      sql: 'DELETE FROM ' + table + ' WHERE email=? AND item_id IN (' + itemIds + ')',
+      args: [email, email, target.identity]
+    })),
+    ...['teacher_windows', 'teacher_links'].map(table => ({
+      sql: 'DELETE FROM ' + table + ' WHERE email=? AND portal=?',
+      args: [email, portal]
+    }))
+  ])
+  return { ok: true }
+}
