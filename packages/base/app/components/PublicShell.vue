@@ -262,7 +262,6 @@ watch(() => route.fullPath, () => {
 .footer-about {
   display: grid;
   gap: 12px;
-  max-width: 34ch;
 
   p {
     color: var(--muted);
