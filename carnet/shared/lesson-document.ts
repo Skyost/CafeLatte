@@ -98,6 +98,8 @@ export function documentFor(data: {
     : plainDocument(data.content || '')
 }
 
+const paragraphTags = new Set(['div', 'p', 'li', 'h1', 'h2', 'h3'])
+
 /** Convert provider markup to text operations. Only supported formatting reaches an editor. */
 export function readFragment(html: string) {
   const ops: TextOp[] = [],
@@ -113,11 +115,16 @@ export function readFragment(html: string) {
     if (force || (ops.length && !ops.at(-1)!.insert.endsWith('\n'))) append('\n', attrs)
   }
   type Node = ReturnType<typeof parseDocument>['children'][number]
+  function separatesLines(node: Node | null) {
+    return node?.type === 'tag' && (paragraphTags.has(node.name) || ['br', 'ul', 'ol'].includes(node.name))
+  }
   function textOf(node: Node): string {
     return node.type === 'text' ? node.data : 'children' in node ? node.children.map(textOf).join('') : ''
   }
   function visit(node: Node, marks: Marks, list?: 'ordered' | 'bullet') {
     if (node.type === 'text') {
+      // Whitespace between block tags indents the HTML source. The tags already delimit the lines.
+      if (/^[\t\n\f\r ]+$/.test(node.data) && (separatesLines(node.prev) || separatesLines(node.next))) return
       append(node.data.replace(/\u00a0/g, ' '), marks)
       return
     }
@@ -141,7 +148,7 @@ export function readFragment(html: string) {
       newline({}, true)
       return
     }
-    const block = ['div', 'p', 'li', 'h1', 'h2', 'h3'].includes(tag)
+    const block = paragraphTags.has(tag)
     if (block) newline()
     const attrs = { ...marks }
     const style = node.attribs.style || ''

@@ -4,7 +4,7 @@ import { createSessionHandle, saveTeacherLessonJournal, teacherJournalCategories
 import { changeDeviceCategory, schoolCategories, deviceJournalPage } from '../server/pronote/device-journal.ts'
 import { publishSection, readSection, sectionChange, publishesOtherDrafts, publicationMatches } from '../server/pronote/journal-parts.ts'
 import { reconcileNativeParts } from '../server/utils/journal-observation.ts'
-import { plainDocument } from '../shared/lesson-document.ts'
+import { documentHtml, documentText, plainDocument, readFragment } from '../shared/lesson-document.ts'
 import type { JournalBlock } from '../shared/journal-blocks.ts'
 import type { Assignment } from '../shared/assignments.ts'
 
@@ -42,6 +42,45 @@ const fixture = (contents: unknown[], work: unknown[] = [], extra = {}) => ({
 const response = (journal: ReturnType<typeof fixture>) =>
   ({ DateTravailAFaire: date, listeCahiersDeTexte: typed([journal]) })
 const read = (j: ReturnType<typeof fixture>) => deviceJournalPage(response(j), course.id)!
+
+test('la relecture du cahier corrige les sauts doublés entre paragraphes sans publier', () => {
+  const labels = ['Exercice', 'Cours', 'Exercices']
+  const paragraphs = labels.map(label => '<div><strong>' + label + ' :</strong> suite.</div>')
+  const page = read(fixture([{ ...original, descriptif: typed(paragraphs.join('\r\n  '), 21) }]))
+  const remote = readSection(page).content
+  const ops = labels.flatMap(label => [{ insert: label + ' :', attributes: { bold: true as const } }, { insert: ' suite.\n' }])
+  assert.deepEqual(remote[0]!.ops, ops)
+  const oldOps = ops.map(op => ({ ...op }))
+  oldOps[1]!.insert += '\n'
+  oldOps[3]!.insert += '\n'
+  const previous = { ...remote[0]!, ops: oldOps }
+  const entry = {
+    kind: 'lesson' as const, title: 'Mathématiques', contentId: previous.id, lessonTitle: previous.title,
+    content: documentText(oldOps), contentOps: oldOps, attachments: previous.attachments
+  }
+  const link = { native_base: JSON.stringify([previous]), base: entry.content }
+  const pulled = reconcileNativeParts(entry, 'content', remote, link)
+  assert.equal(pulled.state, 'pulled')
+  assert.equal(pulled.data.content, labels.map(label => label + ' : suite.').join('\n'))
+  assert.deepEqual(sectionChange(page, 'content', pulled.common as JournalBlock[]).edits, [])
+
+  const edited = { ...entry, content: 'Mon brouillon', contentOps: plainDocument('Mon brouillon') }
+  assert.equal(reconcileNativeParts(edited, 'content', remote, link).data.content, 'Mon brouillon')
+})
+
+test('les lignes vides explicites et les espaces entre mots restent dans le texte du cahier', () => {
+  for (const html of [
+    '<p><b>Une</b> <i>phrase.</i></p>\n<p><br></p>\n<p>Suite.</p>',
+    '<b>Une</b> <i>phrase.</i><br>\n<br>Suite.'
+  ]) {
+    const { ops } = readFragment(html)
+    assert.equal(documentText(ops), 'Une phrase.\n\nSuite.')
+    assert.deepEqual(readFragment(documentHtml(ops)).ops, ops)
+  }
+  assert.equal(documentText(readFragment('Une phrase.\n\nSuite.').ops), 'Une phrase.\n\nSuite.')
+  assert.deepEqual(readFragment('<ul>\n<li>A</li>\n<li>B</li>\n</ul>').ops, readFragment('<ul><li>A</li><li>B</li></ul>').ops)
+})
+
 function publish(page: NonNullable<ReturnType<typeof deviceJournalPage>>, desired: JournalBlock[] | Assignment[], field: 'content' | 'homework',
   today: string, read: () => Promise<typeof page | undefined>, save: (edit: Record<string, unknown>) => Promise<unknown>) {
   return publishSection({
