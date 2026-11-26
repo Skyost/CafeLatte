@@ -1,5 +1,15 @@
+/** An external portal that teachers can open to reach their PRONOTE space. */
+export interface EntPortal {
+  /** Stable option value, including the instance prefix for custom portals. */
+  id: string
+  /** Portal name shown to teachers. */
+  name: string
+  /** Public HTTPS address of the portal. */
+  url: string
+}
+
 // Public entry points for schools that launch PRONOTE from their ENT application list.
-const builtInPortals = [
+const builtInPortals: EntPortal[] = [
   { id: 'atrium', name: 'Atrium · Provence-Alpes-Côte d’Azur', url: 'https://www.atrium-sud.fr/' },
   { id: 'colibri', name: 'Colibri · Martinique', url: 'https://colibri.ac-martinique.fr/' },
   { id: 'e-lyco', name: 'e-lyco · Pays de la Loire', url: 'https://ent.e-lyco.fr/' },

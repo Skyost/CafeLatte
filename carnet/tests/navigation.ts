@@ -267,6 +267,7 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
     if (path.endsWith('/integrations/teacher')) {
       if (route.request().method() === 'GET') body = {
         native: true, portal: otherSchool, label: 'Professeur',
+        entPortals: [{ id: 'toutatice', name: 'Toutatice · Bretagne', url: 'https://www.toutatice.fr/' }],
         schools: [otherSchool, portal].map(portal => ({ portal, label: 'Professeur' })), windows: []
       }
       else {
@@ -310,13 +311,30 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
   assert.equal(await draft.inputValue(), 'Préparation conservée')
   await page.goto(origin + '/carnet/pronote')
   await page.getByLabel('Établissement', { exact: true }).selectOption('')
-  await page.getByRole('button', { name: 'ENT', exact: true }).click()
-  await page.getByLabel('Code UAI ou adresse du portail PRONOTE').fill('0352318E')
   const posted = windowRequests.length
+  const modes = page.getByRole('group', { name: 'Mode de connexion' })
+  assert.deepEqual(await modes.getByRole('button').allTextContents(), ['QR code', 'Identifiant PRONOTE'])
+  await page.getByRole('button', { name: 'Scanner le QR' }).waitFor()
+  const help = page.getByText('Où trouver mon QR code ?', { exact: true })
+  const portalInput = page.getByLabel('Code UAI ou adresse du portail PRONOTE')
+  assert.equal(await portalInput.isVisible(), false)
+  await help.click()
+  await portalInput.fill('0352318E')
   const ownPortal = page.getByRole('link', { name: 'Ouvrir mon portail professeur' })
   assert.equal(await ownPortal.getAttribute('href'), 'https://0352318e.index-education.net/pronote/professeur.html')
-  await page.getByRole('button', { name: 'Importer mon QR professeur' }).click()
-  assert.equal(await page.getByRole('button', { name: 'QR code' }).getAttribute('aria-pressed'), 'true')
+  await portalInput.fill('')
+  await page.getByLabel('Portail de l’établissement').selectOption('toutatice')
+  const ent = page.getByRole('link', { name: 'Ouvrir mon ENT' })
+  assert.equal(await ent.getAttribute('href'), 'https://www.toutatice.fr/')
+  assert.equal(await ent.getAttribute('target'), '_blank')
+  assert.equal(await portalInput.isVisible(), false)
+  await help.click()
+  await page.getByRole('button', { name: 'Importer une image' }).waitFor()
+  await modes.getByRole('button', { name: 'Identifiant PRONOTE' }).click()
+  await page.getByLabel('Mot de passe PRONOTE').waitFor()
+  assert.equal(await help.count(), 0)
+  await modes.getByRole('button', { name: 'QR code' }).click()
+  assert.equal(await modes.getByRole('button', { name: 'QR code' }).getAttribute('aria-pressed'), 'true')
   assert.equal(windowRequests.length, posted)
 
   locked = true

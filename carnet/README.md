@@ -12,7 +12,7 @@ Dans l’agenda, l’icône PDF exporte la sélection affichée. La vue **Jour**
 
 ## Relier PRONOTE et publier une séance
 
-1. Dans **Carnet → Pronote**, importez le QR d’ajout de compte mobile de votre Espace Professeurs, puis saisissez son code temporaire. L’onglet **ENT** ouvre le portail de l’établissement pour y obtenir le QR. Les identifiants PRONOTE directs sont aussi acceptés lorsque l’établissement les propose.
+1. Dans **Carnet → Pronote**, importez le QR d’ajout de compte mobile de votre Espace Professeurs, puis saisissez son code temporaire. Si vous passez par un ENT, le volet **Où trouver mon QR code ?** permet d’ouvrir votre portail et explique comment obtenir le QR. Les identifiants PRONOTE directs sont aussi acceptés lorsque l’établissement les propose.
 2. Choisissez **Rafraîchir la liste des cours**. Les cours rejoignent l’agenda avec les changements transmis par l’établissement. Une séance annulée apparaît barrée. **À vérifier** signale une séance qui a disparu du flux.
 3. Ouvrez une séance et choisissez **Enregistrer et synchroniser le cahier** pour comparer le contenu et les devoirs. Vous pouvez reprendre la version de PRONOTE ou choisir le champ à envoyer avec **Publier dans PRONOTE**. Le serveur relit la séance pour confirmer l’écriture.
 4. Pour passer de « Cours » à « TP », par exemple, choisissez **Changer le type** sur le bloc concerné, puis **Enregistrer le type**. Les catégories et les droits de saisie dépendent de l’établissement. Les cahiers verrouillés restent consultables.

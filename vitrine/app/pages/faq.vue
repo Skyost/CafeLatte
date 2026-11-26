@@ -95,16 +95,16 @@ const groups: {
         id: 'liaison',
         q: 'Comment relier mon compte professeur ?',
         a: [
-          'Dans la rubrique PRONOTE du carnet, choisissez le QR d’ajout de compte généré dans votre Espace Professeurs, vos identifiants PRONOTE ou votre ENT. Indiquez le code UAI de l’établissement (par exemple 0000001A) ou l’adresse de son Espace Professeurs.',
-          'Avec le QR, saisissez le code à quatre chiffres choisi lors de sa génération, puis votre PIN si PRONOTE le demande.'
+          'Dans la rubrique PRONOTE du carnet, choisissez « QR code » pour scanner ou importer le QR d’ajout de compte de votre Espace Professeurs. Saisissez le code à quatre chiffres choisi lors de sa génération, puis votre PIN si PRONOTE le demande.',
+          'Si votre établissement autorise la connexion directe, choisissez « Identifiant PRONOTE ». Indiquez le code UAI de l’établissement ou l’adresse de son Espace Professeurs, puis saisissez vos identifiants PRONOTE.'
         ]
       },
       {
         id: 'ent',
         q: 'Mon établissement passe par un ENT.',
         a: [
-          'Choisissez l’ENT dans la rubrique PRONOTE. Vous vous identifiez directement sur le site de l’ENT, puis ouvrez la tuile PRONOTE ; Café Latte ne voit pas vos identifiants ENT.',
-          'Dans votre Espace Professeurs, générez un QR d’ajout de compte puis revenez l’importer dans le carnet. Ce parcours fonctionne sur le web et sur le téléphone.'
+          'Sur le web comme sur mobile, choisissez « QR code », puis ouvrez « Où trouver mon QR code ? ». Vous pouvez y sélectionner votre ENT ou ouvrir votre portail habituel dans votre navigateur.',
+          'Identifiez-vous sur votre ENT et ouvrez PRONOTE. Dans l’Espace Professeurs, générez le QR d’ajout de compte mobile, puis revenez le scanner ou l’importer dans Café Latte avec son code à quatre chiffres.'
         ]
       },
       {

@@ -1,17 +1,13 @@
 <script setup lang="ts">
-import { ExternalLink, RefreshCw, QrCode, KeyRound, School, CircleUserRound, RotateCw, Unlink } from '@lucide/vue'
+import { RefreshCw, QrCode, KeyRound, CircleUserRound, RotateCw, Unlink } from '@lucide/vue'
+import type { EntPortal } from '#shared/ent-portals'
 import type { TeacherQr } from '#shared/teacher-qr'
-import { teacherPortal } from '#shared/pronote-portal'
 import { errorText } from '~/utils/planner'
 
 const { accountRequest, reloadItems, feedConnected, schoolCalendar } = useWorkspace()
 const route = useRoute()
 type State = {
-  entPortals?: {
-    id: string
-    name: string
-    url: string
-  }[]
+  entPortals?: EntPortal[]
   native: boolean
   schools: {
     portal: string
@@ -21,7 +17,7 @@ type State = {
 }
 const state = ref<State>(),
   portal = ref(''),
-  method = ref<'qr' | 'password' | 'ent'>('qr'),
+  method = ref<'qr' | 'password'>('qr'),
   qr = shallowRef<TeacherQr>(),
   qrCode = ref(''),
   password = ref(''),
@@ -38,21 +34,9 @@ function hostOf(portal: string) {
 }
 const selected = ref(''), reconnect = ref(false)
 const selectedSchool = computed(() => state.value?.schools.find(s => s.portal === selected.value))
-const ent = ref('')
-const selectedEnt = computed(() => state.value?.entPortals?.find(provider => provider.id === ent.value))
-const schoolPortal = computed(() => {
-  try {
-    return teacherPortal(portal.value).href
-  }
-  catch {
-    return ''
-  }
-})
-const entPortal = computed(() => selectedEnt.value?.url || schoolPortal.value)
 const methods = [
   { id: 'qr', label: 'QR code', icon: QrCode },
-  { id: 'password', label: 'Identifiant PRONOTE', icon: KeyRound },
-  { id: 'ent', label: 'ENT', icon: School }
+  { id: 'password', label: 'Identifiant PRONOTE', icon: KeyRound }
 ] as const
 function clearSecrets() {
   qr.value = undefined
@@ -79,7 +63,6 @@ function pick(value: string) {
   clearSecrets()
   reconnect.value = false
   selected.value = value
-  ent.value = ''
   portal.value = value
   confirmUnlink.value = false
   message.value = ''
@@ -261,7 +244,7 @@ onMounted(() => {
         </form>
         <form
           v-else
-          @submit.prevent="method !== 'ent' && action('pair')"
+          @submit.prevent="(qr || method === 'password') && action('pair')"
         >
           <template v-if="method === 'qr'">
             <TeacherQrInput
@@ -297,65 +280,38 @@ onMounted(() => {
               required
               placeholder="0000001A"
             ></label>
-            <template v-if="method === 'password'">
-              <label>Identifiant PRONOTE<input
-                v-model="username"
-                required
-                autocomplete="username"
-                autocapitalize="none"
-                spellcheck="false"
-              ></label><label>Mot de passe PRONOTE<input
-                v-model="password"
-                type="password"
-                required
-                autocomplete="current-password"
-              ></label><p>
-                Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte.
-                Vérifiez que cet usage est autorisé avant de les saisir.
-              </p>
-            </template>
-            <label v-if="method === 'ent' && state.entPortals?.length">Portail de connexion
-              <select v-model="ent">
-                <option value="">Redirection automatique par PRONOTE</option>
-                <option
-                  v-for="provider in state.entPortals"
-                  :key="provider.id"
-                  :value="provider.id"
-                >{{ provider.name }}</option>
-              </select>
-            </label>
-            <p v-if="method === 'ent'">
-              Dans votre ENT, ouvrez PRONOTE et générez un QR d’ajout de compte depuis votre Espace Professeurs.
-              Revenez dans Café Latte pour l’importer avec son code temporaire.
+            <label>Identifiant PRONOTE<input
+              v-model="username"
+              required
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+            ></label><label>Mot de passe PRONOTE<input
+              v-model="password"
+              type="password"
+              required
+              autocomplete="current-password"
+            ></label><p>
+              Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte.
+              Vérifiez que cet usage est autorisé avant de les saisir.
             </p>
           </template>
           <button
-            v-if="method === 'qr' ? !!qr : method === 'password'"
+            v-if="qr || method === 'password'"
             type="submit"
             class="button primary"
             :disabled="busy"
           >
             {{ busy ? 'Connexion en cours…' : 'Relier mon compte professeur' }}
           </button>
-          <template v-if="method === 'ent'">
-            <a
-              v-if="entPortal"
-              :href="entPortal"
-              class="button"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {{ selectedEnt ? 'Ouvrir mon ENT' : 'Ouvrir mon portail professeur' }} <ExternalLink :size="16" />
-            </a>
-            <button
-              type="button"
-              class="button primary"
-              @click="selectMethod('qr')"
-            >
-              Importer mon QR professeur
-            </button>
-          </template>
         </form>
+        <TeacherQrHelp
+          v-if="method === 'qr' && !qr && !challenge"
+          :key="selected"
+          :school="portal"
+          :linked="!!selectedSchool"
+          :portals="state.entPortals"
+        />
       </template>
       <div
         v-if="selectedSchool && !reconnect"

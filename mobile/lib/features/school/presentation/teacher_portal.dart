@@ -40,7 +40,6 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
   final temporary = TextEditingController();
   final pin = TextEditingController();
   String method = 'qr';
-  String ent = '';
   String challenge = '';
   String challengePortal = '';
   Json? qr;
@@ -146,6 +145,25 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
     }
   }
 
+  /// Opens the selected ENT, or resolves the school's PRONOTE address through the instance.
+  Future<void> openSchoolPortal(String entUrl) async {
+    String address = entUrl;
+    if (address.isEmpty) {
+      final Json result = await request('integrations/teacher', {
+        'action': 'entStart',
+        'portal': portal.text.trim(),
+      });
+      if (!mounted) {
+        return;
+      }
+      address = result['entUrl'] as String? ?? '';
+    }
+    final Uri? url = Uri.tryParse(address);
+    if (url == null || url.scheme != 'https' || url.host.isEmpty || url.userInfo.isNotEmpty || !await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      throw FormatException(translations.school.portalFailed);
+    }
+  }
+
   Future<void> pair() async {
     Json input;
     if (challenge.isNotEmpty) {
@@ -160,26 +178,6 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
       };
       challenge = '';
       pin.clear();
-    } else if (method == 'ent') {
-      final Json start = await request('integrations/teacher', {
-        'action': 'entStart',
-        if (ent.isNotEmpty) 'ent': ent,
-        'portal': portal.text.trim(),
-      });
-      if (!mounted) {
-        return;
-      }
-      final Uri? url = Uri.tryParse(start['entUrl'] as String? ?? '');
-      if (url == null || url.scheme != 'https' || !url.hasAuthority || url.userInfo.isNotEmpty || !await launchUrl(url, mode: LaunchMode.externalApplication)) {
-        throw FormatException(
-          translations.school.portalFailed,
-        );
-      }
-      if (mounted) {
-        method = 'qr';
-        notice = translations.school.qrRequired;
-      }
-      return;
     } else if (method == 'qr') {
       if (qr == null || !RegExp(r'^\d{4}$').hasMatch(temporary.text)) {
         throw FormatException(
@@ -465,7 +463,6 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
                   renewing = false;
                   selected = value ?? '';
                   portal.text = selected;
-                  ent = '';
                   comparison = {};
                 }),
               ),
@@ -488,6 +485,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
             ),
           if (showModes)
             _ConnectionModes(
+              key: ValueKey(selected),
               linked: linked,
               method: method,
               working: working,
@@ -498,13 +496,11 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
               temporary: temporary,
               username: username,
               password: password,
-              entPortals: state['entPortals'] as List<dynamic>?,
-              ent: ent,
-              selected: selected,
+              entPortals: (state['entPortals'] as List?)?.whereType<Json>().toList() ?? const [],
               onMethod: chooseMethod,
               onPair: () => run(pair),
               onChooseQr: (camera) => run(() => chooseQr(camera)),
-              onEnt: (value) => setState(() => ent = value),
+              onOpenPortal: (url) => run(() => openSchoolPortal(url)),
             ),
         ],
         if (!working && state['native'] != true)
@@ -880,10 +876,11 @@ class _LinkedAccount extends StatelessWidget {
   );
 }
 
-/// The ways to link a teacher account: QR code, username and password, or ENT.
+/// Links a teacher account by QR code or PRONOTE credentials.
 class _ConnectionModes extends StatelessWidget {
   /// Creates the linking form.
   const _ConnectionModes({
+    super.key,
     required this.linked,
     required this.method,
     required this.working,
@@ -895,18 +892,16 @@ class _ConnectionModes extends StatelessWidget {
     required this.username,
     required this.password,
     required this.entPortals,
-    required this.ent,
-    required this.selected,
     required this.onMethod,
     required this.onPair,
     required this.onChooseQr,
-    required this.onEnt,
+    required this.onOpenPortal,
   });
 
   /// Whether the school is already linked, which hides its address.
   final bool linked;
 
-  /// Chosen way to link: `qr`, `password` or `ent`.
+  /// Selected pairing method (QR code or PRONOTE credentials).
   final String method;
 
   /// Whether a request is running.
@@ -934,13 +929,7 @@ class _ConnectionModes extends StatelessWidget {
   final TextEditingController password;
 
   /// ENT portals offered by the server.
-  final List<dynamic>? entPortals;
-
-  /// Chosen ENT portal, empty for the automatic redirection.
-  final String ent;
-
-  /// Selected school, which resets the ENT select when it changes.
-  final String selected;
+  final List<Json> entPortals;
 
   /// Called with the chosen way to link.
   final ValueChanged<String> onMethod;
@@ -951,8 +940,8 @@ class _ConnectionModes extends StatelessWidget {
   /// Reads the QR code with the camera, or from an image when false.
   final ValueChanged<bool> onChooseQr;
 
-  /// Called with the chosen ENT portal.
-  final ValueChanged<String> onEnt;
+  /// Opens an ENT URL, or the school's PRONOTE portal for an empty value.
+  final ValueChanged<String> onOpenPortal;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -973,8 +962,7 @@ class _ConnectionModes extends StatelessWidget {
         label: translations.school.mode,
         values: {
           'qr': translations.school.qrCode,
-          'password': translations.school.credentials,
-          'ent': 'ENT',
+          'password': translations.school.username,
         },
         value: method,
         onChanged: onMethod,
@@ -1000,11 +988,6 @@ class _ConnectionModes extends StatelessWidget {
             hint: '0000001A',
           ),
         if (method == 'qr') ...[
-          Text(
-            translations.school.qrHint,
-            style: const TextStyle(color: muted),
-          ),
-          const SizedBox(height: 12),
           if (qr case final Json qr) ...[
             FAlert(
               icon: const Icon(FLucideIcons.qrCode),
@@ -1062,37 +1045,101 @@ class _ConnectionModes extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
-        if (method == 'ent' && entPortals != null) ...[
-          FSelect<String>(
-            key: ValueKey(('ent', selected)),
-            label: Text(translations.school.entPortal),
-            enabled: !working,
-            items: {
-              translations.school.automaticRedirect: '',
-              for (final provider in entPortals ?? <dynamic>[]) provider['name'] as String: provider['id'] as String,
-            },
-            control: FSelectControl.managed(
-              initial: ent,
-              onChange: (value) => onEnt(value ?? ''),
-            ),
+        if (method == 'qr' && qr == null)
+          _QrHelp(
+            portal: portal,
+            linked: linked,
+            portals: entPortals,
+            working: working,
+            onOpen: onOpenPortal,
           ),
-          const SizedBox(height: 12),
-        ],
-        if (method == 'ent') ...[
-          Text(
-            translations.school.entHint,
-            style: const TextStyle(color: muted),
-          ),
-          const SizedBox(height: 12),
-        ],
         if (method != 'qr' || qr != null)
           FButton(
             onPress: working ? null : onPair,
-            child: Text(
-              method == 'ent' ? translations.school.openEnt : translations.school.linkTeacherAccount,
-            ),
+            child: Text(translations.school.linkTeacherAccount),
           ),
       ],
+    ],
+  );
+}
+
+/// Explains how to get the pairing QR and provides shortcuts to the school's portals.
+class _QrHelp extends StatefulWidget {
+  /// Creates the optional help shown alongside the scanner and image picker.
+  const _QrHelp({required this.portal, required this.linked, required this.portals, required this.working, required this.onOpen});
+
+  /// UAI code or address used to open PRONOTE directly.
+  final TextEditingController portal;
+
+  /// Whether the current school already supplies its portal address.
+  final bool linked;
+
+  /// ENT names and HTTPS addresses supplied by the instance.
+  final List<Json> portals;
+
+  /// Whether another action is in progress.
+  final bool working;
+
+  /// Opens the selected ENT URL or resolves the current school for an empty value.
+  final ValueChanged<String> onOpen;
+
+  @override
+  State<_QrHelp> createState() => _QrHelpState();
+}
+
+/// Keeps the portal selection local to the QR instructions.
+class _QrHelpState extends State<_QrHelp> {
+  /// Empty when the teacher uses the school's PRONOTE address.
+  String entUrl = '';
+
+  /// Keeps the instructions open while the teacher chooses a portal.
+  bool expanded = false;
+
+  @override
+  Widget build(BuildContext context) => FAccordion(
+    control: FAccordionControl.lifted(
+      expanded: (_) => expanded,
+      onChange: (_, value) => setState(() => expanded = value),
+    ),
+    children: [
+      FAccordionItem(
+        title: Text(translations.school.qrHelp),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Text(translations.school.qrHint),
+            if (widget.portals.isNotEmpty)
+              FSelect<String>(
+                label: Text(translations.school.entPortal),
+                enabled: !widget.working,
+                items: {
+                  translations.school.teacherSpace: '',
+                  for (final Json provider in widget.portals) provider['name'] as String: provider['url'] as String,
+                },
+                control: FSelectControl.managed(
+                  onChange: (value) => setState(() => entUrl = value ?? ''),
+                  initial: entUrl,
+                ),
+              ),
+            if (entUrl.isEmpty && !widget.linked)
+              _PortalField(
+                controller: widget.portal,
+                label: translations.school.portal,
+                hint: '0000001A',
+              ),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: widget.portal,
+              builder: (context, address, _) => FButton(
+                variant: FButtonVariant.outline,
+                prefix: const Icon(FLucideIcons.externalLink),
+                onPress: widget.working || (entUrl.isEmpty && address.text.trim().isEmpty) ? null : () => widget.onOpen(entUrl),
+                child: Text(entUrl.isEmpty ? translations.school.openTeacherPortal : translations.school.openEnt),
+              ),
+            ),
+          ],
+        ),
+      ),
     ],
   );
 }

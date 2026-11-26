@@ -1331,9 +1331,6 @@ class AppLocalizations$school$fr {
   /// fr: 'Ajouter un établissement…'
   String get addSchool => 'Ajouter un établissement…';
 
-  /// fr: 'Redirection automatique par PRONOTE'
-  String get automaticRedirect => 'Redirection automatique par PRONOTE';
-
   /// fr: 'Autorisez la caméra ou importez une image du QR.'
   String get cameraPermission => 'Autorisez la caméra ou importez une image du QR.';
 
@@ -1361,20 +1358,14 @@ class AppLocalizations$school$fr {
   /// fr: '{changed} cours ajouté(s) ou actualisé(s).'
   String coursesChanged({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).';
 
-  /// fr: 'Identifiant'
-  String get credentials => 'Identifiant';
-
   /// fr: 'Indiquez vos identifiants PRONOTE.'
   String get credentialsRequired => 'Indiquez vos identifiants PRONOTE.';
 
   /// fr: 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.'
   String get credentialsWarning => 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.';
 
-  /// fr: 'Ouvrez PRONOTE dans votre ENT et générez un QR d’ajout de compte. Revenez ensuite l’importer ici.'
-  String get entHint => 'Ouvrez PRONOTE dans votre ENT et générez un QR d’ajout de compte. Revenez ensuite l’importer ici.';
-
-  /// fr: 'Portail de connexion'
-  String get entPortal => 'Portail de connexion';
+  /// fr: 'Portail de l’établissement'
+  String get entPortal => 'Portail de l’établissement';
 
   /// fr: 'Champ indisponible'
   String get fieldUnavailable => 'Champ indisponible';
@@ -1439,6 +1430,9 @@ class AppLocalizations$school$fr {
   /// fr: 'Ouvrir mon ENT'
   String get openEnt => 'Ouvrir mon ENT';
 
+  /// fr: 'Ouvrir mon portail professeur'
+  String get openTeacherPortal => 'Ouvrir mon portail professeur';
+
   /// fr: 'Mot de passe PRONOTE'
   String get password => 'Mot de passe PRONOTE';
 
@@ -1487,14 +1481,15 @@ class AppLocalizations$school$fr {
   /// fr: 'Indiquez les quatre chiffres choisis pour le QR.'
   String get qrCodeRequired => 'Indiquez les quatre chiffres choisis pour le QR.';
 
-  /// fr: 'Dans votre Espace Professeurs, ouvrez le QR d’ajout de compte mobile et choisissez son code à quatre chiffres.'
-  String get qrHint => 'Dans votre Espace Professeurs, ouvrez le QR d’ajout de compte mobile et choisissez son code à quatre chiffres.';
+  /// fr: 'Où trouver mon QR code ?'
+  String get qrHelp => 'Où trouver mon QR code ?';
+
+  /// fr: 'Ouvrez votre Espace Professeurs PRONOTE, en passant par votre ENT si nécessaire. À côté de votre nom, ouvrez le QR d’ajout de compte mobile et choisissez un code à quatre chiffres. Revenez dans Café Latte, scannez le QR ou importez son image, puis saisissez ce code.'
+  String get qrHint =>
+      'Ouvrez votre Espace Professeurs PRONOTE, en passant par votre ENT si nécessaire. À côté de votre nom, ouvrez le QR d’ajout de compte mobile et choisissez un code à quatre chiffres. Revenez dans Café Latte, scannez le QR ou importez son image, puis saisissez ce code.';
 
   /// fr: 'QR professeur lu · {host}'
   String qrRead({required Object host}) => 'QR professeur lu · ${host}';
-
-  /// fr: 'Importez le QR d’ajout de compte généré dans votre Espace Professeurs.'
-  String get qrRequired => 'Importez le QR d’ajout de compte généré dans votre Espace Professeurs.';
 
   /// fr: 'QR trop volumineux.'
   String get qrTooLarge => 'QR trop volumineux.';
@@ -1519,6 +1514,9 @@ class AppLocalizations$school$fr {
 
   /// fr: 'Un QR de l’Espace Professeurs est requis.'
   String get teacherQrRequired => 'Un QR de l’Espace Professeurs est requis.';
+
+  /// fr: 'Espace Professeurs PRONOTE'
+  String get teacherSpace => 'Espace Professeurs PRONOTE';
 
   /// fr: 'La connexion professeur est indisponible sur ce serveur.'
   String get teacherUnavailable => 'La connexion professeur est indisponible sur ce serveur.';
@@ -2137,7 +2135,6 @@ extension on AppLocalizations {
       'school.accountChanged' => 'Le compte ouvert a changé.',
       'school.accountLinked' => 'Compte professeur lié',
       'school.addSchool' => 'Ajouter un établissement…',
-      'school.automaticRedirect' => 'Redirection automatique par PRONOTE',
       'school.cameraPermission' => 'Autorisez la caméra ou importez une image du QR.',
       'school.categoryConfirmed' => 'Type enregistré et relu dans PRONOTE.',
       'school.categoryNotConfirmed' => 'PRONOTE n’a pas confirmé le type.',
@@ -2147,11 +2144,9 @@ extension on AppLocalizations {
       'school.chooseRenewMode' => 'Choisissez un mode pour renouveler la connexion',
       'school.contentCategory' => ({required Object block}) => 'Type de contenu · ${block}',
       'school.coursesChanged' => ({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).',
-      'school.credentials' => 'Identifiant',
       'school.credentialsRequired' => 'Indiquez vos identifiants PRONOTE.',
       'school.credentialsWarning' => 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.',
-      'school.entHint' => 'Ouvrez PRONOTE dans votre ENT et générez un QR d’ajout de compte. Revenez ensuite l’importer ici.',
-      'school.entPortal' => 'Portail de connexion',
+      'school.entPortal' => 'Portail de l’établissement',
       'school.fieldUnavailable' => 'Champ indisponible',
       'school.frameQr' => 'Cadrez le QR d’ajout de compte PRONOTE.',
       'school.hideModes' => 'Masquer les modes',
@@ -2173,6 +2168,7 @@ extension on AppLocalizations {
       'school.nextDue' => ({required Object nextDue}) => 'Échéance proposée pour un nouveau devoir : ${nextDue}.',
       'school.noReadableQr' => 'Aucun QR lisible dans cette image.',
       'school.openEnt' => 'Ouvrir mon ENT',
+      'school.openTeacherPortal' => 'Ouvrir mon portail professeur',
       'school.password' => 'Mot de passe PRONOTE',
       'school.pin' => 'PIN de sécurité du compte PRONOTE',
       'school.pinRequired' => 'Indiquez votre PIN de sécurité.',
@@ -2189,9 +2185,9 @@ extension on AppLocalizations {
       'school.qrCode' => 'QR code',
       'school.qrCodeLabel' => 'Code temporaire du QR',
       'school.qrCodeRequired' => 'Indiquez les quatre chiffres choisis pour le QR.',
-      'school.qrHint' => 'Dans votre Espace Professeurs, ouvrez le QR d’ajout de compte mobile et choisissez son code à quatre chiffres.',
+      'school.qrHelp' => 'Où trouver mon QR code ?',
+      'school.qrHint' => 'Ouvrez votre Espace Professeurs PRONOTE, en passant par votre ENT si nécessaire. À côté de votre nom, ouvrez le QR d’ajout de compte mobile et choisissez un code à quatre chiffres. Revenez dans Café Latte, scannez le QR ou importez son image, puis saisissez ce code.',
       'school.qrRead' => ({required Object host}) => 'QR professeur lu · ${host}',
-      'school.qrRequired' => 'Importez le QR d’ajout de compte généré dans votre Espace Professeurs.',
       'school.qrTooLarge' => 'QR trop volumineux.',
       'school.readLesson' => 'Lire la séance PRONOTE',
       'school.ready' => 'Prêt à envoyer',
@@ -2200,6 +2196,7 @@ extension on AppLocalizations {
       'school.schools' => 'Établissements PRONOTE',
       'school.syncBeforeCompare' => 'La fiche doit être synchronisée avec Café Latte avant de comparer son cahier.',
       'school.teacherQrRequired' => 'Un QR de l’Espace Professeurs est requis.',
+      'school.teacherSpace' => 'Espace Professeurs PRONOTE',
       'school.teacherUnavailable' => 'La connexion professeur est indisponible sur ce serveur.',
       'school.timetableEmpty' => 'Aucun texte publié dans l’emploi du temps pour cette séance',
       'school.timetableUpToDate' => 'À jour dans l’emploi du temps PRONOTE',

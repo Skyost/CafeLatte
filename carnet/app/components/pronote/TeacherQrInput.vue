@@ -112,10 +112,6 @@ async function scan() {
 
 <template>
   <div>
-    <p>
-      Dans votre Espace Professeurs, ouvrez le QR d’ajout de compte mobile et choisissez son code à quatre
-      chiffres.
-    </p>
     <div class="actions">
       <button
         type="button"
