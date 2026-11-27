@@ -9,7 +9,10 @@ import 'package:forui/forui.dart';
 /// Opens the school and public calendars used for agenda annotations.
 class CalendarSettings extends StatelessWidget {
   /// Creates the agenda calendar settings button.
-  const CalendarSettings({super.key});
+  const CalendarSettings({super.key, required this.hasZone});
+
+  /// Whether a vacation zone has already been chosen on this device.
+  final bool hasZone;
 
   @override
   Widget build(BuildContext context) => Align(
@@ -57,7 +60,7 @@ class CalendarSettings extends StatelessWidget {
         ),
         actions: (context) => [FButton(onPress: () => Navigator.pop(context), child: Text(translations.common.done))],
       ),
-      child: Text(translations.holidays.calendar),
+      child: Text(hasZone ? translations.holidays.calendar : translations.holidays.chooseZone),
     ),
   );
 }

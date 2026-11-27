@@ -119,13 +119,49 @@ class AgendaTile extends StatelessWidget with FTileMixin {
   }
 }
 
+/// Visible calendar description and whether its date falls within the chosen school vacation zone.
+typedef AgendaHoliday = ({String label, bool vacation});
+
+/// The same pair of colors identifies each holiday in the agenda and its day selector.
+extension AgendaHolidayColors on AgendaHoliday {
+  /// Text and marker color against [surface].
+  Color get ink => vacation ? vacationMark : roast;
+
+  /// Surface behind a calendar annotation.
+  Color get surface => vacation ? vacationSurface : foam;
+}
+
+/// Calendar label used by both the daily and the weekly notebook.
+class AgendaHolidayBadge extends StatelessWidget {
+  /// Creates the annotation for [holiday].
+  const AgendaHolidayBadge({super.key, required this.holiday});
+
+  /// Description including both occasions when a public holiday falls during a school break.
+  final AgendaHoliday holiday;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: holiday.surface, borderRadius: BorderRadius.circular(4)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          holiday.label,
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: holiday.ink),
+        ),
+      ),
+    ),
+  );
+}
+
 /// The week's entries, grouped by day.
 class WeekAgenda extends StatelessWidget {
   /// Creates the week view.
   const WeekAgenda({
     super.key,
     required this.days,
-    required this.holidayLabel,
+    required this.holidayFor,
     required this.entries,
     required this.onDay,
     required this.onEdit,
@@ -135,7 +171,7 @@ class WeekAgenda extends StatelessWidget {
   final List<DateTime> days;
 
   /// Calendar annotations for a date, including overlapping school and public holidays.
-  final String Function(DateTime) holidayLabel;
+  final AgendaHoliday Function(DateTime) holidayFor;
 
   /// Entries to place in the week.
   final List<Entry> entries;
@@ -151,7 +187,7 @@ class WeekAgenda extends StatelessWidget {
     spacing: 12,
     children: days.map((day) {
       final List<Entry> lessons = entries.where((e) => occursOn(e, day)).toList();
-      final String label = holidayLabel(day);
+      final AgendaHoliday holiday = holidayFor(day);
       return FTileGroup(
         children: [
           FTile(
@@ -160,8 +196,8 @@ class WeekAgenda extends StatelessWidget {
               capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)),
               style: display.copyWith(fontSize: 20, color: espresso),
             ),
-            subtitle: label.isNotEmpty
-                ? Text(label)
+            subtitle: holiday.label.isNotEmpty
+                ? AgendaHolidayBadge(holiday: holiday)
                 : lessons.isEmpty
                 ? Text(translations.agenda.noEvent)
                 : null,

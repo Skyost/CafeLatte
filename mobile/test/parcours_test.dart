@@ -88,11 +88,13 @@ void main() {
     check(w.store.hideEmptyWeekends).isTrue;
     check(tester.widget<WeekAgenda>(find.byType(WeekAgenda)).days.length).equals(5);
     const label = 'Vacances du test — Jour férié · Fête du test';
-    check(find.text(label)).findsOne();
+    final Finder badge = find.widgetWithText(AgendaHolidayBadge, label);
+    check(tester.widget<AgendaHolidayBadge>(badge).holiday.vacation).isTrue;
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
     check(find.byType(WeekAgenda)).findsNothing();
-    check(find.text(label)).findsOne();
+    check(badge).findsOne();
+    check(find.bySemanticsLabel(RegExp('vendredi.*Vacances du test.*Fête du test', caseSensitive: false))).findsOne();
   });
   for (final coldStart in [true, false]) {
     testWidgets(

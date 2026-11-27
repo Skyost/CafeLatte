@@ -28,6 +28,17 @@ export const kindNames = {
   board: 'Écran de classe'
 } as const
 
+/** Independent annotations for a date that can be both a school break and a public holiday. */
+export interface AgendaHoliday {
+  vacation?: string
+  publicHoliday?: string
+}
+
+/** Full holiday description for a day heading, tooltip or accessible name. */
+export function agendaHolidayLabel({ vacation, publicHoliday }: AgendaHoliday) {
+  return [vacation, publicHoliday && 'Jour férié · ' + publicHoliday].filter(Boolean).join(' — ')
+}
+
 /** Display fields for a scheduled entry. The notebook may keep its editable item alongside them. */
 export interface AgendaEntry {
   id: string

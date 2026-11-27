@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { agendaHolidayLabel } from '@cafe-latte/base/notebook'
 import { CalendarDays, Eye, EyeOff, File as FileIcon, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
 import { publicHolidayTerritories } from '#shared/public-holidays'
 import LatteDialog from '~/components/ui/LatteDialog.vue'
@@ -141,6 +142,7 @@ function openDay(day: Date) {
       <AgendaDayStrip
         v-if="range === 'day'"
         :dates="dates"
+        :holiday-for="forDay"
         :selected="day"
         :today="today"
         :occupied="date => eventsForDate(filtered, date).length > 0"
@@ -206,12 +208,13 @@ function openDay(day: Date) {
           <p
             v-if="range === 'day' && (dayHoliday.vacation || dayHoliday.publicHoliday)"
             class="day-holiday"
+            :class="{ vacation: dayHoliday.vacation }"
           >
             <CalendarDays
               :size="16"
               aria-hidden="true"
             />
-            {{ [dayHoliday.vacation, dayHoliday.publicHoliday && 'Jour férié · ' + dayHoliday.publicHoliday].filter(Boolean).join(' — ') }}
+            {{ agendaHolidayLabel(dayHoliday) }}
           </p>
           <p
             v-if="exportError"
@@ -264,7 +267,7 @@ function openDay(day: Date) {
           aria-haspopup="dialog"
           @click="calendarSettings = true"
         >
-          <CalendarDays :size="15" />Calendrier scolaire
+          <CalendarDays :size="15" />{{ zone ? 'Calendrier scolaire' : 'Choisir ma zone de vacances' }}
         </button>
       </div>
       <LatteDialog
@@ -477,9 +480,14 @@ function openDay(day: Date) {
   align-items: center;
   gap: .5rem;
   padding: .65rem 1.25rem;
-  background: var(--panel-tint);
+  background: var(--accent-tint);
   color: var(--roast);
   font-size: .875rem;
+}
+
+.day-holiday.vacation {
+  background: var(--vacation-surface);
+  color: var(--vacation-mark);
 }
 
 .visibility-toggle[aria-pressed='true'] {

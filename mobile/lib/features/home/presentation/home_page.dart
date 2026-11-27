@@ -360,15 +360,16 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     final String? zone = tab == 0 && !history ? ref.watch(holidayZoneProvider) : null;
     final List<SchoolHoliday> vacations = zone == null ? [] : ref.watch(schoolHolidaysProvider(zone)).asData?.value ?? [];
     final Map<String, String> publicDays = tab == 0 && !history ? ref.watch(publicHolidaysProvider).asData?.value ?? {} : {};
-    String holidayLabel(DateTime date) {
+    AgendaHoliday holidayFor(DateTime date) {
+      final String? vacation = holidayAt(DateTime(date.year, date.month, date.day, 12), vacations)?.name;
       final String? publicHoliday = publicDays[DateFormat('yyyy-MM-dd').format(date)];
-      return [
-        ?holidayAt(DateTime(date.year, date.month, date.day, 12), vacations)?.name,
-        if (publicHoliday != null) translations.holidays.dayLabel(name: publicHoliday),
-      ].join(' — ');
+      return (
+        vacation: vacation != null,
+        label: [?vacation, if (publicHoliday != null) translations.holidays.dayLabel(name: publicHoliday)].join(' — '),
+      );
     }
 
-    final String dayHoliday = tab == 0 && !showWeek && !history ? holidayLabel(day) : '';
+    final AgendaHoliday dayHoliday = holidayFor(day);
     final int notes = notebook.where((e) => e.conflict != null).length;
     final bool local = w.session?.local ?? true;
     final (String addLabel, IconData addIcon) = [
@@ -406,6 +407,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           day: day,
           monday: monday,
           showDays: !showWeek,
+          holidayFor: holidayFor,
           hasEvent: (d) => entries.any(
             (e) => occursOn(e, d) && matchesAgendaFilters(e) && (!history || e.kind == 'lesson'),
           ),
@@ -436,13 +438,13 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           count: showWeek ? null : (history ? translations.home.lessonCount : translations.home.eventCount)(n: visible.length),
           onToday: DateUtils.isSameDay(day, DateTime.now()) ? null : () => setState(() => day = DateUtils.dateOnly(DateTime.now())),
         ),
-        if (dayHoliday.isNotEmpty) Text(dayHoliday, style: const TextStyle(color: roast, fontSize: 14)),
+        if (!showWeek && dayHoliday.label.isNotEmpty) AgendaHolidayBadge(holiday: dayHoliday),
         const SizedBox(height: 10),
       ],
       if (showWeek) ...[
         WeekAgenda(
           days: weekColumns,
-          holidayLabel: holidayLabel,
+          holidayFor: holidayFor,
           entries: visible,
           onEdit: edit,
           onDay: (date) => setState(() {
@@ -515,7 +517,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
               ),
           ],
         ),
-      if (tab == 0 && !history) const CalendarSettings(),
+      if (tab == 0 && !history) CalendarSettings(hasZone: zone != null),
     ];
 
     return FScaffold(

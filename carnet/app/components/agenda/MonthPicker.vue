@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { dateKey, formatDate, plusDays, weekDays } from '~/utils/planner'
-import type { AgendaHoliday } from '~/composables/useAgendaHolidays'
+import { agendaHolidayLabel, type AgendaHoliday } from '@cafe-latte/base/notebook'
 import type { PlannerItem } from '~/composables/useWorkspace'
 
 const props = defineProps<{ day: Date, items: PlannerItem[], holidayFor: (day: Date) => AgendaHoliday }>()
@@ -20,9 +20,9 @@ const dates = computed(() => {
   return Array.from({ length: count }, (_, index) => plusDays(first, index))
 })
 const cells = computed(() => dates.value.map((d) => {
-  const { vacation, publicHoliday } = props.holidayFor(d)
-  const label = [formatDate(d, { dateStyle: 'full' }), vacation, publicHoliday && 'Jour férié · ' + publicHoliday].filter(Boolean).join(' — ')
-  return { d, vacation, publicHoliday, label }
+  const holiday = props.holidayFor(d)
+  const label = [formatDate(d, { dateStyle: 'full' }), agendaHolidayLabel(holiday)].filter(Boolean).join(' — ')
+  return { d, ...holiday, label }
 }))
 const occupied = computed(
   () => new Set(props.items.filter(i => i.data.start).map(i => dateKey(i.data.start!)))
@@ -119,7 +119,10 @@ function move(n: number) {
   }
 }
 
-.month-legend .vacation::before, .month-grid button.vacation { background: var(--foam); }
+.month-legend .vacation::before {
+  background: var(--vacation-surface);
+  border-bottom: 2px solid var(--vacation-mark);
+}
 
 .month-legend .festive::before, .month-grid button.festive {
   background: var(--accent-tint);
@@ -150,6 +153,20 @@ function move(n: number) {
     font-variant-numeric: tabular-nums;
   }
 
+  button.vacation {
+    background: var(--vacation-surface);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-inline: 29%;
+      bottom: 16%;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--vacation-mark);
+    }
+  }
+
   button.outside {
     color: var(--muted);
   }
@@ -166,6 +183,8 @@ function move(n: number) {
     color: var(--page);
     background: var(--espresso);
   }
+
+  button.selected.vacation::before { background: currentcolor; }
 
   .occupied::after {
     position: absolute;

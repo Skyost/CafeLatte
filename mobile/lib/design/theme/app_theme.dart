@@ -40,6 +40,12 @@ const crema = Color(0xffa3612a);
 /// Destructive actions and errors.
 const danger = Color(0xff944a38);
 
+/// Background for dates during school vacations.
+const vacationSurface = Color(0xffe2ecda);
+
+/// Foreground for the school vacation label.
+const vacationMark = Color(0xff516846);
+
 /// Tracks and muted backgrounds.
 const shade = Color(0xfff1e7db);
 

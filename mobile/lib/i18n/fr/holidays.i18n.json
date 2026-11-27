@@ -1,6 +1,7 @@
 {
   "unavailable": "Le calendrier des vacances scolaires est momentanément indisponible.",
   "calendar": "Calendrier scolaire",
+  "chooseZone": "Choisir ma zone de vacances",
   "vacations": "Vacances scolaires",
   "publicDays": "Jours fériés",
   "dayLabel": "Jour férié · {name}",

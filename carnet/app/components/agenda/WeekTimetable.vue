@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { timetableNotice } from '#shared/planner'
 import { Plus } from '@lucide/vue'
-import type { AgendaHoliday } from '~/composables/useAgendaHolidays'
+import type { AgendaHoliday } from '@cafe-latte/base/notebook'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, hour, plusDays } from '~/utils/planner'
 
@@ -71,7 +71,10 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
   >
     <div
       class="week-table"
-      :class="{ annotated: days.some(d => d.holiday.vacation || d.holiday.publicHoliday) }"
+      :class="{
+        annotated: days.some(d => d.holiday.vacation || d.holiday.publicHoliday),
+        overlapping: days.some(d => d.holiday.vacation && d.holiday.publicHoliday),
+      }"
       :style="{ '--hours': hours.length, '--days': days.length }"
     >
       <div class="time-axis">
@@ -104,10 +107,15 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
             </button>
           </div>
           <small
-            v-if="d.holiday.publicHoliday || d.holiday.vacation"
-            class="holiday-label"
-            :title="[d.holiday.vacation, d.holiday.publicHoliday && 'Jour férié · ' + d.holiday.publicHoliday].filter(Boolean).join(' — ')"
-          >{{ d.holiday.publicHoliday || d.holiday.vacation }}</small>
+            v-if="d.holiday.vacation"
+            class="holiday-label vacation-label"
+            :title="d.holiday.vacation"
+          >{{ d.holiday.vacation }}</small>
+          <small
+            v-if="d.holiday.publicHoliday"
+            class="holiday-label festive-label"
+            :title="'Jour férié · ' + d.holiday.publicHoliday"
+          >{{ d.holiday.publicHoliday }}</small>
         </div>
         <div class="day-track">
           <button
@@ -153,7 +161,13 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
   display: grid;
   grid-template-columns: 3rem repeat(var(--days), minmax(6.5rem, 1fr));
 
-  &.annotated .day-head { height: 4.25rem; }
+  &.annotated .day-head {
+    height: 4.25rem;
+    justify-content: flex-start;
+    padding-top: .45rem;
+  }
+
+  &.overlapping .day-head { height: 5.25rem; }
 
   .day-actions { display: flex; align-items: center; }
 
@@ -167,9 +181,18 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     font-size: .72rem;
   }
 
-  .vacation { --track-surface: var(--panel-tint); }
+  .vacation { --track-surface: var(--vacation-surface); }
   .festive { --track-surface: var(--accent-tint); }
-  .festive .holiday-label { font-weight: 700; }
+
+  .vacation-label {
+    padding: .08rem .4rem;
+    border-radius: 4px;
+    background: var(--vacation-surface);
+    color: var(--vacation-mark);
+    font-weight: 600;
+  }
+
+  .festive-label { font-weight: 700; }
 
   .day-head {
     min-width: 0;

@@ -7,6 +7,7 @@ class _WeekStrip extends StatelessWidget {
     required this.monday,
     required this.showDays,
     required this.hasEvent,
+    required this.holidayFor,
     required this.onSelect,
     required this.onShift,
     required this.onPick,
@@ -15,6 +16,9 @@ class _WeekStrip extends StatelessWidget {
   final DateTime monday;
   final bool showDays;
   final bool Function(DateTime) hasEvent;
+
+  /// Calendar markings for each tappable day.
+  final AgendaHoliday Function(DateTime) holidayFor;
   final ValueChanged<DateTime> onSelect;
   final ValueChanged<int> onShift;
   final VoidCallback onPick;
@@ -71,10 +75,14 @@ class _WeekStrip extends StatelessWidget {
                       );
                       final bool selected = DateUtils.isSameDay(d, day);
                       final bool today = DateUtils.isSameDay(d, DateTime.now());
-                      final Color color = selected ? caramel : foam;
+                      final AgendaHoliday holiday = holidayFor(d);
+                      final bool marked = holiday.label.isNotEmpty;
+                      final Color? holidayInk = marked ? holiday.ink : null;
+                      final Color color = holidayInk ?? (selected ? caramel : foam);
+                      final Color? todaySurface = today && !selected ? const Color(0x1ff6efe6) : null;
                       return FTappable(
                         selected: selected,
-                        semanticsLabel: DateFormat.yMMMMEEEEd('fr_FR').format(d),
+                        semanticsLabel: [DateFormat.yMMMMEEEEd('fr_FR').format(d), if (marked) holiday.label].join(' — '),
                         onPress: () => onSelect(d),
                         child: Stack(
                           clipBehavior: Clip.none,
@@ -84,7 +92,8 @@ class _WeekStrip extends StatelessWidget {
                               margin: const EdgeInsets.symmetric(horizontal: 2),
                               padding: const EdgeInsets.symmetric(vertical: 7),
                               decoration: BoxDecoration(
-                                color: today && !selected ? const Color(0x1ff6efe6) : null,
+                                color: marked ? holiday.surface : todaySurface,
+                                border: marked && today && !selected ? Border.all(color: holiday.ink) : null,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Column(
@@ -98,7 +107,7 @@ class _WeekStrip extends StatelessWidget {
                                     ),
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: selected ? caramel : latte,
+                                      color: holidayInk ?? (selected ? caramel : latte),
                                     ),
                                   ),
                                   Text(
@@ -114,7 +123,7 @@ class _WeekStrip extends StatelessWidget {
                                     margin: const EdgeInsets.only(top: 2),
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: hasEvent(d) ? (selected ? caramel : latte) : null,
+                                      color: hasEvent(d) ? color : null,
                                     ),
                                   ),
                                 ],

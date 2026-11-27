@@ -1,12 +1,7 @@
+import type { AgendaHoliday } from '@cafe-latte/base/notebook'
 import { publicHolidayTerritories, territoryForZone, type HolidayTerritory } from '#shared/public-holidays'
 import { holidayAt } from '#shared/school-holidays'
 import { dateKey } from '~/utils/planner'
-
-/** Labels are independent because a public holiday can fall within a school break. */
-export interface AgendaHoliday {
-  vacation?: string
-  publicHoliday?: string
-}
 
 const preference = 'cafe-latte.public-holiday-territory'
 type Selection = HolidayTerritory | 'auto' | 'off'

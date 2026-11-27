@@ -1056,6 +1056,9 @@ class AppLocalizations$holidays$fr {
   /// fr: 'Calendrier scolaire'
   String get calendar => 'Calendrier scolaire';
 
+  /// fr: 'Choisir ma zone de vacances'
+  String get chooseZone => 'Choisir ma zone de vacances';
+
   /// fr: 'Vacances scolaires'
   String get vacations => 'Vacances scolaires';
 
@@ -2089,6 +2092,7 @@ extension on AppLocalizations {
       'editor.viewInPronote' => 'Voir dans PRONOTE',
       'holidays.unavailable' => 'Le calendrier des vacances scolaires est momentanément indisponible.',
       'holidays.calendar' => 'Calendrier scolaire',
+      'holidays.chooseZone' => 'Choisir ma zone de vacances',
       'holidays.vacations' => 'Vacances scolaires',
       'holidays.publicDays' => 'Jours fériés',
       'holidays.dayLabel' => ({required Object name}) => 'Jour férié · ${name}',

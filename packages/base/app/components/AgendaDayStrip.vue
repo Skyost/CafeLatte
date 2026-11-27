@@ -1,13 +1,21 @@
 <script setup lang="ts">
-defineProps<{
+import { agendaHolidayLabel, type AgendaHoliday } from '@cafe-latte/base/notebook'
+
+const props = defineProps<{
   dates: Date[]
   selected: Date
   today?: Date
+  holidayFor?: (date: Date) => AgendaHoliday
   occupied: (date: Date) => boolean
 }>()
 defineEmits<{ select: [Date] }>()
 const full = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
 const short = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
+const days = computed(() => props.dates.map((date) => {
+  const holiday = props.holidayFor?.(date) ?? {}
+  const note = agendaHolidayLabel(holiday)
+  return { date, ...holiday, label: [full.format(date), note].filter(Boolean).join(' — '), note }
+}))
 </script>
 
 <template>
@@ -17,12 +25,13 @@ const short = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
     aria-label="Choisir un jour"
   >
     <button
-      v-for="date in dates"
+      v-for="{ date, vacation, publicHoliday, label, note } in days"
       :key="date.getTime()"
       type="button"
-      :aria-label="full.format(date)"
+      :aria-label="label"
+      :title="note || undefined"
       :aria-pressed="date.toDateString() === selected.toDateString()"
-      :class="{ selected: date.toDateString() === selected.toDateString(), current: date.toDateString() === today?.toDateString() }"
+      :class="{ vacation, festive: publicHoliday, selected: date.toDateString() === selected.toDateString(), current: date.toDateString() === today?.toDateString() }"
       @click="$emit('select', date)"
     >
       <span>{{ short.format(date).replace('.', '') }}</span>
@@ -52,6 +61,16 @@ const short = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
     position: relative;
   }
 
+  button.vacation {
+    background: var(--vacation-surface);
+    border-bottom: 2px solid var(--vacation-mark);
+  }
+
+  button.festive {
+    border: 1px dashed var(--roast);
+    &:not(.vacation, .selected) { background: var(--accent-tint); }
+  }
+
   button:hover {
     border-color: var(--roast);
   }
@@ -74,6 +93,8 @@ const short = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
     border-color: var(--espresso);
     color: var(--page);
   }
+
+  button.selected.festive { border-color: var(--page); }
 
   // A caramel bookmark hangs from the chosen day, as in a paper planner.
   button.selected::after {
