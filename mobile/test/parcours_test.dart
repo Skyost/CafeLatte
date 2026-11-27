@@ -96,6 +96,46 @@ void main() {
     check(badge).findsOne();
     check(find.bySemanticsLabel(RegExp('vendredi.*Vacances du test.*Fête du test', caseSensitive: false))).findsOne();
   });
+  testWidgets('le calendrier scolaire se règle depuis Mon compte et met à jour l’agenda', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final w = LocalWorkspace();
+    addTearDown(w.store.db.close);
+    final DateTime now = DateTime.now();
+    w.store
+      ..setHolidayTerritory('off')
+      ..cacheCalendar('school.Zone B', {
+        'results': [
+          {'description': 'Vacances du test', 'start_date': DateTime(now.year, now.month, now.day).toIso8601String(), 'end_date': DateTime(now.year, now.month, now.day + 1).toIso8601String()},
+        ],
+      });
+    await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => w)], child: const LatteApp()));
+    await tester.pumpAndSettle();
+    final Finder choose = find.text('Choisir ma zone de vacances');
+    check(choose).findsNothing();
+    await tester.tap(find.bySemanticsLabel('Mon compte'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(choose, 220, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(choose);
+    await tester.pumpAndSettle();
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    check(find.text('Vacances scolaires')).findsOne();
+    await tester.tap(find.text('Ne pas afficher').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Zone B').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terminé'));
+    await tester.pumpAndSettle();
+    check(w.store.holidayZone).equals('Zone B');
+    check(find.text('Zone B')).findsOne();
+    await tester.tap(find.bySemanticsLabel('Retour'));
+    await tester.pumpAndSettle();
+    check(find.text('Vacances du test')).findsOne();
+    check(find.text('Calendrier scolaire')).findsNothing();
+  });
   for (final coldStart in [true, false]) {
     testWidgets(
       'un rappel ouvre la fiche du bon carnet (démarrage à froid : $coldStart)',

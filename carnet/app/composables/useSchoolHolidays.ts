@@ -3,11 +3,9 @@ import { holidayZones, type HolidayZone, type SchoolHoliday } from '#shared/scho
 const preference = 'cafe-latte.holiday-zone'
 const loaded = new Map<HolidayZone, Promise<SchoolHoliday[]>>()
 
-/** The school zone remembered on this browser and its holidays, read through the notebook's server. */
-export function useSchoolHolidays() {
+/** School zone shared by account preferences, the agenda and recurring entries on this browser. */
+export function useHolidayZone() {
   const zone = useState<HolidayZone | ''>('holiday-zone', () => '')
-  const holidays = shallowRef<SchoolHoliday[]>([])
-  const status = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
   onMounted(() => {
     try {
       const stored = localStorage.getItem(preference)
@@ -15,13 +13,24 @@ export function useSchoolHolidays() {
     }
     catch { /* Without storage, the zone is asked again next time. */ }
   })
-  watch(zone, (value) => {
-    try {
-      if (value) localStorage.setItem(preference, value)
-      else localStorage.removeItem(preference)
+  return computed({
+    get: () => zone.value,
+    set(value: HolidayZone | '') {
+      zone.value = value
+      try {
+        if (value) localStorage.setItem(preference, value)
+        else localStorage.removeItem(preference)
+      }
+      catch { /* The choice still applies for this session. */ }
     }
-    catch { /* The choice still applies to this form. */ }
   })
+}
+
+/** Load the selected zone's holidays when a calendar or a recurrence editor needs them. */
+export function useSchoolHolidays() {
+  const zone = useHolidayZone()
+  const holidays = shallowRef<SchoolHoliday[]>([])
+  const status = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
   watch(zone, async (value, _, onCleanup) => {
     let current = true
     onCleanup(() => {

@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { agendaHolidayLabel } from '@cafe-latte/base/notebook'
 import { CalendarDays, Eye, EyeOff, File as FileIcon, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
-import { publicHolidayTerritories } from '#shared/public-holidays'
-import LatteDialog from '~/components/ui/LatteDialog.vue'
 import { openDocumentTab } from '~/utils/document-tab'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, occupiedWeekendDay, plusDays, schoolName, weekDays } from '~/utils/planner'
@@ -16,8 +14,7 @@ const emit = defineEmits<{
   toggle: [PlannerItem]
 }>()
 const range = useAgendaRange()
-const { zone, zones, selection, automaticTerritory, status: schoolStatus, publicStatus, forDay } = useAgendaHolidays()
-const calendarSettings = ref(false)
+const { forDay } = useAgendaHolidays()
 const dayHoliday = computed(() => forDay(props.day))
 const dates = computed(() => weekDays(props.day))
 const showHidden = ref(false)
@@ -251,59 +248,15 @@ function openDay(day: Date) {
           @day="openDay"
         />
       </AgendaSheet>
-      <div class="calendar-options">
-        <label
-          v-if="range === 'week'"
-          class="check-label weekend-option"
-        >
-          <input
-            v-model="hideEmptyWeekends"
-            type="checkbox"
-          > Masquer les jours de week-end libres toute l’année
-        </label>
-        <button
-          type="button"
-          class="text-button"
-          aria-haspopup="dialog"
-          @click="calendarSettings = true"
-        >
-          <CalendarDays :size="15" />{{ zone ? 'Calendrier scolaire' : 'Choisir ma zone de vacances' }}
-        </button>
-      </div>
-      <LatteDialog
-        v-model:visible="calendarSettings"
-        title="Calendrier scolaire"
+      <label
+        v-if="range === 'week'"
+        class="check-label weekend-option"
       >
-        <label>Vacances scolaires
-          <select v-model="zone">
-            <option value="">Ne pas afficher</option>
-            <option
-              v-for="name in zones"
-              :key="name"
-              :value="name"
-            >{{ name }}</option>
-          </select>
-        </label>
-        <label>Jours fériés
-          <select v-model="selection">
-            <option value="auto">Automatique · {{ publicHolidayTerritories[automaticTerritory] }}</option>
-            <option
-              v-for="(name, key) in publicHolidayTerritories"
-              :key="key"
-              :value="key"
-            >{{ name }}</option>
-            <option value="off">Ne pas afficher</option>
-          </select>
-        </label>
-        <p
-          v-if="schoolStatus === 'error' || publicStatus === 'error'"
-          role="status"
-          class="hint"
-        >
-          {{ schoolStatus === 'error' ? 'Le calendrier des vacances scolaires est indisponible.' : '' }}
-          {{ publicStatus === 'error' ? 'Le calendrier des jours fériés est indisponible.' : '' }}
-        </p>
-      </LatteDialog>
+        <input
+          v-model="hideEmptyWeekends"
+          type="checkbox"
+        > Masquer les jours de week-end libres toute l’année
+      </label>
       <details
         v-if="history.length"
         class="class-history"
@@ -458,21 +411,13 @@ function openDay(day: Date) {
   margin-inline-start: auto;
 }
 
-.calendar-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .25rem 1rem;
-  align-items: center;
+.weekend-option {
+  width: fit-content;
   margin-top: .45rem;
-
-  .text-button, .weekend-option {
-    padding-block: .45rem;
-    color: var(--muted);
-    font-size: .85rem;
-  }
-
-  .text-button { margin-inline-start: auto; }
-  .weekend-option { cursor: pointer; }
+  padding-block: .45rem;
+  color: var(--muted);
+  font-size: .85rem;
+  cursor: pointer;
 }
 
 .day-holiday {

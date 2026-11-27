@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, BookOpen, Copy, HardDrive, LogOut, School, Smartphone } from '@lucide/vue'
+import { ArrowRight, BookOpen, CalendarDays, ChevronRight, Copy, HardDrive, LogOut, School, Smartphone } from '@lucide/vue'
 
 defineProps<{
   schools?: {
@@ -14,6 +14,8 @@ const { siteOrigin } = useAppConfig()
 const { data: instance } = usePublicInstance()
 const online = computed(() => mode.value === 'account')
 const range = useAgendaRange()
+const zone = useHolidayZone()
+const calendarOpen = ref(false)
 const theme = useTheme()
 const themes = { auto: 'Automatique', light: 'Clair', dark: 'Sombre' } as const
 const url = useRequestURL()
@@ -75,6 +77,34 @@ async function copyOrigin() {
               {{ choice === 'day' ? 'Jour' : 'Semaine' }}
             </button>
           </div>
+        </div>
+        <div class="preference">
+          <button
+            type="button"
+            class="calendar-setting"
+            aria-haspopup="dialog"
+            :aria-expanded="calendarOpen"
+            @click="calendarOpen = true"
+          >
+            <span class="calendar-icon"><CalendarDays
+              :size="19"
+              aria-hidden="true"
+            /></span>
+            <span>
+              <strong>Calendrier scolaire</strong>
+              <small>{{ zone || 'Choisir ma zone de vacances' }}</small>
+            </span>
+            <ChevronRight
+              :size="17"
+              aria-hidden="true"
+            />
+          </button>
+          <LatteDialog
+            v-model:visible="calendarOpen"
+            title="Calendrier scolaire"
+          >
+            <SchoolCalendarFields v-if="calendarOpen" />
+          </LatteDialog>
         </div>
         <div class="preference">
           <div>
@@ -255,6 +285,35 @@ async function copyOrigin() {
 
   & + & { padding-top: 1rem; border-top: 1px solid var(--line); }
 }
+
+.calendar-setting {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .65rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--espresso);
+  text-align: start;
+
+  &:hover { background: var(--panel-tint); border-color: var(--control-border); }
+  strong, small { display: block; }
+  strong { font-size: .94rem; }
+  small { margin-top: .15rem; color: var(--muted); }
+
+  .calendar-icon {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 8px;
+    background: var(--vacation-surface);
+    color: var(--vacation-mark);
+  }
+}
+
 .school-list { display: grid; gap: .4rem; margin: -.55rem 0 0; padding-inline-start: 1.2rem; overflow-wrap: anywhere; }
 
 .address-row {

@@ -24,7 +24,6 @@ import 'package:cafe_latte/features/bookmarks/presentation/bookmark_list.dart';
 import 'package:cafe_latte/features/editor/presentation/entry_editor.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
 import 'package:cafe_latte/features/holidays/domain/school_holidays_providers.dart';
-import 'package:cafe_latte/features/holidays/presentation/calendar_settings.dart';
 import 'package:cafe_latte/features/journal/domain/journal_status.dart';
 import 'package:cafe_latte/features/journal/presentation/journal_conflicts.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -517,7 +516,6 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
               ),
           ],
         ),
-      if (tab == 0 && !history) CalendarSettings(hasZone: zone != null),
     ];
 
     return FScaffold(

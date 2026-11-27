@@ -192,7 +192,7 @@ usePublicPageSeo({
               si vous choisissez une zone de vacances scolaires, data.education.gouv.fr pour ses dates.
               Sur le web, le serveur Café Latte interroge ces services. Sur mobile, le téléphone les
               contacte directement et leur communique son adresse IP. Les requêtes portent uniquement
-              sur le calendrier public. Vous pouvez désactiver ces affichages dans « Calendrier scolaire ».
+              sur le calendrier public. Vous pouvez désactiver ces affichages dans <strong>Mon compte → Sur cet appareil → Calendrier scolaire</strong>.
             </li>
           </ul>
           <p v-if="instance?.privacy?.providers">

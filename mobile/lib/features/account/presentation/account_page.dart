@@ -9,6 +9,7 @@ import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/agenda/domain/agenda_range.dart';
 import 'package:cafe_latte/features/backup/presentation/backup_panel.dart';
 import 'package:cafe_latte/features/device_calendar/presentation/device_calendar_setting.dart';
+import 'package:cafe_latte/features/holidays/presentation/calendar_settings.dart';
 import 'package:cafe_latte/features/journal/domain/journal_status.dart';
 import 'package:cafe_latte/features/journal/presentation/journal_conflicts.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
@@ -161,6 +162,8 @@ class AccountPage extends ConsumerWidget {
                 value: ref.watch(weeklyAgendaProvider),
                 onChanged: (weekly) => ref.read(weeklyAgendaProvider.notifier).choose(weekly: weekly),
               ),
+              const SizedBox(height: 18),
+              const CalendarSettings(),
               const SizedBox(height: 18),
               DeviceCalendarSetting(key: ValueKey(s.scope)),
               const SizedBox(height: 18),
