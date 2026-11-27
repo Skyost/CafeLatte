@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/lesson_visibility.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:crypto/crypto.dart';
 
@@ -26,6 +27,7 @@ const _fields = {
   'todos',
   'done',
   'hidden',
+  'visibilitySchool',
   'reminderMinutes',
   'layout',
   'lessonCategories',
@@ -43,6 +45,7 @@ const int _fileLimit = 8 * 1024 * 1024;
 Json _portable(Json data) => {
   for (final key in _fields)
     if (data[key] != null) key: data[key],
+  if (data['kind'] == 'lesson' && visibilitySchool(data).isNotEmpty) 'visibilitySchool': visibilitySchool(data),
 };
 
 /// Visit each stored file in a lesson, its additional contents and its assignments.
@@ -115,7 +118,10 @@ void _attachments(dynamic rows) {
 
 void _validate(Json data) {
   final dynamic kind = data['kind'];
-  _require(kinds.containsKey(kind) || kind == 'link');
+  _require(kinds.containsKey(kind) || kind == 'link' || kind == 'lessonVisibility');
+  if (kind == 'lessonVisibility' || data['visibilitySchool'] != null) {
+    _require(data['visibilitySchool'] is String && (data['visibilitySchool'] as String).length <= 2048);
+  }
   _require(
     data['title'] is String && data['title'].trim().isNotEmpty as bool && (data['title'].length <= 300) as bool,
   );

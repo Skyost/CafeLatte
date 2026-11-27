@@ -4,7 +4,7 @@ import { webUrl, validDocument, validAttachments, type TextOp, type LessonAttach
 import { validAssignments, type Assignment } from './assignments.ts'
 
 /** Item kinds understood by both API validation and the notebook. */
-export const kinds = ['lesson', 'meeting', 'council', 'task', 'note', 'board', 'link'] as const
+export const kinds = ['lesson', 'meeting', 'council', 'task', 'note', 'board', 'link', 'lessonVisibility'] as const
 /** Editable payload shared by the web client, mobile client and synchronization API. */
 export interface ItemData {
   /** Selects the editor, calendar behavior and validation rules. */
@@ -41,6 +41,8 @@ export interface ItemData {
   attachments?: LessonAttachment[]
   /** Visibility flag stored separately from the synchronization tombstone. */
   hidden?: boolean
+  /** School scope of a visibility rule or a lesson detached from PRONOTE by a backup. */
+  visibilitySchool?: string
   /** Plain-text representation of the primary block or the note body. */
   content?: string
   /** Structured homework with optional due dates and attachments. */
@@ -73,6 +75,8 @@ export interface ItemData {
 }
 /** Account-scoped item envelope used for optimistic writes and incremental synchronization. */
 export interface PlannerItem {
+  /** Display-only result of matching the notebook's current visibility rules. */
+  hiddenByRule?: boolean
   /** Stable identifier retained across edits and calendar refreshes. */
   id: string
   /** Server revision expected as the base of the next write. */
@@ -126,6 +130,9 @@ export function validateItem(value: unknown): string | undefined {
   if (d.contentOps !== undefined && !validDocument(d.contentOps)) return 'Mise en forme invalide.'
   if (d.attachments !== undefined && !validAttachments(d.attachments)) return 'Pièces jointes invalides.'
   if (d.hidden !== undefined && typeof d.hidden !== 'boolean') return 'Visibilité invalide.'
+  if ((d.visibilitySchool !== undefined || d.kind === 'lessonVisibility')
+    && (typeof d.visibilitySchool !== 'string' || d.visibilitySchool.length > 2048))
+    return 'Établissement de la règle de masquage invalide.'
   if (d.assignments !== undefined && !validAssignments(d.assignments)) return 'Liste des devoirs invalide.'
   for (const k of ['start', 'end'] as const) {
     if (

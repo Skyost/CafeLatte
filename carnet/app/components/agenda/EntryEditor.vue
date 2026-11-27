@@ -25,7 +25,7 @@ const props = defineProps<{
   reconnectPortal?: string
 }>()
 const emit = defineEmits<{ close: [], saved: [string], exchange: [string], deleted: [string], duplicate: [ItemData] }>()
-const { save, saveMany, remove, items, mode, email, accountRequest } = useWorkspace()
+const { save, saveMany, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const original = JSON.parse(JSON.stringify(props.item?.data ?? (props.template ? copyOfEntry(props.template) : {})))
 const linkedTimetable = hasPronoteTimetable(original)
@@ -81,6 +81,21 @@ function removePrimary() {
   editorVersion.value++
 }
 const hidden = ref(original.hidden === true)
+const hiddenByRule = computed(() => items.value.find(row => row.id === props.item?.id)?.hiddenByRule === true)
+const pendingRule = ref<boolean>()
+async function changeVisibilityRule(event: Event) {
+  if (!props.item || pendingRule.value !== undefined) return
+  pendingRule.value = (event.target as HTMLInputElement).checked
+  message.value = ''
+  try {
+    await setLessonTypeHidden(props.item.data, pendingRule.value)
+  }
+  catch (error) {
+    acknowledgeError(error)
+    message.value = errorText(error)
+  }
+  finally { pendingRule.value = undefined }
+}
 const activeTransfers = ref(0)
 const fileBusy = computed(() => activeTransfers.value > 0)
 function trackTransfer(started: boolean) {
@@ -153,7 +168,7 @@ function finishDraft() {
   if (filePrefix) void clearDraftFiles(filePrefix).catch(() => {})
 }
 async function closeEditor() {
-  if (!working.value && !fileBusy.value && await draft.guard()) emit('close')
+  if (!working.value && !fileBusy.value && pendingRule.value === undefined && await draft.guard()) emit('close')
 }
 async function discardDraft() {
   if (working.value || fileBusy.value) return
@@ -170,7 +185,7 @@ const lastLesson = computed(() => {
   return items.value
     .filter(
       i =>
-        !i.deleted && !i.data.hidden
+        !i.deleted && !i.data.hidden && !i.hiddenByRule
         && i.id !== props.item?.id
         && i.data.schoolId === original.schoolId
         && i.data.kind === 'lesson'
@@ -194,7 +209,7 @@ function startChanged(value: string) {
     end.value = localInput(new Date(Date.parse(value) + Math.max(60000, duration)))
 }
 async function persist(deleting = false, exchange = false) {
-  if (working.value || fileBusy.value || draft.conflicting.value) return
+  if (working.value || fileBusy.value || pendingRule.value !== undefined || draft.conflicting.value) return
   message.value = ''
   if (!deleting && !title.value.trim()) {
     message.value = 'Indiquez un titre.'
@@ -300,6 +315,7 @@ async function persist(deleting = false, exchange = false) {
               note: 'Nouvelle note',
               board: 'Nouvel écran',
               link: 'Nouveau lien',
+              lessonVisibility: kindNames.lessonVisibility,
             }[formKind]
     "
     @update:visible="closeEditor"
@@ -659,7 +675,7 @@ async function persist(deleting = false, exchange = false) {
       <details
         v-if="(scheduled || kind === 'task') && (start || kind === 'lesson')"
         class="event-details"
-        :open="reminder != null || hidden"
+        :open="reminder != null || hidden || item?.hiddenByRule"
       >
         <summary>
           <CalendarClock
@@ -679,6 +695,18 @@ async function persist(deleting = false, exchange = false) {
             v-model="hidden"
             type="checkbox"
           > Masquer ce cours de l’agenda</label>
+          <label
+            v-if="item && kind === 'lesson'"
+            class="check-label visibility-rule"
+          ><input
+            type="checkbox"
+            :checked="pendingRule ?? hiddenByRule"
+            :disabled="pendingRule !== undefined || working"
+            @change="changeVisibilityRule"
+          ><span>Masquer tous les cours « {{ item.data.title }} »<small>
+            Règle immédiate pour les séances actuelles et futures
+            {{ school ? 'de ' + school.host : item.data.schoolId || item.data.visibilitySchool ? 'de cet établissement' : 'sans établissement' }}.
+          </small></span></label>
         </div>
       </details>
       <button
@@ -745,6 +773,12 @@ async function persist(deleting = false, exchange = false) {
 </template>
 
 <style scoped lang="scss">
+.visibility-rule {
+  grid-column: 1 / -1;
+
+  small { display: block; margin-top: .2rem; color: var(--muted); }
+}
+
 .assignment-editor,
 .event-fields {
   display: grid;

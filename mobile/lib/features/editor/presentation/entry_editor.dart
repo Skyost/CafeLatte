@@ -377,10 +377,11 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final Workspace workspace = ref.watch(workspaceProvider);
+    final List<Entry> entries = workspace.entries;
+    final Entry? current = entries.where((e) => e.id == widget.entry?.id && !e.deleted).firstOrNull;
     final List<String> groups =
-        ref
-            .watch(workspaceProvider)
-            .entries
+        entries
             .where(
               (e) => !e.deleted && (old['schoolId'] == null || old['schoolId'] == e.data['schoolId']),
             )
@@ -549,6 +550,24 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             value: hidden,
             onChange: (v) => setState(() => hidden = v),
           ),
+          if (current != null)
+            FSwitch(
+              label: Text(translations.editor.hideLessonType(title: current.title)),
+              description: Text(
+                switch (current.data['schoolPortal']) {
+                  final String portal => translations.editor.hideLessonTypeSchool(school: Uri.tryParse(portal)?.host ?? portal),
+                  _ => translations.editor.hideLessonTypeHint,
+                },
+              ),
+              value: current.hiddenByRule,
+              onChange: (value) {
+                try {
+                  workspace.setLessonTypeHidden(current, hidden: value);
+                } catch (error) {
+                  feedback(context, message(error));
+                }
+              },
+            ),
         ],
         if (kind == 'task' || kind == 'note') ...[
           const SizedBox(height: 8),

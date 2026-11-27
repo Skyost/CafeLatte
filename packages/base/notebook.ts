@@ -18,6 +18,7 @@ export const sectionPaths: Record<Section, string> = {
 }
 
 export const kindNames = {
+  lessonVisibility: 'Règle de masquage',
   link: 'Lien',
   lesson: 'Cours',
   meeting: 'Événement',

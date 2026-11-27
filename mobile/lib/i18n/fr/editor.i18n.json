@@ -46,6 +46,9 @@
   "heading": "Intertitre",
   "hideLesson": "Masquer ce cours de l’agenda",
   "hideLessonHint": "Il reste dans le carnet et se réaffiche depuis l’agenda.",
+  "hideLessonType": "Masquer tous les cours « {title} »",
+  "hideLessonTypeSchool": "Règle immédiate pour les séances actuelles et futures de {school}.",
+  "hideLessonTypeHint": "Règle immédiate pour les séances actuelles et futures du même établissement, ou sans établissement pour un cours local.",
   "holidayClash": {
     "one": "Attention, {n} tombe pendant les vacances : {names}. ",
     "other": "Attention, {n} tombent pendant les vacances : {names}. "

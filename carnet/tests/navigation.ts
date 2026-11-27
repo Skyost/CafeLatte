@@ -890,6 +890,56 @@ test('le pense-bête et les liens vides centrent chaque pictogramme dans sa vign
   await page.getByText('Aucun lien pour l’instant.').waitFor()
 })
 
+test('une règle masque les séances du même intitulé dans un seul établissement', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const school = 'https://ecole.example/pronote/professeur.html'
+  const title = 'Collège Létot - Bayeux'
+  await page.goto(origin + '/connexion?carnet=local')
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  await page.waitForURL(origin + '/carnet')
+  await page.evaluate(({ school, title }) => {
+    const rows = [school, school, 'https://autre.example/pronote/professeur.html'].map((portal, index) => {
+      const start = new Date()
+      start.setHours(9 + index, 0, 0, 0)
+      return { id: crypto.randomUUID(), revision: 1, deleted: false, data: {
+        kind: 'lesson', title, schoolPortal: portal, start: start.toISOString(), hidden: index === 1
+      } }
+    })
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify(rows))
+  }, { school, title })
+  await page.reload()
+  const lessons = page.locator('.timeline-row').filter({ hasText: title })
+  const eye = page.getByRole('button', { name: 'Afficher les cours masqués' })
+  await lessons.first().click()
+  const dialog = page.getByRole('dialog')
+  const rule = dialog.getByRole('checkbox', { name: /Masquer tous les cours/ })
+  await dialog.getByText('Rappel et affichage').click()
+  await rule.check()
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('cafe-latte.local.v1')!).some((r: { id: string }) => r.id === '5c6f0453-c970-8a60-b451-65a7fbcfc7b7'))
+  await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
+  assert.equal(await lessons.count(), 1)
+  await page.reload()
+  await lessons.first().waitFor()
+  assert.equal(await lessons.count(), 1)
+  await eye.click()
+  assert.equal(await eye.getAttribute('aria-pressed'), 'true')
+  assert.equal(await lessons.count(), 3)
+  assert.equal(await page.getByText('Cours masqué', { exact: true }).count(), 2)
+  await page.getByRole('button', { name: 'Semaine', exact: true }).click()
+  assert.equal(await page.locator('.period').filter({ hasText: title }).count(), 3)
+  await eye.click()
+  assert.equal(await page.locator('.period').filter({ hasText: title }).count(), 1)
+  await eye.click()
+  await page.getByRole('button', { name: 'Jour', exact: true }).click()
+  await lessons.first().click()
+  await rule.uncheck()
+  await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
+  await eye.click()
+  assert.equal(await lessons.count(), 2)
+})
+
 test('une sauvegarde mobile se restaure en local et se télécharge avec ses documents', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

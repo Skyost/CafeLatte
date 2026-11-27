@@ -474,7 +474,7 @@ String _details(Entry entry) {
     entry.data['group'],
     entry.data['location'],
     entry.timetableNotice,
-    if (entry.data['hidden'] == true) translations.agenda.hiddenLesson,
+    if (entry.hidden) translations.agenda.hiddenLesson,
   ].whereType<String>().where((part) => part.isNotEmpty).join(' · ');
 }
 

@@ -437,6 +437,22 @@ for (const paid of [false, true])
         }, teacher)).status, 400)
       }
       const shortcut = randomUUID()
+      if (!paid) await t.test('une règle de masquage circule entre le web et le mobile du même carnet', async () => {
+        const mobile = { Authorization: 'Bearer ' + teacher.Cookie!.split('=')[1] }
+        const id = '5c6f0453-c970-8a60-b451-65a7fbcfc7b7'
+        const data = { kind: 'lessonVisibility', title: 'Collège Létot - Bayeux', visibilitySchool: 'https://ecole.example/pronote/professeur.html' }
+        const before = await (await api('items?after=0', 'GET', undefined, mobile)).json()
+        const rule = await api('items/' + id, 'PUT', { ...create, data }, teacher)
+        assert.equal(rule.status, 200)
+        const changes = await (await api('items?after=' + before.cursor, 'GET', undefined, mobile)).json()
+        assert.equal(changes.items.length, 1)
+        assert.deepEqual(changes.items[0].data, data)
+        assert.equal((await (await api('items', 'GET', undefined, second)).json()).items.some((row: { id: string }) => row.id === id), false)
+        const removal = await api('items/' + id, 'PUT', { data, baseRevision: changes.items[0].revision, deleted: true }, mobile)
+        assert.equal(removal.status, 200)
+        const updated = await (await api('items?after=' + changes.cursor, 'GET', undefined, teacher)).json()
+        assert.equal(updated.items[0].deleted, true)
+      })
       const link = {
         ...create,
         data: {

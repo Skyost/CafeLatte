@@ -93,7 +93,7 @@ List<SearchResult> searchNotebook(
   final DateTime reference = now ?? DateTime.now();
   final scored = <(double, SearchResult)>[];
   for (final entry in entries) {
-    if (entry.deleted || entry.data['sourceCalendarKind'] == 'excluded') {
+    if (entry.deleted || entry.kind == 'lessonVisibility' || entry.data['sourceCalendarKind'] == 'excluded') {
       continue;
     }
     final Json data = entry.data;

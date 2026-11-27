@@ -13,6 +13,7 @@ import 'package:cafe_latte/features/journal/domain/journal_status.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/lesson_visibility.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/reminders/domain/reminder_scheduler.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -76,7 +77,17 @@ class Workspace extends ChangeNotifier {
   bool _editedDuringSync = false;
 
   /// Current scope's entries, excluding calendar rows explicitly marked as out of scope.
-  List<Entry> get entries => session == null ? [] : store.list(session!.scope).where((e) => e.data['sourceCalendarKind'] != 'excluded').toList();
+  List<Entry> get entries => session == null ? [] : applyLessonVisibility(store.list(session!.scope).where((e) => e.data['sourceCalendarKind'] != 'excluded').toList());
+
+  /// Queues a visibility change even when offline. Re-enabling a rule reuses its tombstone.
+  void setLessonTypeHidden(Entry lesson, {required bool hidden}) {
+    final String id = visibilityRuleId(lesson.data);
+    final Entry? previous = store.get(session!.scope, id);
+    if ((previous != null && !previous.deleted) == hidden) {
+      return;
+    }
+    save(id, {'kind': 'lessonVisibility', 'title': lesson.title, 'visibilitySchool': visibilitySchool(lesson.data)}, before: previous, deleted: !hidden);
+  }
 
   /// Address proposed at sign-in, including the host of a pre-settings session.
   String get preferredInstance {

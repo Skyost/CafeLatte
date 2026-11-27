@@ -1,3 +1,4 @@
+import { sourceUuid } from './source-uuid.ts'
 import { readFragment, webUrl } from './lesson-document.ts'
 import ICAL from 'ical.js'
 import { applyCalendarJournal, calendarJournal, timetableKind } from './pronote-calendar.ts'
@@ -39,16 +40,7 @@ function timestamp(time: CalTime, zone: string) {
   })
   return new Date(zdt.epochMilliseconds)
 }
-/** Derive the same notebook UUID for successive imports of a source occurrence. */
-export async function sourceUuid(key: string) {
-  const bytes = new Uint8Array(
-    await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cafe-latte:ical:' + key))
-  )
-  bytes[6] = (bytes[6]! & 15) | 128
-  bytes[8] = (bytes[8]! & 63) | 128
-  const hex = Array.from(bytes.subarray(0, 16), x => x.toString(16).padStart(2, '0')).join('')
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-')
-}
+export { sourceUuid } from './source-uuid.ts'
 /** Expand iCalendar occurrences, recurrence exceptions and school-local times within the import window. */
 export async function readCalendar(text: string, options: CalendarOptions = {}): Promise<ImportedLesson[]> {
   if (text.length > calendarLimit) throw new Error('Ce calendrier dépasse 1,5 Mo.')

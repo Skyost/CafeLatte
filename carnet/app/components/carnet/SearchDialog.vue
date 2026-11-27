@@ -14,7 +14,7 @@ const results = computed(() => searchNotebook(items.value, query.value))
 watch(results, () => (active.value = 0))
 // The dialog moves focus once it is shown, so focus the field after it.
 onMounted(() => setTimeout(() => input.value?.focus(), 50))
-const icons = { lesson: CalendarDays, meeting: Users, council: Users, task: CheckSquare, note: StickyNote, board: Monitor, link: Link2 }
+const icons = { lessonVisibility: CalendarDays, lesson: CalendarDays, meeting: Users, council: Users, task: CheckSquare, note: StickyNote, board: Monitor, link: Link2 }
 function detail(item: PlannerItem) {
   const { start, group, location, url, kind } = item.data
   if (kind === 'link') return url

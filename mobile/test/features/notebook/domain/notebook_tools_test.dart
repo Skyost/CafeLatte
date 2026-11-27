@@ -4,6 +4,7 @@ import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/lesson_visibility.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/search/domain/notebook_search.dart';
@@ -29,6 +30,39 @@ class LocalWorkspace extends Workspace {
 }
 
 void main() {
+  test('une règle reçue du web couvre les prochaines séances et se retire hors ligne', () {
+    final LocalWorkspace w = LocalWorkspace();
+    final String scope = w.session!.scope;
+    const String portal = 'https://ecole.example/pronote/professeur.html';
+    const String id = '5c6f0453-c970-8a60-b451-65a7fbcfc7b7';
+    final Json lesson = {'kind': 'lesson', 'title': 'Collège Létot - Bayeux', 'schoolPortal': portal};
+    check(visibilityRuleId(lesson)).equals(id);
+    w.store.receive(scope, {
+      'id': id,
+      'revision': 1,
+      'deleted': false,
+      'data': {'kind': 'lessonVisibility', 'title': lesson['title'], 'visibilitySchool': portal},
+    });
+    for (final (key, data) in [
+      ('future', {...lesson, 'title': 'COLLÈGE   LÉTOT - BAYEUX'}),
+      ('individual', {...lesson, 'hidden': true}),
+      ('elsewhere', {...lesson, 'schoolPortal': 'https://autre.example/pronote/professeur.html'}),
+      ('meeting', {...lesson, 'kind': 'meeting'}),
+    ]) {
+      w.store.receive(scope, {'id': key, 'revision': 1, 'deleted': false, 'data': data});
+    }
+    check(w.entries.where((e) => e.hidden).map((e) => e.id)).deepEquals(['future', 'individual']);
+    final Entry future = w.entries.firstWhere((e) => e.id == 'future');
+    w.setLessonTypeHidden(future, hidden: false);
+    check(w.store.get(scope, id)!.dirty).isTrue;
+    check(w.store.get(scope, id)!.deleted).isTrue;
+    check(w.entries.where((e) => e.hidden).single.id).equals('individual');
+    check(w.store.get(scope, 'future')!.dirty).isFalse;
+    w.setLessonTypeHidden(future, hidden: true);
+    check(w.store.get(scope, id)!.deleted).isFalse;
+    check(w.entries.firstWhere((e) => e.id == 'future').hidden).isTrue;
+  });
+
   test('la recherche ignore accents, majuscules et exposants', () {
     final List<Entry> entries = [
       entry('a', {

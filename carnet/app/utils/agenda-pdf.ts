@@ -22,7 +22,7 @@ function details(item: PlannerItem) {
   const d = item.data
   const types = d.kind === 'lesson' ? [...new Set(d.lessonCategories?.map(b => b.name))] : []
   return [types.join(' · ') || kindNames[d.kind], d.group, d.location,
-    timetableNotice(d), d.hidden ? 'Cours masqué' : ''].filter(Boolean).join(' · ')
+    timetableNotice(d), d.hidden || item.hiddenByRule ? 'Cours masqué' : ''].filter(Boolean).join(' · ')
 }
 
 /** Keep the event heading together while letting journal text and homework flow onto later pages. */

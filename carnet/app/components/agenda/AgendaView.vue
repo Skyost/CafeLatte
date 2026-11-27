@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { File as FileIcon, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
+import { Eye, EyeOff, File as FileIcon, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
 import { openDocumentTab } from '~/utils/document-tab'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, plusDays, schoolName, weekDays } from '~/utils/planner'
@@ -15,15 +15,16 @@ const emit = defineEmits<{
 const range = useAgendaRange()
 const dates = computed(() => weekDays(props.day))
 const showHidden = ref(false)
-const agendaItems = computed(() => props.items.filter(i => showHidden.value || !i.data.hidden))
-const hasClasses = computed(() => agendaItems.value.some(i => i.data.kind === 'lesson' && i.data.group))
+const hasHidden = computed(() => props.items.some(i => i.data.hidden || i.hiddenByRule))
+const agendaItems = computed(() => props.items.filter(i => showHidden.value || !(i.data.hidden || i.hiddenByRule)))
+const hasClasses = computed(() => props.items.some(i => i.data.kind === 'lesson' && i.data.group))
 const group = ref('')
 const school = ref('')
 const schools = computed(() =>
-  [...new Set(agendaItems.value.flatMap(i => (i.data.schoolPortal ? [i.data.schoolPortal] : [])))].sort()
+  [...new Set(props.items.flatMap(i => (i.data.schoolPortal ? [i.data.schoolPortal] : [])))].sort()
 )
 const schoolItems = computed(() =>
-  school.value ? agendaItems.value.filter(i => i.data.schoolPortal === school.value) : agendaItems.value
+  school.value ? props.items.filter(i => i.data.schoolPortal === school.value) : props.items
 )
 watch(school, () => {
   group.value = ''
@@ -41,11 +42,9 @@ const groups = computed(() =>
 watch(groups, (options) => {
   if (group.value && !options.includes(group.value)) group.value = ''
 })
-const filtered = computed(() =>
-  group.value
-    ? schoolItems.value.filter(i => i.data.kind === 'lesson' && i.data.group === group.value)
-    : schoolItems.value
-)
+const filtered = computed(() => agendaItems.value.filter(i =>
+  (!school.value || i.data.schoolPortal === school.value)
+  && (!group.value || (i.data.kind === 'lesson' && i.data.group === group.value))))
 const journal = computed(() => eventsForDate(filtered.value, props.day))
 const history = computed(() =>
   group.value
@@ -104,13 +103,6 @@ function openDay(day: Date) {
     :class="{ weekly: range === 'week' }"
   >
     <div class="agenda-main">
-      <label
-        v-if="items.some(i => i.data.hidden)"
-        class="agenda-filter"
-      ><input
-        v-model="showHidden"
-        type="checkbox"
-      > Afficher les cours masqués</label>
       <AgendaPeriodControls
         @step="step"
         @today="emit('select', new Date())"
@@ -157,26 +149,43 @@ function openDay(day: Date) {
         @select="emit('select', $event)"
       >
         <template #actions>
-          <button
-            type="button"
-            class="icon-button agenda-pdf"
-            aria-label="Ouvrir l’agenda en PDF dans un nouvel onglet"
-            :title="exporting ? 'Préparation du PDF…' : 'Ouvrir l’agenda en PDF dans un nouvel onglet'"
-            :disabled="exporting"
-            :aria-busy="exporting"
-            @click="exportPdf"
-          >
-            <FileIcon
-              :size="23"
-              :stroke-width="1.5"
-              aria-hidden="true"
+          <div class="sheet-actions">
+            <button
+              type="button"
+              class="icon-button visibility-toggle"
+              aria-label="Afficher les cours masqués"
+              :aria-pressed="showHidden"
+              :title="showHidden ? 'Cacher les cours masqués' : hasHidden ? 'Afficher les cours masqués' : 'Aucun cours masqué'"
+              :disabled="!hasHidden && !showHidden"
+              @click="showHidden = !showHidden"
             >
-              <path
-                d="M6.5 18v-6h1.4a1.5 1.5 0 0 1 0 3H6.5 M11 12v6h1c2.6 0 2.6-6 0-6z M16 18v-6h2 M16 15h1.7"
-                stroke-width="1.15"
+              <component
+                :is="showHidden ? Eye : EyeOff"
+                :size="19"
+                aria-hidden="true"
               />
-            </FileIcon>
-          </button>
+            </button>
+            <button
+              type="button"
+              class="icon-button agenda-pdf"
+              aria-label="Ouvrir l’agenda en PDF dans un nouvel onglet"
+              :title="exporting ? 'Préparation du PDF…' : 'Ouvrir l’agenda en PDF dans un nouvel onglet'"
+              :disabled="exporting"
+              :aria-busy="exporting"
+              @click="exportPdf"
+            >
+              <FileIcon
+                :size="23"
+                :stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6.5 18v-6h1.4a1.5 1.5 0 0 1 0 3H6.5 M11 12v6h1c2.6 0 2.6-6 0-6z M16 18v-6h2 M16 15h1.7"
+                  stroke-width="1.15"
+                />
+              </FileIcon>
+            </button>
+          </div>
         </template>
         <template #notice>
           <p
@@ -359,7 +368,17 @@ function openDay(day: Date) {
   }
 }
 
-.agenda-pdf { margin-inline-start: auto; flex-shrink: 0; }
+.sheet-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+
+.visibility-toggle[aria-pressed='true'] {
+  color: var(--espresso);
+  background: var(--foam);
+}
 
 @media (width <= 1180px) {
   .agenda-layout {
@@ -419,14 +438,6 @@ function openDay(day: Date) {
     }
   }
 
-}
-
-.agenda-filter {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  margin: 1rem 0;
-  font-weight: 600;
 }
 
 .class-history {

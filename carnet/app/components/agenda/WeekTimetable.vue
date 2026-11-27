@@ -112,7 +112,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
               left: (s.lane * 100) / s.count + '%',
               width: 100 / s.count + '%',
             }"
-            :title="[timetableNotice(s.item.data), s.item.data.title, s.item.data.group, s.item.data.location].filter(Boolean).join(' · ')"
+            :title="[s.item.hiddenByRule || s.item.data.hidden ? 'Cours masqué' : '', timetableNotice(s.item.data), s.item.data.title, s.item.data.group, s.item.data.location].filter(Boolean).join(' · ')"
             @click="$emit('edit', s.item)"
           >
             <span
@@ -121,6 +121,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
             >{{ timetableNotice(s.item.data) }}</span>
             <strong>{{ s.item.data.title }}</strong><small>{{ hour(s.item.data.start!)
             }}<template v-if="s.item.data.end"> – {{ hour(s.item.data.end) }}</template></small>
+            <span v-if="s.item.hiddenByRule || s.item.data.hidden">Cours masqué</span>
             <span>{{ [s.item.data.group, s.item.data.location].filter(Boolean).join(' · ') }}</span>
           </button>
         </div>

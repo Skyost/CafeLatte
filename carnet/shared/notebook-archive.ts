@@ -1,10 +1,11 @@
 import { validateItem, type ItemData, type PlannerItem } from './planner.ts'
+import { visibilitySchool } from './lesson-visibility.ts'
 
 /** Version one contains portable notebook fields and content-addressed files only. */
 const fields = [
   'kind', 'title', 'url', 'start', 'end', 'group', 'location', 'lessonTitle', 'content',
   'contentOps', 'attachments', 'additionalContents', 'assignments', 'homework', 'todos',
-  'done', 'hidden', 'reminderMinutes', 'layout', 'lessonCategories', 'categoryOptions',
+  'done', 'hidden', 'visibilitySchool', 'reminderMinutes', 'layout', 'lessonCategories', 'categoryOptions',
   'categoryDrafts', 'sourceStatus', 'sourceStatusLabel'
 ] as const
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
@@ -17,7 +18,9 @@ export interface NotebookArchive {
 }
 /** Copy the notebook content independently of its account and provider configuration. */
 export function portable(data: ItemData): ItemData {
-  return Object.fromEntries(fields.filter(key => data[key] != null).map(key => [key, data[key]])) as ItemData
+  const copy = Object.fromEntries(fields.filter(key => data[key] != null).map(key => [key, data[key]])) as ItemData
+  if (data.kind === 'lesson' && visibilitySchool(data)) copy.visibilitySchool = visibilitySchool(data)
+  return copy
 }
 /** Collect each stored file once, including additional contents and homework. */
 export function archiveFiles(items: NotebookArchive['items']) {

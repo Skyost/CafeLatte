@@ -787,6 +787,15 @@ class AppLocalizations$editor$fr {
   /// fr: 'Il reste dans le carnet et se réaffiche depuis l’agenda.'
   String get hideLessonHint => 'Il reste dans le carnet et se réaffiche depuis l’agenda.';
 
+  /// fr: 'Masquer tous les cours « {title} »'
+  String hideLessonType({required Object title}) => 'Masquer tous les cours « ${title} »';
+
+  /// fr: 'Règle immédiate pour les séances actuelles et futures de {school}.'
+  String hideLessonTypeSchool({required Object school}) => 'Règle immédiate pour les séances actuelles et futures de ${school}.';
+
+  /// fr: 'Règle immédiate pour les séances actuelles et futures du même établissement, ou sans établissement pour un cours local.'
+  String get hideLessonTypeHint => 'Règle immédiate pour les séances actuelles et futures du même établissement, ou sans établissement pour un cours local.';
+
   /// fr: '(one) {Attention, {n} tombe pendant les vacances : {names}. } (other) {Attention, {n} tombent pendant les vacances : {names}. }'
   String holidayClash({required num n, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
     n,
@@ -1153,6 +1162,9 @@ class AppLocalizations$home$fr {
 
   /// fr: 'Afficher les cours masqués'
   String get showHidden => 'Afficher les cours masqués';
+
+  /// fr: 'Cacher les cours masqués'
+  String get hideHidden => 'Cacher les cours masqués';
 
   /// fr: 'Synchroniser'
   String get sync => 'Synchroniser';
@@ -1961,6 +1973,9 @@ extension on AppLocalizations {
       'editor.heading' => 'Intertitre',
       'editor.hideLesson' => 'Masquer ce cours de l’agenda',
       'editor.hideLessonHint' => 'Il reste dans le carnet et se réaffiche depuis l’agenda.',
+      'editor.hideLessonType' => ({required Object title}) => 'Masquer tous les cours « ${title} »',
+      'editor.hideLessonTypeSchool' => ({required Object school}) => 'Règle immédiate pour les séances actuelles et futures de ${school}.',
+      'editor.hideLessonTypeHint' => 'Règle immédiate pour les séances actuelles et futures du même établissement, ou sans établissement pour un cours local.',
       'editor.holidayClash' => ({required num n, required Object names}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
         n,
         one: 'Attention, ${n} tombe pendant les vacances : ${names}. ',
@@ -2088,6 +2103,7 @@ extension on AppLocalizations {
       'home.reminderMissing' => 'Cette fiche ne figure plus dans votre agenda.',
       'home.reminderOtherNotebook' => 'Ce rappel appartient à un autre carnet.',
       'home.showHidden' => 'Afficher les cours masqués',
+      'home.hideHidden' => 'Cacher les cours masqués',
       'home.sync' => 'Synchroniser',
       'home.syncHint' => 'Rafraîchir les cours PRONOTE et le carnet',
       'home.tasks' => 'Tâches',

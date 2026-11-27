@@ -3,6 +3,7 @@ import 'dart:ui' show Color;
 
 import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/lesson_visibility.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:crypto/crypto.dart';
 import 'package:eventide/eventide.dart';
@@ -139,9 +140,9 @@ class DeviceCalendar {
     }
 
     final wanted = <String, _Appointment>{};
-    for (final Entry entry in store.list(scope)) {
+    for (final Entry entry in applyLessonVisibility(store.list(scope))) {
       final DateTime? start = entry.start;
-      if (!selected.contains(entry.kind) || start == null || entry.deleted || entry.data['hidden'] == true || entry.data['sourceCalendarKind'] == 'excluded') {
+      if (!selected.contains(entry.kind) || start == null || entry.deleted || entry.hidden || entry.data['sourceCalendarKind'] == 'excluded') {
         continue;
       }
       final DateTime? end = DateTime.tryParse(entry.data['end'] as String? ?? '');

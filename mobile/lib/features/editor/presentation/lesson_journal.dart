@@ -592,7 +592,7 @@ class PreviousLesson extends ConsumerWidget {
     for (final Entry entry in ref.watch(workspaceProvider).entries) {
       final DateTime? date = entry.start;
       if (entry.deleted ||
-          entry.data['hidden'] == true ||
+          entry.hidden ||
           entry.id == id ||
           entry.kind != 'lesson' ||
           entry.data['schoolId'] != schoolId ||

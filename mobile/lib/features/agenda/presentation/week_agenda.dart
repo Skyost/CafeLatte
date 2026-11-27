@@ -58,7 +58,7 @@ class AgendaTile extends StatelessWidget with FTileMixin {
       if (entry.data['location'] case final String room when room.isNotEmpty) room,
     ].join(' · ');
     final List<String> extra = [
-      if (entry.data['hidden'] == true) translations.agenda.hiddenLesson,
+      if (entry.hidden) translations.agenda.hiddenLesson,
       if (entry.data['lessonTitle'] case final String title when title.isNotEmpty) title,
     ];
     final String content = entry.kind == 'lesson' ? lessonBody(entry.data).trim() : '';

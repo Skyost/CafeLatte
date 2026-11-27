@@ -65,7 +65,17 @@ class Entry {
     required this.deleted,
     required this.generation,
     required this.conflict,
+    this.hiddenByRule = false,
   });
+
+  /// Whether a notebook rule matches the title and school of this lesson.
+  final bool hiddenByRule;
+
+  /// Whether the agenda should omit this entry until hidden courses are revealed.
+  bool get hidden => hiddenByRule || data['hidden'] == true;
+
+  /// Projects a matching rule without writing its result to the individual lesson.
+  Entry withVisibilityRule() => Entry(id: id, data: data, revision: revision, dirty: dirty, deleted: deleted, generation: generation, conflict: conflict, hiddenByRule: true);
 
   /// Stable notebook item identifier.
   final String id;

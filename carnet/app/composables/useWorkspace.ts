@@ -1,3 +1,4 @@
+import { sourceUuid } from '#shared/source-uuid'
 import { archiveFiles, type NotebookArchive } from '#shared/notebook-archive'
 import { addLessonFile, clearDraftFiles, readLessonFile } from '~/utils/lesson-files'
 import { ref, computed, shallowRef } from 'vue'
@@ -5,6 +6,7 @@ import { ApiError, isJournalBusy, readApiResponse } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
 import type { JournalConflict } from '../../shared/journal'
 import { validateItem, type ItemData, type PlannerItem } from '#shared/planner'
+import { lessonTypeKey, visibilitySchool, visibleNotebookItems } from '#shared/lesson-visibility'
 
 export type { ItemData, PlannerItem } from '#shared/planner'
 
@@ -15,7 +17,7 @@ const mode = ref<'loading' | 'unavailable' | 'signed-out' | 'local' | 'account'>
 const hasLocalNotebook = ref<boolean>()
 const email = ref('')
 const records = ref<PlannerItem[]>([])
-const items = computed(() => records.value.filter(item => !item.deleted && item.data.sourceCalendarKind !== 'excluded'))
+const items = computed(() => visibleNotebookItems(records.value))
 const feedConnected = ref(false)
 const schoolCalendar = ref(false)
 const journalState = ref<{
@@ -347,6 +349,16 @@ function save(data: ItemData, id: string, base?: number) {
     return item
   })
 }
+/** Sync one rule for this title and school, including future occurrences, independently of the journal. */
+async function setLessonTypeHidden(lesson: ItemData, hidden: boolean) {
+  const ticket = generation
+  const id = await sourceUuid('lesson-visibility:' + lessonTypeKey(lesson))
+  if (ticket !== generation) throw Error('Le carnet ouvert a changé.')
+  const previous = records.value.find(row => row.id === id)
+  if (Boolean(previous && !previous.deleted) === hidden) return
+  if (hidden) await save({ kind: 'lessonVisibility', title: lesson.title, visibilitySchool: visibilitySchool(lesson) }, id, previous?.revision ?? 0)
+  else await remove(id, previous!.revision)
+}
 /** Save several new or changed entries, then exchange with PRONOTE once for the whole set. */
 function saveMany(entries: { id: string, data: ItemData }[]) {
   return action(async () => {
@@ -542,6 +554,7 @@ export function useWorkspace() {
     logout,
     refresh,
     save,
+    setLessonTypeHidden,
     saveMany,
     remove,
     undoRemove,

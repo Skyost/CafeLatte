@@ -37,6 +37,7 @@
   "reminderMissing": "Cette fiche ne figure plus dans votre agenda.",
   "reminderOtherNotebook": "Ce rappel appartient à un autre carnet.",
   "showHidden": "Afficher les cours masqués",
+  "hideHidden": "Cacher les cours masqués",
   "sync": "Synchroniser",
   "syncHint": "Rafraîchir les cours PRONOTE et le carnet",
   "tasks": "Tâches",

@@ -109,8 +109,8 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
       feedback(context, translations.home.reminderOtherNotebook);
       return;
     }
-    final Entry? entry = workspace.store.get(target.scope, target.id);
-    if (entry == null || entry.deleted || entry.data['hidden'] == true || entry.data['sourceStatus'] == 'cancelled' || entry.data['sourceCalendarKind'] == 'excluded') {
+    final Entry? entry = workspace.entries.where((e) => e.id == target.id).firstOrNull;
+    if (entry == null || entry.deleted || entry.hidden || entry.data['sourceStatus'] == 'cancelled') {
       feedback(context, translations.home.reminderMissing);
       return;
     }
@@ -309,10 +309,13 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) {
     final Workspace w = ref.watch(workspaceProvider);
-    final List<Entry> entries = w.entries.where((e) => !e.deleted && (showHidden || e.data['hidden'] != true)).toList();
-    final List<String> schools = entries.map((e) => e.data['schoolPortal']).whereType<String>().where((s) => s.isNotEmpty).toSet().toList()..sort();
+    final List<Entry> notebook = w.entries;
+    final List<Entry> active = notebook.where((e) => !e.deleted && e.kind != 'lessonVisibility').toList();
+    final bool hasHidden = active.any((e) => e.hidden);
+    final List<Entry> entries = active.where((e) => showHidden || !e.hidden).toList();
+    final List<String> schools = active.map((e) => e.data['schoolPortal']).whereType<String>().where((s) => s.isNotEmpty).toSet().toList()..sort();
     final String? portal = schools.length > 1 && schools.contains(school) ? school : null;
-    final List<String> groups = agendaClasses(entries, portal);
+    final List<String> groups = agendaClasses(active, portal);
     final String? filter = groups.contains(group) ? group : null;
     bool matchesAgendaFilters(Entry e) => (portal == null || e.data['schoolPortal'] == portal) && (filter == null || e.kind == 'lesson' && e.data['group'] == filter);
     final DateTime cutoff = shift(day, 1);
@@ -347,7 +350,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           return tab == 0 && history ? -chronology : chronology;
         });
     final DateTime monday = shift(day, 1 - day.weekday);
-    final int notes = w.entries.where((e) => e.conflict != null).length;
+    final int notes = notebook.where((e) => e.conflict != null).length;
     final bool local = w.session?.local ?? true;
     final (String addLabel, IconData addIcon) = [
       (translations.home.add, FLucideIcons.plus),
@@ -397,19 +400,11 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
             schools: schools,
             school: portal,
             group: filter,
-            classesFor: (s) => agendaClasses(entries, s),
+            classesFor: (s) => agendaClasses(active, s),
             onChanged: (s, g) => setState(() {
               school = s;
               group = g;
             }),
-          ),
-        ],
-        if (entries.any((e) => !e.deleted && e.data['hidden'] == true) || w.entries.any((e) => !e.deleted && e.data['hidden'] == true)) ...[
-          const SizedBox(height: 12),
-          FSwitch(
-            label: Text(translations.home.showHidden),
-            value: showHidden,
-            onChange: (v) => setState(() => showHidden = v),
           ),
         ],
         const SizedBox(height: 20),
@@ -501,6 +496,12 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
         title: Text(tabs[tab]),
         suffixes: [
           _HeaderAction(icon: FLucideIcons.search, label: translations.common.search, onPress: search),
+          if (tab == 0 && (hasHidden || showHidden))
+            _HeaderAction(
+              icon: showHidden ? FLucideIcons.eye : FLucideIcons.eyeOff,
+              label: showHidden ? translations.home.hideHidden : translations.home.showHidden,
+              onPress: () => setState(() => showHidden = !showHidden),
+            ),
           if (tab == 0 && !history)
             _HeaderAction(
               icon: FLucideIcons.fileDown,

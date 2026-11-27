@@ -78,7 +78,7 @@ class Reminders {
     for (final entry in entries) {
       final dynamic minutes = entry.data['reminderMinutes'];
       final DateTime? start = entry.start;
-      if (entry.deleted || entry.data['hidden'] == true || entry.data['sourceStatus'] == 'cancelled' || entry.data['done'] == true || start == null || minutes is! int || minutes < 0) {
+      if (entry.deleted || entry.hidden || entry.data['sourceStatus'] == 'cancelled' || entry.data['done'] == true || start == null || minutes is! int || minutes < 0) {
         continue;
       }
       final DateTime time = start.subtract(Duration(minutes: minutes)).toUtc();

@@ -17,6 +17,7 @@ const entries = computed(() => props.items.map((item) => {
   const data = item.data
   return {
     ...data,
+    hidden: data.hidden || item.hiddenByRule,
     id: item.id,
     start: data.start!,
     school: props.showSchool && data.schoolPortal ? schoolName(data.schoolPortal) : undefined,

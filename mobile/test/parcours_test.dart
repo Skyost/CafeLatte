@@ -104,6 +104,33 @@ void main() {
       check(reminderTarget(payload)).isNull;
     }
   });
+  testWidgets('l’œil de l’agenda mobile révèle les cours masqués par une règle synchronisée', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final w = LocalWorkspace();
+    addTearDown(w.store.db.close);
+    final String scope = w.session!.scope;
+    const String title = 'Collège Létot - Bayeux';
+    const String school = 'https://ecole.example/pronote/professeur.html';
+    w.store.receive(scope, {
+      'id': '5c6f0453-c970-8a60-b451-65a7fbcfc7b7',
+      'revision': 1,
+      'deleted': false,
+      'data': {'kind': 'lessonVisibility', 'title': title, 'visibilitySchool': school},
+    });
+    w.store.edit(scope, 'cours', {'kind': 'lesson', 'title': title, 'schoolPortal': school, 'start': DateTime.now().toUtc().toIso8601String()}, expectedGeneration: null);
+    await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => w)], child: const LatteApp()));
+    await tester.pumpAndSettle();
+    check(find.text(title)).findsNothing();
+    await tester.tap(find.bySemanticsLabel('Afficher les cours masqués'));
+    await tester.pumpAndSettle();
+    check(find.text(title)).findsOne();
+    await tester.tap(find.bySemanticsLabel('Cacher les cours masqués'));
+    await tester.pumpAndSettle();
+    check(find.text(title)).findsNothing();
+  });
   testWidgets('un événement personnel se crée avec un seul choix de type', (
     tester,
   ) async {
