@@ -5,7 +5,7 @@ import { sourceUuid } from '#shared/calendar'
 import { errorText } from '~/utils/planner'
 import type { PlannerItem } from '~/composables/useWorkspace'
 
-const { items, save, remove, mode, email } = useWorkspace()
+const { items, save, remove, mode, email, acknowledgeError } = useWorkspace()
 const list = computed(() =>
   items.value
     .filter(i => i.data.kind === 'link' && webUrl(i.data.url))
@@ -43,9 +43,11 @@ async function submit() {
       current.value?.revision ?? 0
     )
     editing.value = false
-    message.value = 'Lien enregistré.'
+    message.value = ''
+    tell('Lien enregistré.')
   }
   catch (e) {
+    acknowledgeError(e)
     message.value = errorText(e)
   }
   finally {
@@ -60,7 +62,8 @@ async function erase(item: PlannerItem) {
     deleted('Lien « ' + item.data.title + ' » supprimé.', item.id)
   }
   catch (e) {
-    tell(errorText(e), true)
+    acknowledgeError(e)
+    tell(errorText(e), 'error')
   }
   finally {
     pending.value = false
@@ -81,7 +84,8 @@ onMounted(async () => {
     localStorage.removeItem(key)
   }
   catch (e) {
-    message.value = errorText(e)
+    acknowledgeError(e)
+    tell(errorText(e), 'error')
   }
 })
 </script>
@@ -133,12 +137,6 @@ onMounted(async () => {
         </button>
       </li>
     </ul>
-    <p
-      v-if="message && !editing"
-      role="status"
-    >
-      {{ message }}
-    </p>
     <LatteDialog
       v-if="editing"
       :visible="true"
@@ -161,18 +159,16 @@ onMounted(async () => {
           maxlength="4096"
           placeholder="https://…"
         ></label>
-        <p
-          v-if="message"
-          role="alert"
-        >
-          {{ message }}
-        </p>
         <button
           class="button primary"
           :disabled="pending"
         >
           Enregistrer
         </button>
+        <ActionFeedback
+          :message="message"
+          failed
+        />
       </form>
     </LatteDialog>
   </section>

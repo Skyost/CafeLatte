@@ -690,13 +690,6 @@ async function persist(deleting = false, exchange = false) {
       >
         <BookOpen :size="16" />Enregistrer et synchroniser le cahier
       </button>
-      <p
-        v-if="message"
-        class="alert"
-        role="alert"
-      >
-        {{ message }}
-      </p>
       <div class="dialog-actions">
         <button
           v-if="item"
@@ -736,6 +729,10 @@ async function persist(deleting = false, exchange = false) {
           <Check :size="17" />{{ repeats.length ? 'Ajouter ' + (repeats.length + 1) + ' ' + (kind === 'lesson' ? 'cours' : 'événements') : 'Enregistrer' }}
         </Button>
       </div>
+      <ActionFeedback
+        :message="message"
+        failed
+      />
       <a
         v-if="school"
         class="school-source"

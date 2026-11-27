@@ -345,6 +345,79 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
   assert.equal(await page.getByRole('link', { name: 'Relier le compte professeur' }).count(), 0)
 })
 
+test('le carnet distingue la synchronisation en cours, les erreurs et le remplacement du QR', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const portal = 'https://college.example.invalid/pronote/professeur.html'
+  const busyMessage = 'Une synchronisation est en cours. Réessayez dans un instant.'
+  let blocked = true
+  await page.route(new URL('/api/**', origin).href, (route) => {
+    const request = route.request(), path = new URL(request.url()).pathname
+    if (request.method() === 'POST' && (path.endsWith('/teacher') || path.endsWith('/refresh')))
+      return route.fulfill({ status: 409, json: { data: blocked
+        ? { code: 'journal_busy', message: busyMessage }
+        : { code: 'teacher_login_required', message: 'Reliez le compte professeur.' } } })
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' },
+      '/api/items': { items: [] },
+      '/api/integrations/pronote': { connected: true, lastRefresh: Date.now() },
+      '/api/integrations/teacher': { native: true, portal, schools: [{ portal, label: 'Professeur' }] },
+      '/api/integrations/journal/sync': { conflicts: 0 }
+    }
+    return route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: 'Rafraîchir la liste des cours PRONOTE' }).click()
+  await page.getByRole('status').filter({ hasText: busyMessage }).waitFor()
+  assert.equal(await page.getByRole('alert').count(), 0)
+
+  await page.goto(origin + '/carnet/pronote')
+  const refresh = page.getByRole('button', { name: 'Rafraîchir la liste des cours', exact: true })
+  await refresh.click()
+  const status = page.getByRole('status').filter({ hasText: busyMessage })
+  await status.waitFor()
+  assert.equal(await status.evaluate(el => el.classList.contains('notice')), true)
+  blocked = false
+  await refresh.click()
+  await page.getByRole('alert').filter({ hasText: 'Reliez le compte professeur.' }).waitFor()
+  assert.equal(await status.count(), 0)
+
+  await page.getByLabel('Établissement', { exact: true }).selectOption('')
+  const active = page.getByRole('button', { name: 'QR code', exact: true })
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await page.mouse.move(0, 0)
+    const color = () => active.evaluate(el => getComputedStyle(el).backgroundColor)
+    const selected = await color()
+    await active.hover()
+    assert.equal(await color(), selected)
+    assert.notEqual(selected, await active.evaluate(el => getComputedStyle(el.parentElement!).backgroundColor))
+  }
+  await page.setViewportSize({ width: 320, height: 800 })
+  const picker = page.getByLabel('Image du QR PRONOTE')
+  await picker.setInputFiles({
+    name: 'exemple.png', mimeType: 'image/png', buffer: await readFile(new URL('./fixtures/teacher-example.png', import.meta.url))
+  })
+  const replace = page.getByRole('button', { name: 'Choisir un autre QR' })
+  const code = page.getByLabel('Code temporaire du QR')
+  await code.fill('1234')
+  await active.click()
+  assert.equal(await code.inputValue(), '1234')
+  assert.equal(await replace.evaluate(el => getComputedStyle(el).borderTopStyle), 'solid')
+  await replace.focus()
+  await page.keyboard.press('Tab')
+  assert.equal(await code.evaluate(el => el === document.activeElement), true)
+  blocked = true
+  await page.getByRole('button', { name: 'Relier mon compte professeur' }).click()
+  await status.waitFor()
+  assert.equal(await code.inputValue(), '1234')
+  await replace.click()
+  await page.getByRole('button', { name: 'Scanner le QR' }).waitFor()
+  assert.equal(await code.count(), 0)
+  assert.equal(await status.count(), 0)
+})
+
 test('la fiche affiche les documents PRONOTE et télécharge uniquement sur demande', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

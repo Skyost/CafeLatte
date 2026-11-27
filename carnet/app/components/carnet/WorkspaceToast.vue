@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, CircleAlert, X } from '@lucide/vue'
+import { Check, CircleAlert, Info, X } from '@lucide/vue'
 
 const { notice, dismiss } = useNotice()
 const running = ref(false)
@@ -19,16 +19,12 @@ async function act() {
 <template>
   <div
     v-if="notice"
-    :role="notice.failed ? 'alert' : 'status'"
+    :role="notice.tone === 'error' ? 'alert' : 'status'"
     class="toast"
-    :class="{ bad: notice.failed }"
+    :class="{ bad: notice.tone === 'error' }"
   >
-    <CircleAlert
-      v-if="notice.failed"
-      :size="16"
-      aria-hidden="true"
-    /><Check
-      v-else
+    <component
+      :is="{ success: Check, info: Info, error: CircleAlert }[notice.tone]"
       :size="16"
       aria-hidden="true"
     /><span>{{ notice.text }}</span>

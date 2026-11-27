@@ -143,11 +143,9 @@ async function scan() {
       aria-label="Aperçu de la caméra"
       style="max-width: 100%; width: 23rem; border-radius: 12px"
     />
-    <p
-      v-if="message"
-      role="alert"
-    >
-      {{ message }}
-    </p>
+    <ActionFeedback
+      :message="message"
+      failed
+    />
   </div>
 </template>

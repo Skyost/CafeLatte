@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isJournalBusy } from '~/utils/api-response'
 import { CircleAlert, Link2, Plus, RefreshCw } from '@lucide/vue'
 import { journalIsReadOnly, type JournalAccess } from '#shared/teacher-journal'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
@@ -73,7 +74,7 @@ const editor = ref<{
 // Each opening gets a fresh editor, including when a copy replaces the entry being viewed.
 const editorRun = ref(0)
 watch(editor, () => editorRun.value++)
-const { notice: feedback, tell: show, dismiss, deleted } = useNotice()
+const { notice: feedback, tell, dismiss, deleted } = useNotice()
 const searching = ref(false)
 const visibleItems = computed(() => items.value.filter(i => !i.deleted))
 function go(id: Section) {
@@ -85,10 +86,11 @@ watch(section, () => {
   editor.value = undefined
   journalItemId.value = ''
 })
-function tell(text: string, err = false) {
-  // The same error is already displayed above the page.
-  if (err && text === error.value) dismiss()
-  else show(text, err)
+function reportIssue(issue: unknown) {
+  const text = errorText(issue)
+  if (isJournalBusy(issue)) tell(text, 'info')
+  else if (text === error.value) dismiss()
+  else tell(text, 'error')
 }
 onUnmounted(dismiss)
 function openSearch(event?: KeyboardEvent) {
@@ -180,7 +182,7 @@ async function toggle(i: PlannerItem) {
     await save({ ...i.data, done: !i.data.done }, i.id, i.revision)
   }
   catch (e) {
-    tell(errorText(e), true)
+    reportIssue(e)
   }
 }
 async function retryConnection() {
@@ -189,7 +191,7 @@ async function retryConnection() {
     tell('Connexion rétablie.')
   }
   catch (e) {
-    tell(errorText(e), true)
+    reportIssue(e)
   }
 }
 async function reload() {
@@ -205,7 +207,7 @@ async function reload() {
     }
   }
   catch (e) {
-    tell(errorText(e), true)
+    reportIssue(e)
   }
 }
 async function leave() {
@@ -213,7 +215,7 @@ async function leave() {
     await logout()
   }
   catch (e) {
-    tell(errorText(e), true)
+    reportIssue(e)
   }
 }
 useHead({

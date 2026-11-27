@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { CalendarDays, FileUp, Link2, RefreshCw, Unlink } from '@lucide/vue'
+import { isJournalBusy } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
 
 const { signIn } = useCarnetLinks()
-const { mode, feedConnected, schoolCalendar, connectFeed, refreshFeed, disconnectFeed, importCalendar } = useWorkspace()
+const { mode, feedConnected, schoolCalendar, connectFeed, refreshFeed, disconnectFeed, importCalendar, acknowledgeError } = useWorkspace()
 const feedUrl = ref(''),
   notice = ref(''),
   failed = ref(false),
@@ -17,7 +18,8 @@ async function action(fn: () => Promise<string>) {
     notice.value = await fn()
   }
   catch (err) {
-    failed.value = true
+    acknowledgeError(err)
+    failed.value = !isJournalBusy(err)
     notice.value = errorText(err)
   }
   finally {
@@ -50,14 +52,6 @@ function upload(event: Event) {
         class="button primary"
       >Se connecter à Café Latte</NuxtLink>
     </div>
-    <p
-      v-if="notice"
-      class="notice wide"
-      :class="{ alert: failed }"
-      role="status"
-    >
-      {{ notice }}
-    </p>
     <details class="connection-card">
       <summary>
         <span class="connection-title">
@@ -150,6 +144,10 @@ function upload(event: Event) {
           Connectez-vous à un compte Café Latte pour actualiser automatiquement les cours depuis un lien iCal.
         </p>
       </div>
+      <ActionFeedback
+        :message="notice"
+        :failed="failed"
+      />
     </details>
   </div>
 </template>
@@ -173,8 +171,9 @@ function upload(event: Event) {
   font-size: 0.8rem;
 }
 
-.wide {
-  grid-column: 1/-1;
+details > .notice,
+details > .alert {
+  margin-block-start: 1rem;
 }
 
 .pronote-settings {

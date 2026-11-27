@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Check, Download, ExternalLink, Eye, FileText, Link2, Paperclip, Pencil, Trash2 } from '@lucide/vue'
+import { isJournalBusy } from '~/utils/api-response'
 import { openDocumentTab } from '~/utils/document-tab'
 import { webUrl, type LessonAttachment } from '#shared/lesson-document'
 import { addLessonFile, downloadLessonFile, pronoteDocument } from '~/utils/lesson-files'
@@ -11,9 +12,9 @@ const { mode, accountRequest } = useWorkspace()
 const chooser = ref<HTMLInputElement>(),
   replaceAt = ref<number>()
 const busy = ref(false),
-  error = ref('')
+  error = shallowRef<string | Error>('')
 const preview = shallowRef<{ attachment: LessonAttachment, document: File | string }>()
-const linkSchool = ref('')
+const linkSchool = computed(() => teacherReconnectPortal(error.value))
 const editing = ref<number>()
 function editRow(i: number) {
   error.value = ''
@@ -85,15 +86,13 @@ async function open(a: LessonAttachment, inline = false) {
   busy.value = true
   emit('busy', true)
   error.value = ''
-  linkSchool.value = ''
   try {
     if (a.fileId) await downloadLessonFile(a, mode.value === 'local', accountRequest, props.draftPrefix)
     else if (inline) preview.value = { attachment: a, document: await readDocument(a) }
     else await openDocumentTab(a.label, () => readDocument(a))
   }
   catch (e) {
-    linkSchool.value = teacherReconnectPortal(e) || ''
-    error.value = e instanceof Error ? e.message : 'Le document n’a pas pu être ouvert.'
+    error.value = e instanceof Error ? e : 'Le document n’a pas pu être ouvert.'
   }
   finally {
     busy.value = false
@@ -268,16 +267,15 @@ async function open(a: LessonAttachment, inline = false) {
     >
       Traitement du document…
     </p>
-    <TeacherReconnect
-      v-if="linkSchool"
-      :portal="linkSchool"
-    />
-    <p
-      v-if="error"
-      role="alert"
+    <ActionFeedback
+      :message="error instanceof Error ? error.message : error"
+      :failed="!isJournalBusy(error)"
     >
-      {{ error }}
-    </p>
+      <TeacherReconnect
+        v-if="linkSchool"
+        :portal="linkSchool"
+      />
+    </ActionFeedback>
   </section>
 </template>
 

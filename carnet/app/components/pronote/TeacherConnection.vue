@@ -2,6 +2,7 @@
 import { RefreshCw, QrCode, KeyRound, CircleUserRound, RotateCw, Unlink } from '@lucide/vue'
 import type { EntPortal } from '#shared/ent-portals'
 import type { TeacherQr } from '#shared/teacher-qr'
+import { isJournalBusy } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
 
 const { accountRequest, reloadItems, feedConnected, schoolCalendar } = useWorkspace()
@@ -47,6 +48,7 @@ function clearSecrets() {
   challengePortal.value = ''
 }
 function selectMethod(id: typeof method.value) {
+  if (method.value === id) return
   clearSecrets()
   method.value = id
   message.value = ''
@@ -55,8 +57,12 @@ function chooseQr(value: TeacherQr) {
   qr.value = value
   message.value = ''
 }
-function toggleReconnect() {
+function restartPairing() {
   clearSecrets()
+  message.value = ''
+}
+function toggleReconnect() {
+  restartPairing()
   reconnect.value = !reconnect.value
 }
 function pick(value: string) {
@@ -132,10 +138,12 @@ async function action(kind: 'pair' | 'calendar' | 'unlink') {
     }
   }
   catch (e) {
-    if (kind === 'pair' && challenge.value) clearSecrets()
-    password.value = ''
-    pin.value = ''
-    failed.value = true
+    failed.value = !isJournalBusy(e)
+    if (failed.value) {
+      if (kind === 'pair' && challenge.value) clearSecrets()
+      password.value = ''
+      pin.value = ''
+    }
     message.value = errorText(e)
   }
   finally {
@@ -229,18 +237,22 @@ onMounted(() => {
             autofocus
           ></label>
           <p>PRONOTE demande le PIN personnel de votre compte pour autoriser Café Latte.</p>
-          <button
-            class="button primary"
-            :disabled="busy"
-          >
-            Vérifier le PIN
-          </button><button
-            class="text-button"
-            type="button"
-            @click="clearSecrets"
-          >
-            Recommencer
-          </button>
+          <div class="actions">
+            <button
+              class="button primary"
+              :disabled="busy"
+            >
+              Vérifier le PIN
+            </button>
+            <button
+              class="button pairing-secondary"
+              type="button"
+              :disabled="busy"
+              @click="restartPairing"
+            >
+              Recommencer
+            </button>
+          </div>
         </form>
         <form
           v-else
@@ -252,7 +264,20 @@ onMounted(() => {
               @read="chooseQr"
             />
             <template v-else>
-              <p><strong>QR professeur lu</strong><br>{{ hostOf(qr.url) }}</p>
+              <div class="qr-summary">
+                <p><strong>QR professeur lu</strong><br>{{ hostOf(qr.url) }}</p>
+                <button
+                  type="button"
+                  class="button pairing-secondary"
+                  :disabled="busy"
+                  @click="restartPairing"
+                >
+                  <RotateCw
+                    :size="14"
+                    aria-hidden="true"
+                  />Choisir un autre QR
+                </button>
+              </div>
               <label>Code temporaire du QR<input
                 v-model="qrCode"
                 type="password"
@@ -262,13 +287,7 @@ onMounted(() => {
                 required
                 autocomplete="off"
                 autofocus
-              ></label><button
-                type="button"
-                class="text-button"
-                @click="clearSecrets"
-              >
-                Choisir un autre QR
-              </button>
+              ></label>
             </template>
           </template>
           <template v-else>
@@ -305,13 +324,6 @@ onMounted(() => {
             {{ busy ? 'Connexion en cours…' : 'Relier mon compte professeur' }}
           </button>
         </form>
-        <TeacherQrHelp
-          v-if="method === 'qr' && !qr && !challenge"
-          :key="selected"
-          :school="portal"
-          :linked="!!selectedSchool"
-          :portals="state.entPortals"
-        />
       </template>
       <div
         v-if="selectedSchool && !reconnect"
@@ -326,55 +338,58 @@ onMounted(() => {
           <RefreshCw :size="16" />Rafraîchir la liste des cours
         </button>
       </div>
-      <div
-        v-if="selectedSchool"
-        class="teacher-tools"
-      >
-        <button
-          v-if="selectedSchool"
-          type="button"
-          class="text-button"
-          :aria-expanded="reconnect"
-          :disabled="busy"
-          @click="toggleReconnect"
-        >
-          <RotateCw :size="15" />{{ reconnect ? 'Masquer les modes de connexion' : 'Renouveler la connexion' }}
-        </button>
-        <button
-          v-if="selectedSchool && !confirmUnlink"
-          class="text-button unlink"
-          :disabled="busy"
-          @click="confirmUnlink = true"
-        >
-          <Unlink :size="15" />Dissocier cet établissement
-        </button>
-        <template v-if="confirmUnlink">
-          <p>Les cours resteront dans le carnet. Leur synchronisation sera interrompue.</p>
-          <button
-            class="button danger"
-            :disabled="busy"
-            @click="action('unlink')"
-          >
-            Confirmer la dissociation
-          </button><button
-            class="text-button"
-            @click="confirmUnlink = false"
-          >
-            Annuler
-          </button>
-        </template>
-      </div>
     </template>
     <p v-else-if="state">
       La connexion professeur est indisponible sur ce serveur.
     </p>
-    <p
-      v-if="message"
-      :role="failed ? 'alert' : 'status'"
-      :class="{ alert: failed }"
+    <ActionFeedback
+      :message="message"
+      :failed="failed"
+    />
+    <TeacherQrHelp
+      v-if="state?.native && (!selectedSchool || reconnect) && method === 'qr' && !qr && !challenge"
+      :key="selected"
+      :school="portal"
+      :linked="!!selectedSchool"
+      :portals="state.entPortals"
+    />
+    <div
+      v-if="state?.native && selectedSchool"
+      class="teacher-tools"
     >
-      {{ message }}
-    </p>
+      <button
+        type="button"
+        class="text-button"
+        :aria-expanded="reconnect"
+        :disabled="busy"
+        @click="toggleReconnect"
+      >
+        <RotateCw :size="15" />{{ reconnect ? 'Masquer les modes de connexion' : 'Renouveler la connexion' }}
+      </button>
+      <button
+        v-if="!confirmUnlink"
+        class="text-button unlink"
+        :disabled="busy"
+        @click="confirmUnlink = true"
+      >
+        <Unlink :size="15" />Dissocier cet établissement
+      </button>
+      <template v-if="confirmUnlink">
+        <p>Les cours resteront dans le carnet. Leur synchronisation sera interrompue.</p>
+        <button
+          class="button danger"
+          :disabled="busy"
+          @click="action('unlink')"
+        >
+          Confirmer la dissociation
+        </button><button
+          class="text-button"
+          @click="confirmUnlink = false"
+        >
+          Annuler
+        </button>
+      </template>
+    </div>
   </div>
 </template>
 
@@ -394,6 +409,21 @@ onMounted(() => {
     display: grid;
     gap: 0.45rem;
   }
+}
+
+.qr-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  p { margin: 0; overflow-wrap: anywhere; }
+}
+
+.pairing-secondary {
+  min-height: 32px;
+  padding: .3rem .7rem;
+  font-size: .85rem;
+  font-weight: 500;
 }
 
 .school-picker select {

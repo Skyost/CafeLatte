@@ -33,6 +33,10 @@
     border-radius: 5px;
     color: var(--roast);
     min-height: 30px;
+
+    &:enabled:not(.selected):hover {
+      background: color-mix(in srgb, var(--page) 55%, var(--foam));
+    }
   }
 
   .selected {

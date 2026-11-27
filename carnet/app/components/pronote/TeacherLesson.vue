@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { LessonCategory } from '#shared/lesson-categories'
+import { isJournalBusy } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
 import { journalFields, type JournalField, type JournalText } from '#shared/journal'
 
@@ -49,7 +50,7 @@ async function categoryAction(index: number, apply = false) {
       if (!reply.confirmed) throw new Error('PRONOTE n’a pas confirmé le type.')
       busy.value = false
       await exchange()
-      if (!failed.value) message.value = 'Type enregistré et relu dans PRONOTE.'
+      if (result.value && !failed.value) message.value = 'Type enregistré et relu dans PRONOTE.'
     }
     else {
       choices.value = reply.options || []
@@ -61,7 +62,7 @@ async function categoryAction(index: number, apply = false) {
   }
   catch (e) {
     categoryIndex.value = -1
-    failed.value = true
+    failed.value = !isJournalBusy(e)
     reconnectPortal.value = teacherReconnectPortal(e)
     message.value = errorText(e)
   }
@@ -107,7 +108,7 @@ async function exchange(field?: JournalField) {
   }
   catch (e) {
     result.value = undefined
-    failed.value = true
+    failed.value = !isJournalBusy(e)
     reconnectPortal.value = teacherReconnectPortal(e)
     message.value = errorText(e)
   }
@@ -214,17 +215,15 @@ onMounted(() => {
         </button>
       </template>
     </article>
-    <div
-      v-if="message"
-      :role="failed ? 'alert' : 'status'"
-      :class="{ alert: failed }"
+    <ActionFeedback
+      :message="message"
+      :failed="failed"
     >
-      <p>{{ message }}</p>
       <TeacherReconnect
         v-if="reconnectPortal && !readOnly"
         :portal="reconnectPortal"
       />
-    </div>
+    </ActionFeedback>
     <button
       class="text-button"
       :disabled="busy"

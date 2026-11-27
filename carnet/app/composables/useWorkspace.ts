@@ -1,7 +1,7 @@
 import { archiveFiles, type NotebookArchive } from '#shared/notebook-archive'
 import { addLessonFile, clearDraftFiles, readLessonFile } from '~/utils/lesson-files'
 import { ref, computed, shallowRef } from 'vue'
-import { ApiError, readApiResponse } from '~/utils/api-response'
+import { ApiError, isJournalBusy, readApiResponse } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
 import type { JournalConflict } from '../../shared/journal'
 import { validateItem, type ItemData, type PlannerItem } from '#shared/planner'
@@ -76,12 +76,16 @@ async function action<T>(work: () => Promise<T>) {
     return await work()
   }
   catch (e) {
-    error.value = e
+    if (!isJournalBusy(e)) error.value = e
     throw e
   }
   finally {
     pending.value--
   }
+}
+/** An inline message already explains this request; keep unrelated workspace errors visible. */
+function acknowledgeError(issue: unknown) {
+  if (error.value === issue) error.value = undefined
 }
 function clear() {
   ++generation
@@ -185,7 +189,7 @@ async function backgroundSync() {
   let syncIssue: unknown
   function report(errorCaught: unknown) {
     if (session !== generation) return
-    if (errorCaught instanceof ApiError && (errorCaught.code === 'journal_busy' || errorCaught.status === 402)) return
+    if (isJournalBusy(errorCaught) || (errorCaught instanceof ApiError && errorCaught.status === 402)) return
     syncIssue = errorCaught
   }
   try {
@@ -329,14 +333,17 @@ async function mutate(data: ItemData, id: string, base: number, deleted = false)
   }
   return item
 }
+/** A deferred background exchange will be retried; surface failures that require attention. */
+function syncAfterSave(saved: string) {
+  const session = generation
+  void syncJournalNow().catch((issue) => {
+    if (session === generation && !isJournalBusy(issue)) syncError.value = new Error(saved + ' ' + errorText(issue))
+  })
+}
 function save(data: ItemData, id: string, base?: number) {
   return action(async () => {
     const item = await mutate(data, id, base ?? records.value.find(x => x.id === id)?.revision ?? 0)
-    if (mode.value === 'account' && data.kind === 'lesson') {
-      void syncJournalNow().catch((e) => {
-        syncError.value = new Error('Séance enregistrée. ' + errorText(e))
-      })
-    }
+    if (mode.value === 'account' && data.kind === 'lesson') syncAfterSave('Séance enregistrée.')
     return item
   })
 }
@@ -346,11 +353,7 @@ function saveMany(entries: { id: string, data: ItemData }[]) {
     const stored: PlannerItem[] = []
     for (const { id, data } of entries)
       stored.push(await mutate(data, id, records.value.find(x => x.id === id)?.revision ?? 0))
-    if (mode.value === 'account' && entries.some(({ data }) => data.kind === 'lesson')) {
-      void syncJournalNow().catch((e) => {
-        syncError.value = new Error('Séances enregistrées. ' + errorText(e))
-      })
-    }
+    if (mode.value === 'account' && entries.some(({ data }) => data.kind === 'lesson')) syncAfterSave('Séances enregistrées.')
     return stored
   })
 }
@@ -524,6 +527,7 @@ export function useWorkspace() {
     items,
     busy,
     error: displayError,
+    acknowledgeError,
     connectionLost,
     checkConnection,
     journalState,

@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { isJournalBusy } from '~/utils/api-response'
 import { BookOpen, RefreshCw } from '@lucide/vue'
 
-const { items, journalState, conflicts, syncJournal, resolveConflict } = useWorkspace()
+const { items, journalState, conflicts, syncJournal, resolveConflict, acknowledgeError } = useWorkspace()
 const message = ref(''),
+  failed = ref(false),
   working = ref(false)
 async function run(action: () => Promise<unknown>) {
+  failed.value = false
   working.value = true
   message.value = ''
   try {
@@ -12,6 +15,8 @@ async function run(action: () => Promise<unknown>) {
     message.value = 'État du cahier actualisé.'
   }
   catch (e) {
+    acknowledgeError(e)
+    failed.value = !isJournalBusy(e)
     message.value = e instanceof Error ? e.message : 'Le cahier est indisponible.'
   }
   finally {
@@ -41,12 +46,6 @@ async function run(action: () => Promise<unknown>) {
     >
       <RefreshCw :size="16" />Actualiser le cahier
     </button>
-    <p
-      v-if="message"
-      role="status"
-    >
-      {{ message }}
-    </p>
     <article
       v-for="conflict in conflicts"
       :key="conflict.itemId"
@@ -72,6 +71,10 @@ async function run(action: () => Promise<unknown>) {
         </button>
       </div>
     </article>
+    <ActionFeedback
+      :message="message"
+      :failed="failed"
+    />
   </section>
 </template>
 

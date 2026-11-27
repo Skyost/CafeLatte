@@ -24,7 +24,7 @@ type WidgetType = BoardWidget['type']
 type Widget = BoardWidget
 type Background = 'chalk' | 'slate' | 'bing' | 'nasa'
 type Layout = { background?: Background, columns: number, widgets: Widget[] }
-const { items, save, remove } = useWorkspace()
+const { items, save, remove, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const { deleted } = useNotice()
 const screens = computed(() => items.value.filter(i => i.data.kind === 'board' && !i.deleted))
@@ -70,7 +70,7 @@ const backgrounds = [
 ] as const satisfies ReadonlyArray<{ value: Background, label: string, icon: typeof Mountain | null }>
 const widgets = ref<Widget[]>([])
 const dirty = ref(false)
-const notice = ref('')
+const notice = ref(''), failed = ref(false)
 const busy = ref(false)
 const now = ref(new Date())
 const projection = ref<HTMLDialogElement>()
@@ -146,7 +146,9 @@ function move(index: number, step: number) {
   edit()
 }
 async function persist() {
+  failed.value = false
   if (!title.value.trim() || !widgets.value.length) {
+    failed.value = true
     notice.value = 'Donnez un nom à votre écran et ajoutez au moins un module.'
     return
   }
@@ -174,6 +176,8 @@ async function persist() {
     notice.value = 'Écran enregistré.'
   }
   catch (err) {
+    acknowledgeError(err)
+    failed.value = true
     notice.value = errorText(err)
   }
   finally {
@@ -190,6 +194,8 @@ async function erase() {
     deleted('Écran « ' + name + ' » supprimé.', id)
   }
   catch (err) {
+    acknowledgeError(err)
+    failed.value = true
     notice.value = errorText(err)
   }
   finally {
@@ -458,7 +464,8 @@ async function chooseScreen(event: Event) {
           @click="erase"
         >
           <Trash2 :size="17" />
-        </button><span role="status">{{ notice }}</span><button
+        </button>
+        <button
           class="button primary"
           type="submit"
           :disabled="busy"
@@ -466,6 +473,10 @@ async function chooseScreen(event: Event) {
           <Save :size="16" />Enregistrer
         </button>
       </div>
+      <ActionFeedback
+        :message="notice"
+        :failed="failed"
+      />
     </form>
     <Teleport to="body">
       <dialog

@@ -12,6 +12,11 @@ export class ApiError extends Error {
   }
 }
 
+/** The server has deferred this action while another journal exchange holds the account lock. */
+export function isJournalBusy(error: unknown) {
+  return error instanceof ApiError && error.code === 'journal_busy'
+}
+
 /** Explain connection failures without assuming that the user's internet connection is down. */
 function connectionMessage() {
   return typeof navigator !== 'undefined' && navigator.onLine === false
