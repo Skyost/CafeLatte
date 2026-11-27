@@ -47,6 +47,30 @@ class AgendaStore {
     [if (weekly) 'week' else 'day'],
   );
 
+  /// Whether to omit consistently empty weekend days from the weekly view on this device.
+  bool get hideEmptyWeekends => db.select("SELECT value FROM preferences WHERE key='agenda.hideEmptyWeekends'").firstOrNull?['value'] == 'true';
+
+  /// Remember how the weekly timetable should display weekends.
+  void setHideEmptyWeekends(bool hide) => db.execute("INSERT OR REPLACE INTO preferences VALUES('agenda.hideEmptyWeekends', ?)", [hide.toString()]);
+
+  /// Public holiday territory preference, including automatic selection and disabled display.
+  String get holidayTerritory => db.select("SELECT value FROM preferences WHERE key='holiday.territory'").firstOrNull?['value'] as String? ?? 'auto';
+
+  /// Remember the territory used by the agenda.
+  void setHolidayTerritory(String value) => db.execute("INSERT OR REPLACE INTO preferences VALUES('holiday.territory', ?)", [value]);
+
+  /// Last successful calendar response for a zone, available offline.
+  Json? cachedCalendar(String key) {
+    final String? saved = db.select('SELECT value FROM preferences WHERE key=?', ['calendar.$key']).firstOrNull?['value'] as String?;
+    return saved == null ? null : jsonDecode(saved) as Json;
+  }
+
+  /// Replace a cached calendar only after the download and parsing succeeded.
+  void cacheCalendar(String key, Json records) => db.execute('INSERT OR REPLACE INTO preferences VALUES(?, ?)', [
+    'calendar.$key',
+    jsonEncode({'updated': DateTime.now().millisecondsSinceEpoch, 'records': records}),
+  ]);
+
   /// School holiday zone chosen for repeated lessons, or null when holidays are ignored.
   String? get holidayZone => db.select("SELECT value FROM preferences WHERE key='holiday.zone'").firstOrNull?['value'] as String?;
 

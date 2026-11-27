@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:http/http.dart' as http;
 
@@ -95,17 +97,25 @@ SchoolHoliday? holidayAt(DateTime instant, List<SchoolHoliday> holidays) {
   return null;
 }
 
-/// Download a zone's holidays from the public dataset.
-Future<List<SchoolHoliday>> fetchHolidays(
-  http.Client client,
-  String zone, {
-  DateTime? now,
-}) async {
-  final http.Response response = await client.get(holidayQuery(zone, now ?? DateTime.now())).timeout(const Duration(seconds: 10));
-  if (response.statusCode != 200) {
-    throw FormatException(
-      translations.holidays.unavailable,
-    );
+/// Read the official calendar, retaining the last successful response on this device.
+Future<Json> fetchCalendar(http.Client client, AgendaStore store, String key, Uri url) async {
+  final Json? saved = store.cachedCalendar(key);
+  final Json? records = saved?['records'] as Json?;
+  if (records != null && DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(saved!['updated'] as int)) < const Duration(days: 1)) {
+    return records;
   }
-  return readHolidays(jsonDecode(utf8.decode(response.bodyBytes))['results']);
+  try {
+    final http.Response response = await client.get(url).timeout(const Duration(seconds: 10));
+    if (response.statusCode != 200) {
+      throw FormatException(translations.holidays.unavailable);
+    }
+    final Json body = jsonDecode(utf8.decode(response.bodyBytes)) as Json;
+    store.cacheCalendar(key, body);
+    return body;
+  } catch (_) {
+    if (records != null) {
+      return records;
+    }
+    rethrow;
+  }
 }

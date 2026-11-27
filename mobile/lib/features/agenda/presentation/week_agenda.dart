@@ -124,14 +124,18 @@ class WeekAgenda extends StatelessWidget {
   /// Creates the week view.
   const WeekAgenda({
     super.key,
-    required this.monday,
+    required this.days,
+    required this.holidayLabel,
     required this.entries,
     required this.onDay,
     required this.onEdit,
   });
 
-  /// First day of the week shown.
-  final DateTime monday;
+  /// Dates shown after applying the weekly display preference.
+  final List<DateTime> days;
+
+  /// Calendar annotations for a date, including overlapping school and public holidays.
+  final String Function(DateTime) holidayLabel;
 
   /// Entries to place in the week.
   final List<Entry> entries;
@@ -145,9 +149,9 @@ class WeekAgenda extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     spacing: 12,
-    children: List.generate(7, (i) {
-      final day = DateTime(monday.year, monday.month, monday.day + i);
+    children: days.map((day) {
       final List<Entry> lessons = entries.where((e) => occursOn(e, day)).toList();
+      final String label = holidayLabel(day);
       return FTileGroup(
         children: [
           FTile(
@@ -156,12 +160,16 @@ class WeekAgenda extends StatelessWidget {
               capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)),
               style: display.copyWith(fontSize: 20, color: espresso),
             ),
-            subtitle: lessons.isEmpty ? Text(translations.agenda.noEvent) : null,
+            subtitle: label.isNotEmpty
+                ? Text(label)
+                : lessons.isEmpty
+                ? Text(translations.agenda.noEvent)
+                : null,
             suffix: const Icon(FLucideIcons.chevronRight),
           ),
           for (final entry in lessons) AgendaTile(entry: entry, onPress: () => onEdit(entry)),
         ],
       );
-    }),
+    }).toList(),
   );
 }

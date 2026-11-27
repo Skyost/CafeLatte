@@ -76,9 +76,9 @@ function dayContent(day: Date, items: PlannerItem[], compact: boolean): Content[
 }
 
 /** Build one chronological column per teaching day, including occupied weekend days. */
-function weekTable(days: Date[], items: PlannerItem[], compact: boolean): Content {
+function weekTable(days: Date[], items: PlannerItem[], compact: boolean, keepColumns: boolean): Content {
   const columns = days.map(day => ({ day, entries: eventsForDate(items, day) }))
-    .filter(({ entries }, i) => i < 5 || entries.length)
+    .filter(({ entries }, i) => keepColumns || i < 5 || entries.length)
   const header: TableCell[] = columns.map(({ day }) => ({
     stack: [
       { text: formatDate(day, { weekday: 'long' }).toLocaleUpperCase('fr'), bold: true, color: muted, fontSize: 8, characterSpacing: 1 },
@@ -132,7 +132,7 @@ function weekTable(days: Date[], items: PlannerItem[], compact: boolean): Conten
 }
 
 /** Export the filtered agenda, tightening spacing only when it saves the second sheet. */
-export async function createAgendaPdf(range: 'day' | 'week', day: Date, items: PlannerItem[], filter: string) {
+export async function createAgendaPdf(range: 'day' | 'week', day: Date, items: PlannerItem[], filter: string, weekColumns?: Date[]) {
   const [{ default: pdf }, { default: fonts }] = await Promise.all([
     import('pdfmake/build/pdfmake.min'), import('pdfmake/build/vfs_fonts')
   ])
@@ -140,10 +140,10 @@ export async function createAgendaPdf(range: 'day' | 'week', day: Date, items: P
   pdf.addVirtualFileSystem({ ...fonts, [fontFile]: displayFont.split(',')[1]! })
   pdf.addFonts({ Display: { normal: fontFile } })
 
-  const week = range === 'week', days = weekDays(day)
+  const week = range === 'week', days = weekColumns ?? weekDays(day)
   const date = week
     // The embedded fonts have no thin space, which Intl puts around the dash of a range.
-    ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).formatRange(days[0]!, days[6]!).replace(/\u2009/g, ' ')
+    ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).formatRange(days[0]!, days.at(-1)!).replace(/\u2009/g, ' ')
     : formatDate(day, { dateStyle: 'full' })
   const period = date.charAt(0).toLocaleUpperCase('fr') + date.slice(1)
   const title = week ? 'Agenda de la semaine' : 'Agenda du jour'
@@ -187,7 +187,7 @@ export async function createAgendaPdf(range: 'day' | 'week', day: Date, items: P
           ],
           margin: [0, 0, 0, compact ? 9 : 15]
         },
-        ...(week ? [weekTable(days, items, compact)] : dayContent(day, items, compact))
+        ...(week ? [weekTable(days, items, compact, !!weekColumns)] : dayContent(day, items, compact))
       ]
     }
     const output = pdf.createPdf(document)

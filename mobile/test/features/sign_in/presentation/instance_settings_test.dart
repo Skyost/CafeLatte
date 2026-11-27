@@ -145,6 +145,11 @@ void main() {
 
       final requests = <http.Request>[];
       final client = MockClient((request) async {
+        if (request.url.host == 'calendrier.api.gouv.fr') {
+          check(request.headers['Authorization']).isNull;
+          check(request.url.path).equals('/jours-feries/metropole.json');
+          return http.Response('{"2026-12-25":"Jour de Noël"}', 200);
+        }
         requests.add(request);
         return http.Response(switch (request.url.path) {
           '/api/auth/verify' => '{"email":"prof@example.test","token":"nouveau"}',

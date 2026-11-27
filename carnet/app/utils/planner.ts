@@ -48,6 +48,22 @@ export function weekDays(date: Date) {
   const monday = plusDays(date, -((date.getDay() + 6) % 7))
   return Array.from({ length: 7 }, (_, i) => plusDays(monday, i))
 }
+/** Keep a weekend column if any scheduled entry overlaps that weekday in its September–August school year. */
+export function occupiedWeekendDay(day: Date, items: PlannerItem[]) {
+  const year = day.getFullYear() - (day.getMonth() < 8 ? 1 : 0)
+  const from = +new Date(year, 8, 1), until = +new Date(year + 1, 8, 1)
+  return items.some(({ deleted, data }) => {
+    if (deleted || !isScheduled(data)) return false
+    const start = Date.parse(data.start!)
+    // A deadline occupies its own day. An interval ending exactly at midnight excludes the next day.
+    const end = Math.max(start + 1, data.end ? Date.parse(data.end) : start)
+    const first = Math.max(from, start), last = Math.min(until, end)
+    if (first >= last) return false
+    const date = new Date(first)
+    const offset = (day.getDay() - date.getDay() + 7) % 7
+    return +new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset) < last
+  })
+}
 /** Return active events overlapping the selected day in start-time order. */
 export function eventsForDate(items: PlannerItem[], day: Date) {
   const start = new Date(day).setHours(0, 0, 0, 0)

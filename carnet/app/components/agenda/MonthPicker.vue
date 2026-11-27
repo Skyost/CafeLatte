@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { dateKey, formatDate, plusDays, weekDays } from '~/utils/planner'
+import type { AgendaHoliday } from '~/composables/useAgendaHolidays'
 import type { PlannerItem } from '~/composables/useWorkspace'
 
-const props = defineProps<{ day: Date, items: PlannerItem[] }>()
+const props = defineProps<{ day: Date, items: PlannerItem[], holidayFor: (day: Date) => AgendaHoliday }>()
 const emit = defineEmits<{ select: [Date] }>()
 const shown = ref(new Date(props.day.getFullYear(), props.day.getMonth(), 1))
 watch(
@@ -18,6 +19,11 @@ const dates = computed(() => {
   const count = Math.ceil((((shown.value.getDay() + 6) % 7) + last.getDate()) / 7) * 7
   return Array.from({ length: count }, (_, index) => plusDays(first, index))
 })
+const cells = computed(() => dates.value.map((d) => {
+  const { vacation, publicHoliday } = props.holidayFor(d)
+  const label = [formatDate(d, { dateStyle: 'full' }), vacation, publicHoliday && 'Jour férié · ' + publicHoliday].filter(Boolean).join(' — ')
+  return { d, vacation, publicHoliday, label }
+}))
 const occupied = computed(
   () => new Set(props.items.filter(i => i.data.start).map(i => dateKey(i.data.start!)))
 )
@@ -51,11 +57,14 @@ function move(n: number) {
         :key="i"
       >{{ d }}</span>
       <button
-        v-for="d in dates"
+        v-for="{ d, vacation, publicHoliday, label } in cells"
         :key="dateKey(d)"
-        :aria-label="formatDate(d, { dateStyle: 'full' })"
+        :aria-label="label"
+        :title="label"
         :aria-pressed="dateKey(d) === dateKey(day)"
         :class="{
+          vacation,
+          festive: publicHoliday,
           outside: d.getMonth() !== shown.getMonth(),
           current: dateKey(d) === today,
           selected: dateKey(d) === dateKey(day),
@@ -65,6 +74,19 @@ function move(n: number) {
       >
         {{ d.getDate() }}
       </button>
+    </div>
+    <div
+      v-if="cells.some(c => c.vacation || c.publicHoliday)"
+      class="month-legend"
+    >
+      <span
+        v-if="cells.some(c => c.vacation)"
+        class="vacation"
+      >Vacances</span>
+      <span
+        v-if="cells.some(c => c.publicHoliday)"
+        class="festive"
+      >Jour férié</span>
     </div>
   </div>
 </template>
@@ -77,6 +99,31 @@ function move(n: number) {
 .month-heading {
   gap: 1px;
   margin-bottom: 8px;
+}
+
+.month-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .75rem;
+  margin-top: .65rem;
+  font-size: .75rem;
+  color: var(--muted);
+
+  span { display: inline-flex; align-items: center; gap: .3rem; }
+
+  span::before {
+    content: '';
+    width: .75rem;
+    height: .75rem;
+    border-radius: 50%;
+  }
+}
+
+.month-legend .vacation::before, .month-grid button.vacation { background: var(--foam); }
+
+.month-legend .festive::before, .month-grid button.festive {
+  background: var(--accent-tint);
+  border: 1px dashed var(--roast);
 }
 
 .month-grid {
@@ -115,7 +162,7 @@ function move(n: number) {
     box-shadow: inset 0 0 0 1px var(--roast);
   }
 
-  button.selected {
+  button.selected, button.selected:hover {
     color: var(--page);
     background: var(--espresso);
   }

@@ -1075,3 +1075,61 @@ test('la première carte du compte annonce le résultat de la vérification du p
   await card.getByRole('status').filter({ hasText: 'Accès offert par cette instance.' }).waitFor()
   assert.equal(await card.getByRole('button').count(), 0)
 })
+
+test('les repères du calendrier et le masquage annuel des week-ends restent indépendants', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, timezoneId: 'Europe/Paris' })
+  await page.addInitScript(() => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify([
+      ['samedi dans un autre mois', '2027-03-06T11:00:00', '2027-03-07T00:00:00'],
+      ['dimanche de l’année précédente', '2026-08-30T09:00:00', '2026-08-30T11:00:00']
+    ].map(([title, start, end], i) => ({
+      id: 'weekend-' + i, revision: 1, deleted: false, data: { kind: 'meeting', title, start: new Date(start!).toISOString(), end: new Date(end!).toISOString() }
+    }))))
+  })
+  await page.route(url => url.pathname === '/api/holidays' && url.searchParams.get('zone') === 'Zone B', route => route.fulfill({ json: {
+    holidays: [{ name: 'Vacances de Noël', start: '2026-12-18T23:00:00Z', end: '2027-01-03T23:00:00Z' }]
+  } }))
+  await page.route('**/api/public-holidays?territory=metropole', route => route.fulfill({
+    json: { '2026-12-25': 'Jour de Noël' }
+  }))
+  await page.goto(origin + '/carnet')
+  const calendar = page.getByRole('button', { name: 'Calendrier scolaire', exact: true })
+  await calendar.click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Vacances scolaires').selectOption('Zone B')
+  await dialog.getByRole('button', { name: 'Fermer' }).click()
+  await page.getByRole('button', { name: 'Semaine', exact: true }).click()
+  await page.getByLabel('Aller à une date').fill('2026-12-25')
+  const grid = page.getByRole('region', { name: 'Emploi du temps hebdomadaire' })
+  const checkbox = page.getByRole('checkbox', { name: 'Masquer les jours de week-end libres toute l’année' })
+  await grid.getByText('Jour de Noël').waitFor()
+  const sheet = page.locator('.day-sheet')
+  assert.equal(await sheet.getByRole('checkbox').count(), 0)
+  const sheetBounds = (await sheet.boundingBox())!
+  assert.ok((await checkbox.boundingBox())!.y >= sheetBounds.y + sheetBounds.height)
+  assert.equal(await grid.evaluate(el => getComputedStyle(el).borderBottomRightRadius), '12px')
+  assert.equal(await grid.getByRole('button', { name: /^Ajouter le/ }).count(), 7)
+  await checkbox.check()
+  await grid.getByRole('button', { name: /^Ajouter le dimanche/ }).waitFor({ state: 'detached' })
+  assert.equal(await grid.getByRole('button', { name: /^Ajouter le/ }).count(), 6)
+  const christmas = page.getByRole('button', { name: /vendredi 25 décembre 2026 — Vacances de Noël — Jour férié · Jour de Noël/ })
+  await christmas.waitFor()
+  assert.ok(await christmas.evaluate(el => el.classList.contains('festive') && el.classList.contains('vacation')))
+  await page.reload()
+  await page.getByLabel('Aller à une date').fill('2026-12-25')
+  await grid.getByText('Jour de Noël').waitFor()
+  assert.equal(await checkbox.isChecked(), true)
+  await grid.getByRole('button', { name: 'ven. 25' }).click()
+  await page.locator('.day-holiday').getByText(/Vacances de Noël.*Jour de Noël/).waitFor()
+  await page.getByLabel('Aller à une date').fill('2027-01-04')
+  assert.equal(await page.locator('.day-holiday').count(), 0)
+  await calendar.click()
+  assert.equal(await dialog.getByLabel('Vacances scolaires').inputValue(), 'Zone B')
+  await dialog.getByLabel('Jours fériés').selectOption('off')
+  await dialog.getByRole('button', { name: 'Fermer' }).click()
+  await page.getByLabel('Aller à une date').fill('2026-12-25')
+  assert.equal((await page.locator('.day-holiday').innerText()).trim(), 'Vacances de Noël')
+})

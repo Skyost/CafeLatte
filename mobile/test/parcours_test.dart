@@ -1,5 +1,6 @@
 import 'package:cafe_latte/app.dart';
 import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/agenda/presentation/week_agenda.dart';
 import 'package:cafe_latte/features/journal/data/journal_conflict.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -56,6 +57,42 @@ void main() {
     await (FontLoader(
       'DM Serif Text',
     )..addFont(rootBundle.load('assets/fonts/DMSerifText-Regular.ttf'))).load();
+  });
+  testWidgets('la semaine garde ses repères hors ligne et place le choix de week-end sous les jours', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(420, 1800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final w = LocalWorkspace();
+    addTearDown(w.store.db.close);
+    final DateTime now = DateTime.now();
+    final DateTime monday = DateTime(now.year, now.month, now.day + 1 - now.weekday);
+    final DateTime friday = DateTime(monday.year, monday.month, monday.day + 4);
+    final DateTime saturday = DateTime(monday.year, monday.month, monday.day + 5);
+    w.store
+      ..setWeeklyAgenda(true)
+      ..setHolidayZone('Zone B')
+      ..cacheCalendar('public.metropole', {friday.toIso8601String().substring(0, 10): 'Fête du test'})
+      ..cacheCalendar('school.Zone B', {
+        'results': [
+          {'description': 'Vacances du test', 'start_date': friday.toIso8601String(), 'end_date': saturday.toIso8601String()},
+        ],
+      });
+    await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => w)], child: const LatteApp()));
+    await tester.pumpAndSettle();
+    final Finder option = find.text('Masquer les jours de week-end libres toute l’année');
+    check(tester.getTopLeft(option).dy).isGreaterOrEqual(tester.getBottomLeft(find.byType(WeekAgenda)).dy);
+    check(tester.widget<WeekAgenda>(find.byType(WeekAgenda)).days.length).equals(7);
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    check(w.store.hideEmptyWeekends).isTrue;
+    check(tester.widget<WeekAgenda>(find.byType(WeekAgenda)).days.length).equals(5);
+    const label = 'Vacances du test — Jour férié · Fête du test';
+    check(find.text(label)).findsOne();
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+    check(find.byType(WeekAgenda)).findsNothing();
+    check(find.text(label)).findsOne();
   });
   for (final coldStart in [true, false]) {
     testWidgets(

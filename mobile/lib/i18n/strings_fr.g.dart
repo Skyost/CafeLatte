@@ -202,6 +202,9 @@ class AppLocalizations$agenda$fr {
   /// fr: 'Cours masqué'
   String get hiddenLesson => 'Cours masqué';
 
+  /// fr: 'Masquer les jours de week-end libres toute l’année'
+  String get hideEmptyWeekends => 'Masquer les jours de week-end libres toute l’année';
+
   /// fr: 'Travail à faire '
   String get homeworkLabel => 'Travail à faire   ';
 
@@ -1049,6 +1052,27 @@ class AppLocalizations$holidays$fr {
 
   /// fr: 'Le calendrier des vacances scolaires est momentanément indisponible.'
   String get unavailable => 'Le calendrier des vacances scolaires est momentanément indisponible.';
+
+  /// fr: 'Calendrier scolaire'
+  String get calendar => 'Calendrier scolaire';
+
+  /// fr: 'Vacances scolaires'
+  String get vacations => 'Vacances scolaires';
+
+  /// fr: 'Jours fériés'
+  String get publicDays => 'Jours fériés';
+
+  /// fr: 'Jour férié · {name}'
+  String dayLabel({required Object name}) => 'Jour férié · ${name}';
+
+  /// fr: 'Ne pas afficher'
+  String get off => 'Ne pas afficher';
+
+  /// fr: 'Automatique · {territory}'
+  String automatic({required Object territory}) => 'Automatique · ${territory}';
+
+  /// fr: 'Le calendrier des jours fériés est momentanément indisponible.'
+  String get publicUnavailable => 'Le calendrier des jours fériés est momentanément indisponible.';
 }
 
 // Path: home
@@ -1795,6 +1819,7 @@ extension on AppLocalizations {
       'agenda.filtersTitle' => 'Filtres de l’agenda',
       'agenda.group' => 'Classe',
       'agenda.hiddenLesson' => 'Cours masqué',
+      'agenda.hideEmptyWeekends' => 'Masquer les jours de week-end libres toute l’année',
       'agenda.homeworkLabel' => 'Travail à faire   ',
       'agenda.morning' => 'Matinée',
       'agenda.noEvent' => 'Aucun événement',
@@ -2063,6 +2088,13 @@ extension on AppLocalizations {
       'editor.unit' => 'Unité',
       'editor.viewInPronote' => 'Voir dans PRONOTE',
       'holidays.unavailable' => 'Le calendrier des vacances scolaires est momentanément indisponible.',
+      'holidays.calendar' => 'Calendrier scolaire',
+      'holidays.vacations' => 'Vacances scolaires',
+      'holidays.publicDays' => 'Jours fériés',
+      'holidays.dayLabel' => ({required Object name}) => 'Jour férié · ${name}',
+      'holidays.off' => 'Ne pas afficher',
+      'holidays.automatic' => ({required Object territory}) => 'Automatique · ${territory}',
+      'holidays.publicUnavailable' => 'Le calendrier des jours fériés est momentanément indisponible.',
       'home.add' => 'Ajouter',
       'home.categoryRead' => 'Type relevé lors de la dernière lecture de PRONOTE.',
       'home.categoryUnread' => 'Le type de contenu n’a pas pu être relu dans PRONOTE.',

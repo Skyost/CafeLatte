@@ -84,12 +84,14 @@ class AgendaPdf {
     required this.week,
     required List<Entry> entries,
     this.filter = '',
+    List<DateTime>? weekColumns,
   }) : start = _day(day, week ? 1 - day.weekday : 0) {
-    _schedule = List.generate(week ? 7 : 1, (index) {
-      final DateTime date = _day(start, index);
+    final List<DateTime> dates = weekColumns ?? List.generate(week ? 7 : 1, (index) => _day(start, index));
+    _keepWeekColumns = weekColumns != null;
+    _schedule = dates.map((date) {
       final List<Entry> printed = entries.where((entry) => !entry.deleted && entry.start != null && occursOn(entry, date)).toList()..sort((a, b) => a.start!.compareTo(b.start!));
       return (day: date, entries: printed);
-    });
+    }).toList();
   }
 
   /// Whether the export covers a whole week rather than one day.
@@ -103,6 +105,9 @@ class AgendaPdf {
 
   /// The entries of each printed day, in start order.
   late final List<_Schedule> _schedule;
+
+  /// Preserve the days selected for the school year even when this particular week is quiet.
+  late final bool _keepWeekColumns;
 
   /// Heading of the document.
   String get title => week ? translations.agenda.weekAgenda : translations.agenda.dayAgenda;
@@ -347,7 +352,7 @@ class _AgendaLayout {
   Iterable<pw.Widget> _weekContent() sync* {
     final List<_Schedule> columns = [
       for (final (int index, _Schedule day) in agenda._schedule.indexed)
-        if (index < 5 || day.entries.isNotEmpty) day,
+        if (agenda._keepWeekColumns || index < 5 || day.entries.isNotEmpty) day,
     ];
     // Only occupied hours take up space, even when each school uses different bell times.
     final List<List<List<Entry>>> byHour = List.generate(

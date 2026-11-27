@@ -15,16 +15,18 @@ export function useSchoolHolidays() {
     }
     catch { /* Without storage, the zone is asked again next time. */ }
   })
-  watch(zone, async (value, _, onCleanup) => {
-    let current = true
-    onCleanup(() => {
-      current = false
-    })
+  watch(zone, (value) => {
     try {
       if (value) localStorage.setItem(preference, value)
       else localStorage.removeItem(preference)
     }
     catch { /* The choice still applies to this form. */ }
+  })
+  watch(zone, async (value, _, onCleanup) => {
+    let current = true
+    onCleanup(() => {
+      current = false
+    })
     holidays.value = []
     if (!value) {
       status.value = 'idle'

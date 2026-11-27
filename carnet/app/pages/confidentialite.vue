@@ -188,10 +188,11 @@ usePublicPageSeo({
               télécharge l’image auprès du fournisseur, qui reçoit alors votre adresse IP.
             </li>
             <li>
-              Si vous indiquez votre zone pour sauter les vacances scolaires, le calendrier public du ministère
-              de l’Éducation nationale (data.education.gouv.fr) est consulté. Sur le web, le serveur Café Latte
-              l’interroge et seule la zone est transmise. Sur mobile, le téléphone l’interroge directement,
-              ce qui lui communique aussi votre adresse IP.
+              L’agenda consulte calendrier.api.gouv.fr pour les jours fériés du territoire choisi et,
+              si vous choisissez une zone de vacances scolaires, data.education.gouv.fr pour ses dates.
+              Sur le web, le serveur Café Latte interroge ces services. Sur mobile, le téléphone les
+              contacte directement et leur communique son adresse IP. Les requêtes portent uniquement
+              sur le calendrier public. Vous pouvez désactiver ces affichages dans « Calendrier scolaire ».
             </li>
           </ul>
           <p v-if="instance?.privacy?.providers">

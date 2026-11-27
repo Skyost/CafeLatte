@@ -16,11 +16,15 @@ import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/features/account/presentation/account_page.dart';
 import 'package:cafe_latte/features/agenda/domain/agenda_pdf.dart';
 import 'package:cafe_latte/features/agenda/domain/agenda_range.dart';
+import 'package:cafe_latte/features/agenda/domain/week_days.dart';
 import 'package:cafe_latte/features/agenda/presentation/agenda_filters.dart';
 import 'package:cafe_latte/features/agenda/presentation/week_agenda.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
 import 'package:cafe_latte/features/bookmarks/presentation/bookmark_list.dart';
 import 'package:cafe_latte/features/editor/presentation/entry_editor.dart';
+import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
+import 'package:cafe_latte/features/holidays/domain/school_holidays_providers.dart';
+import 'package:cafe_latte/features/holidays/presentation/calendar_settings.dart';
 import 'package:cafe_latte/features/journal/domain/journal_status.dart';
 import 'package:cafe_latte/features/journal/presentation/journal_conflicts.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -266,8 +270,9 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     List<Entry> visible,
     bool isWeek,
     String filters,
+    List<DateTime>? weekColumns,
   ) async {
-    final agenda = AgendaPdf(day: day, week: isWeek, entries: visible, filter: filters);
+    final agenda = AgendaPdf(day: day, week: isWeek, entries: visible, filter: filters, weekColumns: weekColumns);
     setState(() => exporting = true);
     try {
       final Uint8List bytes = await agenda.render();
@@ -350,6 +355,20 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           return tab == 0 && history ? -chronology : chronology;
         });
     final DateTime monday = shift(day, 1 - day.weekday);
+    final bool hideEmptyWeekends = showWeek && w.store.hideEmptyWeekends;
+    final List<DateTime> weekColumns = showWeek ? weekDays(monday, entries, hideEmptyWeekends: hideEmptyWeekends) : [];
+    final String? zone = tab == 0 && !history ? ref.watch(holidayZoneProvider) : null;
+    final List<SchoolHoliday> vacations = zone == null ? [] : ref.watch(schoolHolidaysProvider(zone)).asData?.value ?? [];
+    final Map<String, String> publicDays = tab == 0 && !history ? ref.watch(publicHolidaysProvider).asData?.value ?? {} : {};
+    String holidayLabel(DateTime date) {
+      final String? publicHoliday = publicDays[DateFormat('yyyy-MM-dd').format(date)];
+      return [
+        ?holidayAt(DateTime(date.year, date.month, date.day, 12), vacations)?.name,
+        if (publicHoliday != null) translations.holidays.dayLabel(name: publicHoliday),
+      ].join(' — ');
+    }
+
+    final String dayHoliday = tab == 0 && !showWeek && !history ? holidayLabel(day) : '';
     final int notes = notebook.where((e) => e.conflict != null).length;
     final bool local = w.session?.local ?? true;
     final (String addLabel, IconData addIcon) = [
@@ -417,19 +436,27 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           count: showWeek ? null : (history ? translations.home.lessonCount : translations.home.eventCount)(n: visible.length),
           onToday: DateUtils.isSameDay(day, DateTime.now()) ? null : () => setState(() => day = DateUtils.dateOnly(DateTime.now())),
         ),
+        if (dayHoliday.isNotEmpty) Text(dayHoliday, style: const TextStyle(color: roast, fontSize: 14)),
         const SizedBox(height: 10),
       ],
-      if (showWeek)
+      if (showWeek) ...[
         WeekAgenda(
-          monday: monday,
+          days: weekColumns,
+          holidayLabel: holidayLabel,
           entries: visible,
           onEdit: edit,
           onDay: (date) => setState(() {
             day = date;
             ref.read(weeklyAgendaProvider.notifier).choose(weekly: false);
           }),
-        )
-      else if (visible.isEmpty && tab < 3)
+        ),
+        const SizedBox(height: 10),
+        FCheckbox(
+          label: Text(translations.agenda.hideEmptyWeekends),
+          value: hideEmptyWeekends,
+          onChange: (value) => setState(() => w.store.setHideEmptyWeekends(value)),
+        ),
+      ] else if (visible.isEmpty && tab < 3)
         _EmptyState(
           icon: tabIcons[tab],
           title: [
@@ -488,6 +515,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
               ),
           ],
         ),
+      if (tab == 0 && !history) const CalendarSettings(),
     ];
 
     return FScaffold(
@@ -515,6 +543,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
                         if (portal != null) agendaSchoolName(portal),
                         ?filter,
                       ].join(' · '),
+                      hideEmptyWeekends ? weekColumns : null,
                     ),
             ),
           if (!local)

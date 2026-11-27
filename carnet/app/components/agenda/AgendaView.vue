@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { Eye, EyeOff, File as FileIcon, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
+import { CalendarDays, Eye, EyeOff, File as FileIcon, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
+import { publicHolidayTerritories } from '#shared/public-holidays'
+import LatteDialog from '~/components/ui/LatteDialog.vue'
 import { openDocumentTab } from '~/utils/document-tab'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
-import { dateKey, eventsForDate, formatDate, plusDays, schoolName, weekDays } from '~/utils/planner'
+import { dateKey, eventsForDate, formatDate, occupiedWeekendDay, plusDays, schoolName, weekDays } from '~/utils/planner'
 
 const props = defineProps<{ day: Date, items: PlannerItem[] }>()
 const emit = defineEmits<{
@@ -13,10 +15,22 @@ const emit = defineEmits<{
   toggle: [PlannerItem]
 }>()
 const range = useAgendaRange()
+const { zone, zones, selection, automaticTerritory, status: schoolStatus, publicStatus, forDay } = useAgendaHolidays()
+const calendarSettings = ref(false)
+const dayHoliday = computed(() => forDay(props.day))
 const dates = computed(() => weekDays(props.day))
 const showHidden = ref(false)
 const hasHidden = computed(() => props.items.some(i => i.data.hidden || i.hiddenByRule))
 const agendaItems = computed(() => props.items.filter(i => showHidden.value || !(i.data.hidden || i.hiddenByRule)))
+const weekendPreference = 'cafe-latte.agenda.hide-empty-weekends'
+const hideEmptyWeekends = ref(false)
+onMounted(() => {
+  hideEmptyWeekends.value = localStorage.getItem(weekendPreference) === 'true'
+})
+watch(hideEmptyWeekends, value => localStorage.setItem(weekendPreference, String(value)), { flush: 'sync' })
+const weekColumns = computed(() => hideEmptyWeekends.value
+  ? dates.value.filter((day, index) => index < 5 || occupiedWeekendDay(day, agendaItems.value))
+  : dates.value)
 const hasClasses = computed(() => props.items.some(i => i.data.kind === 'lesson' && i.data.group))
 const group = ref('')
 const school = ref('')
@@ -64,7 +78,7 @@ const note = computed(() => props.items.find(i => i.data.kind === 'note'))
 const today = new Date()
 const step = (n: number) => emit('select', plusDays(props.day, n * (range.value === 'day' ? 1 : 7)))
 const weekTitle = computed(() => {
-  const [a, b] = [dates.value[0]!, dates.value[6]!]
+  const [a, b] = [weekColumns.value[0]!, weekColumns.value.at(-1)!]
   return (
     'Du '
     + formatDate(a, { day: 'numeric', month: a.getMonth() === b.getMonth() ? undefined : 'long' })
@@ -77,7 +91,8 @@ async function exportPdf() {
   if (exporting.value) return
   exporting.value = true
   exportError.value = ''
-  const args = [range.value, props.day, filtered.value, [school.value && schoolName(school.value), group.value].filter(Boolean).join(' · ')] as const
+  const args = [range.value, props.day, filtered.value, [school.value && schoolName(school.value), group.value].filter(Boolean).join(' · '),
+    range.value === 'week' && hideEmptyWeekends.value ? weekColumns.value : undefined] as const
   try {
     await openDocumentTab('Agenda PDF', async () => {
       const { createAgendaPdf } = await import('~/utils/agenda-pdf')
@@ -189,6 +204,16 @@ function openDay(day: Date) {
         </template>
         <template #notice>
           <p
+            v-if="range === 'day' && (dayHoliday.vacation || dayHoliday.publicHoliday)"
+            class="day-holiday"
+          >
+            <CalendarDays
+              :size="16"
+              aria-hidden="true"
+            />
+            {{ [dayHoliday.vacation, dayHoliday.publicHoliday && 'Jour férié · ' + dayHoliday.publicHoliday].filter(Boolean).join(' — ') }}
+          </p>
+          <p
             v-if="exportError"
             class="alert"
             role="alert"
@@ -215,13 +240,67 @@ function openDay(day: Date) {
         <WeekTimetable
           v-else
           :selected="day"
-          :dates="dates"
+          :dates="weekColumns"
+          :holiday-for="forDay"
           :items="filtered"
           @edit="emit('edit', $event)"
           @add="emit('add', 'lesson', $event)"
           @day="openDay"
         />
       </AgendaSheet>
+      <div class="calendar-options">
+        <label
+          v-if="range === 'week'"
+          class="check-label weekend-option"
+        >
+          <input
+            v-model="hideEmptyWeekends"
+            type="checkbox"
+          > Masquer les jours de week-end libres toute l’année
+        </label>
+        <button
+          type="button"
+          class="text-button"
+          aria-haspopup="dialog"
+          @click="calendarSettings = true"
+        >
+          <CalendarDays :size="15" />Calendrier scolaire
+        </button>
+      </div>
+      <LatteDialog
+        v-model:visible="calendarSettings"
+        title="Calendrier scolaire"
+      >
+        <label>Vacances scolaires
+          <select v-model="zone">
+            <option value="">Ne pas afficher</option>
+            <option
+              v-for="name in zones"
+              :key="name"
+              :value="name"
+            >{{ name }}</option>
+          </select>
+        </label>
+        <label>Jours fériés
+          <select v-model="selection">
+            <option value="auto">Automatique · {{ publicHolidayTerritories[automaticTerritory] }}</option>
+            <option
+              v-for="(name, key) in publicHolidayTerritories"
+              :key="key"
+              :value="key"
+            >{{ name }}</option>
+            <option value="off">Ne pas afficher</option>
+          </select>
+        </label>
+        <p
+          v-if="schoolStatus === 'error' || publicStatus === 'error'"
+          role="status"
+          class="hint"
+        >
+          {{ schoolStatus === 'error' ? 'Le calendrier des vacances scolaires est indisponible.' : '' }}
+          {{ publicStatus === 'error' ? 'Le calendrier des jours fériés est indisponible.' : '' }}
+        </p>
+      </LatteDialog>
       <details
         v-if="history.length"
         class="class-history"
@@ -241,6 +320,7 @@ function openDay(day: Date) {
     </div>
     <aside class="agenda-aside">
       <MonthPicker
+        :holiday-for="forDay"
         :day="day"
         :items="agendaItems"
         @select="emit('select', $event)"
@@ -373,6 +453,33 @@ function openDay(day: Date) {
   flex-shrink: 0;
   gap: 2px;
   margin-inline-start: auto;
+}
+
+.calendar-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  align-items: center;
+  margin-top: .45rem;
+
+  .text-button, .weekend-option {
+    padding-block: .45rem;
+    color: var(--muted);
+    font-size: .85rem;
+  }
+
+  .text-button { margin-inline-start: auto; }
+  .weekend-option { cursor: pointer; }
+}
+
+.day-holiday {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .65rem 1.25rem;
+  background: var(--panel-tint);
+  color: var(--roast);
+  font-size: .875rem;
 }
 
 .visibility-toggle[aria-pressed='true'] {

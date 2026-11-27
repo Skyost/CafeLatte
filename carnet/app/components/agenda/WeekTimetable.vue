@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { timetableNotice } from '#shared/planner'
 import { Plus } from '@lucide/vue'
+import type { AgendaHoliday } from '~/composables/useAgendaHolidays'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, hour, plusDays } from '~/utils/planner'
 
-const props = defineProps<{ dates: Date[], selected: Date, items: PlannerItem[] }>()
+const props = defineProps<{ dates: Date[], selected: Date, items: PlannerItem[], holidayFor: (day: Date) => AgendaHoliday }>()
 defineEmits<{ edit: [PlannerItem], add: [Date], day: [Date] }>()
 const scroller = useTemplateRef('scroller')
 function showSelectedDay() {
@@ -50,7 +51,7 @@ function layout(day: Date) {
   finish()
   return slots
 }
-const days = computed(() => props.dates.map(date => ({ date, slots: layout(date) })))
+const days = computed(() => props.dates.map(date => ({ date, holiday: props.holidayFor(date), slots: layout(date) })))
 const first = computed(() =>
   Math.floor(Math.min(8 * 60, ...days.value.flatMap(d => d.slots.map(s => s.start))) / 60)
 )
@@ -70,7 +71,8 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
   >
     <div
       class="week-table"
-      :style="{ '--hours': hours.length }"
+      :class="{ annotated: days.some(d => d.holiday.vacation || d.holiday.publicHoliday) }"
+      :style="{ '--hours': hours.length, '--days': days.length }"
     >
       <div class="time-axis">
         <div class="day-head" />
@@ -82,22 +84,30 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
       <div
         v-for="d in days"
         :key="dateKey(d.date)"
+        :class="{ vacation: d.holiday.vacation, festive: d.holiday.publicHoliday }"
         :data-selected="dateKey(d.date) === dateKey(selected) ? '' : undefined"
       >
         <div class="day-head">
-          <button
-            type="button"
-            @click="$emit('day', d.date)"
-          >
-            {{ formatDate(d.date, { weekday: 'short', day: 'numeric' }) }}
-          </button>
-          <button
-            type="button"
-            :aria-label="'Ajouter le ' + formatDate(d.date, { dateStyle: 'full' })"
-            @click="$emit('add', d.date)"
-          >
-            <Plus :size="13" />
-          </button>
+          <div class="day-actions">
+            <button
+              type="button"
+              @click="$emit('day', d.date)"
+            >
+              {{ formatDate(d.date, { weekday: 'short', day: 'numeric' }) }}
+            </button>
+            <button
+              type="button"
+              :aria-label="'Ajouter le ' + formatDate(d.date, { dateStyle: 'full' })"
+              @click="$emit('add', d.date)"
+            >
+              <Plus :size="13" />
+            </button>
+          </div>
+          <small
+            v-if="d.holiday.publicHoliday || d.holiday.vacation"
+            class="holiday-label"
+            :title="[d.holiday.vacation, d.holiday.publicHoliday && 'Jour férié · ' + d.holiday.publicHoliday].filter(Boolean).join(' — ')"
+          >{{ d.holiday.publicHoliday || d.holiday.vacation }}</small>
         </div>
         <div class="day-track">
           <button
@@ -133,16 +143,37 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
 <style scoped lang="scss">
 .week-scroll {
   overflow-x: auto;
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
 }
 
 .week-table {
   --hour: 4.25rem;
 
   display: grid;
-  grid-template-columns: 3rem repeat(7, minmax(6rem, 1fr));
-  min-width: 49rem;
+  grid-template-columns: 3rem repeat(var(--days), minmax(6.5rem, 1fr));
+
+  &.annotated .day-head { height: 4.25rem; }
+
+  .day-actions { display: flex; align-items: center; }
+
+  .holiday-label {
+    max-width: 100%;
+    padding-inline: .25rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--roast);
+    font-size: .72rem;
+  }
+
+  .vacation { --track-surface: var(--panel-tint); }
+  .festive { --track-surface: var(--accent-tint); }
+  .festive .holiday-label { font-weight: 700; }
 
   .day-head {
+    min-width: 0;
+    flex-direction: column;
     height: 3rem;
     display: flex;
     align-items: center;
@@ -181,13 +212,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     }
   }
 
-  [data-selected] .day-track {
-    background: repeating-linear-gradient(
-      to bottom,
-      var(--paper) 0 calc(var(--hour) - 1px),
-      var(--line) calc(var(--hour) - 1px) var(--hour)
-    );
-  }
+  [data-selected]:not(.vacation, .festive) { --track-surface: var(--paper); }
 
   .time-axis {
     position: sticky;
@@ -211,7 +236,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     border-left: 1px solid var(--line);
     background: repeating-linear-gradient(
       to bottom,
-      var(--page) 0 calc(var(--hour) - 1px),
+      var(--track-surface, var(--page)) 0 calc(var(--hour) - 1px),
       var(--line) calc(var(--hour) - 1px) var(--hour)
     );
   }

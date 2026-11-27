@@ -1,3 +1,10 @@
 {
-  "unavailable": "Le calendrier des vacances scolaires est momentanément indisponible."
+  "unavailable": "Le calendrier des vacances scolaires est momentanément indisponible.",
+  "calendar": "Calendrier scolaire",
+  "vacations": "Vacances scolaires",
+  "publicDays": "Jours fériés",
+  "dayLabel": "Jour férié · {name}",
+  "off": "Ne pas afficher",
+  "automatic": "Automatique · {territory}",
+  "publicUnavailable": "Le calendrier des jours fériés est momentanément indisponible."
 }
