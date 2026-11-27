@@ -162,6 +162,8 @@ const draft = useEntryDraft(draftKey, reactive({
     set: (blocks: JournalBlock[]) => { extraBlocks.value = blocks.map(block => ({ key: crypto.randomUUID(), block })) }
   })
 }), props.item?.id, () => mode.value === 'local' ? owner === 'local' : mode.value === 'account' && email.value === owner)
+// After opening the saved or recovered entry, the native disclosure belongs to the user.
+const initiallyOpenReminder = reminder.value != null || hidden.value || props.item?.hiddenByRule === true
 const filePrefix = owner === 'local' ? undefined : entryDraftPrefix(owner) + draft.id + '/'
 function finishDraft() {
   draft.finish()
@@ -675,7 +677,7 @@ async function persist(deleting = false, exchange = false) {
       <details
         v-if="(scheduled || kind === 'task') && (start || kind === 'lesson')"
         class="event-details"
-        :open="reminder != null || hidden || item?.hiddenByRule"
+        :open="initiallyOpenReminder"
       >
         <summary>
           <CalendarClock
