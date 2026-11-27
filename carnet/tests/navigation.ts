@@ -854,6 +854,42 @@ test('une réponse perdue conserve la fiche, le brouillon et la position de sync
   assert.equal(await dialog.getByLabel('Matière ou intitulé du cours').inputValue(), '')
 })
 
+test('le pense-bête et les liens vides centrent chaque pictogramme dans sa vignette', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.goto(origin + '/connexion?carnet=local')
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  await page.waitForURL(origin + '/carnet')
+
+  for (const [route, titles] of [
+    ['/carnet/notes', ['Rien en attente.', 'Aucune note pour l’instant.']],
+    ['/carnet/liens', ['Aucun lien pour l’instant.']]
+  ] as const) {
+    await page.goto(origin + route)
+    for (const title of titles) {
+      const message = page.locator('.sheet-empty').filter({ has: page.getByText(title, { exact: true }) })
+      const tile = message.locator('[aria-hidden="true"]').first()
+      await tile.waitFor()
+      const frame = await tile.boundingBox()
+      const icon = await tile.locator('svg').boundingBox()
+      assert.ok(frame && icon && icon.width > 0 && icon.height > 0)
+      assert.ok(Math.abs(frame.x + frame.width / 2 - (icon.x + icon.width / 2)) < 1, title)
+      assert.ok(Math.abs(frame.y + frame.height / 2 - (icon.y + icon.height / 2)) < 1, title)
+    }
+  }
+
+  await page.getByRole('button', { name: 'Lien', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Nom du lien').fill('Ressource')
+  await dialog.getByLabel('Adresse du site').fill('https://example.org')
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click()
+  await page.getByRole('link', { name: /Ressource/ }).waitFor()
+  assert.equal(await page.getByText('Aucun lien pour l’instant.').count(), 0)
+  await page.getByRole('button', { name: 'Supprimer Ressource' }).click()
+  await page.getByText('Aucun lien pour l’instant.').waitFor()
+})
+
 test('une sauvegarde mobile se restaure en local et se télécharge avec ses documents', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

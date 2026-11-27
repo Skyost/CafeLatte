@@ -92,51 +92,52 @@ onMounted(async () => {
 
 <template>
   <section class="bookmark-list">
-    <div class="bookmark-head">
-      <p>Les sites que vous ouvrez en classe.</p>
-    </div>
-    <p
+    <SheetEmptyMessage
       v-if="!list.length"
-      class="empty-links"
+      :icon="Link2"
+      title="Aucun lien pour l’instant."
     >
-      Ajoutez un premier lien vers un dossier, une ressource ou le site de votre établissement.
-    </p>
-    <ul v-else>
-      <li
-        v-for="item in list"
-        :key="item.id"
-      >
-        <Link2
-          class="bookmark-icon"
-          :size="20"
-        />
-        <a
-          :href="item.data.url"
-          target="_blank"
-          rel="noopener noreferrer"
-        ><strong>{{ item.data.title }}</strong><small>{{ hostOf(item.data.url!) }}</small></a>
-        <ExternalLink
-          :size="15"
-          class="open-icon"
-          aria-hidden="true"
-        />
-        <button
-          class="icon-button"
-          :aria-label="'Modifier ' + item.data.title"
-          @click="edit(item)"
+      Ajoutez un raccourci vers un dossier, une ressource ou le site de votre établissement.
+    </SheetEmptyMessage>
+    <template v-else>
+      <p>Les sites que vous ouvrez en classe.</p>
+      <ul>
+        <li
+          v-for="item in list"
+          :key="item.id"
         >
-          <Pencil :size="16" />
-        </button>
-        <button
-          class="icon-button danger-icon"
-          :aria-label="'Supprimer ' + item.data.title"
-          :disabled="pending"
-          @click="erase(item)"
-        >
-          <Trash2 :size="16" />
-        </button>
-      </li>
-    </ul>
+          <Link2
+            class="bookmark-icon"
+            :size="20"
+          />
+          <a
+            :href="item.data.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          ><strong>{{ item.data.title }}</strong><small>{{ hostOf(item.data.url!) }}</small></a>
+          <ExternalLink
+            :size="15"
+            class="open-icon"
+            aria-hidden="true"
+          />
+          <button
+            class="icon-button"
+            :aria-label="'Modifier ' + item.data.title"
+            @click="edit(item)"
+          >
+            <Pencil :size="16" />
+          </button>
+          <button
+            class="icon-button danger-icon"
+            :aria-label="'Supprimer ' + item.data.title"
+            :disabled="pending"
+            @click="erase(item)"
+          >
+            <Trash2 :size="16" />
+          </button>
+        </li>
+      </ul>
+    </template>
     <LatteDialog
       v-if="editing"
       :visible="true"
@@ -175,24 +176,15 @@ onMounted(async () => {
 </template>
 
 <style scoped lang="scss">
-.bookmark-head,
 .bookmark-list li {
   display: flex;
   gap: 0.8rem;
   align-items: center;
 }
 
-.bookmark-head {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  margin-bottom: 1.5rem;
-
-  p {
-    margin: 0;
-  }
-}
-
 .bookmark-list {
+  > p { margin: 0 0 1.5rem; }
+
   ul {
     padding: 0;
     list-style: none;
@@ -224,12 +216,6 @@ onMounted(async () => {
 
 .bookmark-icon {
   color: var(--roast);
-}
-
-.empty-links {
-  border-left: 3px solid var(--caramel);
-  padding: 1rem;
-  max-width: 38rem;
 }
 
 .open-icon {

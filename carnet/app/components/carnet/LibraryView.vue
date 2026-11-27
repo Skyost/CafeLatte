@@ -79,21 +79,13 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
         >
           Aucune tâche ne correspond à votre recherche.
         </p>
-        <div
+        <SheetEmptyMessage
           v-else-if="!tasks.some((i) => showDone || !i.data.done)"
-          class="sheet-empty"
+          :icon="ListTodo"
+          :title="tasks.length ? 'Tout est fait.' : 'Rien en attente.'"
         >
-          <span class="empty-fold"><ListTodo
-            :size="22"
-            :stroke-width="1.5"
-          /></span>
-          <p v-if="tasks.length">
-            <strong>Tout est fait.</strong> Les tâches terminées restent disponibles ci-dessous.
-          </p>
-          <p v-else>
-            <strong>Rien en attente.</strong> Notez ici ce qu’il reste à faire, avec une échéance si besoin.
-          </p>
-        </div>
+          {{ tasks.length ? 'Les tâches terminées restent disponibles ci-dessous.' : 'Notez ici ce qu’il reste à faire, avec une échéance si besoin.' }}
+        </SheetEmptyMessage>
         <label
           v-if="tasks.some((i) => i.data.done)"
           class="check-label"
@@ -127,16 +119,13 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
         >
           Aucune note ne correspond à votre recherche.
         </p>
-        <div
+        <SheetEmptyMessage
           v-else-if="!notes.length"
-          class="sheet-empty"
+          :icon="NotebookText"
+          title="Aucune note pour l’instant."
         >
-          <span class="empty-fold"><NotebookText
-            :size="22"
-            :stroke-width="1.5"
-          /></span>
-          <p><strong>Aucune note pour l’instant.</strong> Une idée de séance, un code de salle, un rappel pour la réunion…</p>
-        </div>
+          Une idée de séance, un code de salle, un rappel pour la réunion…
+        </SheetEmptyMessage>
       </section>
     </div>
   </div>
@@ -205,36 +194,6 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 
 .notes-sheet .add-button {
   border-color: var(--latte);
-}
-
-.sheet-empty {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 6px 0 4px;
-
-  .empty-fold {
-    flex: none;
-    width: 46px;
-    height: 46px;
-    color: var(--muted);
-    background: var(--page);
-    border: 1px solid var(--latte);
-    border-radius: 10px 10px 10px 2px;
-    transform: rotate(-4deg);
-  }
-
-  p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.88rem;
-    line-height: 1.5;
-  }
-
-  strong {
-    color: var(--espresso);
-    font-weight: 600;
-  }
 }
 
 .memo-task {

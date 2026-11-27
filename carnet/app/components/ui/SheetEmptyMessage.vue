@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import type { LucideIcon } from '@lucide/vue'
+
+defineProps<{ icon: LucideIcon, title: string }>()
+</script>
+
+<template>
+  <div class="sheet-empty">
+    <span
+      class="empty-fold"
+      aria-hidden="true"
+    >
+      <component
+        :is="icon"
+        :size="24"
+        :stroke-width="1.5"
+      />
+    </span>
+    <p><strong>{{ title }}</strong> <slot /></p>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.sheet-empty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-block: 6px 4px;
+
+  p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  strong {
+    color: var(--espresso);
+    font-weight: 600;
+  }
+}
+
+.empty-fold {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  color: var(--muted);
+  background: var(--page);
+  border: 1px solid var(--latte);
+  border-radius: 10px 10px 10px 2px;
+  rotate: -4deg;
+
+  svg { rotate: 4deg; }
+}
+</style>
