@@ -367,7 +367,7 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
             ),
           if (notice != null) ...[
             const SizedBox(height: 8),
-            Text(notice!, style: const TextStyle(color: muted)),
+            Text(notice!, style: TextStyle(color: context.palette.muted)),
             if (enabled != true || widget.apiKey != null)
               FButton(
                 variant: FButtonVariant.ghost,

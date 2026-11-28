@@ -151,7 +151,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
         IconAction(
           icon: FLucideIcons.trash2,
           label: translations.board.deleteBoard,
-          color: danger,
+          color: LattePalette.light.danger,
           onPress: remove,
         ),
     ],
@@ -172,7 +172,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                   Expanded(
                     child: Text(
                       name.text.trim().isEmpty ? translations.common.board : name.text.trim(),
-                      style: display.copyWith(fontSize: 22, color: cream),
+                      style: display.copyWith(fontSize: 22, color: LattePalette.light.cream),
                     ),
                   ),
                   FButton(
@@ -357,14 +357,14 @@ class _ModuleChip extends StatelessWidget {
                 Icon(
                   moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
                   size: 14,
-                  color: timer ? chalkAccent : cream,
+                  color: timer ? chalkAccent : LattePalette.light.cream,
                 ),
                 const SizedBox(width: 5),
                 Text(
                   moduleNames[module['type']] ?? translations.board.module,
                   style: TextStyle(
                     fontSize: 12,
-                    color: timer ? chalkAccent : cream,
+                    color: timer ? chalkAccent : LattePalette.light.cream,
                   ),
                 ),
               ],
@@ -380,7 +380,7 @@ class _ModuleChip extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: display.copyWith(
                 fontSize: module['type'] == 'instruction' ? 16 : 26,
-                color: timer ? ink : cream,
+                color: timer ? LattePalette.light.ink : LattePalette.light.cream,
               ),
             ),
           ],
@@ -450,7 +450,7 @@ class _ModuleDialogState extends State<_ModuleDialog> {
           if (widget.type == 'clock')
             Text(
               translations.board.clockHint,
-              style: const TextStyle(color: muted),
+              style: TextStyle(color: LattePalette.light.muted),
             )
           else if (widget.type == 'timer')
             FTextField(
@@ -542,11 +542,11 @@ class _ProjectionState extends State<_Projection> {
     childPad: false,
     scaffoldStyle: const .delta(backgroundColor: chalkboard),
     header: FHeader.nested(
-      title: Text(widget.title, style: const TextStyle(color: cream)),
+      title: Text(widget.title, style: TextStyle(color: LattePalette.light.cream)),
       style: .delta(
-        titleTextStyle: const .delta(color: cream),
+        titleTextStyle: .delta(color: LattePalette.light.cream),
         actionStyle: .delta(
-          iconStyle: .delta([.all(const .delta(color: cream))]),
+          iconStyle: .delta([.all(.delta(color: LattePalette.light.cream))]),
         ),
       ),
       prefixes: [
@@ -640,14 +640,14 @@ class _ProjectedModule extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool timer = module['type'] == 'timer';
     final bool light = timer || module['type'] == 'instruction';
-    final Color text = light ? ink : cream;
+    final Color text = light ? LattePalette.light.ink : LattePalette.light.cream;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: timer
             ? const Color(0xffefe3bf)
             : light
-            ? cream
+            ? LattePalette.light.cream
             : const Color(0x33ffffff),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0x22ffffff)),
@@ -660,12 +660,12 @@ class _ProjectedModule extends StatelessWidget {
               Icon(
                 moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
                 size: 16,
-                color: light ? chalkAccent : cream,
+                color: light ? chalkAccent : LattePalette.light.cream,
               ),
               const SizedBox(width: 6),
               Text(
                 moduleNames[module['type']] ?? translations.board.module,
-                style: TextStyle(color: light ? chalkAccent : cream),
+                style: TextStyle(color: light ? chalkAccent : LattePalette.light.cream),
               ),
             ],
           ),

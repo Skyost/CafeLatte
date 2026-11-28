@@ -1,5 +1,6 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/latte_frame.dart';
+import 'package:cafe_latte/features/appearance/domain/theme_preference.dart';
 import 'package:cafe_latte/features/home/presentation/home_page.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/sign_in/presentation/welcome_page.dart';
@@ -37,16 +38,9 @@ class _LatteAppState extends ConsumerState<LatteApp> {
       ],
       supportedLocales: FLocalizations.supportedLocales,
       // Only the rich-text editor still draws Material widgets; they take the same tokens.
-      theme: ThemeData(
-        useMaterial3: true,
-        fontFamily: sans,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: espresso,
-          primary: espresso,
-          surface: cream,
-        ),
-        scaffoldBackgroundColor: paper,
-      ),
+      theme: _materialTheme(LattePalette.light),
+      darkTheme: _materialTheme(LattePalette.dark),
+      themeMode: ref.watch(themePreferenceProvider).mode,
       builder: (context, child) => LatteFrame(child: child),
       home: workspace.ready
           ? (workspace.session == null ? const WelcomePage() : const AgendaHome())
@@ -74,3 +68,19 @@ class _LatteAppState extends ConsumerState<LatteApp> {
     );
   }
 }
+
+/// Material theme of [palette], for the few Material widgets drawn by the rich-text editor.
+ThemeData _materialTheme(LattePalette palette) => ThemeData(
+  useMaterial3: true,
+  brightness: palette.brightness,
+  fontFamily: sans,
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: palette.espresso,
+    brightness: palette.brightness,
+    primary: palette.espresso,
+    onPrimary: palette.cream,
+    surface: palette.cream,
+    onSurface: palette.ink,
+  ),
+  scaffoldBackgroundColor: palette.paper,
+);

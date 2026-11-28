@@ -17,7 +17,7 @@ class Bookmark extends StatelessWidget {
     child: SizedBox(
       width: width,
       height: height,
-      child: const ColoredBox(color: caramel),
+      child: ColoredBox(color: context.palette.caramel),
     ),
   );
 }

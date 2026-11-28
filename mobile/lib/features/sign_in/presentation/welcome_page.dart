@@ -109,7 +109,7 @@ class _Cover extends StatelessWidget {
     final DateTime today = DateTime.now();
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: espresso,
+        color: context.palette.chrome,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Stack(
@@ -129,13 +129,13 @@ class _Cover extends StatelessWidget {
                 const Spacer(),
                 Text(
                   capitalized(DateFormat('EEEE', 'fr_FR').format(today)),
-                  style: const TextStyle(color: Color(0xffecdfd2)),
+                  style: TextStyle(color: context.palette.onChromeMuted),
                 ),
                 Text(
                   DateFormat('d MMMM', 'fr_FR').format(today),
                   style: display.copyWith(
                     fontSize: 44,
-                    color: cream,
+                    color: context.palette.onChromeStrong,
                     letterSpacing: -1,
                   ),
                 ),
@@ -170,18 +170,19 @@ class _Choice extends StatelessWidget {
   /// Called when the card is pressed.
   final VoidCallback onPress;
 
-  /// Whether this is the recommended choice, drawn in dark roast.
+  /// Whether this is the recommended choice, drawn on a roasted surface.
   final bool primary;
 
   @override
   Widget build(BuildContext context) {
-    final Color foreground = primary ? cream : ink;
+    final LattePalette palette = context.palette;
+    final Color foreground = primary ? palette.onChromeStrong : palette.ink;
     return FTappable(
       onPress: onPress,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: primary ? roast : cream,
-          border: primary ? null : Border.all(color: edge),
+          color: primary ? palette.chromeRaised : palette.cream,
+          border: primary ? null : Border.all(color: palette.edge),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Padding(
@@ -191,12 +192,12 @@ class _Choice extends StatelessWidget {
             children: [
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: primary ? const Color(0x24fffdfa) : foam,
+                  color: primary ? const Color(0x24fffdfa) : palette.foam,
                   shape: BoxShape.circle,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(10),
-                  child: Icon(icon, size: 20, color: primary ? cream : crema),
+                  child: Icon(icon, size: 20, color: primary ? palette.onChromeStrong : palette.crema),
                 ),
               ),
               Expanded(
@@ -215,7 +216,7 @@ class _Choice extends StatelessWidget {
                     Text(
                       description,
                       style: TextStyle(
-                        color: primary ? const Color(0xffeddfd0) : muted,
+                        color: primary ? palette.onChromeMuted : palette.muted,
                         fontSize: 14,
                         height: 1.35,
                       ),
@@ -223,7 +224,7 @@ class _Choice extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(FLucideIcons.chevronRight, size: 20, color: primary ? cream : muted),
+              Icon(FLucideIcons.chevronRight, size: 20, color: primary ? palette.onChromeStrong : palette.muted),
             ],
           ),
         ),

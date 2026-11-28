@@ -9,13 +9,13 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-final PdfColor _ink = PdfColor.fromInt(design.ink.toARGB32());
-final PdfColor _muted = PdfColor.fromInt(design.muted.toARGB32());
-final PdfColor _crema = PdfColor.fromInt(design.crema.toARGB32());
-final PdfColor _foam = PdfColor.fromInt(design.foam.toARGB32());
-final PdfColor _paper = PdfColor.fromInt(design.paper.toARGB32());
-final PdfColor _edge = PdfColor.fromInt(design.edge.toARGB32());
-final PdfColor _caramel = PdfColor.fromInt(design.caramel.toARGB32());
+final PdfColor _ink = PdfColor.fromInt(design.LattePalette.light.ink.toARGB32());
+final PdfColor _muted = PdfColor.fromInt(design.LattePalette.light.muted.toARGB32());
+final PdfColor _crema = PdfColor.fromInt(design.LattePalette.light.crema.toARGB32());
+final PdfColor _foam = PdfColor.fromInt(design.LattePalette.light.foam.toARGB32());
+final PdfColor _paper = PdfColor.fromInt(design.LattePalette.light.paper.toARGB32());
+final PdfColor _edge = PdfColor.fromInt(design.LattePalette.light.edge.toARGB32());
+final PdfColor _caramel = PdfColor.fromInt(design.LattePalette.light.caramel.toARGB32());
 
 const pw.FontWeight _bold = pw.FontWeight.bold;
 

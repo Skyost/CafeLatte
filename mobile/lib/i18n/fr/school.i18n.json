@@ -74,5 +74,6 @@
   "unlinked": "Compte dissocié.",
   "upToDate": "À jour",
   "usePronote": "Utilisez la saisie PRONOTE pour cette modification.",
-  "username": "Identifiant PRONOTE"
+  "username": "Identifiant PRONOTE",
+  "waitingForPronote": "Échange avec PRONOTE…"
 }

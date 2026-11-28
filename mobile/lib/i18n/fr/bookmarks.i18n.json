@@ -3,7 +3,6 @@
   "addressRequired": "Indiquez une adresse HTTP ou HTTPS sans identifiants.",
   "delete": "Supprimer {title}",
   "deleted": "Lien « {title} » supprimé.",
-  "description": "Les sites que vous ouvrez en classe.",
   "edit": "Modifier {title}",
   "editLink": "Modifier le lien",
   "empty": "Aucun lien",

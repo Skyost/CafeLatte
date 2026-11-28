@@ -12,6 +12,7 @@ import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
+import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/features/account/presentation/account_page.dart';
 import 'package:cafe_latte/features/agenda/domain/agenda_pdf.dart';
@@ -157,18 +158,26 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     if (entry != null && entry.kind == 'lesson' && entry.data['schoolId'] != null && !entry.dirty && entry.conflict == null && session != null && !session.local) {
       openingCourse = true;
       try {
-        final Json result = await w.api.call(
-          session.origin,
-          'integrations/teacher',
-          method: 'POST',
-          token: session.token,
-          body: {
-            'action': 'read',
-            'itemId': entry.id,
-            'preferCalendar': true,
+        final Entry opened = entry;
+        final Json result = await runWithProgress(
+          context,
+          label: translations.home.openingLesson,
+          task: () async {
+            final Json read = await w.api.call(
+              session.origin,
+              'integrations/teacher',
+              method: 'POST',
+              token: session.token,
+              body: {
+                'action': 'read',
+                'itemId': opened.id,
+                'preferCalendar': true,
+              },
+            );
+            await w.api.pull(w.store, session);
+            return read;
           },
         );
-        await w.api.pull(w.store, session);
         if (!mounted || w.session != session) {
           return;
         }
@@ -218,7 +227,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
         builder: (_) => EntryEditor(
           reconnectPortal: reconnectPortal,
           entry: entry,
-          initialKind: entry?.kind ?? (tab == 1 ? 'note' : 'lesson'),
+          initialKind: entry?.kind ?? (tab == 1 ? 'task' : 'lesson'),
           initialGroup: tab == 0 ? group : null,
           day: day,
         ),
@@ -274,7 +283,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     final agenda = AgendaPdf(day: day, week: isWeek, entries: visible, filter: filters, weekColumns: weekColumns);
     setState(() => exporting = true);
     try {
-      final Uint8List bytes = await agenda.render();
+      final Uint8List bytes = await runWithProgress(context, label: translations.home.preparingPdf, task: agenda.render);
       if (!mounted) {
         return;
       }
@@ -443,6 +452,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
       if (showWeek) ...[
         WeekAgenda(
           days: weekColumns,
+          selected: day,
           holidayFor: holidayFor,
           entries: visible,
           onEdit: edit,
@@ -594,11 +604,11 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(10),
-                boxShadow: const [
+                boxShadow: [
                   BoxShadow(
-                    color: Color(0x332b1d16),
+                    color: context.palette.shadow.withValues(alpha: 0.2),
                     blurRadius: 14,
-                    offset: Offset(0, 5),
+                    offset: const Offset(0, 5),
                   ),
                 ],
               ),

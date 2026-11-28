@@ -4,6 +4,7 @@ import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
+import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/features/backup/data/notebook_archive.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
@@ -23,9 +24,10 @@ class BackupPanel extends ConsumerStatefulWidget {
 }
 
 class _BackupPanelState extends ConsumerState<BackupPanel> {
-  String? progress;
+  /// Whether a backup is being saved or restored.
+  bool busy = false;
   Future<void> transfer({required bool restore}) async {
-    if (progress != null) {
+    if (busy) {
       return;
     }
     final Workspace workspace = ref.read(workspaceProvider);
@@ -33,17 +35,17 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
     if (session == null) {
       return;
     }
-    setState(
-      () => progress = restore ? translations.backup.readingBackup : translations.backup.preparingBackup,
-    );
+    setState(() => busy = true);
     try {
       if (restore) {
         final List<PlatformFile> picked = await FilePicker.pickFiles();
-        if (picked.isEmpty) {
+        if (picked.isEmpty || !mounted) {
           return;
         }
-        final archive = NotebookArchive.read(
-          await picked.first.xFile.readAsBytes(),
+        final NotebookArchive archive = await runWithProgress(
+          context,
+          label: translations.backup.readingBackup,
+          task: () async => NotebookArchive.read(await picked.first.xFile.readAsBytes()),
         );
         if (!mounted || workspace.session != session) {
           return;
@@ -64,7 +66,11 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
           translations.backup.restored(count: count, countCount: archive.items.length - count),
         );
       } else {
-        final Uint8List bytes = await workspace.exportNotebook();
+        final Uint8List bytes = await runWithProgress(
+          context,
+          label: translations.backup.preparingBackup,
+          task: workspace.exportNotebook,
+        );
         if (!mounted || workspace.session != session) {
           return;
         }
@@ -80,7 +86,7 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
       }
     } finally {
       if (mounted) {
-        setState(() => progress = null);
+        setState(() => busy = false);
       }
     }
   }
@@ -104,23 +110,18 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
               variant: FButtonVariant.outline,
               mainAxisSize: MainAxisSize.min,
               prefix: const Icon(FLucideIcons.download),
-              onPress: progress == null ? () => transfer(restore: false) : null,
+              onPress: busy ? null : () => transfer(restore: false),
               child: Text(translations.backup.save),
             ),
             FButton(
               variant: FButtonVariant.outline,
               mainAxisSize: MainAxisSize.min,
               prefix: const Icon(FLucideIcons.upload),
-              onPress: progress == null ? () => transfer(restore: true) : null,
+              onPress: busy ? null : () => transfer(restore: true),
               child: Text(translations.backup.chooseBackup),
             ),
           ],
         ),
-        if (progress != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(progress!),
-          ),
       ],
     ),
   );

@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/reminders/data/reminders.dart';
@@ -22,8 +24,27 @@ class ReminderScheduler extends ChangeNotifier {
   /// Problem met while scheduling reminders.
   String? warning;
 
+  /// Whether notifications are allowed, or null until the phone has answered.
+  bool? allowed;
+
   /// Asks the user to allow notifications.
-  Future<bool> requestPermission() => reminders.requestPermission();
+  Future<bool> requestPermission() async {
+    final bool granted = await reminders.requestPermission();
+    allowed = granted;
+    notifyListeners();
+    return granted;
+  }
+
+  /// Reads whether notifications are allowed, which the user may change in the phone settings at any time.
+  Future<void> checkPermission() async {
+    try {
+      allowed = await reminders.permissionGranted();
+    } catch (error, stack) {
+      allowed = null;
+      log('Could not read the notification permission.', name: 'reminders', error: error, stackTrace: stack);
+    }
+    notifyListeners();
+  }
 
   /// Replaces the scheduled notifications with the reminders of [entries].
   Future<void> refresh(String scope, List<Entry> entries) async {

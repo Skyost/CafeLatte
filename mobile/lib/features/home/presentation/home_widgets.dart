@@ -26,8 +26,8 @@ class _WeekStrip extends StatelessWidget {
   @override
   // The week sits on the notebook's leather cover; a caramel bookmark hangs from the chosen day.
   Widget build(BuildContext context) => PaperPanel(
-    color: espresso,
-    border: espresso,
+    color: context.palette.chrome,
+    border: context.palette.chromeRaised,
     padding: const EdgeInsets.fromLTRB(6, 6, 6, 10),
     child: Column(
       children: [
@@ -36,7 +36,7 @@ class _WeekStrip extends StatelessWidget {
             IconAction(
               icon: FLucideIcons.chevronLeft,
               label: translations.home.previousWeek,
-              color: foam,
+              color: context.palette.onChrome,
               onPress: () => onShift(-7),
             ),
             Expanded(
@@ -48,7 +48,7 @@ class _WeekStrip extends StatelessWidget {
                   child: Text(
                     capitalized(DateFormat('MMMM y', 'fr_FR').format(day)),
                     textAlign: TextAlign.center,
-                    style: display.copyWith(fontSize: 20, color: foam),
+                    style: display.copyWith(fontSize: 20, color: context.palette.onChrome),
                   ),
                 ),
               ),
@@ -56,7 +56,7 @@ class _WeekStrip extends StatelessWidget {
             IconAction(
               icon: FLucideIcons.chevronRight,
               label: translations.home.nextWeek,
-              color: foam,
+              color: context.palette.onChrome,
               onPress: () => onShift(7),
             ),
           ],
@@ -77,8 +77,8 @@ class _WeekStrip extends StatelessWidget {
                       final bool today = DateUtils.isSameDay(d, DateTime.now());
                       final AgendaHoliday holiday = holidayFor(d);
                       final bool marked = holiday.label.isNotEmpty;
-                      final Color? holidayInk = marked ? holiday.ink : null;
-                      final Color color = holidayInk ?? (selected ? caramel : foam);
+                      final Color? holidayInk = marked ? holiday.ink(LattePalette.light) : null;
+                      final Color color = holidayInk ?? (selected ? context.palette.caramel : context.palette.onChrome);
                       final Color? todaySurface = today && !selected ? const Color(0x1ff6efe6) : null;
                       return FTappable(
                         selected: selected,
@@ -92,8 +92,8 @@ class _WeekStrip extends StatelessWidget {
                               margin: const EdgeInsets.symmetric(horizontal: 2),
                               padding: const EdgeInsets.symmetric(vertical: 7),
                               decoration: BoxDecoration(
-                                color: marked ? holiday.surface : todaySurface,
-                                border: marked && today && !selected ? Border.all(color: holiday.ink) : null,
+                                color: marked ? holiday.surface(LattePalette.light) : todaySurface,
+                                border: marked && today && !selected ? Border.all(color: holiday.ink(LattePalette.light)) : null,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Column(
@@ -107,7 +107,7 @@ class _WeekStrip extends StatelessWidget {
                                     ),
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: holidayInk ?? (selected ? caramel : latte),
+                                      color: holidayInk ?? (selected ? context.palette.caramel : context.palette.onChromeMuted),
                                     ),
                                   ),
                                   Text(
@@ -162,11 +162,11 @@ class _EmptyState extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: roast, size: 26),
+        Icon(icon, color: context.palette.roast, size: 26),
         const SizedBox(height: 12),
         Text(title, style: display.copyWith(fontSize: 22)),
         const SizedBox(height: 6),
-        Text(text, style: const TextStyle(color: muted)),
+        Text(text, style: TextStyle(color: context.palette.muted)),
       ],
     ),
   );
@@ -271,8 +271,8 @@ class _DayHeading extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: display.copyWith(fontSize: 24, color: espresso)),
-            if (count case final String count) Text(count, style: const TextStyle(color: muted)),
+            Text(title, style: display.copyWith(fontSize: 24, color: context.palette.espresso)),
+            if (count case final String count) Text(count, style: TextStyle(color: context.palette.muted)),
           ],
         ),
       ),
@@ -332,7 +332,7 @@ class _NotesAndTasks extends StatelessWidget {
                     e.title,
                     style: TextStyle(
                       decoration: e.data['done'] == true ? TextDecoration.lineThrough : null,
-                      color: e.data['done'] == true ? muted : null,
+                      color: e.data['done'] == true ? context.palette.muted : null,
                     ),
                   ),
                   subtitle: details(e).isEmpty

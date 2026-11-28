@@ -74,9 +74,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               control: FTextFieldControl.managed(controller: query),
               autofocus: true,
               hint: translations.search.placeholder,
-              prefixBuilder: (context, style, variants) => const Padding(
-                padding: EdgeInsetsDirectional.only(start: 12),
-                child: Icon(FLucideIcons.search, size: 18, color: muted),
+              prefixBuilder: (context, style, variants) => Padding(
+                padding: const EdgeInsetsDirectional.only(start: 12),
+                child: Icon(FLucideIcons.search, size: 18, color: context.palette.muted),
               ),
               textInputAction: TextInputAction.search,
             ),
@@ -110,7 +110,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
                   text.isEmpty ? translations.search.hint : translations.search.noResult(text: text),
-                  style: const TextStyle(color: muted),
+                  style: TextStyle(color: context.palette.muted),
                 ),
               ),
           ],

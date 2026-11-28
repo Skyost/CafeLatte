@@ -47,8 +47,8 @@
   "hideLesson": "Masquer ce cours de l’agenda",
   "hideLessonHint": "Il reste dans le carnet et se réaffiche depuis l’agenda.",
   "hideLessonType": "Masquer tous les cours « {title} »",
-  "hideLessonTypeSchool": "Règle immédiate pour les séances actuelles et futures de {school}.",
   "hideLessonTypeHint": "Règle immédiate pour les séances actuelles et futures du même établissement, ou sans établissement pour un cours local.",
+  "hideLessonTypeSchool": "Règle immédiate pour les séances actuelles et futures de {school}.",
   "holidayClash": {
     "one": "Attention, {n} tombe pendant les vacances : {names}. ",
     "other": "Attention, {n} tombent pendant les vacances : {names}. "
@@ -76,6 +76,7 @@
   "openFailed": "Ouverture impossible.",
   "openInTeacherSpace": "Ouvrez la séance dans votre espace professeur.",
   "openLink": "Ouvrir le lien",
+  "openingDocument": "Ouverture du document…",
   "plannedCategory": "Vous aviez préparé le type « {single} ». Choisissez le contenu auquel il s’applique.",
   "practicalWork": "Travaux pratiques",
   "previousLesson": "Séance précédente · {start}",
@@ -122,6 +123,7 @@
   },
   "start": "Début",
   "strike": "Barré",
+  "taskChoice": "Tâche",
   "test": "Devoir sur table",
   "time": "Heure",
   "title": "Titre",

@@ -7,6 +7,7 @@ import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/agenda/domain/agenda_range.dart';
+import 'package:cafe_latte/features/appearance/presentation/theme_setting.dart';
 import 'package:cafe_latte/features/backup/presentation/backup_panel.dart';
 import 'package:cafe_latte/features/device_calendar/presentation/device_calendar_setting.dart';
 import 'package:cafe_latte/features/holidays/presentation/calendar_settings.dart';
@@ -14,6 +15,7 @@ import 'package:cafe_latte/features/journal/domain/journal_status.dart';
 import 'package:cafe_latte/features/journal/presentation/journal_conflicts.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/reminders/presentation/reminder_permission.dart';
 import 'package:cafe_latte/features/school/presentation/teacher_portal.dart';
 import 'package:cafe_latte/features/sign_in/presentation/instance_settings.dart';
 import 'package:cafe_latte/features/sign_in/presentation/login_page.dart';
@@ -86,7 +88,7 @@ class AccountPage extends ConsumerWidget {
         // The same green identity card as the web account page.
         DecoratedBox(
           decoration: BoxDecoration(
-            color: espresso,
+            color: context.palette.chrome,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Padding(
@@ -98,25 +100,25 @@ class AccountPage extends ConsumerWidget {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: const Color(0xff452e20),
+                    color: context.palette.chromeRaised,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(FLucideIcons.bookOpen, color: caramel),
+                  child: Icon(FLucideIcons.bookOpen, color: context.palette.caramel),
                 ),
                 const SizedBox(height: 14),
                 Text(
                   s.local ? translations.account.localNotebook : translations.account.syncedNotebook,
-                  style: display.copyWith(fontSize: 28, color: cream),
+                  style: display.copyWith(fontSize: 28, color: context.palette.onChromeStrong),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   s.local ? translations.account.savedOnDevice : s.email,
-                  style: const TextStyle(color: Color(0xffeddfd0)),
+                  style: TextStyle(color: context.palette.onChromeMuted),
                 ),
                 if (!s.local)
                   Text(
                     s.origin,
-                    style: const TextStyle(color: Color(0xffeddfd0)),
+                    style: TextStyle(color: context.palette.onChromeMuted),
                   ),
                 const SizedBox(height: 16),
                 FButton(
@@ -157,10 +159,12 @@ class AccountPage extends ConsumerWidget {
                 ),
               ],
               const SizedBox(height: 18),
+              const ThemeSetting(),
+              const SizedBox(height: 18),
               Text(translations.common.agendaView, style: label),
               Text(
                 translations.account.agendaViewHint,
-                style: const TextStyle(color: muted),
+                style: TextStyle(color: context.palette.muted),
               ),
               const SizedBox(height: 8),
               Segmented<bool>(
@@ -174,40 +178,10 @@ class AccountPage extends ConsumerWidget {
               const SizedBox(height: 18),
               DeviceCalendarSetting(key: ValueKey(s.scope)),
               const SizedBox(height: 18),
-              Text(translations.account.reminders, style: label),
-              Text(
-                translations.account.remindersHint,
-                style: const TextStyle(color: muted),
-              ),
-              const SizedBox(height: 8),
-              FButton(
-                variant: FButtonVariant.outline,
-                mainAxisSize: MainAxisSize.min,
-                prefix: const Icon(FLucideIcons.bell),
-                onPress: () async {
-                  try {
-                    final bool granted = await w.reminders.requestPermission();
-                    await w.reminders.refresh(s.scope, w.entries);
-                    if (context.mounted) {
-                      feedback(
-                        context,
-                        granted ? translations.account.remindersAllowed : translations.account.allowNotifications,
-                      );
-                    }
-                  } catch (_) {
-                    if (context.mounted) {
-                      feedback(
-                        context,
-                        translations.account.checkPermissions,
-                      );
-                    }
-                  }
-                },
-                child: Text(translations.account.allowReminders),
-              ),
+              ReminderPermission(scope: s.scope),
               const SizedBox(height: 18),
               Text(translations.account.errorReports, style: label),
-              Text(diagnosticsNotice, style: const TextStyle(color: muted)),
+              Text(diagnosticsNotice, style: TextStyle(color: context.palette.muted)),
             ],
           ),
         ),
@@ -224,7 +198,7 @@ class AccountPage extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   w.pending == 0 ? translations.account.noPendingChanges : translations.account.pendingChanges(n: w.pending),
-                  style: const TextStyle(color: muted),
+                  style: TextStyle(color: context.palette.muted),
                 ),
                 if (w.notice != null) Text(w.notice!),
                 if (journal.notice != null) Text(journal.notice!),
@@ -275,7 +249,7 @@ class AccountPage extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   translations.account.schoolsHint,
-                  style: const TextStyle(color: muted),
+                  style: TextStyle(color: context.palette.muted),
                 ),
                 const SizedBox(height: 12),
                 FButton(
@@ -297,7 +271,7 @@ class AccountPage extends ConsumerWidget {
         for (final e in w.entries.where((e) => e.conflict != null)) ...[
           const SizedBox(height: 16),
           PaperPanel(
-            border: caramel,
+            border: context.palette.caramel,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -314,15 +288,15 @@ class AccountPage extends ConsumerWidget {
                   ),
                 ]) ...[
                   PaperPanel(
-                    color: paper,
+                    color: context.palette.paper,
                     padding: const EdgeInsets.all(12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(
-                            color: espresso,
+                          style: TextStyle(
+                            color: context.palette.espresso,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

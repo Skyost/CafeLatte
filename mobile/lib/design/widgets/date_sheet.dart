@@ -12,9 +12,9 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
     side: FLayout.btt,
     mainAxisMaxRatio: null,
     builder: (context) => DecoratedBox(
-      decoration: const BoxDecoration(
-        color: cream,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      decoration: BoxDecoration(
+        color: context.palette.cream,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: SafeArea(
         top: false,

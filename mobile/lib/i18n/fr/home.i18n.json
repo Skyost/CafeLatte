@@ -17,6 +17,7 @@
     "other": "{n} événements"
   },
   "exportPdf": "Exporter en PDF",
+  "hideHidden": "Cacher les cours masqués",
   "history": "Historique",
   "journalDiffers": "Des séances diffèrent de PRONOTE.",
   "lessonCount": {
@@ -31,13 +32,14 @@
   "nextWeek": "Semaine suivante",
   "oneConflict": "Une fiche est à comparer.",
   "openNotebook": "Voir mon carnet",
+  "openingLesson": "Ouverture du cours…",
   "pdfFailed": "Le PDF n’a pas pu être enregistré.",
+  "preparingPdf": "Préparation du PDF…",
   "previousWeek": "Semaine précédente",
   "pronoteRateLimited": "PRONOTE limite temporairement les connexions. Rouvrez la séance dans quelques minutes pour actualiser son type.",
   "reminderMissing": "Cette fiche ne figure plus dans votre agenda.",
   "reminderOtherNotebook": "Ce rappel appartient à un autre carnet.",
   "showHidden": "Afficher les cours masqués",
-  "hideHidden": "Cacher les cours masqués",
   "sync": "Synchroniser",
   "syncHint": "Rafraîchir les cours PRONOTE et le carnet",
   "tasks": "Tâches",

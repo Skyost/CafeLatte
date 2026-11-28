@@ -1,11 +1,16 @@
+import 'dart:math';
+
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/core/utils/text.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/bookmark.dart';
+import 'package:cafe_latte/features/agenda/domain/timetable_layout.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart' show DateUtils;
 
 /// Splits a day like a café service: morning, afternoon and evening. Events carried over from the
 /// previous day open the morning.
@@ -73,8 +78,8 @@ class AgendaTile extends StatelessWidget with FTileMixin {
             : Text(
                 DateFormat.Hm('fr_FR').format(start),
                 softWrap: false,
-                style: const TextStyle(
-                  color: espresso,
+                style: TextStyle(
+                  color: context.palette.espresso,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -96,7 +101,7 @@ class AgendaTile extends StatelessWidget with FTileMixin {
                 content,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: ink),
+                style: TextStyle(color: context.palette.ink),
               ),
             ),
           for (final task in work)
@@ -106,8 +111,8 @@ class AgendaTile extends StatelessWidget with FTileMixin {
                 task['due'] == null ? translations.agenda.todo(text: task['text'] as Object) : translations.agenda.todoDue(text: task['text'] as Object, due: task['due'] as Object),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: espresso,
+                style: TextStyle(
+                  color: context.palette.espresso,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -124,43 +129,60 @@ typedef AgendaHoliday = ({String label, bool vacation});
 
 /// The same pair of colors identifies each holiday in the agenda and its day selector.
 extension AgendaHolidayColors on AgendaHoliday {
-  /// Text and marker color against [surface].
-  Color get ink => vacation ? vacationMark : roast;
+  /// Text and marker color against [surface] in [palette].
+  Color ink(LattePalette palette) => vacation ? palette.vacationMark : palette.roast;
 
-  /// Surface behind a calendar annotation.
-  Color get surface => vacation ? vacationSurface : foam;
+  /// Surface behind a calendar annotation in [palette].
+  Color surface(LattePalette palette) => vacation ? palette.vacationSurface : palette.foam;
 }
 
 /// Calendar label used by both the daily and the weekly notebook.
 class AgendaHolidayBadge extends StatelessWidget {
   /// Creates the annotation for [holiday].
-  const AgendaHolidayBadge({super.key, required this.holiday});
+  const AgendaHolidayBadge({super.key, required this.holiday, this.compact = false});
 
   /// Description including both occasions when a public holiday falls during a school break.
   final AgendaHoliday holiday;
+
+  /// Whether the label fits on one small line, as in a timetable heading.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
     child: DecoratedBox(
-      decoration: BoxDecoration(color: holiday.surface, borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(color: holiday.surface(context.palette), borderRadius: BorderRadius.circular(4)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         child: Text(
           holiday.label,
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: holiday.ink),
+          maxLines: compact ? 1 : null,
+          overflow: compact ? TextOverflow.ellipsis : null,
+          style: TextStyle(fontSize: compact ? 10.5 : 13, fontWeight: FontWeight.w600, color: holiday.ink(context.palette)),
         ),
       ),
     ),
   );
 }
 
-/// The week's entries, grouped by day.
-class WeekAgenda extends StatelessWidget {
+/// Height of one hour in the weekly timetable.
+const double _hourHeight = 60;
+
+/// Width of the hour labels on the left of the timetable.
+const double _axisWidth = 40;
+
+/// Narrowest day column, below which the timetable scrolls sideways.
+const double _minimumColumnWidth = 112;
+
+/// The week as a timetable, like the web notebook: one column per day and one row per hour.
+///
+/// The columns scroll sideways on a phone and open on the chosen day. Overlapping entries share their column.
+class WeekAgenda extends StatefulWidget {
   /// Creates the week view.
   const WeekAgenda({
     super.key,
     required this.days,
+    required this.selected,
     required this.holidayFor,
     required this.entries,
     required this.onDay,
@@ -169,6 +191,9 @@ class WeekAgenda extends StatelessWidget {
 
   /// Dates shown after applying the weekly display preference.
   final List<DateTime> days;
+
+  /// Day the timetable scrolls to, marked by the caramel bookmark.
+  final DateTime selected;
 
   /// Calendar annotations for a date, including overlapping school and public holidays.
   final AgendaHoliday Function(DateTime) holidayFor;
@@ -183,29 +208,395 @@ class WeekAgenda extends StatelessWidget {
   final ValueChanged<Entry> onEdit;
 
   @override
-  Widget build(BuildContext context) => Column(
-    spacing: 12,
-    children: days.map((day) {
-      final List<Entry> lessons = entries.where((e) => occursOn(e, day)).toList();
-      final AgendaHoliday holiday = holidayFor(day);
-      return FTileGroup(
-        children: [
-          FTile(
-            onPress: () => onDay(day),
-            title: Text(
-              capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)),
-              style: display.copyWith(fontSize: 20, color: espresso),
+  State<WeekAgenda> createState() => _WeekAgendaState();
+}
+
+class _WeekAgendaState extends State<WeekAgenda> {
+  /// Sideways position of the day columns.
+  final ScrollController columns = ScrollController();
+
+  /// Width of a day column at the last layout.
+  double columnWidth = _minimumColumnWidth;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => showSelectedDay());
+  }
+
+  @override
+  void didUpdateWidget(WeekAgenda oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!DateUtils.isSameDay(oldWidget.selected, widget.selected) || oldWidget.days.length != widget.days.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => showSelectedDay());
+    }
+  }
+
+  @override
+  void dispose() {
+    columns.dispose();
+    super.dispose();
+  }
+
+  /// Centers the column of the chosen day when the columns do not all fit.
+  void showSelectedDay() {
+    if (!mounted || !columns.hasClients) {
+      return;
+    }
+    final int index = widget.days.indexWhere((day) => DateUtils.isSameDay(day, widget.selected));
+    if (index < 0) {
+      return;
+    }
+    final ScrollPosition position = columns.position;
+    final double offset = index * columnWidth - (position.viewportDimension - columnWidth) / 2;
+    columns.jumpTo(offset.clamp(0, position.maxScrollExtent));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final LattePalette palette = context.palette;
+    final List<List<TimetableSlot>> slots = [for (final DateTime day in widget.days) layoutTimetableDay(widget.entries, day)];
+    final Iterable<TimetableSlot> all = slots.expand((day) => day);
+    // Office hours stay visible; earlier or later entries widen the range.
+    final int first = all.fold(8 * 60, (earliest, slot) => min(earliest, slot.start)) ~/ 60;
+    final int last = (all.fold(18 * 60, (latest, slot) => max(latest, slot.end)) / 60).ceil();
+    final List<AgendaHoliday> holidays = [for (final DateTime day in widget.days) widget.holidayFor(day)];
+    // Headings grow with the text size chosen on the phone.
+    final double textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final double headHeight = (holidays.any((holiday) => holiday.label.isNotEmpty) ? 78 : 56) * textScale;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.cream,
+        border: Border.all(color: palette.edge),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(11),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            columnWidth = max(_minimumColumnWidth, (constraints.maxWidth - _axisWidth) / widget.days.length);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _HourAxis(first: first, last: last, headHeight: headHeight),
+                Expanded(
+                  child: Semantics(
+                    label: translations.agenda.weekTimetable,
+                    container: true,
+                    child: SingleChildScrollView(
+                      controller: columns,
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final (index, day) in widget.days.indexed)
+                            _DayColumn(
+                              day: day,
+                              width: columnWidth,
+                              headHeight: headHeight,
+                              first: first,
+                              last: last,
+                              selected: DateUtils.isSameDay(day, widget.selected),
+                              holiday: holidays[index],
+                              slots: slots[index],
+                              onDay: () => widget.onDay(day),
+                              onEdit: widget.onEdit,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// The hour labels beside the day columns, which stay in place while the days scroll.
+class _HourAxis extends StatelessWidget {
+  const _HourAxis({required this.first, required this.last, required this.headHeight});
+
+  /// First hour shown.
+  final int first;
+
+  /// Hour where the timetable ends.
+  final int last;
+
+  /// Height of the day headings, left empty above the hours.
+  final double headHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final LattePalette palette = context.palette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(right: BorderSide(color: palette.edge)),
+      ),
+      child: SizedBox(
+        width: _axisWidth,
+        child: Column(
+          children: [
+            SizedBox(
+              height: headHeight,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: palette.edge)),
+                ),
+                child: const SizedBox.expand(),
+              ),
             ),
-            subtitle: holiday.label.isNotEmpty
-                ? AgendaHolidayBadge(holiday: holiday)
-                : lessons.isEmpty
-                ? Text(translations.agenda.noEvent)
-                : null,
-            suffix: const Icon(FLucideIcons.chevronRight),
+            for (int hour = first; hour < last; hour++)
+              SizedBox(
+                height: _hourHeight,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    '$hour h',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11, color: palette.muted, fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One day of the timetable: its heading, then its entries placed along the hours.
+class _DayColumn extends StatelessWidget {
+  const _DayColumn({
+    required this.day,
+    required this.width,
+    required this.headHeight,
+    required this.first,
+    required this.last,
+    required this.selected,
+    required this.holiday,
+    required this.slots,
+    required this.onDay,
+    required this.onEdit,
+  });
+
+  /// Date of the column.
+  final DateTime day;
+
+  /// Column width.
+  final double width;
+
+  /// Height of the heading.
+  final double headHeight;
+
+  /// First hour shown.
+  final int first;
+
+  /// Hour where the timetable ends.
+  final int last;
+
+  /// Whether this is the chosen day.
+  final bool selected;
+
+  /// School and public holidays of the day.
+  final AgendaHoliday holiday;
+
+  /// Entries of the day, placed by [layoutTimetableDay].
+  final List<TimetableSlot> slots;
+
+  /// Opens the day in the daily agenda.
+  final VoidCallback onDay;
+
+  /// Opens an entry.
+  final ValueChanged<Entry> onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final LattePalette palette = context.palette;
+    final bool today = DateUtils.isSameDay(day, DateTime.now());
+    final Color track = holiday.vacation
+        ? palette.vacationSurface
+        : holiday.label.isNotEmpty
+        ? Color.alphaBlend(palette.caramel.withValues(alpha: 0.16), palette.cream)
+        : selected
+        ? palette.paper
+        : palette.cream;
+    return SizedBox(
+      width: width,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: palette.edge)),
+        ),
+        child: Column(
+          children: [
+            FTappable(
+              semanticsLabel: [capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)), if (holiday.label.isNotEmpty) holiday.label].join(' — '),
+              onPress: onDay,
+              child: Container(
+                height: headHeight,
+                decoration: BoxDecoration(
+                  color: selected ? palette.foam : palette.cream,
+                  border: Border(
+                    bottom: selected ? BorderSide(color: palette.espresso, width: 2) : BorderSide(color: palette.edge),
+                  ),
+                ),
+                clipBehavior: Clip.hardEdge,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (selected)
+                      const Positioned(
+                        top: 0,
+                        right: 10,
+                        child: ExcludeSemantics(child: Bookmark(width: 11, height: 26)),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 7, 26, 6),
+                      child: ExcludeSemantics(
+                        child: OverflowBox(
+                          alignment: Alignment.topLeft,
+                          maxHeight: double.infinity,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                capitalized(DateFormat('EEE', 'fr_FR').format(day).replaceAll('.', '')),
+                                style: TextStyle(fontSize: 12, color: palette.muted),
+                              ),
+                              Text(
+                                '${day.day}',
+                                style: display.copyWith(fontSize: 21, height: 1, color: today ? palette.crema : palette.espresso),
+                              ),
+                              if (holiday.label.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                AgendaHolidayBadge(holiday: holiday, compact: true),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(
+              height: (last - first) * _hourHeight,
+              child: LayoutBuilder(
+                builder: (context, constraints) => Stack(
+                  children: [
+                    Column(
+                      children: [
+                        for (int hour = first; hour < last; hour++)
+                          Container(
+                            height: _hourHeight,
+                            decoration: BoxDecoration(
+                              color: track,
+                              border: Border(bottom: BorderSide(color: palette.edge)),
+                            ),
+                          ),
+                      ],
+                    ),
+                    for (final TimetableSlot slot in slots)
+                      Positioned(
+                        top: (slot.start / 60 - first) * _hourHeight,
+                        height: (slot.end - slot.start) / 60 * _hourHeight,
+                        left: slot.lane * constraints.maxWidth / slot.lanes,
+                        width: constraints.maxWidth / slot.lanes,
+                        child: _Period(entry: slot.entry, onPress: () => onEdit(slot.entry)),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// An entry in the timetable: its status, title, hours, class and room, as far as its height allows.
+class _Period extends StatelessWidget {
+  const _Period({required this.entry, required this.onPress});
+
+  /// Entry shown.
+  final Entry entry;
+
+  /// Opens the entry.
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final LattePalette palette = context.palette;
+    // Councils and personal events share the dark look of the web timetable.
+    final bool event = entry.kind == 'meeting' || entry.kind == 'council';
+    final bool cancelled = entry.data['sourceStatus'] == 'cancelled';
+    final Color text = event ? palette.foam : palette.espresso;
+    final DateTime? start = entry.start;
+    final DateTime? end = DateTime.tryParse(entry.data['end'] as String? ?? '')?.toLocal();
+    final String hours = [
+      if (start != null) DateFormat.Hm('fr_FR').format(start),
+      if (end != null) DateFormat.Hm('fr_FR').format(end),
+    ].join(' – ');
+    final String place = [
+      if (entry.data['group'] case final String group when group.isNotEmpty) group,
+      if (entry.data['location'] case final String room when room.isNotEmpty) room,
+    ].join(' · ');
+    final String? notice = entry.timetableNotice;
+    final TextStyle small = TextStyle(fontSize: 11, height: 1.2, color: text);
+    return FTappable(
+      semanticsLabel: [?notice, if (entry.hidden) translations.agenda.hiddenLesson, entry.title, hours, place].where((part) => part.isNotEmpty).join(' · '),
+      onPress: onPress,
+      child: Container(
+        margin: const EdgeInsets.all(1.5),
+        padding: const EdgeInsets.fromLTRB(5, 3, 4, 3),
+        clipBehavior: Clip.hardEdge,
+        decoration: BoxDecoration(
+          color: cancelled ? palette.foam : (event ? palette.espresso : palette.latte),
+          borderRadius: BorderRadius.circular(6),
+          border: Border(left: BorderSide(color: event ? palette.caramel : palette.roast, width: 3)),
+        ),
+        child: ExcludeSemantics(
+          // Short entries show their first lines only; the container clips the rest.
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            maxHeight: double.infinity,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (notice != null)
+                  Text(
+                    notice,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: small.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                Text(
+                  entry.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                    color: text,
+                    decoration: cancelled ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                Text(hours, maxLines: 1, softWrap: false, style: small),
+                if (entry.hidden) Text(translations.agenda.hiddenLesson, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                if (place.isNotEmpty) Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+              ],
+            ),
           ),
-          for (final entry in lessons) AgendaTile(entry: entry, onPress: () => onEdit(entry)),
-        ],
-      );
-    }).toList(),
-  );
+        ),
+      ),
+    );
+  }
 }

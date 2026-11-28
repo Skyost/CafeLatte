@@ -250,7 +250,7 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
               translations.editor.plannedCategory(single: draft.categoryDrafts['single'] as Object),
-              style: const TextStyle(color: muted),
+              style: TextStyle(color: context.palette.muted),
             ),
           ),
         for (final (index, block) in blocks.indexed)
@@ -318,7 +318,7 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
             onBusy: widget.onBusy,
             onRemove: () => setState(() => draft.assignments.remove(task)),
           ),
-        if (draft.assignments.isEmpty && readOnly) Text(translations.editor.noAssignment, style: const TextStyle(color: muted)),
+        if (draft.assignments.isEmpty && readOnly) Text(translations.editor.noAssignment, style: TextStyle(color: context.palette.muted)),
         if (!readOnly)
           FButton(
             variant: FButtonVariant.outline,
@@ -630,8 +630,8 @@ class PreviousLesson extends ConsumerWidget {
                 if (work.isNotEmpty)
                   Text(
                     translations.common.homework,
-                    style: const TextStyle(
-                      color: espresso,
+                    style: TextStyle(
+                      color: context.palette.espresso,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -642,7 +642,7 @@ class PreviousLesson extends ConsumerWidget {
                 if (lessonBody(previous.data).isEmpty && work.isEmpty)
                   Text(
                     translations.editor.noLessonContent,
-                    style: const TextStyle(color: muted),
+                    style: TextStyle(color: context.palette.muted),
                   ),
               ],
             ),

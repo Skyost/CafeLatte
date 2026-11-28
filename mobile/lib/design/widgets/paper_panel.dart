@@ -7,27 +7,27 @@ class PaperPanel extends StatelessWidget {
   const PaperPanel({
     super.key,
     required this.child,
-    this.color = cream,
-    this.border = edge,
+    this.color,
+    this.border,
     this.padding = const EdgeInsets.all(18),
   });
 
   /// Panel content.
   final Widget child;
 
-  /// Background color.
-  final Color color;
+  /// Background color, the card surface of the palette by default.
+  final Color? color;
 
-  /// Border color.
-  final Color border;
+  /// Border color, the card edge of the palette by default.
+  final Color? border;
 
   /// Space between the border and the content.
   final EdgeInsets padding;
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: color,
-      border: Border.all(color: border),
+      color: color ?? context.palette.cream,
+      border: Border.all(color: border ?? context.palette.edge),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Padding(padding: padding, child: child),

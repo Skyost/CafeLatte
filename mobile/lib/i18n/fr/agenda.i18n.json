@@ -20,5 +20,6 @@
   "showAgenda": "Voir l’agenda",
   "todo": "À faire · {text}",
   "todoDue": "À faire · {text} · {due}",
-  "weekAgenda": "Agenda de la semaine"
+  "weekAgenda": "Agenda de la semaine",
+  "weekTimetable": "Emploi du temps de la semaine"
 }

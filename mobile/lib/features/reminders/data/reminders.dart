@@ -65,6 +65,16 @@ class Reminders {
     return await plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.requestPermissions(alert: true, sound: true, badge: false) ?? false;
   }
 
+  /// Whether the phone currently lets the app show notifications.
+  Future<bool> permissionGranted() async {
+    await (_ready ??= _initialize());
+    if (Platform.isAndroid) {
+      return await plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.areNotificationsEnabled() ?? false;
+    }
+    final NotificationsEnabledOptions? options = await plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.checkPermissions();
+    return options?.isEnabled ?? false;
+  }
+
   /// Replaces the scheduled notifications with the reminders of [entries].
   Future<void> refresh(String scope, List<Entry> entries) {
     final Future<void> result = _queue.then((_) => _apply(scope, entries));

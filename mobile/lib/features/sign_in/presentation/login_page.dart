@@ -218,8 +218,8 @@ class _AdvancedSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: edge)),
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: context.palette.edge)),
     ),
     child: FAccordion(
       children: [
@@ -228,7 +228,7 @@ class _AdvancedSettings extends StatelessWidget {
           title: Row(
             spacing: 10,
             children: [
-              const Icon(FLucideIcons.slidersHorizontal, size: 18, color: muted),
+              Icon(FLucideIcons.slidersHorizontal, size: 18, color: context.palette.muted),
               Flexible(child: Text(translations.signIn.advanced)),
             ],
           ),
@@ -261,7 +261,7 @@ class _PrivacyFooter extends StatelessWidget {
         Text(
           diagnosticsNotice,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: muted, fontSize: 13),
+          style: TextStyle(color: context.palette.muted, fontSize: 13),
         ),
     ],
   );

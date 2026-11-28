@@ -643,9 +643,21 @@ void main() {
       );
       await tester.pumpAndSettle();
       check(find.text('La journée est libre')).findsOne();
+      // The agenda adds lessons and events only.
+      await tester.tap(find.text('Ajouter'));
+      await tester.pumpAndSettle();
+      check(find.text('Événement')).findsOne();
+      check(find.text('Note')).findsNothing();
+      await tester.tap(find.bySemanticsLabel('Retour').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Pense-bête').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ajouter'));
+      await tester.pumpAndSettle();
+      // The memo offers its own kinds, unlike the agenda.
+      check(find.text('Cours')).findsNothing();
+      check(find.text('Tâche')).findsOne();
+      await tester.tap(find.text('Note'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(FTextField, 'Titre'),

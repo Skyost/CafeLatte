@@ -65,16 +65,16 @@ class _TimetableSummary extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: display.copyWith(fontSize: 22, color: espresso)),
+        Text(title, style: display.copyWith(fontSize: 22, color: context.palette.espresso)),
         const SizedBox(height: 2),
         Row(
           children: [
-            const Icon(FLucideIcons.lock, size: 14, color: muted),
+            Icon(FLucideIcons.lock, size: 14, color: context.palette.muted),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 translations.editor.pronoteReadOnly,
-                style: const TextStyle(color: muted, fontSize: 13),
+                style: TextStyle(color: context.palette.muted, fontSize: 13),
               ),
             ),
           ],
@@ -93,7 +93,7 @@ class _TimetableSummary extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: const TextStyle(color: muted, fontSize: 13)),
+                  Text(label, style: TextStyle(color: context.palette.muted, fontSize: 13)),
                   Text(value.isEmpty ? translations.common.notProvided : value),
                 ],
               ),
@@ -493,11 +493,11 @@ class _SaveActions extends StatelessWidget {
                     translations.editor.pronoteHost(host: portal.host),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: muted, fontSize: 13),
+                    style: TextStyle(color: context.palette.muted, fontSize: 13),
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(FLucideIcons.externalLink, size: 14, color: muted),
+                Icon(FLucideIcons.externalLink, size: 14, color: context.palette.muted),
               ],
             ),
           ),

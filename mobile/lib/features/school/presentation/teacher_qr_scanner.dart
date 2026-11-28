@@ -70,7 +70,7 @@ class _TeacherQrScannerState extends State<TeacherQrScanner> {
                     child: Text(
                       translations.school.cameraPermission,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: cream),
+                      style: TextStyle(color: context.palette.cream),
                     ),
                   ),
                 ),
@@ -81,7 +81,7 @@ class _TeacherQrScannerState extends State<TeacherQrScanner> {
                   width: 240,
                   height: 240,
                   decoration: BoxDecoration(
-                    border: Border.all(color: caramel, width: 3),
+                    border: Border.all(color: context.palette.caramel, width: 3),
                     borderRadius: BorderRadius.circular(18),
                   ),
                 ),

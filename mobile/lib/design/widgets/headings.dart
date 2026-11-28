@@ -21,7 +21,7 @@ class PageTitle extends StatelessWidget {
         if (subtitle != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(subtitle!, style: const TextStyle(color: muted)),
+            child: Text(subtitle!, style: TextStyle(color: context.palette.muted)),
           ),
       ],
     ),
@@ -45,13 +45,13 @@ class CardTitle extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       if (icon != null) ...[
-        Icon(icon, size: 20, color: espresso),
+        Icon(icon, size: 20, color: context.palette.espresso),
         const SizedBox(width: 10),
       ],
       Expanded(
         child: Text(
           text,
-          style: display.copyWith(fontSize: 23, color: espresso),
+          style: display.copyWith(fontSize: 23, color: context.palette.espresso),
         ),
       ),
       ?trailing,
@@ -78,15 +78,15 @@ class ServiceHeading extends StatelessWidget {
         children: [
           Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: serif,
               fontSize: 17,
-              color: crema,
+              color: context.palette.crema,
             ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
-            child: SizedBox(height: 1, child: ColoredBox(color: edge)),
+          Expanded(
+            child: SizedBox(height: 1, child: ColoredBox(color: context.palette.edge)),
           ),
         ],
       ),
@@ -104,6 +104,6 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 22, bottom: 10),
-    child: Text(text, style: display.copyWith(fontSize: 22, color: espresso)),
+    child: Text(text, style: display.copyWith(fontSize: 22, color: context.palette.espresso)),
   );
 }

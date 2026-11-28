@@ -67,7 +67,7 @@ class _JournalConflicts extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(
                     translations.journal.hint,
-                    style: const TextStyle(color: muted),
+                    style: TextStyle(color: context.palette.muted),
                   ),
                   for (final useRemote in [false, true]) ...[
                     const SizedBox(height: 14),
@@ -112,14 +112,14 @@ class _Version extends StatelessWidget {
   final Json values;
   @override
   Widget build(BuildContext context) => PaperPanel(
-    color: paper,
+    color: context.palette.paper,
     padding: const EdgeInsets.all(12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           name,
-          style: const TextStyle(color: espresso, fontWeight: FontWeight.w700),
+          style: TextStyle(color: context.palette.espresso, fontWeight: FontWeight.w700),
         ),
         for (final (key, label) in [
           ('content', translations.common.lesson),

@@ -40,7 +40,7 @@ class _DeviceCalendarSettingState extends ConsumerState<DeviceCalendarSetting> {
         const SizedBox(height: 4),
         Text(
           translations.deviceCalendar.description,
-          style: const TextStyle(color: muted),
+          style: TextStyle(color: context.palette.muted),
         ),
         const SizedBox(height: 10),
         if (draft == null) ...[
@@ -81,7 +81,7 @@ class _DeviceCalendarSettingState extends ConsumerState<DeviceCalendarSetting> {
           const SizedBox(height: 12),
           Text(
             translations.deviceCalendar.typesHint,
-            style: const TextStyle(color: muted),
+            style: TextStyle(color: context.palette.muted),
           ),
           const SizedBox(height: 10),
           Wrap(

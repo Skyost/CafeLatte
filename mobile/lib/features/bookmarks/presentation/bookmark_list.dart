@@ -3,6 +3,7 @@ import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
+import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/bookmarks/domain/bookmark_uri.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
@@ -12,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
+import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
 import 'package:simple_secure_storage/simple_secure_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
@@ -58,13 +60,13 @@ class BookmarkListState extends ConsumerState<BookmarkList> {
     }
   }
 
-  /// Opens the editor for [entry], or for a new link.
+  /// Opens the editor page for [entry], or for a new link, like the other entries of the notebook.
   Future<void> change([Entry? entry]) async {
     final Workspace w = ref.read(workspaceProvider);
     final Session? session = w.session;
-    final Json? result = await showFDialog<Json>(
-      context: context,
-      builder: (context, style, animation) => _LinkEditor(entry: entry, animation: animation),
+    final Json? result = await Navigator.push<Json>(
+      context,
+      MaterialPageRoute(builder: (_) => _LinkEditor(entry: entry)),
     );
     if (!mounted || result == null || w.session != session) {
       return;
@@ -131,24 +133,19 @@ class BookmarkListState extends ConsumerState<BookmarkList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          translations.bookmarks.description,
-          style: const TextStyle(color: muted),
-        ),
-        const SizedBox(height: 14),
         if (list.isEmpty)
           PaperPanel(
             padding: const EdgeInsets.all(22),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(FLucideIcons.link2, color: roast, size: 26),
+                Icon(FLucideIcons.link2, color: context.palette.roast, size: 26),
                 const SizedBox(height: 12),
                 Text(translations.bookmarks.empty, style: display.copyWith(fontSize: 22)),
                 const SizedBox(height: 6),
                 Text(
                   translations.bookmarks.emptyHint,
-                  style: const TextStyle(color: muted),
+                  style: TextStyle(color: context.palette.muted),
                 ),
               ],
             ),
@@ -173,7 +170,7 @@ class BookmarkListState extends ConsumerState<BookmarkList> {
                       IconAction(
                         icon: FLucideIcons.trash2,
                         label: translations.bookmarks.delete(title: e.title),
-                        color: danger,
+                        color: context.palette.danger,
                         onPress: () => remove(e),
                       ),
                     ],
@@ -186,10 +183,13 @@ class BookmarkListState extends ConsumerState<BookmarkList> {
   }
 }
 
+/// The page that names a link and its address.
 class _LinkEditor extends StatefulWidget {
-  const _LinkEditor({this.entry, required this.animation});
+  const _LinkEditor({this.entry});
+
+  /// Link to change, or null for a new one.
   final Entry? entry;
-  final Animation<double> animation;
+
   @override
   State<_LinkEditor> createState() => _LinkEditorState();
 }
@@ -207,6 +207,7 @@ class _LinkEditorState extends State<_LinkEditor> {
     super.dispose();
   }
 
+  /// Returns the link to the list once both fields are valid.
   void submit() {
     if (form.currentState!.validate()) {
       Navigator.pop(context, {
@@ -218,26 +219,22 @@ class _LinkEditorState extends State<_LinkEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => FDialog(
-    animation: widget.animation,
-    builder: (context, style) => Padding(
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
-      child: Form(
+  Widget build(BuildContext context) => SubPage(
+    title: widget.entry == null ? translations.common.addLink : translations.bookmarks.editLink,
+    children: [
+      Form(
         key: form,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 14,
           children: [
-            Text(
-              widget.entry == null ? translations.common.addLink : translations.bookmarks.editLink,
-              style: display.copyWith(fontSize: 24),
-            ),
             FTextFormField(
               control: FTextFieldControl.managed(controller: title),
               label: Text(translations.bookmarks.name),
               textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.next,
               maxLength: 300,
+              autofocus: widget.entry == null,
               validator: (v) => (v ?? '').trim().isEmpty ? translations.bookmarks.nameRequired : null,
             ),
             FTextFormField(
@@ -245,31 +242,20 @@ class _LinkEditorState extends State<_LinkEditor> {
               label: Text(translations.bookmarks.address),
               hint: 'https://…',
               keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.done,
               autocorrect: false,
               onSubmit: (_) => submit(),
               validator: (v) => bookmarkUri(v ?? '') == null ? translations.bookmarks.addressRequired : null,
             ),
             const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              spacing: 8,
-              children: [
-                FButton(
-                  variant: FButtonVariant.outline,
-                  mainAxisSize: MainAxisSize.min,
-                  onPress: () => Navigator.pop(context),
-                  child: Text(translations.common.cancel),
-                ),
-                FButton(
-                  mainAxisSize: MainAxisSize.min,
-                  onPress: submit,
-                  child: Text(translations.common.save),
-                ),
-              ],
+            FButton(
+              onPress: submit,
+              prefix: const Icon(FLucideIcons.check),
+              child: Text(translations.common.save),
             ),
           ],
         ),
       ),
-    ),
+    ],
   );
 }

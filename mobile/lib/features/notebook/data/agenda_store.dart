@@ -38,6 +38,12 @@ class AgendaStore {
     [origin],
   );
 
+  /// Theme chosen on this device: `system`, `light` or `dark`.
+  String get theme => db.select("SELECT value FROM preferences WHERE key='app.theme'").firstOrNull?['value'] as String? ?? 'system';
+
+  /// Remember the theme chosen on this device.
+  void setTheme(String theme) => db.execute("INSERT OR REPLACE INTO preferences VALUES('app.theme', ?)", [theme]);
+
   /// Last agenda range selected on this device.
   bool get weeklyAgenda => db.select("SELECT value FROM preferences WHERE key='agenda.range'").firstOrNull?['value'] == 'week';
 

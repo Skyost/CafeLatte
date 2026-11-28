@@ -4,6 +4,7 @@ import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
+import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -82,17 +83,22 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
     super.dispose();
   }
 
+  /// Calls the server behind the waiting dialog, as PRONOTE may take several seconds to answer.
   Future<Json> request(String path, [Json? body]) {
     final Workspace w = ref.read(workspaceProvider);
     if (w.session != session) {
       throw FormatException(translations.school.accountChanged);
     }
-    return w.api.call(
-      session.origin,
-      path,
-      token: session.token,
-      method: body == null ? 'GET' : 'POST',
-      body: body,
+    return runWithProgress(
+      context,
+      label: translations.school.waitingForPronote,
+      task: () => w.api.call(
+        session.origin,
+        path,
+        token: session.token,
+        method: body == null ? 'GET' : 'POST',
+        body: body,
+      ),
     );
   }
 
@@ -372,7 +378,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
       children: [
         if (widget.itemId != null) ...[
           if (label.isNotEmpty) ...[
-            Text(label, style: display.copyWith(fontSize: 22, color: espresso)),
+            Text(label, style: display.copyWith(fontSize: 22, color: context.palette.espresso)),
             const SizedBox(height: 12),
           ],
           if (linked) ...[
@@ -633,11 +639,11 @@ class _CategoryPanel extends StatelessWidget {
       children: [
         Text(
           (block['title'] == '' ? translations.common.contentNumber(index: index + 1) : block['title']) as String,
-          style: display.copyWith(fontSize: 20, color: espresso),
+          style: display.copyWith(fontSize: 20, color: context.palette.espresso),
         ),
         Text(
           translations.school.contentCategory(block: block['name'] as Object),
-          style: const TextStyle(color: muted),
+          style: TextStyle(color: context.palette.muted),
         ),
         if (editing) ...[
           const SizedBox(height: 12),
@@ -704,7 +710,7 @@ class _FieldPanel extends StatelessWidget {
         children: [
           Text(
             field == 'content' ? translations.common.lessonContent : translations.common.homework,
-            style: display.copyWith(fontSize: 20, color: espresso),
+            style: display.copyWith(fontSize: 20, color: context.palette.espresso),
           ),
           Text(
             comparison['fields'][field]['reason'] as String? ??
@@ -720,7 +726,7 @@ class _FieldPanel extends StatelessWidget {
                   'conflict': translations.school.twoVersions,
                 }[state] ??
                 '',
-            style: const TextStyle(color: muted),
+            style: TextStyle(color: context.palette.muted),
           ),
           if (['write', 'conflict', 'localDraft'].contains(state))
             for (final (name, side) in [
@@ -728,15 +734,15 @@ class _FieldPanel extends StatelessWidget {
               (translations.common.appName, 'local'),
             ])
               PaperPanel(
-                color: paper,
+                color: context.palette.paper,
                 padding: const EdgeInsets.all(10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       name,
-                      style: const TextStyle(
-                        color: espresso,
+                      style: TextStyle(
+                        color: context.palette.espresso,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -750,7 +756,7 @@ class _FieldPanel extends StatelessWidget {
                 if (comparison['publication'] != null) translations.school.publicationKept(publication: comparison['publication'] as Object) else translations.school.publicationToday,
                 if (field == 'homework' && comparison['nextDue'] != null) translations.school.nextDue(nextDue: comparison['nextDue'] as Object),
               ].join(' '),
-              style: const TextStyle(color: muted),
+              style: TextStyle(color: context.palette.muted),
             ),
           if (state == 'write')
             FButton(
@@ -799,12 +805,12 @@ class _LinkedAccount extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       PaperPanel(
-        color: const Color(0xfff7ede4),
-        border: const Color(0xfff7ede4),
+        color: context.palette.foam,
+        border: context.palette.foam,
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            const Icon(FLucideIcons.circleUser, color: espresso, size: 26),
+            Icon(FLucideIcons.circleUser, color: context.palette.espresso, size: 26),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -812,14 +818,14 @@ class _LinkedAccount extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: const TextStyle(
-                      color: espresso,
+                    style: TextStyle(
+                      color: context.palette.espresso,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
                     showModes ? translations.school.chooseRenewMode : translations.school.accountLinked,
-                    style: const TextStyle(color: muted),
+                    style: TextStyle(color: context.palette.muted),
                   ),
                 ],
               ),
@@ -859,10 +865,10 @@ class _LinkedAccount extends StatelessWidget {
             style: FButtonStyleDelta.delta(
               contentStyle: FButtonContentStyleDelta.delta(
                 textStyle: FVariantsDelta.delta([
-                  .all(const TextStyleDelta.delta(color: danger)),
+                  .all(TextStyleDelta.delta(color: context.palette.danger)),
                 ]),
                 iconStyle: FVariantsDelta.delta([
-                  .all(const IconThemeDataDelta.delta(color: danger)),
+                  .all(IconThemeDataDelta.delta(color: context.palette.danger)),
                 ]),
               ),
             ),
@@ -950,7 +956,7 @@ class _ConnectionModes extends StatelessWidget {
       SizedBox(height: linked ? 18 : 0),
       Text(
         translations.school.linkHint,
-        style: const TextStyle(color: muted),
+        style: TextStyle(color: context.palette.muted),
       ),
       const SizedBox(height: 12),
       Text(
@@ -1041,7 +1047,7 @@ class _ConnectionModes extends StatelessWidget {
           ),
           Text(
             translations.school.credentialsWarning,
-            style: const TextStyle(color: muted),
+            style: TextStyle(color: context.palette.muted),
           ),
           const SizedBox(height: 12),
         ],

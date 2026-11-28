@@ -405,22 +405,26 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           IconAction(
             icon: FLucideIcons.trash2,
             label: translations.editor.delete,
-            color: danger,
+            color: context.palette.danger,
             onPress: remove,
           ),
       ],
       children: [
         if (widget.reconnectPortal != null && !journal.readOnly) _ReconnectNotice(restored: connectionRestored, onRenew: renewConnection),
         if (widget.entry == null) ...[
-          FSelect<String>(
-            label: Text(translations.editor.type),
-            items: {
-              for (final key in ['lesson', 'meeting', 'task', 'note']) kinds[key]!: key,
+          // The agenda adds lessons and events; the memo adds tasks and notes.
+          Segmented<String>(
+            label: translations.editor.type,
+            expand: true,
+            values: {
+              if (const ['task', 'note'].contains(widget.initialKind)) ...{
+                'task': translations.editor.taskChoice,
+                'note': kinds['note']!,
+              } else
+                for (final key in const ['lesson', 'meeting']) key: kinds[key]!,
             },
-            control: FSelectControl.managed(
-              initial: kind,
-              onChange: (s) => setState(() => kind = s ?? kind),
-            ),
+            value: kind,
+            onChanged: (value) => setState(() => kind = value),
           ),
           const SizedBox(height: 14),
         ],

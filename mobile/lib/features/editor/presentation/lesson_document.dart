@@ -7,6 +7,7 @@ import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
+import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/school/presentation/teacher_reconnect.dart';
@@ -60,8 +61,8 @@ class LessonBodyEditor extends StatelessWidget {
     // One bordered field: the formatting bar sits on top of the text, as in the web editor.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: cream,
-        border: Border.all(color: edge),
+        color: context.palette.cream,
+        border: Border.all(color: context.palette.edge),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -69,8 +70,8 @@ class LessonBodyEditor extends StatelessWidget {
         children: [
           if (!controller.readOnly)
             DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: edge)),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: context.palette.edge)),
               ),
               child: ListenableBuilder(
                 listenable: controller,
@@ -234,16 +235,20 @@ class _LessonFilesState extends State<LessonFiles> {
           translations.editor.openInTeacherSpace,
         );
       }
-      final Json result = await w.api.call(
-        session.origin,
-        'integrations/teacher',
-        token: session.token,
-        method: 'POST',
-        body: {
-          'action': 'resource',
-          'itemId': widget.itemId,
-          'name': row['providerName'],
-        },
+      final Json result = await runWithProgress(
+        context,
+        label: translations.editor.openingDocument,
+        task: () => w.api.call(
+          session.origin,
+          'integrations/teacher',
+          token: session.token,
+          method: 'POST',
+          body: {
+            'action': 'resource',
+            'itemId': widget.itemId,
+            'name': row['providerName'],
+          },
+        ),
       );
       if (!mounted || w.session != session) {
         return;
@@ -260,10 +265,14 @@ class _LessonFilesState extends State<LessonFiles> {
       final id = row['fileId'] as String;
       bytes = w.store.fileBytes(session.scope, id);
       if (bytes == null && !session.local) {
-        final Json result = await w.api.call(
-          session.origin,
-          'files/$id',
-          token: session.token,
+        final Json result = await runWithProgress(
+          context,
+          label: translations.editor.openingDocument,
+          task: () => w.api.call(
+            session.origin,
+            'files/$id',
+            token: session.token,
+          ),
         );
         bytes = base64Decode(result['bytes'] as String);
         w.store.cacheFile(session.scope, id, bytes, sent: true);
@@ -348,7 +357,7 @@ class _LessonFilesState extends State<LessonFiles> {
             onReplaceWithFile: () => run(() => pick(widget.rows.indexOf(row))),
             onReplaceWithLink: () => useLink(row),
           ),
-      if (widget.readOnly && widget.rows.isEmpty) Text(translations.editor.noDocument, style: const TextStyle(color: muted)),
+      if (widget.readOnly && widget.rows.isEmpty) Text(translations.editor.noDocument, style: TextStyle(color: context.palette.muted)),
       if (!widget.readOnly)
         Wrap(
           spacing: 8,
@@ -464,12 +473,12 @@ class _EditableDocument extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(_documentIcon(row), size: 18, color: roast),
+                Icon(_documentIcon(row), size: 18, color: context.palette.roast),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     _documentKind(row),
-                    style: const TextStyle(color: muted, fontSize: 13),
+                    style: TextStyle(color: context.palette.muted, fontSize: 13),
                   ),
                 ),
                 IconAction(

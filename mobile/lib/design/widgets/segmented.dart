@@ -34,8 +34,8 @@ class Segmented<T> extends StatelessWidget {
     container: true,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: shade,
-        border: Border.all(color: edge),
+        color: context.palette.shade,
+        border: Border.all(color: context.palette.edge),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Padding(
@@ -57,14 +57,15 @@ class Segmented<T> extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: key == value ? cream : null,
+                      // In the evening palette, the card tone would sink into the track; the milk tone keeps the choice visible.
+                      color: key == value ? (context.palette.brightness == Brightness.dark ? context.palette.latte : context.palette.cream) : null,
                       borderRadius: BorderRadius.circular(6),
                       boxShadow: key == value
-                          ? const [
+                          ? [
                               BoxShadow(
-                                color: Color(0x26382417),
+                                color: context.palette.shadow.withValues(alpha: 0.15),
                                 blurRadius: 3,
-                                offset: Offset(0, 1),
+                                offset: const Offset(0, 1),
                               ),
                             ]
                           : null,
@@ -75,7 +76,7 @@ class Segmented<T> extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: key == value ? espresso : const Color(0xff52453d),
+                        color: key == value ? context.palette.espresso : context.palette.muted,
                       ),
                     ),
                   ),
