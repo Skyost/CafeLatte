@@ -1,8 +1,7 @@
 import 'package:cafe_latte/core/diagnostics/diagnostics.dart';
-import 'package:cafe_latte/core/utils/text.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
-import 'package:cafe_latte/design/widgets/latte_brand.dart';
+import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/sign_in/presentation/instance_settings.dart';
@@ -11,10 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Sign in by email to a selected instance or open the device-only notebook.
+/// Sign in by email with a one-time code, the server being set in the advanced settings.
 class LoginPage extends ConsumerStatefulWidget {
   /// Creates the sign-in page.
   const LoginPage({
@@ -72,8 +70,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           throw FormatException(translations.signIn.codeRequired);
         }
         await w.open(await w.api.verify(url, address, code.text.trim()));
-        if (widget.reconnect && mounted) {
-          Navigator.pop(context);
+        // The agenda replaces the welcome screen underneath this pushed form.
+        if (mounted) {
+          await Navigator.maybePop(context);
         }
       } else {
         await w.api.requestCode(url, address);
@@ -88,16 +87,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     } finally {
       if (mounted) {
         setState(() => waiting = false);
-      }
-    }
-  }
-
-  Future<void> openLocal() async {
-    try {
-      await ref.read(workspaceProvider).open(const Session.local());
-    } catch (e) {
-      if (mounted) {
-        setState(() => error = translations.signIn.localFailed);
       }
     }
   }
@@ -127,153 +116,153 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final today = DateTime.now();
-    final form = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // The notebook cover of the web sign-in page: today's date on the green board.
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: espresso,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+  Widget build(BuildContext context) => FScaffold(
+    header: FHeader.nested(
+      style: headerStyle,
+      title: Text(translations.signIn.title),
+      prefixes: [
+        FHeaderAction.back(
+          semanticsLabel: translations.common.back,
+          onPress: () => Navigator.maybePop(context),
+        ),
+      ],
+    ),
+    child: SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(6, 12, 6, 24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const LatteBrand(width: 190, inverse: true),
-                const SizedBox(height: 26),
-                Text(
-                  capitalized(DateFormat('EEEE', 'fr_FR').format(today)),
-                  style: const TextStyle(color: Color(0xffecdfd2)),
+                PageTitle(
+                  text: sent ? translations.signIn.checkEmails : translations.signIn.openMyNotebook,
+                  subtitle: sent ? translations.signIn.codeSent(text: email.text.trim()) : translations.signIn.codeHint,
                 ),
-                Text(
-                  DateFormat('d MMMM', 'fr_FR').format(today),
-                  style: display.copyWith(
-                    fontSize: 40,
-                    color: cream,
-                    letterSpacing: -1,
+                const SizedBox(height: 6),
+                if (sent)
+                  FTextField(
+                    control: FTextFieldControl.managed(controller: code),
+                    label: Text(translations.signIn.code),
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    onSubmit: (_) => submit(),
+                  )
+                else
+                  FTextField.email(
+                    control: FTextFieldControl.managed(controller: email),
+                    enabled: !waiting && !widget.reconnect,
+                    label: Text(translations.signIn.email),
+                    description: widget.reconnect ? Text(widget.initialInstance) : null,
+                    textInputAction: TextInputAction.go,
+                    onSubmit: (_) => submit(),
+                  ),
+                if (error != null) ...[
+                  const SizedBox(height: 14),
+                  FAlert(
+                    variant: FAlertVariant.destructive,
+                    icon: const Icon(FLucideIcons.triangleAlert),
+                    title: Text(error!),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                FButton(
+                  onPress: waiting ? null : submit,
+                  prefix: waiting ? const FCircularProgress(size: FCircularProgressSizeVariant.sm) : null,
+                  suffix: waiting ? null : const Icon(FLucideIcons.arrowRight),
+                  child: Text(
+                    waiting
+                        ? translations.signIn.waiting
+                        : sent
+                        ? translations.signIn.signIn
+                        : translations.signIn.requestCode,
                   ),
                 ),
+                if (sent) ...[
+                  const SizedBox(height: 6),
+                  FButton(
+                    variant: FButtonVariant.ghost,
+                    onPress: waiting
+                        ? null
+                        : () => setState(() {
+                            codeOrigin = null;
+                            error = null;
+                            code.clear();
+                          }),
+                    child: Text(translations.signIn.requestAnotherCode),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 36),
+                  if (!widget.reconnect) _AdvancedSettings(enabled: !waiting),
+                  const SizedBox(height: 18),
+                  _PrivacyFooter(onOpen: waiting ? null : openPrivacy),
+                ],
               ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 28),
-        Text(
-          sent ? translations.signIn.checkEmails : translations.signIn.openMyNotebook,
-          style: display.copyWith(fontSize: 30),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          sent ? translations.signIn.codeSent(text: email.text.trim()) : translations.signIn.codeHint,
-          style: const TextStyle(color: muted),
-        ),
-        const SizedBox(height: 18),
-        if (!sent) ...[
-          if (widget.reconnect) Text(widget.initialInstance, style: const TextStyle(color: muted)) else InstanceSetting(enabled: !waiting),
-          const SizedBox(height: 14),
-          FTextField.email(
-            control: FTextFieldControl.managed(controller: email),
-            enabled: !waiting && !widget.reconnect,
-            label: Text(translations.signIn.email),
-            textInputAction: TextInputAction.go,
-            onSubmit: (_) => submit(),
-          ),
-        ] else
-          FTextField(
-            control: FTextFieldControl.managed(controller: code),
-            label: Text(translations.signIn.code),
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            onSubmit: (_) => submit(),
-          ),
-        if (error != null) ...[
-          const SizedBox(height: 14),
-          FAlert(
-            variant: FAlertVariant.destructive,
-            icon: const Icon(FLucideIcons.triangleAlert),
-            title: Text(error!),
-          ),
-        ],
-        const SizedBox(height: 18),
-        FButton(
-          onPress: waiting ? null : submit,
-          prefix: waiting ? const FCircularProgress(size: FCircularProgressSizeVariant.sm) : null,
-          suffix: waiting ? null : const Icon(FLucideIcons.arrowRight),
-          child: Text(
-            waiting
-                ? translations.signIn.waiting
-                : sent
-                ? translations.signIn.signIn
-                : translations.signIn.requestCode,
-          ),
-        ),
-        const SizedBox(height: 6),
-        if (sent)
-          FButton(
-            variant: FButtonVariant.ghost,
-            onPress: waiting
-                ? null
-                : () => setState(() {
-                    codeOrigin = null;
-                    error = null;
-                    code.clear();
-                  }),
-            child: Text(translations.signIn.requestAnotherCode),
-          ),
-        if (!sent)
-          FButton(
-            variant: FButtonVariant.ghost,
-            onPress: waiting ? null : openPrivacy,
-            child: Text(translations.signIn.privacy),
-          ),
-        if (!sent && diagnosticsEndpoint != null)
-          Text(
-            diagnosticsNotice,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: muted),
-          ),
-        if (!widget.reconnect && !sent) ...[
-          FButton(
-            variant: FButtonVariant.ghost,
-            onPress: waiting ? null : openLocal,
-            child: Text(translations.signIn.useOffline),
-          ),
-          Text(
-            translations.signIn.offlineHint,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: muted),
-          ),
-        ],
-      ],
-    );
-    return FScaffold(
-      header: widget.reconnect
-          ? FHeader.nested(
-              title: Text(translations.signIn.title),
-              prefixes: [
-                FHeaderAction.back(
-                  semanticsLabel: translations.common.back,
-                  onPress: () => Navigator.maybePop(context),
-                ),
-              ],
-            )
-          : null,
-      child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 6),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: form,
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+/// The server choice, folded away since most teachers keep the default one.
+class _AdvancedSettings extends StatelessWidget {
+  const _AdvancedSettings({required this.enabled});
+
+  /// Whether the server can be changed, which it cannot while a code is requested.
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: edge)),
+    ),
+    child: FAccordion(
+      children: [
+        FAccordionItem(
+          icon: const Icon(FLucideIcons.chevronDown),
+          title: Row(
+            spacing: 10,
+            children: [
+              const Icon(FLucideIcons.slidersHorizontal, size: 18, color: muted),
+              Flexible(child: Text(translations.signIn.advanced)),
+            ],
+          ),
+          child: InstanceSetting(enabled: enabled),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The privacy policy of the chosen server and what this build reports on errors.
+class _PrivacyFooter extends StatelessWidget {
+  const _PrivacyFooter({required this.onOpen});
+
+  /// Opens the policy, or null while the form is busy.
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    spacing: 4,
+    children: [
+      FButton(
+        variant: FButtonVariant.ghost,
+        mainAxisSize: MainAxisSize.min,
+        onPress: onOpen,
+        prefix: const Icon(FLucideIcons.shieldCheck),
+        child: Text(translations.signIn.privacy),
+      ),
+      if (diagnosticsEndpoint != null)
+        Text(
+          diagnosticsNotice,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: muted, fontSize: 13),
+        ),
+    ],
+  );
 }

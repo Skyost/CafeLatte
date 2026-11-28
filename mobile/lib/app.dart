@@ -2,7 +2,7 @@ import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/latte_frame.dart';
 import 'package:cafe_latte/features/home/presentation/home_page.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
-import 'package:cafe_latte/features/sign_in/presentation/login_page.dart';
+import 'package:cafe_latte/features/sign_in/presentation/welcome_page.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter_quill/flutter_quill.dart' show FlutterQuillLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,7 +49,7 @@ class _LatteAppState extends ConsumerState<LatteApp> {
       ),
       builder: (context, child) => LatteFrame(child: child),
       home: workspace.ready
-          ? (workspace.session == null ? const LoginPage() : const AgendaHome())
+          ? (workspace.session == null ? const WelcomePage() : const AgendaHome())
           : FScaffold(
               child: Center(
                 child: workspace.initError == null

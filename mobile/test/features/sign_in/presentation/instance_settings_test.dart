@@ -95,6 +95,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // The server stays behind the advanced settings of the sign-in form.
+      await tester.tap(find.text('Me connecter'));
+      await tester.pumpAndSettle();
+      check(find.text('Serveur du carnet').hitTestable()).findsNothing();
+      await tester.tap(find.text('Paramètres avancés'));
+      await tester.pumpAndSettle();
       check(find.text(defaultInstance)).findsOne();
       Future<void> edit() async {
         await tester.tap(find.text('Serveur du carnet'));
@@ -196,6 +202,8 @@ void main() {
       check(w.session).isNull;
       check(requests.single.url.toString()).equals('${old.origin}/api/auth/logout');
       check(requests.single.headers['Authorization']).equals('Bearer ancien');
+      // The account action leads straight to the form, the welcome screen waiting underneath.
+      check(find.text('Ouvrir mon carnet')).findsOne();
       await tester.enterText(find.byType(EditableText), old.email);
       await tester.ensureVisible(find.text('Recevoir mon code'));
       await tester.tap(find.text('Recevoir mon code'));
@@ -207,6 +215,7 @@ void main() {
       await tester.tap(find.text('Se connecter'));
       await tester.pumpAndSettle();
       check(w.session?.origin).equals(custom);
+      check(find.text('Connexion')).findsNothing();
       check(w.entries).isEmpty;
       check(w.store.get(old.scope, 'note')?.dirty).equals(true);
       for (final http.Request request in requests.skip(1)) {

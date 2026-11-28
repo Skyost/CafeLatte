@@ -1617,8 +1617,14 @@ class AppLocalizations$signIn$fr {
 
   // Translations
 
+  /// fr: 'Paramètres avancés'
+  String get advanced => 'Paramètres avancés';
+
   /// fr: 'Consultez vos e-mails'
   String get checkEmails => 'Consultez vos e-mails';
+
+  /// fr: 'Où ranger vos fiches ?'
+  String get chooseStorage => 'Où ranger vos fiches ?';
 
   /// fr: 'Code temporaire'
   String get code => 'Code temporaire';
@@ -1644,14 +1650,20 @@ class AppLocalizations$signIn$fr {
   /// fr: 'Impossible d’ouvrir le carnet local.'
   String get localFailed => 'Impossible d’ouvrir le carnet local.';
 
-  /// fr: 'Gratuit, avec les fiches sur cet appareil.'
-  String get offlineHint => 'Gratuit, avec les fiches sur cet appareil.';
+  /// fr: 'Gratuit, avec les fiches sur cet appareil uniquement.'
+  String get offlineHint => 'Gratuit, avec les fiches sur cet appareil uniquement.';
+
+  /// fr: 'Me connecter'
+  String get online => 'Me connecter';
+
+  /// fr: 'Synchronisées avec le carnet web et vos autres appareils.'
+  String get onlineHint => 'Synchronisées avec le carnet web et vos autres appareils.';
 
   /// fr: 'Ouvrir mon carnet'
   String get openMyNotebook => 'Ouvrir mon carnet';
 
-  /// fr: 'Confidentialité de ce serveur'
-  String get privacy => 'Confidentialité de ce serveur';
+  /// fr: 'Politique de confidentialité'
+  String get privacy => 'Politique de confidentialité';
 
   /// fr: 'Impossible d’ouvrir la politique de confidentialité.'
   String get privacyFailed => 'Impossible d’ouvrir la politique de confidentialité.';
@@ -2263,7 +2275,9 @@ extension on AppLocalizations {
       'search.hint' => 'Cherchez dans les cours, les événements, le pense-bête et vos liens. Les accents et les majuscules sont ignorés.',
       'search.noResult' => ({required Object text}) => 'Rien ne correspond à « ${text} ». Essayez un autre mot, une classe ou une salle.',
       'search.placeholder' => 'Un cours, une classe, un devoir, une note…',
+      'signIn.advanced' => 'Paramètres avancés',
       'signIn.checkEmails' => 'Consultez vos e-mails',
+      'signIn.chooseStorage' => 'Où ranger vos fiches ?',
       'signIn.code' => 'Code temporaire',
       'signIn.codeHint' => 'Recevez un code de connexion à usage unique, sans mot de passe.',
       'signIn.codeRequired' => 'Saisissez les six chiffres du code.',
@@ -2272,9 +2286,11 @@ extension on AppLocalizations {
       'signIn.httpWarning' => 'En HTTP, votre code de connexion et les données du carnet circulent en clair. Utilisez un réseau de confiance.',
       'signIn.invalidEmail' => 'Indiquez une adresse e-mail valide.',
       'signIn.localFailed' => 'Impossible d’ouvrir le carnet local.',
-      'signIn.offlineHint' => 'Gratuit, avec les fiches sur cet appareil.',
+      'signIn.offlineHint' => 'Gratuit, avec les fiches sur cet appareil uniquement.',
+      'signIn.online' => 'Me connecter',
+      'signIn.onlineHint' => 'Synchronisées avec le carnet web et vos autres appareils.',
       'signIn.openMyNotebook' => 'Ouvrir mon carnet',
-      'signIn.privacy' => 'Confidentialité de ce serveur',
+      'signIn.privacy' => 'Politique de confidentialité',
       'signIn.privacyFailed' => 'Impossible d’ouvrir la politique de confidentialité.',
       'signIn.requestAnotherCode' => 'Demander un autre code',
       'signIn.requestCode' => 'Recevoir mon code',

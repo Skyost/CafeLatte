@@ -59,10 +59,17 @@ class AccountPage extends ConsumerWidget {
     if (s == null) {
       return const SizedBox.shrink();
     }
-    Future<void> leave() async {
+
+    /// Close the notebook, then go back to the welcome screen or straight to the sign-in form when [signIn].
+    Future<void> leave({bool signIn = false}) async {
       try {
         await w.close();
-        if (context.mounted) {
+        if (context.mounted && signIn) {
+          await Navigator.pushReplacement(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+          );
+        } else if (context.mounted) {
           Navigator.pop(context);
         }
       } catch (e) {
@@ -145,7 +152,7 @@ class AccountPage extends ConsumerWidget {
                 const SizedBox(height: 8),
                 FButton(
                   variant: FButtonVariant.outline,
-                  onPress: w.syncing ? null : leave,
+                  onPress: w.syncing ? null : () => leave(signIn: true),
                   child: Text(translations.account.signInToServer),
                 ),
               ],
