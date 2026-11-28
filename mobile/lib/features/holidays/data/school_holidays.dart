@@ -5,22 +5,7 @@ import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:http/http.dart' as http;
 
-/// School zones published by the French education ministry, in the wording of its open data.
-const holidayZones = [
-  'Zone A',
-  'Zone B',
-  'Zone C',
-  'Corse',
-  'Guadeloupe',
-  'Guyane',
-  'Martinique',
-  'Mayotte',
-  'Nouvelle Calédonie',
-  'Polynésie',
-  'Réunion',
-  'Saint Pierre et Miquelon',
-  'Wallis et Futuna',
-];
+export 'package:cafe_latte_shared/calendar.dart' show holidayZones;
 
 /// A period without lessons: classes stop at [start] and resume at [end].
 class SchoolHoliday {

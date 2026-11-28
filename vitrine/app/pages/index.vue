@@ -141,7 +141,7 @@ usePublicPageSeo({
 </template>
 
 <style scoped lang="scss">
-@use '@cafe-latte/base/styles/typography';
+@use '@cafe-latte/web/styles/typography';
 
 // The home page opening: its title, actions and the points under them.
 .hero {

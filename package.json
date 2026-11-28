@@ -9,6 +9,8 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
+    "generate:shared": "node dev/scripts/shared-assets.ts",
+    "check:shared": "node dev/scripts/shared-assets.ts --check",
     "dev": "pnpm --dir carnet dev",
     "dev:carnet": "pnpm --dir carnet dev",
     "dev:vitrine": "pnpm --dir vitrine dev",
@@ -20,14 +22,14 @@
     "build:carnet": "pnpm --dir carnet build",
     "build:vitrine": "pnpm --dir vitrine build",
     "start": "pnpm --dir carnet start",
-    "test": "pnpm -r --if-present run test",
+    "test": "pnpm run check:shared && pnpm -r --if-present run test",
     "test:carnet": "pnpm --dir carnet test",
     "test:vitrine": "pnpm --dir vitrine test",
     "test:navigation": "pnpm --dir carnet test:navigation",
     "typecheck": "pnpm -r --if-present run typecheck && tsc -p tsconfig.json",
     "lint": "pnpm run lint:eslint && pnpm run lint:stylelint",
     "lint:eslint": "pnpm --dir carnet exec nuxt prepare && pnpm --dir vitrine exec nuxt prepare && eslint .",
-    "lint:stylelint": "stylelint \"{carnet/app,vitrine/app,packages/base/app}/**/*.{vue,scss,css}\""
+    "lint:stylelint": "stylelint \"{carnet/app,vitrine/app,packages/web/app}/**/*.{vue,scss,css}\""
   },
   "devDependencies": {
     "@types/node": "catalog:",

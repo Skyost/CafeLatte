@@ -1,17 +1,18 @@
 // Regenerate the platform assets from the two approved SVGs with node dev/scripts/brand-assets.ts.
-// Regenerating the artwork requires rsvg-convert (librsvg) and magick (ImageMagick).
+// Requires rsvg-convert, ImageMagick and the Flutter companion’s Dart dependencies.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
-const brand = 'packages/base/public/brand'
+const brand = 'packages/shared/assets/brand'
+const webBrand = 'packages/web/public/brand'
 const android = 'mobile/android/app/src/main/res'
 const ios = 'mobile/ios/Runner/Assets.xcassets'
 const paper = '#F6EFE6'
-const icon = readFileSync(join(root, brand, 'cafe-latte-icone.svg'), 'utf8')
-const signature = readFileSync(join(root, brand, 'cafe-latte-signature.svg'), 'utf8')
+const icon = readFileSync(join(root, brand, 'icon.svg'), 'utf8')
+const signature = readFileSync(join(root, brand, 'logo.svg'), 'utf8')
 const inverse = signature.replaceAll('#2B1D16', '#F6EFE6')
 const paths = [...icon.matchAll(/<path fill="([^"]+)" d="([^"]+)"\s*\/>/g)]
 if (paths.length !== 4) throw Error('Vérifiez les tracés de la tasse avant de générer les icônes natives.')
@@ -40,21 +41,20 @@ const favicon = icon.replace('  <g id="tasse">', `  <style>
     @media (prefers-color-scheme: dark) { path[fill="#2B1D16"] { fill: #F6EFE6; } }
   </style>
   <g id="tasse">`)
-save('packages/base/public/favicon.svg', favicon)
-save(brand + '/cafe-latte-inverse.svg', inverse)
-save('mobile/assets/cafe-latte-signature.svg', signature)
-save('mobile/assets/brand/cafe-latte-signature.svg', signature)
-save('mobile/assets/brand/cafe-latte-inverse.svg', inverse)
-const tabIcon = 'packages/base/public/cafe-latte.png'
+save('packages/web/public/favicon.svg', favicon)
+save(brand + '/logo-reversed.svg', inverse)
+// Recompile the vector graphics displayed by the Flutter companion from the new SVGs.
+execFileSync('node', [join(root, 'dev/scripts/shared-assets.ts')], { stdio: 'inherit' })
+const tabIcon = 'packages/web/public/icon-32.png'
 png(icon, 32, tabIcon)
 execFileSync('magick', [
-  join(root, tabIcon), '-define', 'icon:auto-resize=32,16', join(root, 'packages/base/public/favicon.ico')
+  join(root, tabIcon), '-define', 'icon:auto-resize=32,16', join(root, 'packages/web/public/favicon.ico')
 ])
 
 const appIcon = (corner: number) => canvas(512, 512,
   `<rect width="512" height="512" rx="${corner}" fill="${paper}"/>` + image(icon, 52, 52, 408, 408))
 const square = appIcon(0)
-png(square, 180, brand + '/apple-touch-icon.png')
+png(square, 180, webBrand + '/apple-touch-icon.png')
 const catalog: {
   images: {
     size: string
@@ -105,4 +105,4 @@ const share = canvas(1200, 630, `
   ${image(signature, 222, 172, 780, 191.7)}
   <text x="612" y="412" fill="#64483A" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="34">Les cours au clair, le café encore chaud.</text>
 `)
-png(share, 1200, brand + '/cafe-latte-partage.png')
+png(share, 1200, webBrand + '/share.png')

@@ -24,9 +24,12 @@ test('les trois pages de la vitrine se lisent sur un simple serveur de fichiers'
   }
   assert.deepEqual(
     readFileSync(new URL('public/favicon.ico', output)),
-    readFileSync(new URL('../../packages/base/public/favicon.ico', import.meta.url))
+    readFileSync(new URL('../../packages/web/public/favicon.ico', import.meta.url))
   )
-  assert.ok(existsSync(new URL('public/brand/cafe-latte-signature.svg', output)))
+  for (const name of ['logo.svg', 'logo-reversed.svg', 'icon.svg']) {
+    assert.deepEqual(readFileSync(new URL('public/brand/' + name, output)),
+      readFileSync(new URL('../../packages/shared/assets/brand/' + name, import.meta.url)))
+  }
   for (const path of ['server/', 'public/api/', 'public/carnet/', 'public/connexion/', 'public/inscription/'])
     assert.equal(existsSync(new URL(path, output)), false, path)
 })

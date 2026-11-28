@@ -544,7 +544,7 @@ for (const paid of [false, true])
         assert.deepEqual((await response.json()).item.data, { ...data, todos, reminderMinutes: 15 })
       })
       if (!paid) {
-        const archive = JSON.parse(await readFile(new URL('./fixtures/notebook-v1.json', import.meta.url), 'utf8'))
+        const archive = JSON.parse(await readFile(new URL('../../packages/shared/fixtures/notebook-v1.json', import.meta.url), 'utf8'))
         const restore = (items = archive.items) => api('items/restore', 'POST', { items }, teacher)
         const [fileId, bytes] = Object.entries(archive.files)[0]!
         assert.equal((await restore()).status, 400)

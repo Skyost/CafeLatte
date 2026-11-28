@@ -955,7 +955,7 @@ test('une sauvegarde mobile se restaure en local et se télécharge avec ses doc
   await page.getByRole('link', { name: /Carnet local/ }).click()
   const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Sauvegarde du carnet' }) }).last()
   const input = panel.locator('input[type=file]')
-  const buffer = await readFile(new URL('./fixtures/notebook-v1.json', import.meta.url))
+  const buffer = await readFile(new URL('../../packages/shared/fixtures/notebook-v1.json', import.meta.url))
   const file = { name: 'archive.json', mimeType: 'application/json', buffer }
   const archive = JSON.parse(buffer.toString())
   const damaged = { ...archive, files: {} }

@@ -1,0 +1,12 @@
+name: cafe_latte_shared
+description: Ressources communes du carnet, de la vitrine et du compagnon Café Latte.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+
+flutter:
+  assets:
+    # Keep the original XML for PDF export.
+    - assets/brand/logo.svg

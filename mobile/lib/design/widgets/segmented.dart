@@ -34,8 +34,8 @@ class Segmented<T> extends StatelessWidget {
     container: true,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: context.palette.shade,
-        border: Border.all(color: context.palette.edge),
+        color: context.palette.foam,
+        border: Border.all(color: context.palette.line),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Padding(
@@ -58,7 +58,7 @@ class Segmented<T> extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       // In the evening palette, the card tone would sink into the track; the milk tone keeps the choice visible.
-                      color: key == value ? (context.palette.brightness == Brightness.dark ? context.palette.latte : context.palette.cream) : null,
+                      color: key == value ? (context.palette.brightness == Brightness.dark ? context.palette.latte : context.palette.page) : null,
                       borderRadius: BorderRadius.circular(6),
                       boxShadow: key == value
                           ? [

@@ -61,8 +61,8 @@ class LessonBodyEditor extends StatelessWidget {
     // One bordered field: the formatting bar sits on top of the text, as in the web editor.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.palette.cream,
-        border: Border.all(color: context.palette.edge),
+        color: context.palette.page,
+        border: Border.all(color: context.palette.line),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -71,7 +71,7 @@ class LessonBodyEditor extends StatelessWidget {
           if (!controller.readOnly)
             DecoratedBox(
               decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: context.palette.edge)),
+                border: Border(bottom: BorderSide(color: context.palette.line)),
               ),
               child: ListenableBuilder(
                 listenable: controller,

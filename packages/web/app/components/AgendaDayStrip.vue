@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { agendaHolidayLabel, type AgendaHoliday } from '@cafe-latte/base/notebook'
+import { agendaHolidayLabel, type AgendaHoliday } from '@cafe-latte/web/notebook'
 
 const props = defineProps<{
   dates: Date[]

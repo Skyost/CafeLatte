@@ -1,4 +1,4 @@
-import type { PublicInstance } from '@cafe-latte/base/instance'
+import type { PublicInstance } from '@cafe-latte/web/instance'
 
 export default defineEventHandler(async (event) => {
   // The static website may run on a different origin. This response contains only public settings.

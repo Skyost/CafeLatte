@@ -219,7 +219,7 @@ class _AdvancedSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: context.palette.edge)),
+      border: Border(top: BorderSide(color: context.palette.line)),
     ),
     child: FAccordion(
       children: [

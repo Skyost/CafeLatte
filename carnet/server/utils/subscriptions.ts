@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 import { database } from '#platform'
-import type { PublicOffer } from '@cafe-latte/base/instance'
+import type { PublicOffer } from '@cafe-latte/web/instance'
 
 /** Whether this instance checks subscriptions before synchronizing edits. */
 export function paidInstance(event: H3Event) {

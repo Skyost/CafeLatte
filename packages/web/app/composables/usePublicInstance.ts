@@ -1,4 +1,4 @@
-import type { PublicInstance } from '@cafe-latte/base/instance'
+import type { PublicInstance } from '@cafe-latte/web/instance'
 
 /** Fetch the public instance settings in the browser, including current mail and billing availability. */
 export function usePublicInstance() {

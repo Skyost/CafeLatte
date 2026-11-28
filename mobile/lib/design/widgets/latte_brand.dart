@@ -15,7 +15,7 @@ class LatteBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => VectorGraphic(
-    loader: inverse ? const AssetBytesLoader('assets/brand/cafe-latte-inverse.svg') : const AssetBytesLoader('assets/brand/cafe-latte-signature.svg'),
+    loader: inverse ? const AssetBytesLoader('assets/brand/logo-reversed.vec') : const AssetBytesLoader('assets/brand/logo.vec'),
     width: width,
     height: width * 144 / 586,
     alignment: Alignment.centerLeft,

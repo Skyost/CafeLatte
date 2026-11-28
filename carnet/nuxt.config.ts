@@ -1,11 +1,11 @@
 import { fileURLToPath } from 'node:url'
-import { httpOrigin } from '@cafe-latte/base/origin'
+import { httpOrigin } from '@cafe-latte/web/origin'
 import loadConfig from './cafe-latte.config'
 
 const config = loadConfig()
 
 export default defineNuxtConfig({
-  extends: ['@cafe-latte/base'],
+  extends: ['@cafe-latte/web'],
   modules: ['@openvue/nuxt-module'],
   app: {
     head: {

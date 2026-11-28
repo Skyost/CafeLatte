@@ -70,7 +70,7 @@ class _TeacherQrScannerState extends State<TeacherQrScanner> {
                     child: Text(
                       translations.school.cameraPermission,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: context.palette.cream),
+                      style: TextStyle(color: context.palette.page),
                     ),
                   ),
                 ),

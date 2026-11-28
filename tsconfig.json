@@ -5,6 +5,7 @@
     "types": ["node"],
     "strict": true,
     "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": ["dev/scripts/**/*.ts", "dev/cloudflare/local.ts"]

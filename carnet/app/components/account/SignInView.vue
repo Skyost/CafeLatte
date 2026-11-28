@@ -3,7 +3,7 @@ import Button from 'openvue/button'
 import InputText from 'openvue/inputtext'
 import { ArrowLeft, ArrowRight, BookOpen, Info, KeyRound, Mail } from '@lucide/vue'
 import { errorText } from '~/utils/planner'
-import { durationLabel } from '@cafe-latte/base/instance'
+import { durationLabel } from '@cafe-latte/web/instance'
 
 const { purchase } = useNotebookBilling()
 const props = defineProps<{ signup?: boolean }>()
@@ -359,7 +359,7 @@ function checkout() {
 </template>
 
 <style scoped lang="scss">
-@use '@cafe-latte/base/styles/typography';
+@use '@cafe-latte/web/styles/typography';
 
 .auth-book {
   position: relative;

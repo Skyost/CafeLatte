@@ -86,7 +86,7 @@ class ServiceHeading extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: SizedBox(height: 1, child: ColoredBox(color: context.palette.edge)),
+            child: SizedBox(height: 1, child: ColoredBox(color: context.palette.line)),
           ),
         ],
       ),

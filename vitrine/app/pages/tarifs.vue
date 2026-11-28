@@ -239,7 +239,7 @@ usePublicPageSeo({
 </template>
 
 <style scoped lang="scss">
-@use '@cafe-latte/base/styles/typography';
+@use '@cafe-latte/web/styles/typography';
 
 // The plans, their comparison and the questions asked before subscribing.
 .pricing-columns {

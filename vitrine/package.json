@@ -11,7 +11,7 @@
     "test": "node --test tests/static.test.ts"
   },
   "dependencies": {
-    "@cafe-latte/base": "workspace:*",
+    "@cafe-latte/web": "workspace:*",
     "@lucide/vue": "catalog:",
     "@nuxtjs/robots": "^7.0.2",
     "@nuxtjs/sitemap": "^9.1.0",

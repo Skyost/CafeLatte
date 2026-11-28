@@ -7,8 +7,10 @@
 !carnet
 !carnet/**
 !packages
-!packages/base
-!packages/base/**
+!packages/shared
+!packages/shared/**
+!packages/web
+!packages/web/**
 **/node_modules
 **/.nuxt
 **/.output

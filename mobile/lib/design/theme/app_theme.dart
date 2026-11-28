@@ -2,8 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
-/// The café colors of one theme, after the web interface's tokens (packages/base/app/assets/styles/_base.scss), so
-/// both clients read as one product.
+part 'palette.g.dart';
+
+/// The café colors of one theme.
 ///
 /// The evening palette swaps milk and roast tones. Chrome surfaces, such as covers and the week strip, stay dark in
 /// both themes.
@@ -12,10 +13,9 @@ class LattePalette {
   const LattePalette._({
     required this.brightness,
     required this.paper,
-    required this.cream,
-    required this.ink,
+    required this.page,
     required this.muted,
-    required this.edge,
+    required this.line,
     required this.controlBorder,
     required this.espresso,
     required this.roast,
@@ -27,7 +27,6 @@ class LattePalette {
     required this.onDanger,
     required this.vacationSurface,
     required this.vacationMark,
-    required this.shade,
     required this.chrome,
     required this.chromeRaised,
     required this.onChrome,
@@ -37,60 +36,10 @@ class LattePalette {
   });
 
   /// Daytime palette, also kept by surfaces shown to a class.
-  static const light = LattePalette._(
-    brightness: Brightness.light,
-    paper: Color(0xfffaf6f0),
-    cream: Color(0xfffffdfa),
-    ink: Color(0xff2b1d16),
-    muted: Color(0xff6b5446),
-    edge: Color(0xffe6dacb),
-    controlBorder: Color(0xffc4b8af),
-    espresso: Color(0xff2b1d16),
-    roast: Color(0xff64483a),
-    latte: Color(0xffe3d1bc),
-    foam: Color(0xfff3e9dd),
-    caramel: Color(0xffc59248),
-    crema: Color(0xffa3612a),
-    danger: Color(0xff944a38),
-    onDanger: Color(0xfffffdfa),
-    vacationSurface: Color(0xffe2ecda),
-    vacationMark: Color(0xff516846),
-    shade: Color(0xfff1e7db),
-    chrome: Color(0xff2b1d16),
-    chromeRaised: Color(0xff4a352a),
-    onChrome: Color(0xfff3e9dd),
-    onChromeStrong: Color(0xfffffdfa),
-    onChromeMuted: Color(0xffe3d1bc),
-    shadow: Color(0xff2b1d16),
-  );
+  static const LattePalette light = _lightPalette;
 
   /// Evening palette.
-  static const dark = LattePalette._(
-    brightness: Brightness.dark,
-    paper: Color(0xff18110d),
-    cream: Color(0xff211813),
-    ink: Color(0xfff4e8d9),
-    muted: Color(0xffbca796),
-    edge: Color(0xff3a2b22),
-    controlBorder: Color(0xff5a4b40),
-    espresso: Color(0xfff4e8d9),
-    roast: Color(0xffd3b59b),
-    latte: Color(0xff4c392d),
-    foam: Color(0xff2f2219),
-    caramel: Color(0xffd7a65f),
-    crema: Color(0xffe7a974),
-    danger: Color(0xffe48d78),
-    onDanger: Color(0xff18110d),
-    vacationSurface: Color(0xff303d2c),
-    vacationMark: Color(0xffb3cda6),
-    shade: Color(0xff2a1f18),
-    chrome: Color(0xff0f0a07),
-    chromeRaised: Color(0xff2a1e17),
-    onChrome: Color(0xfff3e9dd),
-    onChromeStrong: Color(0xfffffdfa),
-    onChromeMuted: Color(0xffe3d1bc),
-    shadow: Color(0xff000000),
-  );
+  static const LattePalette dark = _darkPalette;
 
   /// Whether this is the daytime or the evening palette.
   final Brightness brightness;
@@ -99,21 +48,21 @@ class LattePalette {
   final Color paper;
 
   /// Card and dialog surface.
-  final Color cream;
+  final Color page;
 
   /// Body text.
-  final Color ink;
+  Color get ink => espresso;
 
   /// Secondary text.
   final Color muted;
 
   /// Borders and hairlines of cards.
-  final Color edge;
+  final Color line;
 
-  /// Borders of buttons and fields, darker than [edge] so that controls stand out from cards.
+  /// Borders of buttons and fields, darker than [line] so that controls stand out from cards.
   final Color controlBorder;
 
-  /// Dark roast in daytime, milk in the evening: titles, primary buttons and icons.
+  /// Dark roast in daytime, milk in the evening: body text, titles, primary buttons and icons.
   final Color espresso;
 
   /// Medium roast for secondary structure.
@@ -122,7 +71,7 @@ class LattePalette {
   /// Milky tone for raised surfaces.
   final Color latte;
 
-  /// Pale milk tone for secondary surfaces.
+  /// Pale milk tone for secondary and muted surfaces.
   final Color foam;
 
   /// Caramel accent, used for the bookmark of the chosen day.
@@ -142,9 +91,6 @@ class LattePalette {
 
   /// Foreground for the school vacation label.
   final Color vacationMark;
-
-  /// Tracks and muted backgrounds.
-  final Color shade;
 
   /// Roasted surface that stays dark in both themes: covers, the week strip and featured cards.
   final Color chrome;
@@ -172,17 +118,17 @@ class LattePalette {
     background: paper,
     foreground: ink,
     primary: espresso,
-    primaryForeground: cream,
+    primaryForeground: page,
     secondary: foam,
     secondaryForeground: espresso,
-    muted: shade,
+    muted: foam,
     mutedForeground: muted,
     destructive: danger,
     destructiveForeground: onDanger,
     error: danger,
     errorForeground: onDanger,
-    card: cream,
-    // ForUI draws buttons, fields and tiles with this color; cards keep the lighter [edge].
+    card: page,
+    // ForUI draws buttons, fields and tiles with this color; cards keep the lighter [line].
     border: controlBorder,
   );
 
@@ -206,7 +152,6 @@ extension LattePaletteContext on BuildContext {
   LattePalette get palette => theme.colors.brightness == Brightness.dark ? LattePalette.dark : LattePalette.light;
 }
 
-// The class screen imitates a real green chalkboard, whatever the notebook palette.
 /// Green of the class screen, which imitates a real chalkboard whatever the notebook palette.
 const chalkboard = Color(0xff203f35);
 

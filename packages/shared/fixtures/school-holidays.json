@@ -1,0 +1,17 @@
+{
+  "records": [
+    {
+      "description": "Vacances de Noël",
+      "start_date": "2026-12-18T23:00:00Z",
+      "end_date": "2027-01-03T23:00:00Z",
+      "population": "Élèves"
+    }
+  ],
+  "instants": [
+    { "at": "2026-12-18T23:59:59+01:00", "inHoliday": false },
+    { "at": "2026-12-19T00:00:00+01:00", "inHoliday": true },
+    { "at": "2026-12-24T08:00:00+01:00", "inHoliday": true },
+    { "at": "2027-01-03T23:59:59+01:00", "inHoliday": true },
+    { "at": "2027-01-04T00:00:00+01:00", "inHoliday": false }
+  ]
+}

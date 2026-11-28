@@ -22,7 +22,8 @@
   },
   "dependencies": {
     "@blockshub/pawnote-lts": "1.6.4",
-    "@cafe-latte/base": "workspace:*",
+    "@cafe-latte/shared": "workspace:*",
+    "@cafe-latte/web": "workspace:*",
     "@fontsource/dm-serif-text": "^5.3.0",
     "@js-temporal/polyfill": "^0.5.1",
     "@lucide/vue": "catalog:",

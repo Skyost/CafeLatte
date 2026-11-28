@@ -1,41 +1,22 @@
+@use 'palette' as palette;
+
 // Daytime palette, also applied to surfaces that must keep it, such as a projected classroom screen.
 @mixin light-palette {
-  --paper: #faf6f0;
-  --page: #fffdfa;
+  @include palette.light;
+
   --ink: var(--espresso);
-  --muted: #6b5446;
-  --line: #e6dacb;
   --selection-bg: #f6dc91;
-  --vacation-surface: #e2ecda;
-  --vacation-mark: #516846;
 
   // Café palette: dark roast for structure, milk tones for surfaces, caramel and crema for accents.
-  --espresso: #2b1d16;
-  --roast: #64483a;
-  --latte: #e3d1bc;
-  --foam: #f3e9dd;
-  --caramel: #c59248;
-  --crema: #a3612a;
   --panel-tint: color-mix(in srgb, var(--foam) 55%, var(--page));
   --accent-tint: color-mix(in srgb, var(--caramel) 25%, var(--page));
   --accent-light: color-mix(in srgb, var(--caramel) 55%, var(--foam));
-  --control-border: color-mix(in srgb, var(--muted) 38%, var(--paper));
   --roast-dark: color-mix(in srgb, var(--roast) 55%, var(--espresso));
-  --danger: #944637;
-  --on-danger: #fffdfa;
   --board-green: #213f34;
   --board-slate: #344454;
 
   // Roasted surfaces stay dark in both themes: navigation, covers and featured cards.
-  --chrome: #2b1d16;
-  --chrome-raised: #4a352a;
-  --on-chrome: #f3e9dd;
-  --on-chrome-strong: #fffdfa;
-  --on-chrome-muted: #e3d1bc;
   --chrome-accent: color-mix(in srgb, #c59248 55%, #f3e9dd);
-
-  // Base of shadows and overlays, which must darken in both themes.
-  --shadow: #2b1d16;
 
   color-scheme: light;
 }
@@ -57,28 +38,12 @@
 
 // Evening palette: the same café tones with milk and roast swapped. Chrome surfaces sink a little deeper.
 @mixin dark-palette {
-  --paper: #18110d;
-  --page: #211813;
-  --muted: #bca796;
-  --line: #3a2b22;
+  @include palette.dark;
+
   --selection-bg: #805c28;
-  --vacation-surface: #303d2c;
-  --vacation-mark: #b3cda6;
-  --espresso: #f4e8d9;
-  --roast: #d3b59b;
-  --latte: #4c392d;
-  --foam: #2f2219;
-  --caramel: #d7a65f;
-  --crema: #e7a974;
   --panel-tint: color-mix(in srgb, var(--foam) 60%, var(--page));
   --accent-tint: color-mix(in srgb, var(--caramel) 16%, var(--page));
-  --accent-light: color-mix(in srgb, var(--caramel) 70%, #f4e8d9);
-  --control-border: color-mix(in srgb, var(--muted) 30%, var(--paper));
-  --danger: #e48d78;
-  --on-danger: #18110d;
-  --chrome: #0f0a07;
-  --chrome-raised: #2a1e17;
-  --shadow: #000;
+  --accent-light: color-mix(in srgb, var(--caramel) 70%, var(--espresso));
 
   color-scheme: dark;
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { dateKey, formatDate, plusDays, weekDays } from '~/utils/planner'
-import { agendaHolidayLabel, type AgendaHoliday } from '@cafe-latte/base/notebook'
+import { agendaHolidayLabel, type AgendaHoliday } from '@cafe-latte/web/notebook'
 import type { PlannerItem } from '~/composables/useWorkspace'
 
 const props = defineProps<{ day: Date, items: PlannerItem[], holidayFor: (day: Date) => AgendaHoliday }>()

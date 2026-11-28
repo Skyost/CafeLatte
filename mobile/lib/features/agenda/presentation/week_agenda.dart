@@ -266,8 +266,8 @@ class _WeekAgendaState extends State<WeekAgenda> {
     final double headHeight = (holidays.any((holiday) => holiday.label.isNotEmpty) ? 78 : 56) * textScale;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: palette.cream,
-        border: Border.all(color: palette.edge),
+        color: palette.page,
+        border: Border.all(color: palette.line),
         borderRadius: BorderRadius.circular(12),
       ),
       child: ClipRRect(
@@ -334,7 +334,7 @@ class _HourAxis extends StatelessWidget {
     final LattePalette palette = context.palette;
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(right: BorderSide(color: palette.edge)),
+        border: Border(right: BorderSide(color: palette.line)),
       ),
       child: SizedBox(
         width: _axisWidth,
@@ -344,7 +344,7 @@ class _HourAxis extends StatelessWidget {
               height: headHeight,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: palette.edge)),
+                  border: Border(bottom: BorderSide(color: palette.line)),
                 ),
                 child: const SizedBox.expand(),
               ),
@@ -420,15 +420,15 @@ class _DayColumn extends StatelessWidget {
     final Color track = holiday.vacation
         ? palette.vacationSurface
         : holiday.label.isNotEmpty
-        ? Color.alphaBlend(palette.caramel.withValues(alpha: 0.16), palette.cream)
+        ? Color.alphaBlend(palette.caramel.withValues(alpha: 0.16), palette.page)
         : selected
         ? palette.paper
-        : palette.cream;
+        : palette.page;
     return SizedBox(
       width: width,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: palette.edge)),
+          border: Border(left: BorderSide(color: palette.line)),
         ),
         child: Column(
           children: [
@@ -438,9 +438,9 @@ class _DayColumn extends StatelessWidget {
               child: Container(
                 height: headHeight,
                 decoration: BoxDecoration(
-                  color: selected ? palette.foam : palette.cream,
+                  color: selected ? palette.foam : palette.page,
                   border: Border(
-                    bottom: selected ? BorderSide(color: palette.espresso, width: 2) : BorderSide(color: palette.edge),
+                    bottom: selected ? BorderSide(color: palette.espresso, width: 2) : BorderSide(color: palette.line),
                   ),
                 ),
                 clipBehavior: Clip.hardEdge,
@@ -496,7 +496,7 @@ class _DayColumn extends StatelessWidget {
                             height: _hourHeight,
                             decoration: BoxDecoration(
                               color: track,
-                              border: Border(bottom: BorderSide(color: palette.edge)),
+                              border: Border(bottom: BorderSide(color: palette.line)),
                             ),
                           ),
                       ],

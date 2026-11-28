@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { agendaHolidayLabel } from '@cafe-latte/base/notebook'
+import { agendaHolidayLabel } from '@cafe-latte/web/notebook'
 import { CalendarDays, Eye, EyeOff, File as FileIcon, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
 import { openDocumentTab } from '~/utils/document-tab'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'

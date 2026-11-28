@@ -24,7 +24,7 @@ interface AgendaCase {
   expected?: { fileName: string, pages: number, texts: string[] }
 }
 
-const fixture = new URL('./fixtures/agenda-pdf.json', import.meta.url)
+const fixture = new URL('../../packages/shared/fixtures/agenda-pdf.json', import.meta.url)
 const cases = JSON.parse(readFileSync(fixture, 'utf8')) as AgendaCase[]
 
 /** List printed strings in reading order, leaving out empty cells. */

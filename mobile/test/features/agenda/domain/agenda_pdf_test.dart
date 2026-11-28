@@ -11,7 +11,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 /// What the notebook's web export prints for shared cases, recorded by `carnet/tests/agenda-pdf.test.ts`.
-final File _fixture = File('../carnet/tests/fixtures/agenda-pdf.json');
+final File _fixture = File('../packages/shared/fixtures/agenda-pdf.json');
 
 /// List printed strings in reading order, leaving out empty cells, as the web recording does.
 Iterable<String> _texts(Object? node) sync* {

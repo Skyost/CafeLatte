@@ -3,10 +3,12 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
 COPY carnet/package.json ./carnet/
-COPY packages/base/package.json ./packages/base/
+COPY packages/shared/package.json ./packages/shared/
+COPY packages/web/package.json ./packages/web/
 COPY patches ./patches
 RUN pnpm --filter @cafe-latte/carnet... install --frozen-lockfile
-COPY packages/base ./packages/base
+COPY packages/shared ./packages/shared
+COPY packages/web ./packages/web
 COPY carnet ./carnet
 ARG CAFELATTE_PUBLIC_ORIGIN
 ARG CAFELATTE_SITE_ORIGIN

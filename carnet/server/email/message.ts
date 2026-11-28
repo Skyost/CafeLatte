@@ -1,4 +1,4 @@
-import { durationLabel } from '@cafe-latte/base/instance'
+import { durationLabel } from '@cafe-latte/web/instance'
 import { loginCodeTemplate } from './login-code-template.ts'
 
 /** Data available to both locally rendered and provider-hosted sign-in templates. */

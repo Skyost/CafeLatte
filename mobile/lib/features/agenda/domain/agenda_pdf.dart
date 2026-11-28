@@ -14,7 +14,7 @@ final PdfColor _muted = PdfColor.fromInt(design.LattePalette.light.muted.toARGB3
 final PdfColor _crema = PdfColor.fromInt(design.LattePalette.light.crema.toARGB32());
 final PdfColor _foam = PdfColor.fromInt(design.LattePalette.light.foam.toARGB32());
 final PdfColor _paper = PdfColor.fromInt(design.LattePalette.light.paper.toARGB32());
-final PdfColor _edge = PdfColor.fromInt(design.LattePalette.light.edge.toARGB32());
+final PdfColor _edge = PdfColor.fromInt(design.LattePalette.light.line.toARGB32());
 final PdfColor _caramel = PdfColor.fromInt(design.LattePalette.light.caramel.toARGB32());
 
 const pw.FontWeight _bold = pw.FontWeight.bold;
@@ -53,7 +53,7 @@ class AgendaPdfAssets {
       bold: await font('assets/fonts/Roboto-Medium.ttf'),
       display: await font('assets/fonts/DMSerifText-Regular.ttf'),
       fallback: await font('packages/forui/assets/fonts/inter/Inter.ttf'),
-      signature: await rootBundle.loadString('assets/cafe-latte-signature.svg'),
+      signature: await rootBundle.loadString('packages/cafe_latte_shared/assets/brand/logo.svg'),
     );
   }
 
@@ -75,7 +75,7 @@ class AgendaPdfAssets {
 
 /// Printable agenda of one day or one week, laid out like the notebook's web export.
 ///
-/// The web export is the reference: `carnet/tests/fixtures/agenda-pdf.json` records what it prints, and the
+/// The web export is the reference: `packages/shared/fixtures/agenda-pdf.json` records what it prints, and the
 /// tests check that this export prints the same text on the same number of sheets.
 class AgendaPdf {
   /// Prepares the agenda of [day], or of the week containing it when [week] is true.

@@ -10,6 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  cafe_latte_shared:
+    path: ../packages/shared
   flutter_localizations:
     sdk: flutter
   material_ui: ^1.11.1
@@ -48,14 +50,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    # The PDF renderer reads the SVG as XML. Flutter displays the compiled brand assets.
-    - assets/cafe-latte-signature.svg
-    - path: assets/brand/cafe-latte-signature.svg
-      transformers:
-        - package: vector_graphics_compiler
-    - path: assets/brand/cafe-latte-inverse.svg
-      transformers:
-        - package: vector_graphics_compiler
+    # Precompiled from the shared SVGs for display. The PDF uses the original in cafe_latte_shared.
+    - assets/brand/logo.vec
+    - assets/brand/logo-reversed.vec
     # Body fonts of the agenda export, matching the notebook's web export.
     - assets/fonts/Roboto-Regular.ttf
     - assets/fonts/Roboto-Medium.ttf

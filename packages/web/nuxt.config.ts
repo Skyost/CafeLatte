@@ -1,3 +1,6 @@
+import { createRequire } from 'node:module'
+import { dirname } from 'node:path'
+import { palette } from '@cafe-latte/shared/palette'
 import { introduction, tagline } from './app/utils/project'
 
 export default defineNuxtConfig({
@@ -17,7 +20,7 @@ export default defineNuxtConfig({
         { rel: 'apple-touch-icon', sizes: '180x180', href: '/brand/apple-touch-icon.png' }
       ],
       meta: [
-        { name: 'theme-color', content: '#2b1d16' },
+        { name: 'theme-color', content: palette.light.espresso },
         { property: 'og:site_name', content: 'Café Latte' },
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'fr_FR' },
@@ -34,6 +37,10 @@ export default defineNuxtConfig({
     carnetOrigin: ''
   },
   compatibilityDate: '2026-03-01',
+  nitro: {
+    // The logos come from the shared package, wherever the package manager installs it.
+    publicAssets: [{ dir: dirname(createRequire(import.meta.url).resolve('@cafe-latte/shared/brand/icon.svg')), baseURL: '/brand', fallthrough: true }]
+  },
   hooks: {
     // Components are named after their file in every layer, whatever folder groups them.
     'components:dirs'(dirs) {

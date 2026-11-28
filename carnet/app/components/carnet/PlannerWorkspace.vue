@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { palette } from '@cafe-latte/shared/palette'
 import { isJournalBusy } from '~/utils/api-response'
 import { CircleAlert, Link2, Plus, RefreshCw } from '@lucide/vue'
 import { journalIsReadOnly, type JournalAccess } from '#shared/teacher-journal'
@@ -227,7 +228,7 @@ useHead({
   htmlAttrs: {
     lang: 'fr'
   },
-  meta: [{ name: 'theme-color', content: '#2b1d16' }]
+  meta: [{ name: 'theme-color', content: palette.light.espresso }]
 })
 </script>
 

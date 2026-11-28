@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { sectionNames, type Section } from '@cafe-latte/base/notebook'
+import { sectionNames, type Section } from '@cafe-latte/web/notebook'
 
 defineProps<{ section: Section, today: Date, headingTag?: 'h1' | 'h2' }>()
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })

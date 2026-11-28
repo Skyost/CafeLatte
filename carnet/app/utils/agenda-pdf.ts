@@ -1,4 +1,5 @@
-import signature from '@cafe-latte/base/brand/cafe-latte-signature.svg?raw'
+import { palette } from '@cafe-latte/shared/palette'
+import signature from '@cafe-latte/shared/brand/logo.svg?raw'
 import displayFont from '@fontsource/dm-serif-text/files/dm-serif-text-latin-400-normal.woff?inline'
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces'
 import { timetableNotice } from '#shared/planner'
@@ -7,8 +8,7 @@ import { assignmentsOf } from '#shared/assignments'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, hour, kindNames, weekDays } from './planner'
 
-const ink = '#2b1d16', muted = '#6b5446', crema = '#a3612a'
-const foam = '#f3e9dd', paper = '#faf6f0', line = '#e6dacb'
+const { espresso: ink, muted, crema, foam, paper, line, caramel } = palette.light
 
 /** Clip overnight events to the local date printed in this column. */
 function eventHours(item: PlannerItem, date: Date) {
@@ -120,7 +120,7 @@ function weekTable(days: Date[], items: PlannerItem[], compact: boolean, keepCol
     layout: {
       fillColor: i => i > 0 && i % 2 === 0 ? paper : null,
       hLineWidth: i => i === 1 ? 1 : 0.5,
-      hLineColor: i => i === 1 ? '#c59248' : line,
+      hLineColor: i => i === 1 ? caramel : line,
       vLineWidth: () => 0.5,
       vLineColor: () => line,
       paddingLeft: () => compact ? 5 : 7,

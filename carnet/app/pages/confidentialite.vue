@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { durationLabel } from '@cafe-latte/base/instance'
+import { durationLabel } from '@cafe-latte/web/instance'
 
 const { data: instance, error, refresh } = usePublicInstance()
 const durations = computed(() => instance.value?.durations)

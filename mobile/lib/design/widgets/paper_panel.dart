@@ -26,8 +26,8 @@ class PaperPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: color ?? context.palette.cream,
-      border: Border.all(color: border ?? context.palette.edge),
+      color: color ?? context.palette.page,
+      border: Border.all(color: border ?? context.palette.line),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Padding(padding: padding, child: child),

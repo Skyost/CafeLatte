@@ -1,0 +1,79 @@
+// Build the platform-specific files from the shared sources without loading Nuxt or Flutter.
+// Only recompiling a changed logo requires the Flutter companion's Dart dependencies.
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { holidayZones, publicHolidayTerritories } from '../../packages/shared/calendar.ts'
+import { palette } from '../../packages/shared/palette.ts'
+
+const root = new URL('../../', import.meta.url)
+const check = process.argv.includes('--check')
+
+/** Verify or update one tracked output, leaving identical files untouched. */
+function output(path: string, source: string, body: string) {
+  const file = new URL(path, root)
+  const content = `// Generated from packages/shared/${source} by pnpm generate:shared.\n\n${body}\n`
+  if (existsSync(file) && readFileSync(file, 'utf8') === content) return
+  if (check) throw Error(path + ' is out of date. Run pnpm generate:shared.')
+  writeFileSync(file, content)
+}
+
+/** Quote a literal without allowing Dart interpolation in labels. */
+function dartString(value: string) {
+  return `'${value.replace(/[\\'$]/g, character => '\\' + character)}'`
+}
+
+const scss: string[] = []
+const dart = ['part of \'app_theme.dart\';']
+for (const [theme, colors] of Object.entries(palette)) {
+  const properties: string[] = []
+  const dartProperties = [`  brightness: Brightness.${theme},`]
+  for (const [key, value] of Object.entries(colors)) {
+    if (!/^#[0-9a-f]{6}$/.test(value)) throw Error('Expected a hexadecimal color for ' + key)
+    const cssKey = key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase())
+    const shortHex = value.replace(/^#(.)\1(.)\2(.)\3$/, '#$1$2$3')
+    properties.push(`  --${cssKey}: ${shortHex};`)
+    dartProperties.push(`  ${key}: Color(0xff${value.slice(1)}),`)
+  }
+  scss.push(`@mixin ${theme} {\n${properties.join('\n')}\n}`)
+  dart.push(`const _${theme}Palette = LattePalette._(\n${dartProperties.join('\n')}\n);`)
+}
+output('packages/web/app/assets/styles/_palette.scss', 'palette.ts', scss.join('\n\n'))
+output('mobile/lib/design/theme/palette.g.dart', 'palette.ts', dart.join('\n\n'))
+
+const zones = holidayZones.map(zone => '  ' + dartString(zone) + ',')
+const territories = Object.entries(publicHolidayTerritories).map(([key, label]) => `  ${dartString(key)}: ${dartString(label)},`)
+output('packages/shared/lib/calendar.dart', 'calendar.ts', [
+  '/// School zones in the wording of the official dataset.',
+  'const holidayZones = <String>[', ...zones, '];', '',
+  '/// Territory identifiers and labels of the French public holiday calendar.',
+  'const publicHolidayTerritories = <String, String>{', ...territories, '};'
+].join('\n'))
+
+// Flutter displays precompiled vector graphics. A manifest of fingerprints lets the check run without Dart.
+const brand = 'packages/shared/assets/brand/'
+const compiled = 'mobile/assets/brand/'
+const manifestPath = compiled + 'sources.g.json'
+const fingerprint = (path: string) => existsSync(new URL(path, root))
+  ? createHash('sha256').update(readFileSync(new URL(path, root))).digest('hex')
+  : null
+const logos = ['logo', 'logo-reversed']
+const recorded = existsSync(new URL(manifestPath, root))
+  ? JSON.parse(readFileSync(new URL(manifestPath, root), 'utf8')) as Record<string, { svg: string, vec: string }>
+  : {}
+const manifest: Record<string, { svg: string, vec: string }> = {}
+for (const name of logos) {
+  const svg = fingerprint(brand + name + '.svg')!
+  if (recorded[name]?.svg !== svg || recorded[name]?.vec !== fingerprint(compiled + name + '.vec')) {
+    if (check) throw Error(compiled + name + '.vec is out of date. Run pnpm generate:shared.')
+    execFileSync('dart', ['run', 'vector_graphics_compiler',
+      '--input', fileURLToPath(new URL(brand + name + '.svg', root)),
+      '--output', fileURLToPath(new URL(compiled + name + '.vec', root))
+    ], { cwd: fileURLToPath(new URL('mobile', root)), stdio: 'inherit' })
+  }
+  manifest[name] = { svg, vec: fingerprint(compiled + name + '.vec')! }
+}
+const manifestContent = JSON.stringify(manifest, null, 2) + '\n'
+if (!check && JSON.stringify(recorded, null, 2) + '\n' !== manifestContent)
+  writeFileSync(new URL(manifestPath, root), manifestContent)

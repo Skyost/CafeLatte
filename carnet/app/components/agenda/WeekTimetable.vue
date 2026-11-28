@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { timetableNotice } from '#shared/planner'
 import { Plus } from '@lucide/vue'
-import type { AgendaHoliday } from '@cafe-latte/base/notebook'
+import type { AgendaHoliday } from '@cafe-latte/web/notebook'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, hour, plusDays } from '~/utils/planner'
 

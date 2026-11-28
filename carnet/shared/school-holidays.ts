@@ -1,9 +1,6 @@
-/** School zones published by the French education ministry, in the wording of its open data. */
-export const holidayZones = [
-  'Zone A', 'Zone B', 'Zone C', 'Corse', 'Guadeloupe', 'Guyane', 'Martinique', 'Mayotte',
-  'Nouvelle Calédonie', 'Polynésie', 'Réunion', 'Saint Pierre et Miquelon', 'Wallis et Futuna'
-] as const
+import { holidayZones } from '@cafe-latte/shared/calendar'
 
+export { holidayZones }
 export type HolidayZone = (typeof holidayZones)[number]
 
 /** A period without lessons. Classes stop at `start` and resume at `end`, both ISO instants. */

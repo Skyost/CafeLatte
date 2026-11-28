@@ -67,7 +67,7 @@ class _BoardBackgroundState extends State<BoardBackground> {
                         snapshot.data?.credit ?? translations.board.photoFallback,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: LattePalette.light.cream, fontSize: 12),
+                        style: TextStyle(color: LattePalette.light.page, fontSize: 12),
                       ),
                     ),
                   ),

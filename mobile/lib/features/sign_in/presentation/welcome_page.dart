@@ -181,8 +181,8 @@ class _Choice extends StatelessWidget {
       onPress: onPress,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: primary ? palette.chromeRaised : palette.cream,
-          border: primary ? null : Border.all(color: palette.edge),
+          color: primary ? palette.chromeRaised : palette.page,
+          border: primary ? null : Border.all(color: palette.line),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Padding(

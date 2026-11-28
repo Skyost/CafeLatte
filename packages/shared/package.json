@@ -1,0 +1,12 @@
+{
+  "name": "@cafe-latte/shared",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./brand/*": "./assets/brand/*",
+    "./calendar": "./calendar.ts",
+    "./palette": "./palette.ts"
+  }
+}

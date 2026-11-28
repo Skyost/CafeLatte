@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import examples from '../../packages/shared/fixtures/school-holidays.json' with { type: 'json' }
 import { holidayAt, holidayQuery, readHolidays } from '../shared/school-holidays.ts'
 
 test('les vacances des élèves sont lues une fois par période et sans les dates des enseignants', () => {
@@ -17,10 +18,9 @@ test('les vacances des élèves sont lues une fois par période et sans les date
 })
 
 test('un cours est en vacances du samedi du départ jusqu’à la reprise du lundi', () => {
-  const holidays = readHolidays([{ description: 'Vacances de Noël', start_date: '2026-12-18T23:00:00+00:00', end_date: '2027-01-03T23:00:00+00:00', population: '-' }])
-  assert.equal(holidayAt('2026-12-18T08:00:00+01:00', holidays), undefined)
-  assert.equal(holidayAt('2026-12-24T08:00:00+01:00', holidays)?.name, 'Vacances de Noël')
-  assert.equal(holidayAt('2027-01-04T08:00:00+01:00', holidays), undefined)
+  const holidays = readHolidays(examples.records)
+  for (const { at, inHoliday } of examples.instants)
+    assert.equal(holidayAt(at, holidays) !== undefined, inHoliday, at)
 })
 
 test('la requête ne demande que la zone choisie, regroupée par période', () => {

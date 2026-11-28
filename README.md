@@ -1,7 +1,7 @@
 <h1>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="packages/base/public/brand/cafe-latte-inverse.svg">
-    <img src="packages/base/public/brand/cafe-latte-signature.svg" alt="Café Latte" width="300">
+    <source media="(prefers-color-scheme: dark)" srcset="packages/shared/assets/brand/logo-reversed.svg">
+    <img src="packages/shared/assets/brand/logo.svg" alt="Café Latte" width="300">
   </picture>
 </h1>
 
@@ -33,11 +33,14 @@ Ouvrez le carnet local pour essayer l’agenda sans compte. Pour tester la synch
 | [Carnet](carnet/README.md) | Agenda, liaison PRONOTE et sauvegardes. Application Nuxt et API Nitro. |
 | [Compagnon mobile](mobile/README.md) | Carnet hors ligne et rappels sur Android et iOS. Application Flutter. |
 | [Vitrine](vitrine/README.md) | Accueil, tarifs et FAQ. Site statique généré par Nuxt. |
-| [Socle commun](packages/base/README.md) | Composants Vue, styles et navigation partagés par les deux applications web. |
+| [Socle web](packages/web/README.md) | Composants Vue, styles et navigation partagés par les deux applications web. |
+| [Ressources communes](packages/shared/README.md) | Palette, logos, zones scolaires et jeux de données de test du web et du mobile. |
 
 ## Vérifier une modification
 
 Depuis la racine, `pnpm lint` et `pnpm typecheck` vérifient le code web. Lancez ensuite `pnpm build` puis `pnpm test` pour tester le carnet et les pages HTML générées. Les versions des bibliothèques partagées sont dans le [catalogue pnpm](pnpm-workspace.yaml).
+
+Après avoir modifié la [palette](packages/shared/palette.ts), le [catalogue des zones et territoires](packages/shared/calendar.ts) ou les [logos](packages/shared/assets/brand/), lancez `pnpm generate:shared`. Les fichiers SCSS et Dart et les logos compilés pour Flutter sont versionnés pour que le compagnon puisse se construire avec Flutter seul. `pnpm test` vérifie qu’ils sont à jour.
 
 Pour les parcours navigateur, installez Chromium avec `pnpm --dir carnet exec playwright-core install chromium`, laissez `pnpm dev` ouvert et lancez `pnpm test:navigation` dans un autre terminal. Le compagnon a ses propres [commandes de vérification](mobile/README.md#lancer-en-développement).
 

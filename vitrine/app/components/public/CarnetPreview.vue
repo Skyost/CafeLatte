@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleUserRound } from '@lucide/vue'
-import { sectionNames, type AgendaEntry } from '@cafe-latte/base/notebook'
+import { sectionNames, type AgendaEntry } from '@cafe-latte/web/notebook'
 
 // Wall times keep the example on the same school day during prerendering and hydration.
 const dates = Array.from({ length: 7 }, (_, i) => new Date(2026, 9, 12 + i, 12))

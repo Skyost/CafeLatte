@@ -172,7 +172,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                   Expanded(
                     child: Text(
                       name.text.trim().isEmpty ? translations.common.board : name.text.trim(),
-                      style: display.copyWith(fontSize: 22, color: LattePalette.light.cream),
+                      style: display.copyWith(fontSize: 22, color: LattePalette.light.page),
                     ),
                   ),
                   FButton(
@@ -357,14 +357,14 @@ class _ModuleChip extends StatelessWidget {
                 Icon(
                   moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
                   size: 14,
-                  color: timer ? chalkAccent : LattePalette.light.cream,
+                  color: timer ? chalkAccent : LattePalette.light.page,
                 ),
                 const SizedBox(width: 5),
                 Text(
                   moduleNames[module['type']] ?? translations.board.module,
                   style: TextStyle(
                     fontSize: 12,
-                    color: timer ? chalkAccent : LattePalette.light.cream,
+                    color: timer ? chalkAccent : LattePalette.light.page,
                   ),
                 ),
               ],
@@ -380,7 +380,7 @@ class _ModuleChip extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: display.copyWith(
                 fontSize: module['type'] == 'instruction' ? 16 : 26,
-                color: timer ? LattePalette.light.ink : LattePalette.light.cream,
+                color: timer ? LattePalette.light.ink : LattePalette.light.page,
               ),
             ),
           ],
@@ -542,11 +542,11 @@ class _ProjectionState extends State<_Projection> {
     childPad: false,
     scaffoldStyle: const .delta(backgroundColor: chalkboard),
     header: FHeader.nested(
-      title: Text(widget.title, style: TextStyle(color: LattePalette.light.cream)),
+      title: Text(widget.title, style: TextStyle(color: LattePalette.light.page)),
       style: .delta(
-        titleTextStyle: .delta(color: LattePalette.light.cream),
+        titleTextStyle: .delta(color: LattePalette.light.page),
         actionStyle: .delta(
-          iconStyle: .delta([.all(.delta(color: LattePalette.light.cream))]),
+          iconStyle: .delta([.all(.delta(color: LattePalette.light.page))]),
         ),
       ),
       prefixes: [
@@ -640,14 +640,14 @@ class _ProjectedModule extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool timer = module['type'] == 'timer';
     final bool light = timer || module['type'] == 'instruction';
-    final Color text = light ? LattePalette.light.ink : LattePalette.light.cream;
+    final Color text = light ? LattePalette.light.ink : LattePalette.light.page;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: timer
             ? const Color(0xffefe3bf)
             : light
-            ? LattePalette.light.cream
+            ? LattePalette.light.page
             : const Color(0x33ffffff),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0x22ffffff)),
@@ -660,12 +660,12 @@ class _ProjectedModule extends StatelessWidget {
               Icon(
                 moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
                 size: 16,
-                color: light ? chalkAccent : LattePalette.light.cream,
+                color: light ? chalkAccent : LattePalette.light.page,
               ),
               const SizedBox(width: 6),
               Text(
                 moduleNames[module['type']] ?? translations.board.module,
-                style: TextStyle(color: light ? chalkAccent : LattePalette.light.cream),
+                style: TextStyle(color: light ? chalkAccent : LattePalette.light.page),
               ),
             ],
           ),

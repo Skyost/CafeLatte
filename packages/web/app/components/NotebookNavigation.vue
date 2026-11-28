@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CalendarDays, Link2, Monitor, School, StickyNote } from '@lucide/vue'
 import { NuxtLink } from '#components'
-import { sectionNames, sectionPaths, type Section } from '@cafe-latte/base/notebook'
+import { sectionNames, sectionPaths, type Section } from '@cafe-latte/web/notebook'
 
 /** A static selection illustrates the sidebar without introducing links into the demo. */
 defineProps<{ illustration?: Section }>()

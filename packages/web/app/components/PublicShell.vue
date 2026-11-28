@@ -159,7 +159,7 @@ watch(() => route.fullPath, () => {
 </template>
 
 <style scoped lang="scss">
-@use '@cafe-latte/base/styles/typography';
+@use '@cafe-latte/web/styles/typography';
 
 .about-link {
   width: fit-content;

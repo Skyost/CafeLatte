@@ -1,4 +1,4 @@
-import type { AgendaHoliday } from '@cafe-latte/base/notebook'
+import type { AgendaHoliday } from '@cafe-latte/web/notebook'
 import { publicHolidayTerritories, territoryForZone, type HolidayTerritory } from '#shared/public-holidays'
 import { holidayAt } from '#shared/school-holidays'
 import { dateKey } from '~/utils/planner'

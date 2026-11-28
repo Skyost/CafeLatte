@@ -1,13 +1,17 @@
 <script setup lang="ts">
 // `inverse` is for roasted surfaces, which stay dark in both themes. Elsewhere the logo follows the theme.
 defineProps<{ inverse?: boolean }>()
+
+// Both apps serve the original shared artwork at the same public URLs.
+const signature = '/brand/logo.svg'
+const inverseSignature = '/brand/logo-reversed.svg'
 </script>
 
 <template>
   <img
     v-if="inverse"
     class="brand"
-    src="/brand/cafe-latte-inverse.svg"
+    :src="inverseSignature"
     width="586"
     height="144"
     alt="Café Latte"
@@ -18,13 +22,13 @@ defineProps<{ inverse?: boolean }>()
   >
     <img
       class="latte-brand-light"
-      src="/brand/cafe-latte-signature.svg"
+      :src="signature"
       width="586"
       height="144"
       alt="Café Latte"
     ><img
       class="latte-brand-dark"
-      src="/brand/cafe-latte-inverse.svg"
+      :src="inverseSignature"
       width="586"
       height="144"
       alt=""

@@ -5,7 +5,7 @@ export function usePublicPageSeo({ title, description }: {
 }) {
   const { origin } = useAppConfig()
   const { path } = useRoute()
-  const image = origin + '/brand/cafe-latte-partage.png'
+  const image = origin + '/brand/share.png'
   const alt = 'Café Latte. ' + tagline + '. Un livre ouvert se dessine dans la mousse d’une tasse.'
 
   if (origin) useHead({ link: [{ rel: 'canonical', href: origin + path }] })

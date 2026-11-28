@@ -1,4 +1,4 @@
-import { httpOrigin } from '@cafe-latte/base/origin'
+import { httpOrigin } from '@cafe-latte/web/origin'
 
 const origin = httpOrigin(process.env.CAFELATTE_SITE_ORIGIN)
 const carnetOrigin = httpOrigin(process.env.CAFELATTE_CARNET_ORIGIN
@@ -10,7 +10,7 @@ if (carnetOrigin && carnetOrigin !== origin) {
 }
 
 export default defineNuxtConfig({
-  extends: ['@cafe-latte/base'],
+  extends: ['@cafe-latte/web'],
   modules: ['@nuxtjs/robots', ...(origin ? ['@nuxtjs/sitemap'] : [])],
   app: { buildAssetsDir: '/_vitrine/' },
   css: ['~/assets/styles/main.scss'],

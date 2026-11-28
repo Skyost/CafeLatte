@@ -1,8 +1,11 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte_shared/calendar.dart' show publicHolidayTerritories;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
+
+export 'package:cafe_latte_shared/calendar.dart' show publicHolidayTerritories;
 
 /// Holidays of a zone, downloaded once per launch from the public dataset.
 ///
@@ -29,23 +32,6 @@ class HolidayZone extends Notifier<String?> {
     state = zone;
   }
 }
-
-/// Territories covered by the official French public holiday calendar.
-const publicHolidayTerritories = {
-  'metropole': 'Métropole',
-  'alsace-moselle': 'Alsace-Moselle',
-  'guadeloupe': 'Guadeloupe',
-  'guyane': 'Guyane',
-  'martinique': 'Martinique',
-  'mayotte': 'Mayotte',
-  'nouvelle-caledonie': 'Nouvelle Calédonie',
-  'polynesie-francaise': 'Polynésie',
-  'la-reunion': 'Réunion',
-  'saint-barthelemy': 'Saint-Barthélemy',
-  'saint-martin': 'Saint-Martin',
-  'saint-pierre-et-miquelon': 'Saint Pierre et Miquelon',
-  'wallis-et-futuna': 'Wallis et Futuna',
-};
 
 /// Match overseas schools to their territory and use the national calendar elsewhere.
 String territoryForZone(String? zone) => publicHolidayTerritories.entries.where((e) => e.value == zone).firstOrNull?.key ?? 'metropole';

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/editor/domain/repeat.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
@@ -30,6 +33,14 @@ class LocalWorkspace extends Workspace {
 }
 
 void main() {
+  test('les vacances commencent au départ et se terminent à la reprise, comme sur le web', () {
+    final Json sample = jsonDecode(File('../packages/shared/fixtures/school-holidays.json').readAsStringSync()) as Json;
+    final List<SchoolHoliday> holidays = readHolidays(sample['records']);
+    for (final Json instant in (sample['instants'] as List<dynamic>).cast<Json>()) {
+      check(holidayAt(DateTime.parse(instant['at'] as String), holidays) != null).equals(instant['inHoliday'] as bool);
+    }
+  });
+
   test('une règle reçue du web couvre les prochaines séances et se retire hors ligne', () {
     final LocalWorkspace w = LocalWorkspace();
     final String scope = w.session!.scope;

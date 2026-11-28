@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T extends AgendaEntry">
 import { BookOpen, CalendarDays, Check, ChevronRight, MapPin } from '@lucide/vue'
-import { kindNames, type AgendaEntry } from '@cafe-latte/base/notebook'
+import { kindNames, type AgendaEntry } from '@cafe-latte/web/notebook'
 
 const props = defineProps<{
   day: Date

@@ -13,7 +13,7 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
     mainAxisMaxRatio: null,
     builder: (context) => DecoratedBox(
       decoration: BoxDecoration(
-        color: context.palette.cream,
+        color: context.palette.page,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: SafeArea(

@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 void main() {
-  final Uint8List fixture = File('../carnet/tests/fixtures/notebook-v1.json').readAsBytesSync();
+  final Uint8List fixture = File('../packages/shared/fixtures/notebook-v1.json').readAsBytesSync();
   test('restauration web vers mobile hors ligne, puis export avec les mêmes fichiers et identifiants', () async {
     final db = AgendaStore(db: sqlite3.openInMemory());
     addTearDown(db.db.close);
