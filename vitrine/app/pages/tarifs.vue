@@ -383,7 +383,6 @@ usePublicPageSeo({
 }
 
 .price-terms {
-  max-width: 85ch;
   font-size: 0.85rem;
   color: var(--muted);
   margin-top: 17px;
