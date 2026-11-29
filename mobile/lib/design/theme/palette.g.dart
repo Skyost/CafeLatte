@@ -54,8 +54,14 @@ const _darkPalette = LattePalette._(
   shadow: Color(0xff000000),
 );
 
-/// Class screen background that keeps its color whatever the theme.
+/// Class screen color that stays the same whatever the theme.
 const boardGreen = Color(0xff213f34);
 
-/// Class screen background that keeps its color whatever the theme.
+/// Class screen color that stays the same whatever the theme.
 const boardSlate = Color(0xff344454);
+
+/// Class screen color that stays the same whatever the theme.
+const boardCaption = Color(0xff111111);
+
+/// Class screen color that stays the same whatever the theme.
+const boardCaptionInk = Color(0xffffffff);

@@ -75,7 +75,7 @@ const round = computed(() => drawRound(props.widget.text, props.widget.drawn))
   gap: .5em;
   max-width: 100%;
   color: var(--module-label);
-  font-size: clamp(.82rem, 1vw, 1rem);
+  font-size: var(--activity-controls, clamp(.82rem, 1vw, 1rem));
 
   strong {
     font: 400 var(--activity-size, clamp(.82rem, 13cqw, 2.5rem)) / 1.08 var(--serif);
@@ -88,13 +88,19 @@ const round = computed(() => drawRound(props.widget.text, props.widget.drawn))
     display: inline-flex;
     justify-content: center;
     align-items: center;
-    min-height: 32px;
+    min-height: max(28px, 2.1em);
     border-radius: 6px;
+    font-size: inherit;
     color: var(--module-label);
     background: var(--page);
 
     &:enabled:hover:not([aria-pressed='true']) {
       background: var(--foam);
+    }
+
+    svg {
+      width: 1.25em;
+      height: 1.25em;
     }
   }
 }

@@ -18,6 +18,8 @@ const emit = defineEmits<{ update: [BoardWidget, Pick<BoardWidget, 'voice' | 'dr
 const heading = computed(() => props.projected ? 'h2' : 'h3')
 const canvas = useTemplateRef('canvas')
 const cells = computed(() => gridCells(props.widgets, props.columns))
+/** Module whose handles stay visible after a tap, since touch screens have no hover. */
+const selected = ref<string>()
 function placement(widget: BoardWidget, index: number) {
   if (props.mode === 'free' && widget.frame) {
     const { x, y, width, height } = widget.frame
@@ -34,13 +36,15 @@ function placement(widget: BoardWidget, index: number) {
     class="widget-grid"
     :class="{ projected, free: mode === 'free' }"
     :style="{ '--cols': columns }"
+    @pointerdown.self="selected = undefined"
   >
     <section
       v-for="(w, index) in widgets"
       :key="w.id"
       class="widget"
-      :class="'module-' + w.type"
+      :class="['module-' + w.type, { selected: selected === w.id }]"
       :style="placement(w, index)"
+      @pointerdown="selected = w.id"
     >
       <template v-if="mode === 'free' && !projected && w.frame">
         <BoardPlacementHandle
@@ -173,11 +177,12 @@ function placement(widget: BoardWidget, index: number) {
 
 .projected {
   --activity-size: clamp(1.25rem, 13cqw, 6rem);
+  --activity-controls: clamp(1rem, 1.7vw, 2rem);
 
   flex: 1;
   min-height: 0;
   grid-auto-rows: minmax(min-content, 1fr);
-  margin-top: 3vh;
+  margin-top: 0;
   gap: 2vw;
 
   .widget {
@@ -206,12 +211,12 @@ function placement(widget: BoardWidget, index: number) {
 
 .widget-grid.free {
   --activity-size: clamp(1rem, min(13cqw, 24cqh), 5rem);
+  --activity-controls: clamp(.72rem, min(6cqw, 10cqh), var(--controls-max, 1rem));
 
   display: block;
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  min-height: 260px;
 
   .widget {
     position: absolute;
@@ -246,6 +251,12 @@ function placement(widget: BoardWidget, index: number) {
     width: clamp(24px, 14cqw, 48px);
     height: clamp(24px, 18cqh, 38px);
   }
+
+  // Handles only show on the module being placed, so that they never hide the content of the others.
+  .widget:not(:hover, :focus-within, .selected) :deep(.placement-handle) {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 .widget-grid.free.projected {
@@ -253,9 +264,11 @@ function placement(widget: BoardWidget, index: number) {
   --instruction-max: 2.5rem;
   --caption-max: 1.8rem;
   --label-max: 1.5rem;
+  --controls-max: 1.8rem;
 
-  aspect-ratio: auto;
-  min-height: 200px;
+  flex: none;
+  width: min(100cqw, 100cqh * 16 / 9);
+  margin: auto;
 }
 
 @media (width <= 720px) {

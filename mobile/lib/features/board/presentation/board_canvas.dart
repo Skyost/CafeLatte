@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
@@ -31,7 +29,8 @@ class BoardCanvas extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       if (free) {
-        final Size size = Size(box.maxWidth, box.hasBoundedHeight ? box.maxHeight : math.max(260, box.maxWidth * 9 / 16));
+        // The editor shows the 16:9 proportions of the projection.
+        final Size size = Size(box.maxWidth, box.hasBoundedHeight ? box.maxHeight : box.maxWidth * 9 / 16);
         return SizedBox.fromSize(
           size: size,
           child: Stack(

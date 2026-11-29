@@ -30,8 +30,7 @@ class _BoardBackgroundState extends State<BoardBackground> {
   Future<BoardPhoto>? photo;
   @override
   Widget build(BuildContext context) {
-    final DateTime now = DateTime.now();
-    final DateTime today = DateUtils.dateOnly(widget.source == 'met' ? now.toUtc() : now);
+    final DateTime today = DateUtils.dateOnly(DateTime.now());
     final next = '${widget.origin}/${widget.source}/$today';
     if (key != next) {
       key = next;
@@ -49,7 +48,8 @@ class _BoardBackgroundState extends State<BoardBackground> {
               Image.network(
                 snapshot.data!.url,
                 fit: BoxFit.cover,
-                color: const Color(0x66203930),
+                // Artworks get a lighter veil than photos.
+                color: widget.source == 'met' ? const Color(0x2e203930) : const Color(0x66203930),
                 colorBlendMode: BlendMode.darken,
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
@@ -76,10 +76,10 @@ class BoardCaption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(color: const Color(0xff111111), borderRadius: BorderRadius.circular(5)),
+    decoration: BoxDecoration(color: boardCaption, borderRadius: BorderRadius.circular(5)),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Text(text, style: const TextStyle(color: Color(0xffffffff), fontSize: 12)),
+      child: Text(text, style: const TextStyle(color: boardCaptionInk, fontSize: 12)),
     ),
   );
 }

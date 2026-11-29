@@ -238,7 +238,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                   columns: columns,
                   free: free,
                   onPlace: (module, frame) => setState(() => module['frame'] = frame),
-                  builder: (module) => _ModuleChip(module: module, onPress: () => configure(module['type'] as String, module)),
+                  builder: (module) => _ModuleChip(module: module, placing: free, onPress: () => configure(module['type'] as String, module)),
                 ),
               if (free && modules.isNotEmpty)
                 Padding(
@@ -384,8 +384,11 @@ Color? _modulePaper(Object? type, {bool preview = false}) => switch (type) {
 };
 
 class _ModuleChip extends StatelessWidget {
-  const _ModuleChip({required this.module, required this.onPress});
+  const _ModuleChip({required this.module, required this.placing, required this.onPress});
   final Json module;
+
+  /// Keeps the content clear of the placement handles in the corners.
+  final bool placing;
   final VoidCallback onPress;
   @override
   Widget build(BuildContext context) {
@@ -395,7 +398,7 @@ class _ModuleChip extends StatelessWidget {
       onPress: onPress,
       semanticsLabel: moduleNames[module['type']],
       child: Container(
-        padding: const EdgeInsets.all(6),
+        padding: placing ? const EdgeInsets.symmetric(horizontal: 36, vertical: 6) : const EdgeInsets.all(6),
         decoration: BoxDecoration(
           color: paper ?? const Color(0x33ffffff),
           borderRadius: BorderRadius.circular(8),
@@ -486,7 +489,7 @@ class _ModuleDialogState extends State<_ModuleDialog> {
 
   void submit() {
     final int? minutes = int.tryParse(field.text.trim());
-    if (widget.type == 'timer' && (minutes == null || minutes < 1 || minutes > 180)) {
+    if (widget.type == 'timer' && (minutes == null || minutes < 1 || minutes > 240)) {
       setState(() => error = translations.board.timerRange);
       return;
     }
@@ -671,7 +674,10 @@ class _ProjectionState extends State<_Projection> {
             return widget.free
                 ? Padding(
                     padding: const EdgeInsets.all(14),
-                    child: SizedBox.expand(child: canvas),
+                    // Same proportions as the editor, with bands on other screens.
+                    child: Center(
+                      child: AspectRatio(aspectRatio: 16 / 9, child: canvas),
+                    ),
                   )
                 : SingleChildScrollView(padding: const EdgeInsets.all(14), child: canvas);
           },

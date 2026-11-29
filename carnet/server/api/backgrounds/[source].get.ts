@@ -1,11 +1,14 @@
 import artworks from '@cafe-latte/shared/artworks.json'
 import { DomUtils, parseDocument } from 'htmlparser2'
 
+/** The artwork changes at midnight in France, like the other photos of the day. */
+const artworkDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date())
+
 export default defineCachedEventHandler(
   async (event) => {
     const source = getRouterParam(event, 'source')
     if (source === 'met') {
-      const day = Math.floor(Date.now() / 86_400_000)
+      const day = Date.parse(artworkDay() + 'T00:00:00Z') / 86_400_000
       const work = artworks[day % artworks.length]!
       return { url: work.image, credit: 'The Met · ' + work.title + ' · ' + work.artist, page: 'https://www.metmuseum.org/art/collection/search/' + work.id }
     }
@@ -50,7 +53,7 @@ export default defineCachedEventHandler(
     maxAge: 3600,
     getKey(event) {
       const source = getRouterParam(event, 'source') || ''
-      return source === 'met' ? source + '-' + new Date().toISOString().slice(0, 10) : source
+      return source === 'met' ? source + '-' + artworkDay() : source
     }
   }
 )

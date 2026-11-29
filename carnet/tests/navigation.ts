@@ -198,6 +198,30 @@ test('la disposition libre est conservée après réouverture et en projection',
   const projection = page.getByRole('dialog')
   assert.equal(await projection.locator('.module-timer').getAttribute('style'), frame)
   assert.equal(await projection.locator('.placement-handle').count(), 0)
+  // A portrait screen shows the composition at the editor's proportions, with bands around it.
+  const stage = await projection.locator('.widget-grid.free').boundingBox()
+  assert.ok(stage && Math.abs(stage.width / stage.height - 16 / 9) < 0.02)
+})
+
+test('un tirage en classe ne compte pas comme une modification de l’écran', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.goto(new URL('/connexion?carnet=local', origin).href)
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  await page.goto(new URL('/carnet/ecran', origin).href)
+  await page.getByRole('button', { name: 'Ajouter un module Tirage au sort' }).click()
+  await page.locator('.module-draw textarea').fill('Ocre\nIndigo')
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await page.getByText('Écran enregistré.').waitFor()
+  await page.getByRole('button', { name: 'Projeter' }).click()
+  const projection = page.getByRole('dialog')
+  await projection.getByRole('button', { name: 'Tirer au sort' }).click()
+  await projection.getByText('1 sur 2').waitFor()
+  await projection.getByRole('button', { name: 'Quitter la projection' }).click()
+  await page.getByRole('button', { name: 'Nouveau', exact: true }).click()
+  assert.equal(await page.getByText('Abandonner les modifications ?').count(), 0)
+  assert.equal(await page.locator('.board-title h2').innerText(), 'Mon écran')
 })
 
 for (const width of [1280, 390]) {

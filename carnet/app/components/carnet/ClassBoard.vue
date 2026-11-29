@@ -22,7 +22,7 @@ const background = ref<Background>('chalk')
 const photo = ref<{ url: string, credit: string, page: string }>()
 const photoStatus = ref('')
 const now = ref(new Date())
-const photoDay = computed(() => background.value === 'met' ? now.value.toISOString().slice(0, 10) : now.value.toDateString())
+const photoDay = computed(() => now.value.toDateString())
 watch([background, photoDay], async ([source], _, onCleanup) => {
   let active = true
   onCleanup(() => {
@@ -46,14 +46,17 @@ watch([background, photoDay], async ([source], _, onCleanup) => {
 })
 const boardStyle = computed(() => photo.value
   ? {
-      backgroundImage: 'linear-gradient(var(--photo-shade), var(--photo-shade)), url(' + JSON.stringify(photo.value.url) + ')',
+      // Artworks get a lighter veil, kept dark behind the title only.
+      backgroundImage: (background.value === 'met'
+        ? 'linear-gradient(var(--photo-shade), var(--artwork-shade) 9rem)'
+        : 'linear-gradient(var(--photo-shade), var(--photo-shade))') + ', url(' + JSON.stringify(photo.value.url) + ')',
       backgroundSize: 'cover', backgroundPosition: 'center'
     }
   : background.value === 'slate' ? { background: 'var(--board-slate)' } : undefined)
 const backgrounds = [
   { value: 'chalk', label: 'Tableau vert', icon: null }, { value: 'slate', label: 'Ardoise bleue', icon: null },
-  { value: 'bing', label: 'Bing du jour', icon: Mountain }, { value: 'nasa', label: 'NASA du jour', icon: Orbit },
-  { value: 'met', label: 'Le Met · Œuvre du jour', icon: Landmark }
+  { value: 'bing', label: 'Photo Bing', icon: Mountain }, { value: 'nasa', label: 'Image de la NASA', icon: Orbit },
+  { value: 'met', label: 'Œuvre du Met', icon: Landmark }
 ] as const satisfies ReadonlyArray<{ value: Background, label: string, icon: typeof Mountain | null }>
 const widgets = ref<Widget[]>([])
 const dirty = ref(false)
@@ -120,6 +123,10 @@ function edit() {
 function updateWidget(widget: Widget, patch: Pick<Widget, 'voice' | 'drawn'>) {
   Object.assign(widget, patch)
   edit()
+}
+// Drawing a name or changing the voice level during class is not an edit of the screen, like starting a timer.
+function play(widget: Widget, patch: Pick<Widget, 'voice' | 'drawn'>) {
+  Object.assign(widget, patch)
 }
 function updateRoster(widget: Widget, text: string) {
   widget.text = text
@@ -334,7 +341,7 @@ async function chooseScreen(event: Event) {
         :duration="duration"
         :running="running"
         @place="place"
-        @update="updateWidget"
+        @update="play"
         @toggle="toggleTimer"
         @reset="timerStates.delete($event)"
       />
@@ -342,7 +349,7 @@ async function chooseScreen(event: Event) {
         v-if="mode === 'free' && widgets.length"
         class="placement-hint"
       >
-        Utilisez les poignées pour déplacer et redimensionner les modules, à la souris, au toucher ou avec les flèches du clavier.
+        Survolez ou touchez un module pour afficher ses poignées, puis déplacez-le ou redimensionnez-le. Les flèches du clavier fonctionnent aussi.
       </p>
     </div>
     <form
@@ -582,18 +589,20 @@ async function chooseScreen(event: Event) {
           target="_blank"
           rel="noopener noreferrer"
         >{{ photo.credit }}</a>
-        <BoardWidgets
-          :widgets="widgets"
-          :columns="columns"
-          :mode="mode"
-          :now="now"
-          projected
-          :duration="duration"
-          :running="running"
-          @update="updateWidget"
-          @toggle="toggleTimer"
-          @reset="timerStates.delete($event)"
-        />
+        <div class="projection-stage">
+          <BoardWidgets
+            :widgets="widgets"
+            :columns="columns"
+            :mode="mode"
+            :now="now"
+            projected
+            :duration="duration"
+            :running="running"
+            @update="play"
+            @toggle="toggleTimer"
+            @reset="timerStates.delete($event)"
+          />
+        </div>
       </dialog>
     </Teleport>
   </div>
@@ -632,11 +641,11 @@ async function chooseScreen(event: Event) {
 .placement-hint {
   margin-top: .8rem;
   font-size: .85rem;
-  color: #fff;
+  color: var(--board-caption-ink);
   width: fit-content;
   border-radius: 5px;
   padding: .25rem .45rem;
-  background: #111;
+  background: var(--board-caption);
 }
 
 .module-grid-options {
@@ -657,6 +666,7 @@ async function chooseScreen(event: Event) {
 .board-shell,
 .projection {
   --photo-shade: color-mix(in srgb, var(--shadow) 65%, transparent);
+  --artwork-shade: color-mix(in srgb, var(--shadow) 22%, transparent);
 
   background: var(--board-green);
   color: var(--page);
@@ -950,10 +960,20 @@ async function chooseScreen(event: Event) {
   max-width: 100%;
   margin-block: .6rem;
   padding: .25rem .55rem;
-  background: #111;
-  color: #fff;
+  background: var(--board-caption);
+  color: var(--board-caption-ink);
   border-radius: 5px;
   font-size: .8rem;
+}
+
+// Keeps the free composition at the proportions of the editor, with bands around it on other screens.
+.projection-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 3vh;
+  container-type: size;
 }
 
 @media (width <= 465px) {

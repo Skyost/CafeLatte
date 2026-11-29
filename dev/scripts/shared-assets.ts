@@ -49,7 +49,7 @@ for (const [theme, colors] of Object.entries(palette)) {
 const boardColors = Object.entries(board).map(([key, value]) => ({ key: 'board' + key[0]!.toUpperCase() + key.slice(1), value }))
 scss.push(`@mixin board {\n${boardColors.map(({ key, value }) => color(key, value).css).join('\n')}\n}`)
 for (const { key, value } of boardColors)
-  dart.push(`/// Class screen background that keeps its color whatever the theme.\nconst ${key} = ${color(key, value).dart};`)
+  dart.push(`/// Class screen color that stays the same whatever the theme.\nconst ${key} = ${color(key, value).dart};`)
 output('packages/web/app/assets/styles/_palette.scss', 'palette.ts', scss.join('\n\n'))
 output('mobile/lib/design/theme/palette.g.dart', 'palette.ts', dart.join('\n\n'))
 

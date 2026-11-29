@@ -22,9 +22,14 @@ Future<BoardPhoto> fetchBoardPhoto(String source, String origin) async {
   final bool local = origin.isEmpty;
   if (local && source == 'met') {
     final catalogue = jsonDecode(await rootBundle.loadString('packages/cafe_latte_shared/assets/artworks.json')) as List<dynamic>;
-    final int day = DateTime.now().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+    // The artwork changes at local midnight, like the server's at midnight in France.
+    final DateTime now = DateTime.now();
+    final int day = DateTime.utc(now.year, now.month, now.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
     final work = catalogue[day % catalogue.length] as Map;
-    return (url: work['image'] as String, credit: 'The Met · ${work['title']} · ${work['artist']}');
+    return (
+      url: work['image'] as String,
+      credit: translations.board.metCredit(title: work['title'] as String, artist: work['artist'] as String),
+    );
   }
   final Uri uri = Uri.parse(
     !local

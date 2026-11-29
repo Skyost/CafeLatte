@@ -81,5 +81,9 @@ export const board = {
   /** Green chalkboard, the default background. */
   green: '#213f34',
   /** Blue-grey slate. */
-  slate: '#344454'
+  slate: '#344454',
+  /** Neutral caption behind credits and hints, readable on any board or photo. */
+  caption: '#111111',
+  /** Text of the captions. */
+  captionInk: '#ffffff'
 } as const

@@ -337,8 +337,8 @@ class AppLocalizations$board$fr {
   /// fr: 'Fond de l’écran'
   String get background => 'Fond de l’écran';
 
-  /// fr: 'Bing · Photo du jour'
-  String get bing => 'Bing · Photo du jour';
+  /// fr: 'Photo Bing'
+  String get bing => 'Photo Bing';
 
   /// fr: 'Tableau vert'
   String get chalk => 'Tableau vert';
@@ -388,8 +388,8 @@ class AppLocalizations$board$fr {
   /// fr: 'Placement libre'
   String get free => 'Placement libre';
 
-  /// fr: 'Glissez les poignées pour déplacer ou redimensionner les modules.'
-  String get freeHint => 'Glissez les poignées pour déplacer ou redimensionner les modules.';
+  /// fr: 'Utilisez les poignées pour déplacer et redimensionner les modules.'
+  String get freeHint => 'Utilisez les poignées pour déplacer et redimensionner les modules.';
 
   /// fr: 'Grille'
   String get grid => 'Grille';
@@ -403,8 +403,11 @@ class AppLocalizations$board$fr {
   /// fr: 'Texte de la consigne'
   String get instructionText => 'Texte de la consigne';
 
-  /// fr: 'Le Met · Œuvre du jour'
-  String get met => 'Le Met · Œuvre du jour';
+  /// fr: 'Œuvre du Met'
+  String get met => 'Œuvre du Met';
+
+  /// fr: 'The Met · {title} · {artist}'
+  String metCredit({required Object title, required Object artist}) => 'The Met · ${title} · ${artist}';
 
   /// fr: 'Module'
   String get module => 'Module';
@@ -424,8 +427,8 @@ class AppLocalizations$board$fr {
   /// fr: 'Donnez un nom à cet écran.'
   String get nameRequired => 'Donnez un nom à cet écran.';
 
-  /// fr: 'NASA · Image du jour'
-  String get nasa => 'NASA · Image du jour';
+  /// fr: 'Image de la NASA'
+  String get nasa => 'Image de la NASA';
 
   /// fr: 'NASA · {innerText}'
   String nasaCredit({required Object innerText}) => 'NASA · ${innerText}';
@@ -484,8 +487,8 @@ class AppLocalizations$board$fr {
   /// fr: 'Durée en minutes'
   String get timerMinutes => 'Durée en minutes';
 
-  /// fr: 'Entre 1 et 180 minutes'
-  String get timerRange => 'Entre 1 et 180 minutes';
+  /// fr: 'Entre 1 et 240 minutes'
+  String get timerRange => 'Entre 1 et 240 minutes';
 
   /// fr: 'Niveau de voix'
   String get voice => 'Niveau de voix';
@@ -2036,7 +2039,7 @@ extension on AppLocalizations {
           'backup.title' => 'Sauvegarde du carnet',
           'backup.unsupportedFormat' => 'Ce format de sauvegarde Café Latte n’est pas pris en charge.',
           'board.background' => 'Fond de l’écran',
-          'board.bing' => 'Bing · Photo du jour',
+          'board.bing' => 'Photo Bing',
           'board.chalk' => 'Tableau vert',
           'board.clock' => 'Horloge',
           'board.clockHint' => 'Affiche l’heure et la date du jour.',
@@ -2053,19 +2056,20 @@ extension on AppLocalizations {
           'board.drawReady' => 'À qui le tour ?',
           'board.emptyHint' => 'Ajoutez un premier module à projeter.',
           'board.free' => 'Placement libre',
-          'board.freeHint' => 'Glissez les poignées pour déplacer ou redimensionner les modules.',
+          'board.freeHint' => 'Utilisez les poignées pour déplacer et redimensionner les modules.',
           'board.grid' => 'Grille',
           'board.instruction' => 'Consigne',
           'board.instructionRequired' => 'Saisissez une consigne',
           'board.instructionText' => 'Texte de la consigne',
-          'board.met' => 'Le Met · Œuvre du jour',
+          'board.met' => 'Œuvre du Met',
+          'board.metCredit' => ({required Object title, required Object artist}) => 'The Met · ${title} · ${artist}',
           'board.module' => 'Module',
           'board.modules' => 'Modules à projeter',
           'board.move' => 'Déplacer le module',
           'board.moveUp' => 'Déplacer vers le haut',
           'board.name' => 'Nom de l’écran',
           'board.nameRequired' => 'Donnez un nom à cet écran.',
-          'board.nasa' => 'NASA · Image du jour',
+          'board.nasa' => 'Image de la NASA',
           'board.nasaCredit' => ({required Object innerText}) => 'NASA · ${innerText}',
           'board.newRow' => 'Commencer une nouvelle ligne',
           'board.oneColumn' => '1 colonne',
@@ -2085,7 +2089,7 @@ extension on AppLocalizations {
           'board.start' => 'Démarrer',
           'board.timer' => 'Minuteur',
           'board.timerMinutes' => 'Durée en minutes',
-          'board.timerRange' => 'Entre 1 et 180 minutes',
+          'board.timerRange' => 'Entre 1 et 240 minutes',
           'board.voice' => 'Niveau de voix',
           'board.whisper' => 'Chuchotement',
           'board.width' => 'Largeur du module',
@@ -2491,10 +2495,10 @@ extension on AppLocalizations {
           'search.noResult' => ({required Object text}) => 'Rien ne correspond à « ${text} ». Essayez un autre mot, une classe ou une salle.',
           'search.placeholder' => 'Un cours, une classe, un devoir, une note…',
           'signIn.advanced' => 'Paramètres avancés',
-          'signIn.checkEmails' => 'Consultez vos e-mails',
           _ => null,
         } ??
         switch (path) {
+          'signIn.checkEmails' => 'Consultez vos e-mails',
           'signIn.chooseStorage' => 'Où ranger vos fiches ?',
           'signIn.code' => 'Code temporaire',
           'signIn.codeHint' => 'Recevez un code de connexion à usage unique, sans mot de passe.',
