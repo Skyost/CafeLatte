@@ -176,7 +176,7 @@ export function validateItem(value: unknown): string | undefined {
     )
       return 'Disposition d’écran invalide.'
     if (board.mode !== undefined && !['grid', 'free'].includes(board.mode)) return 'Mode de placement inconnu.'
-    if (board.background !== undefined && !['chalk', 'slate', 'bing', 'nasa'].includes(board.background))
+    if (board.background !== undefined && !['chalk', 'slate', 'bing', 'nasa', 'met'].includes(board.background))
       return 'Fond d’écran inconnu.'
     const ids = new Set<string>()
     for (const w of board.widgets) {
@@ -185,11 +185,18 @@ export function validateItem(value: unknown): string | undefined {
         || typeof w.id !== 'string'
         || !w.id
         || ids.has(w.id)
-        || !['clock', 'timer', 'instruction'].includes(w.type)
+        || !['clock', 'timer', 'instruction', 'voice', 'draw'].includes(w.type)
       )
         return 'Module d’écran invalide.'
       if (w.text != null && (typeof w.text !== 'string' || w.text.length > 3000))
-        return 'La consigne dépasse 3 000 caractères.'
+        return 'Le texte du module dépasse 3 000 caractères.'
+      if (w.voice !== undefined && !['silent', 'whisper', 'discussion'].includes(w.voice)) return 'Niveau de voix inconnu.'
+      if (w.drawn !== undefined && (
+        !Array.isArray(w.drawn)
+        || w.drawn.length > 1500
+        || !w.drawn.every(label => typeof label === 'string')
+        || w.drawn.join('\n').length > 3000
+      )) return 'Tirage au sort invalide.'
       if (w.minutes != null && (!Number.isInteger(w.minutes) || w.minutes < 1 || w.minutes > 240))
         return 'Le minuteur doit durer entre 1 et 240 minutes.'
       if ((w.span !== undefined && ![1, 2, 3].includes(w.span))

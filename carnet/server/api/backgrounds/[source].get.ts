@@ -1,8 +1,14 @@
+import artworks from '@cafe-latte/shared/artworks.json'
 import { DomUtils, parseDocument } from 'htmlparser2'
 
 export default defineCachedEventHandler(
   async (event) => {
     const source = getRouterParam(event, 'source')
+    if (source === 'met') {
+      const day = Math.floor(Date.now() / 86_400_000)
+      const work = artworks[day % artworks.length]!
+      return { url: work.image, credit: 'The Met · ' + work.title + ' · ' + work.artist, page: 'https://www.metmuseum.org/art/collection/search/' + work.id }
+    }
     if (source !== 'bing' && source !== 'nasa') throw createError({ statusCode: 404 })
     const bing = 'https://www.bing.com'
     const nasa = 'https://www.nasa.gov'
@@ -40,5 +46,11 @@ export default defineCachedEventHandler(
       throw createError({ statusCode: 503, statusMessage: 'Image du jour indisponible' })
     }
   },
-  { maxAge: 3600, getKey: event => getRouterParam(event, 'source') || '' }
+  {
+    maxAge: 3600,
+    getKey(event) {
+      const source = getRouterParam(event, 'source') || ''
+      return source === 'met' ? source + '-' + new Date().toISOString().slice(0, 10) : source
+    }
+  }
 )

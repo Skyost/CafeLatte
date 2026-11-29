@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, CalendarClock, Check, Clock3, Grid2X2, Maximize2, Mountain, Move, Orbit, Plus, Save, SlidersHorizontal, SquarePen, Timer, Trash2, X } from '@lucide/vue'
+import { ArrowDown, ArrowUp, CalendarClock, Check, Grid2X2, Landmark, Maximize2, Mountain, Move, Orbit, Plus, Save, SlidersHorizontal, Trash2, X } from '@lucide/vue'
+import { icons, labels, voices } from '~/utils/board-widgets'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { errorText } from '~/utils/planner'
-import { type BoardFrame, type BoardLayout, type BoardMode, type BoardWidget, placeWidgets } from '#shared/board-layout'
+import { type BoardFrame, type BoardLayout, type BoardMode, type BoardWidget, drawRound, placeWidgets } from '#shared/board-layout'
 
 type WidgetType = BoardWidget['type']
 type Widget = BoardWidget
@@ -20,7 +21,8 @@ const mode = ref<BoardMode>('grid')
 const background = ref<Background>('chalk')
 const photo = ref<{ url: string, credit: string, page: string }>()
 const photoStatus = ref('')
-const photoDay = ref(new Date().toDateString())
+const now = ref(new Date())
+const photoDay = computed(() => background.value === 'met' ? now.value.toISOString().slice(0, 10) : now.value.toDateString())
 watch([background, photoDay], async ([source], _, onCleanup) => {
   let active = true
   onCleanup(() => {
@@ -28,7 +30,7 @@ watch([background, photoDay], async ([source], _, onCleanup) => {
   })
   photo.value = undefined
   photoStatus.value = ''
-  if (source !== 'bing' && source !== 'nasa') return
+  if (source === 'chalk' || source === 'slate') return
   photoStatus.value = 'Chargement de la photo…'
   try {
     const data = await $fetch<{ url: string, credit: string, page: string }>('/api/backgrounds/' + source)
@@ -50,22 +52,19 @@ const boardStyle = computed(() => photo.value
   : background.value === 'slate' ? { background: 'var(--board-slate)' } : undefined)
 const backgrounds = [
   { value: 'chalk', label: 'Tableau vert', icon: null }, { value: 'slate', label: 'Ardoise bleue', icon: null },
-  { value: 'bing', label: 'Bing du jour', icon: Mountain }, { value: 'nasa', label: 'NASA du jour', icon: Orbit }
+  { value: 'bing', label: 'Bing du jour', icon: Mountain }, { value: 'nasa', label: 'NASA du jour', icon: Orbit },
+  { value: 'met', label: 'Le Met · Œuvre du jour', icon: Landmark }
 ] as const satisfies ReadonlyArray<{ value: Background, label: string, icon: typeof Mountain | null }>
 const widgets = ref<Widget[]>([])
 const dirty = ref(false)
 const notice = ref(''), failed = ref(false)
 const busy = ref(false)
-const now = ref(new Date())
 const projection = ref<HTMLDialogElement>()
 const projecting = ref(false)
 const timerStates = reactive(new Map<string, { until: number } | { pausedMs: number }>())
-const labels: Record<WidgetType, string> = { clock: 'Horloge', timer: 'Minuteur', instruction: 'Consigne' }
-const icons = { clock: Clock3, timer: Timer, instruction: SquarePen }
 let tick: ReturnType<typeof setTimeout> | undefined
 function updateClock(time = Date.now()) {
   now.value = new Date(time)
-  photoDay.value = now.value.toDateString()
   let delay = 1000 - time % 1000
   for (const state of timerStates.values()) {
     if ('until' in state && state.until > time)
@@ -117,6 +116,14 @@ async function switchTo(id: string) {
 function edit() {
   dirty.value = true
   notice.value = ''
+}
+function updateWidget(widget: Widget, patch: Pick<Widget, 'voice' | 'drawn'>) {
+  Object.assign(widget, patch)
+  edit()
+}
+function updateRoster(widget: Widget, text: string) {
+  widget.text = text
+  updateWidget(widget, { drawn: drawRound(text, widget.drawn).selected })
 }
 function setMode(next: BoardMode) {
   if (mode.value === next) return
@@ -327,6 +334,7 @@ async function chooseScreen(event: Event) {
         :duration="duration"
         :running="running"
         @place="place"
+        @update="updateWidget"
         @toggle="toggleTimer"
         @reset="timerStates.delete($event)"
       />
@@ -450,6 +458,23 @@ async function chooseScreen(event: Event) {
                 @input="edit"
               />
               </label>
+              <label v-if="w.type === 'voice'">Niveau attendu<select
+                :value="w.voice ?? 'silent'"
+                @change="updateWidget(w, { voice: ($event.target as HTMLSelectElement).value as keyof typeof voices })"
+              >
+                <option
+                  v-for="(level, key) in voices"
+                  :key="key"
+                  :value="key"
+                >{{ level.label }}</option>
+              </select></label>
+              <label v-if="w.type === 'draw'">Liste de tirage · une entrée par ligne<textarea
+                :value="w.text"
+                rows="4"
+                maxlength="3000"
+                placeholder="Groupe bleu&#10;Groupe vert&#10;Groupe ocre"
+                @input="updateRoster(w, ($event.target as HTMLTextAreaElement).value)"
+              /></label>
               <label v-if="w.type === 'timer'">Durée en minutes<input
                 v-model.number="w.minutes"
                 type="number"
@@ -565,6 +590,7 @@ async function chooseScreen(event: Event) {
           projected
           :duration="duration"
           :running="running"
+          @update="updateWidget"
           @toggle="toggleTimer"
           @reset="timerStates.delete($event)"
         />
@@ -606,11 +632,11 @@ async function chooseScreen(event: Event) {
 .placement-hint {
   margin-top: .8rem;
   font-size: .85rem;
-  color: var(--on-chrome-strong);
+  color: #fff;
   width: fit-content;
   border-radius: 5px;
   padding: .25rem .45rem;
-  background: var(--board-green);
+  background: #111;
 }
 
 .module-grid-options {
@@ -788,7 +814,6 @@ async function chooseScreen(event: Event) {
 }
 
 .board-backgrounds {
-  // Two by two, so that the four backgrounds never leave one tile alone on its row.
   grid-template-columns: repeat(2, minmax(0, 1fr));
 
   label > span {
@@ -815,6 +840,14 @@ async function chooseScreen(event: Event) {
 
   .bing {
     background: color-mix(in srgb, var(--board-green) 75%, var(--caramel));
+  }
+
+  label:last-of-type:nth-of-type(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .met {
+    background: var(--roast);
   }
 
   .nasa {
@@ -917,8 +950,8 @@ async function chooseScreen(event: Event) {
   max-width: 100%;
   margin-block: .6rem;
   padding: .25rem .55rem;
-  background: var(--board-green);
-  color: var(--page);
+  background: #111;
+  color: #fff;
   border-radius: 5px;
   font-size: .8rem;
 }

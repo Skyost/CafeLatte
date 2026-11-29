@@ -247,7 +247,7 @@ void _validate(Json data) {
       layout['columns'] is int && [1, 2, 3].contains(layout['columns']) && layout['widgets'] is List && (layout['widgets'].length <= 64) as bool,
     );
     _require(
-      layout['background'] == null || ['bing', 'nasa', 'chalk', 'slate'].contains(layout['background']),
+      layout['background'] == null || ['bing', 'nasa', 'met', 'chalk', 'slate'].contains(layout['background']),
     );
     _require(!layout.containsKey('mode') || ['grid', 'free'].contains(layout['mode']));
     final ids = <String>{};
@@ -255,11 +255,14 @@ void _validate(Json data) {
       _require(value is Json);
       final Json widget = value as Json;
       _require(
-        widget['id'] is String && widget['id'].isNotEmpty as bool && ids.add(widget['id'] as String) && ['clock', 'timer', 'instruction'].contains(widget['type']),
+        widget['id'] is String && widget['id'].isNotEmpty as bool && ids.add(widget['id'] as String) && ['clock', 'timer', 'instruction', 'voice', 'draw'].contains(widget['type']),
       );
       _require(
         widget['text'] == null || (widget['text'] is String && (widget['text'].length <= 3000) as bool),
       );
+      _require(!widget.containsKey('voice') || ['silent', 'whisper', 'discussion'].contains(widget['voice']));
+      final dynamic drawn = widget['drawn'];
+      _require(!widget.containsKey('drawn') || (drawn is List && drawn.length <= 1500 && drawn.every((entry) => entry is String) && drawn.join('\n').length <= 3000));
       _require(!widget.containsKey('span') || (widget['span'] is int && [1, 2, 3].contains(widget['span'])));
       _require(!widget.containsKey('newRow') || widget['newRow'] is bool);
       _require(!widget.containsKey('frame') || validBoardFrame(widget['frame']));

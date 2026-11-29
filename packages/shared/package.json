@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./artworks.json": "./assets/artworks.json",
     "./brand/*": "./assets/brand/*",
     "./calendar": "./calendar.ts",
     "./palette": "./palette.ts"

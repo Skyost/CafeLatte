@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
@@ -10,6 +11,7 @@ final Map<String, String> boardBackgrounds = {
   'slate': translations.board.slate,
   'bing': translations.board.bing,
   'nasa': translations.board.nasa,
+  'met': translations.board.met,
 };
 
 /// A background photo and the credit shown with it.
@@ -18,6 +20,12 @@ typedef BoardPhoto = ({String url, String credit});
 /// Fetches the photo of the day for [source], through the server unless the notebook is local.
 Future<BoardPhoto> fetchBoardPhoto(String source, String origin) async {
   final bool local = origin.isEmpty;
+  if (local && source == 'met') {
+    final catalogue = jsonDecode(await rootBundle.loadString('packages/cafe_latte_shared/assets/artworks.json')) as List<dynamic>;
+    final int day = DateTime.now().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+    final work = catalogue[day % catalogue.length] as Map;
+    return (url: work['image'] as String, credit: 'The Met · ${work['title']} · ${work['artist']}');
+  }
   final Uri uri = Uri.parse(
     !local
         ? '$origin/api/backgrounds/$source'

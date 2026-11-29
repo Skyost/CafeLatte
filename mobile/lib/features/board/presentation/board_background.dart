@@ -30,11 +30,12 @@ class _BoardBackgroundState extends State<BoardBackground> {
   Future<BoardPhoto>? photo;
   @override
   Widget build(BuildContext context) {
-    final DateTime today = DateUtils.dateOnly(DateTime.now());
+    final DateTime now = DateTime.now();
+    final DateTime today = DateUtils.dateOnly(widget.source == 'met' ? now.toUtc() : now);
     final next = '${widget.origin}/${widget.source}/$today';
     if (key != next) {
       key = next;
-      photo = ['bing', 'nasa'].contains(widget.source) ? fetchBoardPhoto(widget.source, widget.origin) : null;
+      photo = ['bing', 'nasa', 'met'].contains(widget.source) ? fetchBoardPhoto(widget.source, widget.origin) : null;
     }
     return ColoredBox(
       color: widget.source == 'slate' ? boardSlate : boardGreen,
@@ -55,22 +56,7 @@ class _BoardBackgroundState extends State<BoardBackground> {
             Column(
               children: [
                 Expanded(child: widget.child),
-                if (snapshot.hasData || snapshot.hasError)
-                  ColoredBox(
-                    color: boardGreen,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      child: Text(
-                        snapshot.data?.credit ?? translations.board.photoFallback,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: LattePalette.light.page, fontSize: 12),
-                      ),
-                    ),
-                  ),
+                if (snapshot.hasData || snapshot.hasError) BoardCaption(snapshot.data?.credit ?? translations.board.photoFallback),
               ],
             ),
           ],
@@ -78,4 +64,22 @@ class _BoardBackgroundState extends State<BoardBackground> {
       ),
     );
   }
+}
+
+/// A neutral high-contrast caption on a plain or illustrated board.
+class BoardCaption extends StatelessWidget {
+  /// Creates a caption for a photo credit or a placement hint.
+  const BoardCaption(this.text, {super.key});
+
+  /// Text displayed over the board.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: const Color(0xff111111), borderRadius: BorderRadius.circular(5)),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Text(text, style: const TextStyle(color: Color(0xffffffff), fontSize: 12)),
+    ),
+  );
 }

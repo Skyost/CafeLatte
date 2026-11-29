@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/widgets/latte_frame.dart';
 import 'package:cafe_latte/features/backup/data/notebook_archive.dart';
+import 'package:cafe_latte/features/board/data/board_photo.dart';
+import 'package:cafe_latte/features/board/domain/board_draw.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
@@ -16,6 +18,25 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp;
 
 void main() {
+  test('le tirage conserve les entrées déjà tirées après une modification de liste', () {
+    const roster = ' Sauge\nINDIGO\nsauge\n\nOcre';
+    List<String> history = [];
+    for (int i = 0; i < 4; i++) {
+      history = drawNext(drawRound(roster, history));
+    }
+    check(history.length).equals(3);
+    check(history.toSet()).deepEquals({'Sauge', 'INDIGO', 'Ocre'});
+    final DrawRound edited = drawRound('indigo\nBleu', history);
+    check(edited.selected).deepEquals(['indigo']);
+    check(edited.remaining).deepEquals(['Bleu']);
+  });
+
+  testWidgets('le carnet local peut charger la sélection du Met sans serveur', (tester) async {
+    final BoardPhoto photo = await fetchBoardPhoto('met', '');
+    check(Uri.parse(photo.url).host).equals('images.metmuseum.org');
+    check(photo.credit.startsWith('The Met · ')).isTrue;
+  });
+
   test('les rectangles du web survivent à la sauvegarde et restent dans les limites de l’écran', () {
     final List<Json> modules = [
       {'id': 'c', 'type': 'instruction', 'span': 2},
@@ -31,7 +52,21 @@ void main() {
     final Rect frame = boardFrame(modules.last);
     check(frame).equals(const Rect.fromLTWH(250, 150, 320, 200));
     check(adjustFrame(frame, const Offset(-900, 1000), resize: false)).deepEquals({'x': 0, 'y': 800, 'width': 320, 'height': 200});
-    final Json layout = {'mode': 'free', 'columns': 3, 'widgets': modules};
+    final Json layout = {
+      'mode': 'free',
+      'columns': 3,
+      'background': 'met',
+      'widgets': [
+        ...modules,
+        {'id': 'v', 'type': 'voice', 'voice': 'whisper'},
+        {
+          'id': 'd',
+          'type': 'draw',
+          'text': 'Indigo',
+          'drawn': ['Indigo'],
+        },
+      ],
+    };
     Uint8List archive() => Uint8List.fromList(
       utf8.encode(
         jsonEncode({
@@ -118,6 +153,17 @@ void main() {
               'minutes': 8,
               'frame': {'x': 555, 'y': 0, 'width': 445, 'height': 543},
             },
+            {
+              'id': 'v',
+              'type': 'voice',
+              'frame': {'x': 545, 'y': 545, 'width': 455, 'height': 215},
+            },
+            {
+              'id': 'd',
+              'type': 'draw',
+              'text': 'Indigo',
+              'frame': {'x': 545, 'y': 766, 'width': 455, 'height': 230},
+            },
           ],
         },
       },
@@ -147,6 +193,16 @@ void main() {
     await tester.tap(find.text('Démarrer'));
     await tester.pump(const Duration(seconds: 1));
     check(find.text('Pause').evaluate().isNotEmpty).isTrue;
+    await tester.tap(find.byIcon(FLucideIcons.messageCircle));
+    await tester.pump();
+    check(find.text('Chuchotement').evaluate().isNotEmpty).isTrue;
+    await tester.tap(find.text('Tirer au sort'));
+    await tester.pump();
+    check(find.text('Indigo').evaluate().isNotEmpty).isTrue;
+    check(find.text('Tour terminé').evaluate().isNotEmpty).isTrue;
+    await tester.tap(find.text('Nouveau tour'));
+    await tester.pumpAndSettle();
+    check(find.text('À qui le tour ?').evaluate().isNotEmpty).isTrue;
     check(tester.takeException()).isNull;
     await tester.pumpWidget(const SizedBox.shrink());
   });

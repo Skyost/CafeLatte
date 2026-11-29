@@ -9,7 +9,9 @@ import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/board/data/board_photo.dart';
+import 'package:cafe_latte/features/board/domain/board_draw.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
+import 'package:cafe_latte/features/board/presentation/board_activities.dart';
 import 'package:cafe_latte/features/board/presentation/board_background.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -27,6 +29,8 @@ final Map<String, String> moduleNames = {
   'clock': translations.board.clock,
   'timer': translations.board.timer,
   'instruction': translations.board.instruction,
+  'voice': translations.board.voice,
+  'draw': translations.board.draw,
 };
 
 /// Icons of the modules a class screen can show.
@@ -34,6 +38,8 @@ const Map<String, IconData> moduleIcons = {
   'clock': FLucideIcons.clock,
   'timer': FLucideIcons.timer,
   'instruction': FLucideIcons.messageSquareText,
+  'voice': FLucideIcons.volume1,
+  'draw': FLucideIcons.shuffle,
 };
 
 /// Editor of a class screen, from which it is projected.
@@ -148,19 +154,24 @@ class _BoardPageState extends ConsumerState<BoardPage> {
     }
   }
 
-  void project() => Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => _Projection(
-        title: name.text,
-        modules: modules,
-        columns: columns,
-        free: free,
-        background: background,
-        origin: ref.read(workspaceProvider).session?.origin ?? '',
+  Future<void> project() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _Projection(
+          title: name.text,
+          modules: modules,
+          columns: columns,
+          free: free,
+          background: background,
+          origin: ref.read(workspaceProvider).session?.origin ?? '',
+        ),
       ),
-    ),
-  );
+    );
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   void move(Json m, int offset) => setState(() {
     final int i = modules.indexOf(m);
@@ -232,7 +243,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
               if (free && modules.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(translations.board.freeHint, style: TextStyle(color: LattePalette.light.page)),
+                  child: BoardCaption(translations.board.freeHint),
                 ),
             ],
           ),
@@ -311,7 +322,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                       subtitle: m['type'] == 'clock'
                           ? null
                           : Text(
-                              (m['text'] ?? (m['type'] == 'timer' ? '${m['minutes']} min' : '')) as String,
+                              m['type'] == 'voice' || m['type'] == 'draw' ? activityValue(m) : (m['text'] ?? (m['type'] == 'timer' ? '${m['minutes']} min' : '')) as String,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -363,20 +374,30 @@ class _BoardPageState extends ConsumerState<BoardPage> {
   );
 }
 
+/// Opaque paper colours distinguish activities in the editor and in projection.
+Color? _modulePaper(Object? type, {bool preview = false}) => switch (type) {
+  'timer' => const Color(0xffefe3bf),
+  'voice' => const Color(0xffe3eaf0),
+  'draw' => const Color(0xfff3e5d4),
+  'instruction' when !preview => LattePalette.light.page,
+  _ => null,
+};
+
 class _ModuleChip extends StatelessWidget {
   const _ModuleChip({required this.module, required this.onPress});
   final Json module;
   final VoidCallback onPress;
   @override
   Widget build(BuildContext context) {
-    final timer = module['type'] == 'timer';
+    final Color? paper = _modulePaper(module['type'], preview: true);
+    final Color label = paper == null ? LattePalette.light.page : LattePalette.light.muted;
     return FTappable(
       onPress: onPress,
       semanticsLabel: moduleNames[module['type']],
       child: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: timer ? const Color(0xffefe3bf) : const Color(0x33ffffff),
+          color: paper ?? const Color(0x33ffffff),
           borderRadius: BorderRadius.circular(8),
         ),
         child: FittedBox(
@@ -391,14 +412,13 @@ class _ModuleChip extends StatelessWidget {
                     Icon(
                       moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
                       size: 14,
-                      color: timer ? chalkAccent : LattePalette.light.page,
+                      color: label,
                     ),
                     const SizedBox(width: 5),
-                    Text(
-                      moduleNames[module['type']] ?? translations.board.module,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: timer ? chalkAccent : LattePalette.light.page,
+                    Flexible(
+                      child: Text(
+                        moduleNames[module['type']] ?? translations.board.module,
+                        style: TextStyle(fontSize: 12, color: label),
                       ),
                     ),
                   ],
@@ -408,13 +428,14 @@ class _ModuleChip extends StatelessWidget {
                   (switch (module['type']) {
                     'clock' => DateFormat('HH:mm', 'fr_FR').format(DateTime.now()),
                     'timer' => '${module['minutes'] ?? 5}:00',
+                    'voice' || 'draw' => activityValue(module),
                     _ => module['text'] ?? '',
                   }) as String,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: display.copyWith(
                     fontSize: module['type'] == 'instruction' ? 16 : 26,
-                    color: timer ? LattePalette.light.ink : LattePalette.light.page,
+                    color: paper == null ? LattePalette.light.page : LattePalette.light.ink,
                   ),
                 ),
               ],
@@ -454,6 +475,7 @@ class _ModuleDialogState extends State<_ModuleDialog> {
 
   /// Grid choices are committed together with the module content.
   late int span = (widget.current?['span'] as int? ?? 1).clamp(1, widget.columns);
+  late String voice = widget.current?['voice'] as String? ?? 'silent';
   late bool newRow = widget.current?['newRow'] == true;
   String? error;
   @override
@@ -478,7 +500,9 @@ class _ModuleDialogState extends State<_ModuleDialog> {
       'type': widget.type,
       if (widget.grid && widget.columns > 1) 'span': span,
       if (widget.grid) 'newRow': newRow,
-      if (widget.type == 'instruction') 'text': field.text.trim(),
+      if (widget.type == 'voice') 'voice': voice,
+      if (widget.type == 'draw') 'drawn': drawRound(field.text, (widget.current?['drawn'] as List? ?? []).cast<String>()).selected,
+      if (widget.type == 'instruction' || widget.type == 'draw') 'text': field.text.trim(),
       if (widget.type == 'timer') 'minutes': minutes,
     });
   }
@@ -510,10 +534,17 @@ class _ModuleDialogState extends State<_ModuleDialog> {
               error: error == null ? null : Text(error!),
               onSubmit: (_) => submit(),
             )
+          else if (widget.type == 'voice')
+            FSelect<String>(
+              label: Text(translations.board.voice),
+              items: {for (final level in voiceLabels.entries) level.value: level.key},
+              control: FSelectControl.managed(initial: voice, onChange: (value) => setState(() => voice = value ?? voice)),
+            )
           else
             FTextField.multiline(
+              maxLength: 3000,
               control: FTextFieldControl.managed(controller: field),
-              label: Text(translations.board.instructionText),
+              label: Text(widget.type == 'draw' ? translations.board.roster : translations.board.instructionText),
               error: error == null ? null : Text(error!),
             ),
           if (widget.grid && widget.columns > 1) ...[
@@ -628,7 +659,14 @@ class _ProjectionState extends State<_Projection> {
               columns: widget.columns,
               modules: widget.modules,
               free: widget.free,
-              builder: (module) => _ProjectedModule(module: module, seconds: seconds(module), running: running.containsKey(module['id']), onToggle: () => toggle(module), onReset: () => reset(module)),
+              builder: (module) => _ProjectedModule(
+                module: module,
+                seconds: seconds(module),
+                running: running.containsKey(module['id']),
+                onToggle: () => toggle(module),
+                onReset: () => reset(module),
+                onChange: (patch) => setState(() => module.addAll(patch)),
+              ),
             );
             return widget.free
                 ? Padding(
@@ -669,6 +707,7 @@ class _ProjectedModule extends StatelessWidget {
     required this.running,
     required this.onToggle,
     required this.onReset,
+    required this.onChange,
   });
 
   /// Module settings.
@@ -686,19 +725,19 @@ class _ProjectedModule extends StatelessWidget {
   /// Puts the timer back to its full duration.
   final VoidCallback onReset;
 
+  /// Updates the active voice level or draw round.
+  final ValueChanged<Json> onChange;
+
   @override
   Widget build(BuildContext context) {
     final bool timer = module['type'] == 'timer';
-    final bool light = timer || module['type'] == 'instruction';
+    final Color? paper = _modulePaper(module['type']);
+    final bool light = paper != null;
     final Color text = light ? LattePalette.light.ink : LattePalette.light.page;
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: timer
-            ? const Color(0xffefe3bf)
-            : light
-            ? LattePalette.light.page
-            : const Color(0x33ffffff),
+        color: paper ?? const Color(0x33ffffff),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0x22ffffff)),
       ),
@@ -718,9 +757,12 @@ class _ProjectedModule extends StatelessWidget {
                       color: light ? chalkAccent : LattePalette.light.page,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      moduleNames[module['type']] ?? translations.board.module,
-                      style: TextStyle(color: light ? chalkAccent : LattePalette.light.page),
+                    Flexible(
+                      child: Text(
+                        moduleNames[module['type']] ?? translations.board.module,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: light ? LattePalette.light.muted : LattePalette.light.page),
+                      ),
                     ),
                   ],
                 ),
@@ -735,6 +777,7 @@ class _ProjectedModule extends StatelessWidget {
                     style: TextStyle(color: text),
                   ),
                 ],
+                if (module['type'] == 'voice' || module['type'] == 'draw') BoardActivity(module: module, onChange: onChange),
                 if (module['type'] == 'instruction')
                   Text(
                     (module['text'] ?? '') as String,

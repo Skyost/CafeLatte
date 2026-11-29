@@ -364,8 +364,26 @@ class AppLocalizations$board$fr {
   /// fr: 'Écran « {title} » supprimé.'
   String deleted({required Object title}) => 'Écran « ${title} » supprimé.';
 
-  /// fr: 'Ajoutez une horloge, un minuteur ou une consigne.'
-  String get emptyHint => 'Ajoutez une horloge, un minuteur ou une consigne.';
+  /// fr: 'Discussion'
+  String get discussion => 'Discussion';
+
+  /// fr: 'Tirage au sort'
+  String get draw => 'Tirage au sort';
+
+  /// fr: 'Tirer au sort'
+  String get drawAction => 'Tirer au sort';
+
+  /// fr: 'Liste vide'
+  String get drawEmpty => 'Liste vide';
+
+  /// fr: '{drawn} sur {total}'
+  String drawProgress({required Object drawn, required Object total}) => '${drawn} sur ${total}';
+
+  /// fr: 'À qui le tour ?'
+  String get drawReady => 'À qui le tour ?';
+
+  /// fr: 'Ajoutez un premier module à projeter.'
+  String get emptyHint => 'Ajoutez un premier module à projeter.';
 
   /// fr: 'Placement libre'
   String get free => 'Placement libre';
@@ -384,6 +402,9 @@ class AppLocalizations$board$fr {
 
   /// fr: 'Texte de la consigne'
   String get instructionText => 'Texte de la consigne';
+
+  /// fr: 'Le Met · Œuvre du jour'
+  String get met => 'Le Met · Œuvre du jour';
 
   /// fr: 'Module'
   String get module => 'Module';
@@ -436,8 +457,20 @@ class AppLocalizations$board$fr {
   /// fr: 'Redimensionner le module'
   String get resize => 'Redimensionner le module';
 
+  /// fr: 'Nouveau tour'
+  String get restartRound => 'Nouveau tour';
+
+  /// fr: 'Liste de tirage · une entrée par ligne'
+  String get roster => 'Liste de tirage · une entrée par ligne';
+
+  /// fr: 'Tour terminé'
+  String get roundDone => 'Tour terminé';
+
   /// fr: 'Réglages de l’écran'
   String get settings => 'Réglages de l’écran';
+
+  /// fr: 'Silence'
+  String get silent => 'Silence';
 
   /// fr: 'Ardoise bleue'
   String get slate => 'Ardoise bleue';
@@ -453,6 +486,12 @@ class AppLocalizations$board$fr {
 
   /// fr: 'Entre 1 et 180 minutes'
   String get timerRange => 'Entre 1 et 180 minutes';
+
+  /// fr: 'Niveau de voix'
+  String get voice => 'Niveau de voix';
+
+  /// fr: 'Chuchotement'
+  String get whisper => 'Chuchotement';
 
   /// fr: 'Largeur du module'
   String get width => 'Largeur du module';
@@ -2006,13 +2045,20 @@ extension on AppLocalizations {
           'board.confirm' => 'Valider',
           'board.deleteBoard' => 'Supprimer l’écran',
           'board.deleted' => ({required Object title}) => 'Écran « ${title} » supprimé.',
-          'board.emptyHint' => 'Ajoutez une horloge, un minuteur ou une consigne.',
+          'board.discussion' => 'Discussion',
+          'board.draw' => 'Tirage au sort',
+          'board.drawAction' => 'Tirer au sort',
+          'board.drawEmpty' => 'Liste vide',
+          'board.drawProgress' => ({required Object drawn, required Object total}) => '${drawn} sur ${total}',
+          'board.drawReady' => 'À qui le tour ?',
+          'board.emptyHint' => 'Ajoutez un premier module à projeter.',
           'board.free' => 'Placement libre',
           'board.freeHint' => 'Glissez les poignées pour déplacer ou redimensionner les modules.',
           'board.grid' => 'Grille',
           'board.instruction' => 'Consigne',
           'board.instructionRequired' => 'Saisissez une consigne',
           'board.instructionText' => 'Texte de la consigne',
+          'board.met' => 'Le Met · Œuvre du jour',
           'board.module' => 'Module',
           'board.modules' => 'Modules à projeter',
           'board.move' => 'Déplacer le module',
@@ -2030,12 +2076,18 @@ extension on AppLocalizations {
           'board.project' => 'Projeter',
           'board.removeModule' => 'Retirer le module',
           'board.resize' => 'Redimensionner le module',
+          'board.restartRound' => 'Nouveau tour',
+          'board.roster' => 'Liste de tirage · une entrée par ligne',
+          'board.roundDone' => 'Tour terminé',
           'board.settings' => 'Réglages de l’écran',
+          'board.silent' => 'Silence',
           'board.slate' => 'Ardoise bleue',
           'board.start' => 'Démarrer',
           'board.timer' => 'Minuteur',
           'board.timerMinutes' => 'Durée en minutes',
           'board.timerRange' => 'Entre 1 et 180 minutes',
+          'board.voice' => 'Niveau de voix',
+          'board.whisper' => 'Chuchotement',
           'board.width' => 'Largeur du module',
           'bookmarks.address' => 'Adresse du site',
           'bookmarks.addressRequired' => 'Indiquez une adresse HTTP ou HTTPS sans identifiants.',
@@ -2440,6 +2492,9 @@ extension on AppLocalizations {
           'search.placeholder' => 'Un cours, une classe, un devoir, une note…',
           'signIn.advanced' => 'Paramètres avancés',
           'signIn.checkEmails' => 'Consultez vos e-mails',
+          _ => null,
+        } ??
+        switch (path) {
           'signIn.chooseStorage' => 'Où ranger vos fiches ?',
           'signIn.code' => 'Code temporaire',
           'signIn.codeHint' => 'Recevez un code de connexion à usage unique, sans mot de passe.',
@@ -2453,9 +2508,6 @@ extension on AppLocalizations {
           'signIn.online' => 'Me connecter',
           'signIn.onlineHint' => 'Synchronisées avec le carnet web et vos autres appareils.',
           'signIn.openMyNotebook' => 'Ouvrir mon carnet',
-          _ => null,
-        } ??
-        switch (path) {
           'signIn.privacy' => 'Politique de confidentialité',
           'signIn.privacyFailed' => 'Impossible d’ouvrir la politique de confidentialité.',
           'signIn.requestAnotherCode' => 'Demander un autre code',

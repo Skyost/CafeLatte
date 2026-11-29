@@ -311,3 +311,13 @@
   --module-surface: var(--paper);
   --module-label: var(--muted);
 }
+
+.module-voice {
+  --module-surface: color-mix(in srgb, var(--board-slate) 12%, var(--page));
+  --module-label: color-mix(in srgb, var(--board-slate) 28%, var(--ink));
+}
+
+.module-draw {
+  --module-surface: color-mix(in srgb, var(--caramel) 16%, var(--page));
+  --module-label: var(--roast);
+}

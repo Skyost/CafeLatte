@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { adjustFrame, type BoardWidget, gridCells, placeWidgets, validFrame } from '../shared/board-layout.ts'
+import {
+  adjustFrame,
+  type BoardWidget,
+  drawNext,
+  drawRound,
+  gridCells,
+  placeWidgets,
+  validFrame
+} from '../shared/board-layout.ts'
 import { validateItem } from '../shared/planner.ts'
 
 test('la grille respecte les largeurs et les sauts de ligne, y compris après réduction du nombre de colonnes', () => {
@@ -30,4 +38,16 @@ test('les petits écrans existants restent valides et les poignées ne peuvent p
   for (const invalid of [{ frame: { ...frame, y: 900 } }, { frame: null }, { span: 4 }, { newRow: 'oui' }]) {
     assert.ok(validateItem({ ...board, layout: { ...layout, widgets: [{ ...layout.widgets[0], ...invalid }] } }))
   }
+})
+
+test('un tirage épuise les entrées distinctes et conserve le tour lorsque la liste change', () => {
+  const widget: BoardWidget = { id: 'tirage', type: 'draw', text: ' Ocre\nIndigo\nOCRE\n\nSauge' }
+  for (let i = 0; i < 4; i++) widget.drawn = drawNext(widget)
+  assert.deepEqual(new Set(widget.drawn), new Set(['Ocre', 'Indigo', 'Sauge']))
+  assert.equal(widget.drawn!.length, 3)
+  assert.deepEqual(drawRound('ocre\nBleu', widget.drawn), { selected: ['ocre'], remaining: ['Bleu'] })
+  const board = { kind: 'board', title: 'Atelier', layout: { columns: 2, background: 'met', widgets: [widget, { id: 'voix', type: 'voice', voice: 'whisper' }] } }
+  assert.equal(validateItem(board), undefined)
+  assert.ok(validateItem({ ...board, layout: { ...board.layout, widgets: [{ ...widget, drawn: [123] }] } }))
+  assert.ok(validateItem({ ...board, layout: { ...board.layout, widgets: [{ id: 'v', type: 'voice', voice: 'unknown' }] } }))
 })

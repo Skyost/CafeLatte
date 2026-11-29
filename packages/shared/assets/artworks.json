@@ -1,0 +1,86 @@
+[
+  {
+    "id": 45434,
+    "title": "La Grande Vague de Kanagawa",
+    "artist": "Katsushika Hokusai",
+    "image": "https://images.metmuseum.org/CRDImages/as/web-large/DP130155.jpg"
+  },
+  {
+    "id": 436535,
+    "title": "Champ de blé avec cyprès",
+    "artist": "Vincent van Gogh",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-42549-001.jpg"
+  },
+  {
+    "id": 437853,
+    "title": "Venise vue du porche de la Salute",
+    "artist": "Joseph Mallord William Turner",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP169568.jpg"
+  },
+  {
+    "id": 435882,
+    "title": "Nature morte aux pommes et au pot de primevères",
+    "artist": "Paul Cézanne",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DT47.jpg"
+  },
+  {
+    "id": 437658,
+    "title": "Étude pour Un dimanche à la Grande Jatte",
+    "artist": "Georges Seurat",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP259921.jpg"
+  },
+  {
+    "id": 10497,
+    "title": "Vue du mont Holyoke après un orage",
+    "artist": "Thomas Cole",
+    "image": "https://images.metmuseum.org/CRDImages/ad/web-large/DP-12550-001.jpg"
+  },
+  {
+    "id": 437881,
+    "title": "La Femme à l’aiguière",
+    "artist": "Johannes Vermeer",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP353257.jpg"
+  },
+  {
+    "id": 436524,
+    "title": "Tournesols",
+    "artist": "Vincent van Gogh",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-41223-001.jpg"
+  },
+  {
+    "id": 436175,
+    "title": "Corbeille de fleurs",
+    "artist": "Eugène Delacroix",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-14347-001.jpg"
+  },
+  {
+    "id": 437659,
+    "title": "Vue de la Seine",
+    "artist": "Georges Seurat",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-19197-001.jpg"
+  },
+  {
+    "id": 436105,
+    "title": "La Mort de Socrate",
+    "artist": "Jacques Louis David",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-13139-001.jpg"
+  },
+  {
+    "id": 437430,
+    "title": "Au bord de la mer",
+    "artist": "Auguste Renoir",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-14936-039.jpg"
+  },
+  {
+    "id": 436528,
+    "title": "Iris",
+    "artist": "Vincent van Gogh",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP346474.jpg"
+  },
+  {
+    "id": 437854,
+    "title": "Baleiniers",
+    "artist": "Joseph Mallord William Turner",
+    "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-13360-001.jpg"
+  }
+]

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Clock3, Pause, Play, RotateCcw, SquarePen, Timer } from '@lucide/vue'
+import { Pause, Play, RotateCcw } from '@lucide/vue'
+import { icons, labels } from '~/utils/board-widgets'
 import { formatDate, hour } from '~/utils/planner'
 import { type BoardFrame, type BoardMode, type BoardWidget, gridCells } from '#shared/board-layout'
 
@@ -13,9 +14,7 @@ const props = defineProps<{
   duration: (widget: BoardWidget) => string
   running: (widget: BoardWidget) => boolean
 }>()
-const emit = defineEmits<{ toggle: [BoardWidget], reset: [string], place: [BoardWidget, BoardFrame] }>()
-const labels = { clock: 'Horloge', timer: 'Minuteur', instruction: 'Consigne' } as const
-const icons = { clock: Clock3, timer: Timer, instruction: SquarePen }
+const emit = defineEmits<{ update: [BoardWidget, Pick<BoardWidget, 'voice' | 'drawn'>], toggle: [BoardWidget], reset: [string], place: [BoardWidget, BoardFrame] }>()
 const heading = computed(() => props.projected ? 'h2' : 'h3')
 const canvas = useTemplateRef('canvas')
 const cells = computed(() => gridCells(props.widgets, props.columns))
@@ -87,6 +86,11 @@ function placement(widget: BoardWidget, index: number) {
           </button>
         </div>
       </template>
+      <BoardActivity
+        v-else-if="w.type === 'voice' || w.type === 'draw'"
+        :widget="w"
+        @update="emit('update', w, $event)"
+      />
       <p v-else>
         {{ w.text || (projected ? '' : 'Rédigez votre consigne ci-dessous.') }}
       </p>
@@ -116,6 +120,11 @@ function placement(widget: BoardWidget, index: number) {
   color: var(--ink);
   border: 1px solid var(--line);
   background: var(--module-surface);
+
+  &.module-draw,
+  &.module-voice {
+    container-type: inline-size;
+  }
 
   h3,
   h2 {
@@ -163,6 +172,8 @@ function placement(widget: BoardWidget, index: number) {
 }
 
 .projected {
+  --activity-size: clamp(1.25rem, 13cqw, 6rem);
+
   flex: 1;
   min-height: 0;
   grid-auto-rows: minmax(min-content, 1fr);
@@ -194,6 +205,8 @@ function placement(widget: BoardWidget, index: number) {
 }
 
 .widget-grid.free {
+  --activity-size: clamp(1rem, min(13cqw, 24cqh), 5rem);
+
   display: block;
   position: relative;
   width: 100%;
