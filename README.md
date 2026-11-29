@@ -11,6 +11,12 @@
 
 Le carnet s’utilise dans un navigateur. Avec un compte, vous retrouvez vos fiches sur vos appareils. Si votre établissement le permet, vous pouvez aussi importer votre emploi du temps et synchroniser le cahier de textes avec l’Espace Professeurs PRONOTE.
 
+<img src="readme/agenda.webp" width="500" alt="Emploi du temps du 14 au 18 septembre, du lundi au vendredi. Les cours et les réunions sont répartis par horaire, avec le jeudi 17 en surbrillance.">
+
+<img src="readme/notebook.webp" width="500" alt="Cahier de textes de la séance « Comparer des fractions », avec les étapes de manipulation et un lien vers des bandes de fractions interactives.">
+
+<img src="readme/class-screen.webp" width="500" alt="Écran projeté pendant l’atelier fractions. Les élèves voient la consigne de pliage des bandes, le temps restant et l’heure.">
+
 ## Héberger son carnet
 
 Pour un enseignant ou un établissement, **le carnet suffit**. Il contient l’interface web, les comptes et la synchronisation. Le compagnon mobile peut se connecter à votre serveur. La vitrine est facultative et sert à présenter une instance au public. [Guide d’auto-hébergement du carnet](carnet/AUTO-HEBERGEMENT.md)
