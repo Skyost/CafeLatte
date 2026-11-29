@@ -11,11 +11,7 @@
 
 Le carnet s’utilise dans un navigateur. Avec un compte, vous retrouvez vos fiches sur vos appareils. Si votre établissement le permet, vous pouvez aussi importer votre emploi du temps et synchroniser le cahier de textes avec l’Espace Professeurs PRONOTE.
 
-<img src="readme/agenda.webp" width="500" alt="Emploi du temps du 14 au 18 septembre, du lundi au vendredi. Les cours et les réunions sont répartis par horaire, avec le jeudi 17 en surbrillance.">
-
-<img src="readme/notebook.webp" width="500" alt="Cahier de textes de la séance « Comparer des fractions », avec les étapes de manipulation et un lien vers des bandes de fractions interactives.">
-
-<img src="readme/class-screen.webp" width="500" alt="Projection de l’atelier fractions en placement libre. Une grande consigne de pliage occupe la gauche du tableau. À droite, le minuteur surmonte l’horloge.">
+<img src="screenshot.webp" width="600" alt="Emploi du temps du 14 au 18 septembre, du lundi au vendredi. Les cours et les réunions sont répartis par horaire, avec le jeudi 17 en surbrillance.">
 
 ## Héberger son carnet
 
