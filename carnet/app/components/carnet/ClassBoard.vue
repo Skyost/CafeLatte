@@ -1,29 +1,12 @@
 <script setup lang="ts">
-import {
-  ArrowDown,
-  ArrowUp,
-  CalendarClock,
-  Clock3,
-  Maximize2,
-  Mountain,
-  Orbit,
-  Plus,
-  Save,
-  SlidersHorizontal,
-  Check,
-  SquarePen,
-  Timer,
-  Trash2,
-  X
-} from '@lucide/vue'
+import { ArrowDown, ArrowUp, CalendarClock, Check, Clock3, Grid2X2, Maximize2, Mountain, Move, Orbit, Plus, Save, SlidersHorizontal, SquarePen, Timer, Trash2, X } from '@lucide/vue'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { errorText } from '~/utils/planner'
-import type { BoardWidget } from './BoardWidgets.vue'
+import { type BoardFrame, type BoardLayout, type BoardMode, type BoardWidget, placeWidgets } from '#shared/board-layout'
 
 type WidgetType = BoardWidget['type']
 type Widget = BoardWidget
-type Background = 'chalk' | 'slate' | 'bing' | 'nasa'
-type Layout = { background?: Background, columns: number, widgets: Widget[] }
+type Background = NonNullable<BoardLayout['background']>
 const { items, save, remove, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const { deleted } = useNotice()
@@ -33,6 +16,7 @@ let newId = ''
 const revision = ref(0)
 const title = ref('Mon écran')
 const columns = ref(2)
+const mode = ref<BoardMode>('grid')
 const background = ref<Background>('chalk')
 const photo = ref<{ url: string, credit: string, page: string }>()
 const photoStatus = ref('')
@@ -99,7 +83,7 @@ function defaultWidgets(): Widget[] {
   ]
 }
 function load(item?: PlannerItem) {
-  const layout = item?.data.layout as Layout | undefined
+  const layout = item?.data.layout
   activeId.value = item?.id ?? ''
   if (!item) newId = crypto.randomUUID()
   revision.value = item?.revision ?? 0
@@ -109,6 +93,8 @@ function load(item?: PlannerItem) {
   widgets.value = Array.isArray(layout?.widgets)
     ? JSON.parse(JSON.stringify(layout.widgets.filter(w => w && Object.hasOwn(labels, w.type))))
     : defaultWidgets()
+  mode.value = layout?.mode ?? 'grid'
+  if (mode.value === 'free') placeWidgets(widgets.value, columns.value)
   timerStates.clear()
   dirty.value = false
   notice.value = ''
@@ -132,12 +118,23 @@ function edit() {
   dirty.value = true
   notice.value = ''
 }
+function setMode(next: BoardMode) {
+  if (mode.value === next) return
+  mode.value = next
+  if (next === 'free') placeWidgets(widgets.value, columns.value)
+  edit()
+}
+function place(widget: Widget, frame: BoardFrame) {
+  widget.frame = frame
+  edit()
+}
 function addWidget(type: WidgetType) {
   widgets.value.push({
     id: crypto.randomUUID(),
     type,
     ...(type === 'timer' ? { minutes: 5 } : type === 'instruction' ? { text: '' } : {})
   })
+  if (mode.value === 'free') placeWidgets(widgets.value, columns.value)
   edit()
 }
 function move(index: number, step: number) {
@@ -161,6 +158,7 @@ async function persist() {
         kind: 'board',
         title: title.value.trim(),
         layout: {
+          mode: mode.value,
           background: background.value,
           columns: columns.value,
           widgets: widgets.value
@@ -278,6 +276,26 @@ async function chooseScreen(event: Event) {
       >
         <Plus :size="16" />Nouveau
       </button>
+      <div
+        class="seg board-mode"
+        role="group"
+        aria-label="Placement des modules"
+      >
+        <button
+          v-for="option in (['grid', 'free'] as const)"
+          :key="option"
+          type="button"
+          :class="{ selected: mode === option }"
+          :aria-pressed="mode === option"
+          @click="setMode(option)"
+        >
+          <component
+            :is="option === 'grid' ? Grid2X2 : Move"
+            :size="16"
+          />
+          {{ option === 'grid' ? 'Grille' : 'Placement libre' }}
+        </button>
+      </div>
     </div>
     <div
       class="board-shell light-surface"
@@ -304,12 +322,20 @@ async function chooseScreen(event: Event) {
       <BoardWidgets
         :widgets="widgets"
         :columns="columns"
+        :mode="mode"
         :now="now"
         :duration="duration"
         :running="running"
+        @place="place"
         @toggle="toggleTimer"
         @reset="timerStates.delete($event)"
       />
+      <p
+        v-if="mode === 'free' && widgets.length"
+        class="placement-hint"
+      >
+        Utilisez les poignées pour déplacer et redimensionner les modules, à la souris, au toucher ou avec les flèches du clavier.
+      </p>
     </div>
     <form
       class="board-editor"
@@ -327,7 +353,10 @@ async function chooseScreen(event: Event) {
             maxlength="160"
             @input="edit"
           ></label>
-          <fieldset class="board-columns">
+          <fieldset
+            v-if="mode === 'grid'"
+            class="board-columns"
+          >
             <legend>Colonnes</legend>
             <label
               v-for="c in 3"
@@ -429,6 +458,31 @@ async function chooseScreen(event: Event) {
                 required
                 @input="setDuration(w.id)"
               ></label>
+              <div
+                v-if="mode === 'grid' && columns > 1"
+                class="module-grid-options"
+              >
+                <label>Largeur<select
+                  :value="Math.min(w.span ?? 1, columns)"
+                  @change="w.span = Number(($event.target as HTMLSelectElement).value); edit()"
+                >
+                  <option
+                    v-for="span in columns"
+                    :key="span"
+                    :value="span"
+                  >
+                    {{ span }} {{ span === 1 ? 'colonne' : 'colonnes' }}
+                  </option>
+                </select></label>
+                <label
+                  v-if="index > 0"
+                  class="check-label"
+                ><input
+                  v-model="w.newRow"
+                  type="checkbox"
+                  @change="edit"
+                > Nouvelle ligne</label>
+              </div>
             </article>
           </div>
           <p
@@ -506,6 +560,7 @@ async function chooseScreen(event: Event) {
         <BoardWidgets
           :widgets="widgets"
           :columns="columns"
+          :mode="mode"
           :now="now"
           projected
           :duration="duration"
@@ -521,6 +576,7 @@ async function chooseScreen(event: Event) {
 <style scoped lang="scss">
 .board-workspace {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 19px;
   container-type: inline-size;
 }
@@ -530,6 +586,42 @@ async function chooseScreen(event: Event) {
   display: flex;
   align-items: end;
   gap: 10px;
+}
+
+.board-tools {
+  flex-wrap: wrap;
+}
+
+.board-mode {
+  margin-inline-start: auto;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+  }
+}
+
+.placement-hint {
+  margin-top: .8rem;
+  font-size: .85rem;
+  color: var(--on-chrome-strong);
+  width: fit-content;
+  border-radius: 5px;
+  padding: .25rem .45rem;
+  background: var(--board-green);
+}
+
+.module-grid-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  align-items: end;
+
+  .check-label {
+    min-height: 42px;
+  }
 }
 
 .board-select {
@@ -832,6 +924,19 @@ async function chooseScreen(event: Event) {
 }
 
 @media (width <= 465px) {
+  .board-select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .board-mode {
+    flex: 1 0 100%;
+
+    button {
+      flex: 1;
+    }
+  }
+
   .board-shell,
   .board-editor {
     padding: 14px;

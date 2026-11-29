@@ -349,6 +349,9 @@ class AppLocalizations$board$fr {
   /// fr: 'Affiche l’heure et la date du jour.'
   String get clockHint => 'Affiche l’heure et la date du jour.';
 
+  /// fr: '{count} colonnes'
+  String columnCount({required Object count}) => '${count} colonnes';
+
   /// fr: 'Colonnes'
   String get columns => 'Colonnes';
 
@@ -363,6 +366,15 @@ class AppLocalizations$board$fr {
 
   /// fr: 'Ajoutez une horloge, un minuteur ou une consigne.'
   String get emptyHint => 'Ajoutez une horloge, un minuteur ou une consigne.';
+
+  /// fr: 'Placement libre'
+  String get free => 'Placement libre';
+
+  /// fr: 'Glissez les poignées pour déplacer ou redimensionner les modules.'
+  String get freeHint => 'Glissez les poignées pour déplacer ou redimensionner les modules.';
+
+  /// fr: 'Grille'
+  String get grid => 'Grille';
 
   /// fr: 'Consigne'
   String get instruction => 'Consigne';
@@ -379,6 +391,9 @@ class AppLocalizations$board$fr {
   /// fr: 'Modules à projeter'
   String get modules => 'Modules à projeter';
 
+  /// fr: 'Déplacer le module'
+  String get move => 'Déplacer le module';
+
   /// fr: 'Déplacer vers le haut'
   String get moveUp => 'Déplacer vers le haut';
 
@@ -394,6 +409,9 @@ class AppLocalizations$board$fr {
   /// fr: 'NASA · {innerText}'
   String nasaCredit({required Object innerText}) => 'NASA · ${innerText}';
 
+  /// fr: 'Commencer une nouvelle ligne'
+  String get newRow => 'Commencer une nouvelle ligne';
+
   /// fr: '1 colonne'
   String get oneColumn => '1 colonne';
 
@@ -406,11 +424,17 @@ class AppLocalizations$board$fr {
   /// fr: 'Photo indisponible'
   String get photoUnavailable => 'Photo indisponible';
 
+  /// fr: 'Placement des modules'
+  String get placement => 'Placement des modules';
+
   /// fr: 'Projeter'
   String get project => 'Projeter';
 
   /// fr: 'Retirer le module'
   String get removeModule => 'Retirer le module';
+
+  /// fr: 'Redimensionner le module'
+  String get resize => 'Redimensionner le module';
 
   /// fr: 'Réglages de l’écran'
   String get settings => 'Réglages de l’écran';
@@ -429,6 +453,9 @@ class AppLocalizations$board$fr {
 
   /// fr: 'Entre 1 et 180 minutes'
   String get timerRange => 'Entre 1 et 180 minutes';
+
+  /// fr: 'Largeur du module'
+  String get width => 'Largeur du module';
 }
 
 // Path: bookmarks
@@ -1974,33 +2001,42 @@ extension on AppLocalizations {
           'board.chalk' => 'Tableau vert',
           'board.clock' => 'Horloge',
           'board.clockHint' => 'Affiche l’heure et la date du jour.',
+          'board.columnCount' => ({required Object count}) => '${count} colonnes',
           'board.columns' => 'Colonnes',
           'board.confirm' => 'Valider',
           'board.deleteBoard' => 'Supprimer l’écran',
           'board.deleted' => ({required Object title}) => 'Écran « ${title} » supprimé.',
           'board.emptyHint' => 'Ajoutez une horloge, un minuteur ou une consigne.',
+          'board.free' => 'Placement libre',
+          'board.freeHint' => 'Glissez les poignées pour déplacer ou redimensionner les modules.',
+          'board.grid' => 'Grille',
           'board.instruction' => 'Consigne',
           'board.instructionRequired' => 'Saisissez une consigne',
           'board.instructionText' => 'Texte de la consigne',
           'board.module' => 'Module',
           'board.modules' => 'Modules à projeter',
+          'board.move' => 'Déplacer le module',
           'board.moveUp' => 'Déplacer vers le haut',
           'board.name' => 'Nom de l’écran',
           'board.nameRequired' => 'Donnez un nom à cet écran.',
           'board.nasa' => 'NASA · Image du jour',
           'board.nasaCredit' => ({required Object innerText}) => 'NASA · ${innerText}',
+          'board.newRow' => 'Commencer une nouvelle ligne',
           'board.oneColumn' => '1 colonne',
           'board.pause' => 'Pause',
           'board.photoFallback' => 'Photo indisponible · Fond uni',
           'board.photoUnavailable' => 'Photo indisponible',
+          'board.placement' => 'Placement des modules',
           'board.project' => 'Projeter',
           'board.removeModule' => 'Retirer le module',
+          'board.resize' => 'Redimensionner le module',
           'board.settings' => 'Réglages de l’écran',
           'board.slate' => 'Ardoise bleue',
           'board.start' => 'Démarrer',
           'board.timer' => 'Minuteur',
           'board.timerMinutes' => 'Durée en minutes',
           'board.timerRange' => 'Entre 1 et 180 minutes',
+          'board.width' => 'Largeur du module',
           'bookmarks.address' => 'Adresse du site',
           'bookmarks.addressRequired' => 'Indiquez une adresse HTTP ou HTTPS sans identifiants.',
           'bookmarks.delete' => ({required Object title}) => 'Supprimer ${title}',
@@ -2417,6 +2453,9 @@ extension on AppLocalizations {
           'signIn.online' => 'Me connecter',
           'signIn.onlineHint' => 'Synchronisées avec le carnet web et vos autres appareils.',
           'signIn.openMyNotebook' => 'Ouvrir mon carnet',
+          _ => null,
+        } ??
+        switch (path) {
           'signIn.privacy' => 'Politique de confidentialité',
           'signIn.privacyFailed' => 'Impossible d’ouvrir la politique de confidentialité.',
           'signIn.requestAnotherCode' => 'Demander un autre code',
@@ -2426,9 +2465,6 @@ extension on AppLocalizations {
           'signIn.serverHint' => 'Adresse du carnet web à utiliser pour votre prochaine connexion.',
           'signIn.serverSetting' => 'Serveur du carnet',
           'signIn.signIn' => 'Se connecter',
-          _ => null,
-        } ??
-        switch (path) {
           'signIn.title' => 'Connexion',
           'signIn.useOffline' => 'Utiliser hors ligne',
           'signIn.waiting' => 'Un instant…',

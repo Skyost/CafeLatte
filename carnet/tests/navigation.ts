@@ -173,6 +173,33 @@ test('le minuteur conserve sa durée au démarrage et à la reprise en projectio
   assert.equal(await projectedTime.innerText(), '4:58')
 })
 
+test('la disposition libre est conservée après réouverture et en projection', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await page.goto(new URL('/connexion?carnet=local', origin).href)
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  await page.goto(new URL('/carnet/ecran', origin).href)
+  await page.getByRole('button', { name: 'Placement libre', exact: true }).click()
+  const timer = page.locator('.board-shell .module-timer')
+  const before = await timer.boundingBox()
+  await timer.getByRole('button', { name: /^Déplacer/ }).press('Shift+ArrowDown')
+  await timer.getByRole('button', { name: /^Redimensionner/ }).press('Shift+ArrowLeft')
+  const after = await timer.boundingBox()
+  assert.ok(before && after && after.y > before.y && after.width < before.width)
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  const frame = await timer.getAttribute('style')
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await page.getByText('Écran enregistré.').waitFor()
+  await page.reload()
+  await timer.getByRole('button', { name: /^Déplacer/ }).waitFor()
+  assert.equal(await timer.getAttribute('style'), frame)
+  await page.getByRole('button', { name: 'Projeter' }).click()
+  const projection = page.getByRole('dialog')
+  assert.equal(await projection.locator('.module-timer').getAttribute('style'), frame)
+  assert.equal(await projection.locator('.placement-handle').count(), 0)
+})
+
 for (const width of [1280, 390]) {
   test(`navigation du carnet à ${width} px`, async (t) => {
     const browser = await chromium.launch({ channel: 'chromium' })

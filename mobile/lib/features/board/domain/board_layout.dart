@@ -1,0 +1,68 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:cafe_latte/core/utils/json.dart';
+
+/// A module's zero-based grid cell and number of occupied columns.
+typedef BoardCell = ({int row, int column, int span});
+
+/// Places modules in reading order, honoring explicit breaks and available space.
+List<BoardCell> gridCells(List<Json> modules, int columns) {
+  int row = 0;
+  int column = 0;
+  final List<BoardCell> cells = [];
+  for (final Json module in modules) {
+    final int span = (module['span'] as int? ?? 1).clamp(1, columns);
+    if (column > 0 && (module['newRow'] == true || column + span > columns)) {
+      row++;
+      column = 0;
+    }
+    cells.add((row: row, column: column, span: span));
+    column += span;
+  }
+  return cells;
+}
+
+/// Seeds missing positions in thousandths of the board, following the web grid.
+void placeModules(List<Json> modules, int columns) {
+  final List<BoardCell> cells = gridCells(modules, columns);
+  final int rows = math.max(2, (cells.lastOrNull?.row ?? 0) + 1);
+  for (final (int index, Json module) in modules.indexed) {
+    final BoardCell cell = cells[index];
+    module['frame'] ??= <String, dynamic>{
+      'x': cell.column * 1000 ~/ columns + 6,
+      'y': cell.row * 1000 ~/ rows + 3,
+      'width': cell.span * 1000 ~/ columns - 12,
+      'height': 1000 ~/ rows - 6,
+    };
+  }
+}
+
+/// Checks persisted geometry before restoring a board from a backup.
+bool validBoardFrame(Object? frame) => switch (frame) {
+  {'x': int x, 'y': int y, 'width': int w, 'height': int h} => x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1000 && y + h <= 1000,
+  _ => false,
+};
+
+/// Reads the normalized rectangle of a placed module.
+Rect boardFrame(Json module) {
+  final Json frame = module['frame'] as Json;
+  return Rect.fromLTWH(
+    (frame['x'] as num).toDouble(),
+    (frame['y'] as num).toDouble(),
+    (frame['width'] as num).toDouble(),
+    (frame['height'] as num).toDouble(),
+  );
+}
+
+/// Returns a moved or resized frame with all four edges inside the canvas.
+Json adjustFrame(Rect start, Offset delta, {required bool resize}) {
+  final double width = resize ? (start.width + delta.dx).clamp(math.min(start.width, 160), 1000 - start.left) : start.width;
+  final double height = resize ? (start.height + delta.dy).clamp(math.min(start.height, 120), 1000 - start.top) : start.height;
+  return {
+    'x': (resize ? start.left : (start.left + delta.dx).clamp(0, 1000 - width)).round(),
+    'y': (resize ? start.top : (start.top + delta.dy).clamp(0, 1000 - height)).round(),
+    'width': width.round(),
+    'height': height.round(),
+  };
+}

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/board/domain/board_layout.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/data/lesson_visibility.dart';
@@ -240,21 +241,28 @@ void _validate(Json data) {
     );
   }
   if (kind == 'board') {
-    final dynamic layout = data['layout'];
+    _require(data['layout'] is Json);
+    final Json layout = data['layout'] as Json;
     _require(
-      layout is Json && [1, 2, 3].contains(layout['columns']) && layout['widgets'] is List && (layout['widgets'].length <= 64) as bool,
+      layout['columns'] is int && [1, 2, 3].contains(layout['columns']) && layout['widgets'] is List && (layout['widgets'].length <= 64) as bool,
     );
     _require(
       layout['background'] == null || ['bing', 'nasa', 'chalk', 'slate'].contains(layout['background']),
     );
+    _require(!layout.containsKey('mode') || ['grid', 'free'].contains(layout['mode']));
     final ids = <String>{};
-    for (final widget in layout['widgets'] as List<dynamic>) {
+    for (final value in layout['widgets'] as List<dynamic>) {
+      _require(value is Json);
+      final Json widget = value as Json;
       _require(
-        widget is Json && widget['id'] is String && widget['id'].isNotEmpty as bool && ids.add(widget['id'] as String) && ['clock', 'timer', 'instruction'].contains(widget['type']),
+        widget['id'] is String && widget['id'].isNotEmpty as bool && ids.add(widget['id'] as String) && ['clock', 'timer', 'instruction'].contains(widget['type']),
       );
       _require(
         widget['text'] == null || (widget['text'] is String && (widget['text'].length <= 3000) as bool),
       );
+      _require(!widget.containsKey('span') || (widget['span'] is int && [1, 2, 3].contains(widget['span'])));
+      _require(!widget.containsKey('newRow') || widget['newRow'] is bool);
+      _require(!widget.containsKey('frame') || validBoardFrame(widget['frame']));
       final dynamic duration = widget['minutes'];
       _require(
         duration == null || (duration is int && duration > 0 && duration <= 240),

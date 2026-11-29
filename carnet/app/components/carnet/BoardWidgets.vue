@@ -1,42 +1,59 @@
 <script setup lang="ts">
 import { Clock3, Pause, Play, RotateCcw, SquarePen, Timer } from '@lucide/vue'
 import { formatDate, hour } from '~/utils/planner'
-
-/** One module of a classroom screen. */
-export interface BoardWidget {
-  id: string
-  type: 'clock' | 'timer' | 'instruction'
-  text?: string
-  minutes?: number
-}
+import { type BoardFrame, type BoardMode, type BoardWidget, gridCells } from '#shared/board-layout'
 
 const props = defineProps<{
   widgets: BoardWidget[]
   columns: number
+  mode: BoardMode
   now: Date
   /** Full-screen projection uses larger type and short control labels. */
   projected?: boolean
   duration: (widget: BoardWidget) => string
   running: (widget: BoardWidget) => boolean
 }>()
-const emit = defineEmits<{ toggle: [BoardWidget], reset: [string] }>()
+const emit = defineEmits<{ toggle: [BoardWidget], reset: [string], place: [BoardWidget, BoardFrame] }>()
 const labels = { clock: 'Horloge', timer: 'Minuteur', instruction: 'Consigne' } as const
 const icons = { clock: Clock3, timer: Timer, instruction: SquarePen }
 const heading = computed(() => props.projected ? 'h2' : 'h3')
+const canvas = useTemplateRef('canvas')
+const cells = computed(() => gridCells(props.widgets, props.columns))
+function placement(widget: BoardWidget, index: number) {
+  if (props.mode === 'free' && widget.frame) {
+    const { x, y, width, height } = widget.frame
+    return { left: x / 10 + '%', top: y / 10 + '%', width: width / 10 + '%', height: height / 10 + '%' }
+  }
+  const cell = cells.value[index]!
+  return { gridRow: cell.row + 1, gridColumn: (cell.column + 1) + ' / span ' + cell.span }
+}
 </script>
 
 <template>
   <div
+    ref="canvas"
     class="widget-grid"
-    :class="{ projected }"
+    :class="{ projected, free: mode === 'free' }"
     :style="{ '--cols': columns }"
   >
     <section
-      v-for="w in widgets"
+      v-for="(w, index) in widgets"
       :key="w.id"
       class="widget"
       :class="'module-' + w.type"
+      :style="placement(w, index)"
     >
+      <template v-if="mode === 'free' && !projected && w.frame">
+        <BoardPlacementHandle
+          v-for="action in ['move', 'resize']"
+          :key="action"
+          :resize="action === 'resize'"
+          :canvas="canvas ?? undefined"
+          :frame="w.frame"
+          :label="labels[w.type] + ' (' + (index + 1) + ')'"
+          @change="emit('place', w, $event)"
+        />
+      </template>
       <component :is="heading">
         <component
           :is="icons[w.type]"
@@ -176,16 +193,75 @@ const heading = computed(() => props.projected ? 'h2' : 'h3')
   }
 }
 
-@media (width <= 720px) {
-  .projected {
-    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+.widget-grid.free {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 260px;
+
+  .widget {
+    position: absolute;
+    container-type: size;
+    min-height: 0;
+    padding: 4px;
+    overflow: auto;
+    align-items: safe center;
+    justify-content: safe center;
+    gap: 4px;
+  }
+
+  .widget > strong {
+    font-size: clamp(.9rem, min(26cqw, 43cqh), var(--clock-max, 5rem));
+  }
+
+  .widget p {
+    max-width: 36ch;
+    padding-inline: 3%;
+    font-size: clamp(.75rem, min(7.5cqw, 14cqh), var(--instruction-max, 1.35rem));
+  }
+
+  .widget small {
+    font-size: clamp(.7rem, min(6.5cqw, 12cqh), var(--caption-max, 1rem));
+  }
+
+  .widget :is(h2, h3) {
+    font-size: clamp(.72rem, min(7cqw, 12cqh), var(--label-max, 1rem));
+  }
+
+  .timer-actions button {
+    width: clamp(24px, 14cqw, 48px);
+    height: clamp(24px, 18cqh, 38px);
   }
 }
 
-@media (width <= 465px) {
-  .widget-grid:not(.projected) {
-    grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
-    gap: 8px;
+.widget-grid.free.projected {
+  --clock-max: 9rem;
+  --instruction-max: 2.5rem;
+  --caption-max: 1.8rem;
+  --label-max: 1.5rem;
+
+  aspect-ratio: auto;
+  min-height: 200px;
+}
+
+@media (width <= 720px) {
+  .widget-grid:not(.free) {
+    gap: 6px;
+
+    .widget {
+      padding: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .widget > strong {
+      font-size: clamp(1.1rem, 5vw, 2.8rem);
+    }
+
+    .timer-actions {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
   }
 }
 </style>

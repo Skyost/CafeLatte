@@ -1,7 +1,13 @@
-import { validBlock, type JournalBlock } from './journal-blocks.ts'
-import { validCategoryBlocks, validCategoryName, validCategoryOptions, type LessonCategory } from './lesson-categories.ts'
-import { webUrl, validDocument, validAttachments, type TextOp, type LessonAttachment } from './lesson-document.ts'
-import { validAssignments, type Assignment } from './assignments.ts'
+import { type BoardLayout, validFrame } from './board-layout.ts'
+import { type JournalBlock, validBlock } from './journal-blocks.ts'
+import {
+  type LessonCategory,
+  validCategoryBlocks,
+  validCategoryName,
+  validCategoryOptions
+} from './lesson-categories.ts'
+import { type LessonAttachment, type TextOp, validAttachments, validDocument, webUrl } from './lesson-document.ts'
+import { type Assignment, validAssignments } from './assignments.ts'
 
 /** Item kinds understood by both API validation and the notebook. */
 export const kinds = ['lesson', 'meeting', 'council', 'task', 'note', 'board', 'link', 'lessonVisibility'] as const
@@ -64,7 +70,7 @@ export interface ItemData {
   /** Lead time before the start, in minutes. Null disables the reminder. */
   reminderMinutes?: number | null
   /** Saved classroom screen layout including column count, widgets and background. */
-  layout?: any
+  layout?: BoardLayout
   /** Occurrence identity from the imported timetable. */
   sourceId?: string
   /** Whether the provider currently lists, cancels or omits this occurrence. */
@@ -169,6 +175,7 @@ export function validateItem(value: unknown): string | undefined {
       || board.widgets.length > 64
     )
       return 'Disposition d’écran invalide.'
+    if (board.mode !== undefined && !['grid', 'free'].includes(board.mode)) return 'Mode de placement inconnu.'
     if (board.background !== undefined && !['chalk', 'slate', 'bing', 'nasa'].includes(board.background))
       return 'Fond d’écran inconnu.'
     const ids = new Set<string>()
@@ -185,6 +192,9 @@ export function validateItem(value: unknown): string | undefined {
         return 'La consigne dépasse 3 000 caractères.'
       if (w.minutes != null && (!Number.isInteger(w.minutes) || w.minutes < 1 || w.minutes > 240))
         return 'Le minuteur doit durer entre 1 et 240 minutes.'
+      if ((w.span !== undefined && ![1, 2, 3].includes(w.span))
+        || (w.newRow !== undefined && typeof w.newRow !== 'boolean')
+        || (w.frame !== undefined && !validFrame(w.frame))) return 'Placement du module invalide.'
       ids.add(w.id)
     }
   }

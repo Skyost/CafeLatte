@@ -15,7 +15,7 @@ Le carnet s’utilise dans un navigateur. Avec un compte, vous retrouvez vos fic
 
 <img src="readme/notebook.webp" width="500" alt="Cahier de textes de la séance « Comparer des fractions », avec les étapes de manipulation et un lien vers des bandes de fractions interactives.">
 
-<img src="readme/class-screen.webp" width="500" alt="Écran projeté pendant l’atelier fractions. Les élèves voient la consigne de pliage des bandes, le temps restant et l’heure.">
+<img src="readme/class-screen.webp" width="500" alt="Projection de l’atelier fractions en placement libre. Une grande consigne de pliage occupe la gauche du tableau. À droite, le minuteur surmonte l’horloge.">
 
 ## Héberger son carnet
 
