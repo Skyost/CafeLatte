@@ -50,8 +50,17 @@ watch(() => props.file, (file, _, onCleanup) => {
     border-radius: .5rem;
   }
 
-  iframe { height: min(65dvh, 42rem); }
-  img { max-height: 65dvh; object-fit: contain; }
-  p { margin: 0; }
+  iframe {
+    height: min(65dvh, 42rem);
+  }
+
+  img {
+    max-height: 65dvh;
+    object-fit: contain;
+  }
+
+  p {
+    margin: 0;
+  }
 }
 </style>

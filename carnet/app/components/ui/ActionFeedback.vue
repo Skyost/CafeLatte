@@ -14,6 +14,13 @@ defineProps<{ message: string, failed?: boolean }>()
 </template>
 
 <style scoped lang="scss">
-div { display: grid; gap: .65rem; justify-items: start; }
-p { margin: 0; }
+div {
+  display: grid;
+  gap: .65rem;
+  justify-items: start;
+}
+
+p {
+  margin: 0;
+}
 </style>

@@ -69,19 +69,31 @@ function linkProps(section: Section) {
     color: var(--on-chrome-strong, var(--page));
   }
 
-  &.active { box-shadow: inset 3px 0 var(--accent-light); }
-  &:last-child { margin-top: 17px; }
+  &.active {
+    box-shadow: inset 3px 0 var(--accent-light);
+  }
+
+  &:last-child {
+    margin-top: 17px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .section-link:any-link { transition: background-color 0.16s, border-color 0.16s; }
+  .section-link:any-link {
+    transition: background-color 0.16s, border-color 0.16s;
+  }
 }
 
 @media (width <= 960px) {
-  .section-link { padding-inline: 8px; gap: 8px; }
+  .section-link {
+    padding-inline: 8px;
+    gap: 8px;
+  }
 }
 
 @media (width <= 720px) {
-  .section-link:last-child { margin-top: 2px; }
+  .section-link:last-child {
+    margin-top: 2px;
+  }
 }
 </style>

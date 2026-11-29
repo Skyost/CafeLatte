@@ -416,7 +416,11 @@ onMounted(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: .5rem 1rem;
-  p { margin: 0; overflow-wrap: anywhere; }
+
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
 }
 
 .pairing-secondary {

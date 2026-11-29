@@ -134,7 +134,9 @@ const services = computed(() => {
   border-bottom: 1px solid var(--line);
 }
 
-.timeline-row:last-child { border-bottom: 0; }
+.timeline-row:last-child {
+  border-bottom: 0;
+}
 
 button.timeline-row:hover {
   background: var(--panel-tint);

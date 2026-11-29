@@ -170,9 +170,14 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     padding-top: .45rem;
   }
 
-  &.overlapping .day-head { height: 5.25rem; }
+  &.overlapping .day-head {
+    height: 5.25rem;
+  }
 
-  .day-actions { display: flex; align-items: center; }
+  .day-actions {
+    display: flex;
+    align-items: center;
+  }
 
   .holiday-label {
     max-width: 100%;
@@ -184,8 +189,13 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     font-size: .72rem;
   }
 
-  .vacation { --track-surface: var(--vacation-surface); }
-  .festive { --track-surface: var(--accent-tint); }
+  .vacation {
+    --track-surface: var(--vacation-surface);
+  }
+
+  .festive {
+    --track-surface: var(--accent-tint);
+  }
 
   .vacation-label {
     padding: .08rem .4rem;
@@ -195,7 +205,9 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     font-weight: 600;
   }
 
-  .festive-label { font-weight: 700; }
+  .festive-label {
+    font-weight: 700;
+  }
 
   .day-head {
     min-width: 0;
@@ -238,7 +250,9 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     }
   }
 
-  [data-selected]:not(.vacation, .festive) { --track-surface: var(--paper); }
+  [data-selected]:not(.vacation, .festive) {
+    --track-surface: var(--paper);
+  }
 
   .time-axis {
     position: sticky;
@@ -317,7 +331,9 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
       border-left-style: dashed;
       background: var(--foam);
 
-      strong { text-decoration: line-through; }
+      strong {
+        text-decoration: line-through;
+      }
     }
 
     &:focus-visible {

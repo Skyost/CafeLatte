@@ -183,7 +183,9 @@ onMounted(async () => {
 }
 
 .bookmark-list {
-  > p { margin: 0 0 1.5rem; }
+  > p {
+    margin: 0 0 1.5rem;
+  }
 
   ul {
     padding: 0;

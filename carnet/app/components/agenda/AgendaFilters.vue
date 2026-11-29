@@ -99,33 +99,67 @@ async function close() {
 </template>
 
 <style scoped lang="scss">
-.agenda-filters { container-type: inline-size; margin-block: 0 1.1rem; }
+.agenda-filters {
+  container-type: inline-size;
+  margin-block: 0 1.1rem;
+}
 
 .filter-fields {
-  display: grid; gap: .75rem 1rem;
+  display: grid;
+  gap: .75rem 1rem;
   grid-template-columns: minmax(0, 23rem);
-  &.paired { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
-  &.dialog { grid-template-columns: minmax(0, 1fr); }
-  label { min-width: 0; }
-  select { text-overflow: ellipsis; }
+
+  &.paired {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  &.dialog {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  label {
+    min-width: 0;
+  }
+
+  select {
+    text-overflow: ellipsis;
+  }
 }
 
 .filter-trigger {
-  display: none; max-width: 100%;
+  display: none;
+  max-width: 100%;
 
   .filter-summary {
-    border-inline-start: 1px solid var(--line); padding-inline-start: .55rem;
-    font-size: .86rem; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    border-inline-start: 1px solid var(--line);
+    padding-inline-start: .55rem;
+    font-size: .86rem;
+    font-weight: 500;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 }
 
 .filter-actions {
-  display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1.35rem;
-  .primary { margin-inline-start: auto; }
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: center;
+  margin-top: 1.35rem;
+
+  .primary {
+    margin-inline-start: auto;
+  }
 }
 
 @container (max-width: 29rem) {
-  .filter-trigger.paired { display: inline-flex; }
-  .inline-filters .filter-fields.paired { display: none; }
+  .filter-trigger.paired {
+    display: inline-flex;
+  }
+
+  .inline-filters .filter-fields.paired {
+    display: none;
+  }
 }
 </style>

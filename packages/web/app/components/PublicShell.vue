@@ -281,8 +281,13 @@ watch(() => route.fullPath, () => {
 }
 
 @media (width <= 1000px) {
-  .public-nav nav { gap: 17px; }
-  .public-footer nav { gap: 20px 32px; }
+  .public-nav nav {
+    gap: 17px;
+  }
+
+  .public-footer nav {
+    gap: 20px 32px;
+  }
 }
 
 @media (width <= 750px) {
@@ -313,7 +318,9 @@ watch(() => route.fullPath, () => {
       padding-bottom: 12px;
     }
 
-    nav.open { display: flex; }
+    nav.open {
+      display: flex;
+    }
 
     nav > a,
     .about-link,

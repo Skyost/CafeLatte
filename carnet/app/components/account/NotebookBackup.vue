@@ -122,6 +122,14 @@ function restore() {
 </template>
 
 <style scoped lang="scss">
-.backup-preview { display: grid; gap: .65rem; }
-.backup-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+.backup-preview {
+  display: grid;
+  gap: .65rem;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
 </style>

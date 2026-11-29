@@ -108,8 +108,17 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
 
 .wide {
   width: min(920px, 100%);
-  .body { padding: clamp(14px, 3vw, 32px); }
-  h3 { display: flex; align-items: center; gap: .5rem; font-size: 1rem; }
+
+  .body {
+    padding: clamp(14px, 3vw, 32px);
+  }
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: 1rem;
+  }
 }
 
 @media (width <= 720px) {

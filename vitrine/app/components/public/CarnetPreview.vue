@@ -176,8 +176,15 @@ const entries = computed(() => week[selectedIndex.value]!)
   color: var(--on-chrome, var(--foam));
   background: var(--chrome, var(--espresso));
 
-  .brand { width: 91%; height: auto; margin: 0 auto 23px; }
-  .notebook-navigation { zoom: 0.73; }
+  .brand {
+    width: 91%;
+    height: auto;
+    margin: 0 auto 23px;
+  }
+
+  .notebook-navigation {
+    zoom: 0.73;
+  }
 }
 
 .preview-account {
@@ -200,39 +207,71 @@ const entries = computed(() => week[selectedIndex.value]!)
 
   zoom: 0.78;
 
-  .page-heading { margin-bottom: 14px; }
-  .day-sheet { min-height: 21rem; }
+  .page-heading {
+    margin-bottom: 14px;
+  }
+
+  .day-sheet {
+    min-height: 21rem;
+  }
 }
 
 @container (width < 460px) {
-  .preview-workspace { grid-template-columns: 1fr; }
+  .preview-workspace {
+    grid-template-columns: 1fr;
+  }
 
   .preview-sidebar {
     padding: 8px 13px;
-    .brand { width: 74px; margin: 0; }
-    .notebook-navigation, .preview-account { display: none; }
+
+    .brand {
+      width: 74px;
+      margin: 0;
+    }
+
+    .notebook-navigation, .preview-account {
+      display: none;
+    }
   }
 }
 
 @media (width <= 750px) {
-  .public-preview { width: 100%; max-width: 560px; margin-inline: auto; }
+  .public-preview {
+    width: 100%;
+    max-width: 560px;
+    margin-inline: auto;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .public-preview { animation: settle 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .public-preview {
+    animation: settle 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
 
   .preview-agenda :deep(.timeline-service) {
     animation: write-in 0.45s ease-out both;
-    &:nth-child(1) { animation-delay: 0.06s; }
-    &:nth-child(2) { animation-delay: 0.14s; }
+
+    &:nth-child(1) {
+      animation-delay: 0.06s;
+    }
+
+    &:nth-child(2) {
+      animation-delay: 0.14s;
+    }
   }
 }
 
 @keyframes settle {
-  from { opacity: 0; transform: translateY(26px); }
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
 }
 
 @keyframes write-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 </style>

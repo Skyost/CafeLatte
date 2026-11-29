@@ -280,7 +280,9 @@ async function open(a: LessonAttachment, inline = false) {
 </template>
 
 <style scoped lang="scss">
-.files > button { justify-self: start; }
+.files > button {
+  justify-self: start;
+}
 
 .files {
   display: grid;
@@ -328,14 +330,45 @@ async function open(a: LessonAttachment, inline = false) {
   align-items: center;
   gap: .25rem;
 
-  [aria-expanded="true"] { background: var(--foam); }
+  [aria-expanded="true"] {
+    background: var(--foam);
+  }
 }
 
 @container (max-width: 27rem) {
-  .file-summary { grid-template-columns: auto minmax(0, 1fr); }
-  .attachment-actions { grid-column: 1 / -1; justify-self: end; }
+  .file-summary {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .attachment-actions {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
 }
-.file-symbol { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--foam); color: var(--espresso); }
-.file-name { min-width: 0; overflow-wrap: anywhere; small { display: block; } }
-.file-edit { display: grid; gap: .65rem; border-top: 1px solid var(--line); padding-top: .7rem; }
+
+.file-symbol {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--foam);
+  color: var(--espresso);
+}
+
+.file-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  small {
+    display: block;
+  }
+}
+
+.file-edit {
+  display: grid;
+  gap: .65rem;
+  border-top: 1px solid var(--line);
+  padding-top: .7rem;
+}
 </style>

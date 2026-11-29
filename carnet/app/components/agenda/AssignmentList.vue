@@ -77,14 +77,23 @@ const assignments = defineModel<(Assignment & { attachments: NonNullable<Assignm
   gap: .75rem;
 }
 
-.assignment-editor > button { justify-self: start; }
+.assignment-editor > button {
+  justify-self: start;
+}
 
 .assignment-row {
-  .work-files { grid-column: 1 / -1; }
+  .work-files {
+    grid-column: 1 / -1;
+  }
 
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem) auto;
-  align-items: start; gap: .75rem; padding: .85rem;
-  border: 1px solid var(--line); border-radius: 8px; background: var(--page);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem) auto;
+  align-items: start;
+  gap: .75rem;
+  padding: .85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--page);
 }
 
 .work-attachments {
@@ -94,12 +103,27 @@ const assignments = defineModel<(Assignment & { attachments: NonNullable<Assignm
 }
 
 @media (width <= 600px) {
-  .assignment-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .assignment-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 
-  .assignment-row > label { grid-column: 1; }
+  .assignment-row > label {
+    grid-column: 1;
+  }
 
-  .assignment-row > button { grid-area: 1 / 2; }
+  .assignment-row > button {
+    grid-area: 1 / 2;
+  }
 }
 
-.assignment-due { display: grid; gap: .35rem; color: var(--muted); strong { font-weight: 550; color: var(--ink); } }
+.assignment-due {
+  display: grid;
+  gap: .35rem;
+  color: var(--muted);
+
+  strong {
+    font-weight: 550;
+    color: var(--ink);
+  }
+}
 </style>

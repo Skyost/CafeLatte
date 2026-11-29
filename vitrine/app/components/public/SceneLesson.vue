@@ -264,16 +264,34 @@
     .ink {
       animation: draw 0.8s ease-in-out forwards;
     }
-    .ink-1 { animation-delay: 0.2s; }
-    .ink-2 { animation-delay: 0.9s; }
-    .ink-3 { animation-delay: 1.6s; }
+
+    .ink-1 {
+      animation-delay: 0.2s;
+    }
+
+    .ink-2 {
+      animation-delay: 0.9s;
+    }
+
+    .ink-3 {
+      animation-delay: 1.6s;
+    }
 
     .tick {
       animation: draw 0.3s ease-out forwards;
     }
-    .todo-1 .tick { animation-delay: 2.3s; }
-    .todo-2 .tick { animation-delay: 2.6s; }
-    .todo-3 .tick { animation-delay: 2.9s; }
+
+    .todo-1 .tick {
+      animation-delay: 2.3s;
+    }
+
+    .todo-2 .tick {
+      animation-delay: 2.6s;
+    }
+
+    .todo-3 .tick {
+      animation-delay: 2.9s;
+    }
 
     .pencil-move {
       animation: pencil-write 2.2s ease-in-out 0.2s;
@@ -292,11 +310,25 @@
 }
 
 @keyframes pencil-write {
-  0%, 100% { transform: none; }
-  20% { transform: translate(-10px, 3px); }
-  40% { transform: translate(-2px, -2px); }
-  60% { transform: translate(-12px, 4px); }
-  80% { transform: translate(-4px, 0); }
+  0%, 100% {
+    transform: none;
+  }
+
+  20% {
+    transform: translate(-10px, 3px);
+  }
+
+  40% {
+    transform: translate(-2px, -2px);
+  }
+
+  60% {
+    transform: translate(-12px, 4px);
+  }
+
+  80% {
+    transform: translate(-4px, 0);
+  }
 }
 
 @keyframes spin {

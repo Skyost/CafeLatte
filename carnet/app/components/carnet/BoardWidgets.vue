@@ -139,7 +139,9 @@ const heading = computed(() => props.projected ? 'h2' : 'h3')
     border-radius: 5px;
     color: var(--roast);
 
-    &:hover { background: var(--foam); }
+    &:hover {
+      background: var(--foam);
+    }
   }
 }
 

@@ -574,81 +574,216 @@ async function chooseScreen(event: Event) {
 .board-editor {
   padding: clamp(16px, 2.4vw, 28px);
   gap: 1.35rem;
-  h3 { font-size: 1rem; color: var(--espresso); }
-  .dialog-actions { margin: 0; }
-  .dialog-actions span { color: var(--muted); font-size: .86rem; }
+
+  h3 {
+    font-size: 1rem;
+    color: var(--espresso);
+  }
+
+  .dialog-actions {
+    margin: 0;
+  }
+
+  .dialog-actions span {
+    color: var(--muted);
+    font-size: .86rem;
+  }
 }
 
 .board-settings-title {
-  display: flex; align-items: center; gap: .65rem;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
   color: var(--espresso);
-  h2 { font-size: var(--card-title); }
+
+  h2 {
+    font-size: var(--card-title);
+  }
 }
 
 .board-settings-grid {
-  display: grid; gap: 1.75rem;
+  display: grid;
+  gap: 1.75rem;
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
 }
 
 .board-appearance, .board-modules {
-  min-width: 0; align-content: start; display: grid; gap: .9rem;
+  min-width: 0;
+  align-content: start;
+  display: grid;
+  gap: .9rem;
 }
 
 .board-appearance fieldset {
-  display: grid; gap: .45rem; padding: 0; margin: 0; border: none; min-width: 0;
-  legend { padding: 0; margin-bottom: .4rem; font-size: .88rem; font-weight: 600; }
-  label { position: relative; min-width: 0; cursor: pointer; }
-  input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; min-height: 0; }
+  display: grid;
+  gap: .45rem;
+  padding: 0;
+  margin: 0;
+  border: none;
+  min-width: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: .4rem;
+    font-size: .88rem;
+    font-weight: 600;
+  }
+
+  label {
+    position: relative;
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    min-height: 0;
+  }
 
   label > span {
-    display: flex; align-items: center; gap: .5rem; min-height: 42px; padding: .45rem .6rem;
-    border: 1px solid var(--line); border-radius: 7px; background: var(--page);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 42px;
+    padding: .45rem .6rem;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--page);
   }
-  input:checked + span { border-color: var(--roast); background: var(--foam); color: var(--espresso); }
-  input:focus-visible + span { outline: 2px solid var(--crema); outline-offset: 2px; }
+
+  input:checked + span {
+    border-color: var(--roast);
+    background: var(--foam);
+    color: var(--espresso);
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--crema);
+    outline-offset: 2px;
+  }
 }
 
 .board-columns {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  label > span { justify-content: center; position: relative; }
+
+  label > span {
+    justify-content: center;
+    position: relative;
+  }
 
   // The check sits in the corner so the column diagram stays centred, as on the background tiles.
-  span > svg { position: absolute; right: .7rem; }
-  i { width: 20px; height: 15px; display: flex; gap: 2px; }
-  b { flex: 1; border: 1px solid currentcolor; border-radius: 2px; }
+  span > svg {
+    position: absolute;
+    right: .7rem;
+  }
+
+  i {
+    width: 20px;
+    height: 15px;
+    display: flex;
+    gap: 2px;
+  }
+
+  b {
+    flex: 1;
+    border: 1px solid currentcolor;
+    border-radius: 2px;
+  }
 }
 
 .board-backgrounds {
   // Two by two, so that the four backgrounds never leave one tile alone on its row.
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  label > span { font-size: .83rem; }
-  i { width: 20px; height: 20px; border-radius: 4px; flex: none; display: grid; place-items: center; color: var(--on-chrome-strong); }
-  .chalk { background: var(--board-green); } .slate { background: var(--board-slate); }
-  .bing { background: color-mix(in srgb, var(--board-green) 75%, var(--caramel)); } .nasa { background: var(--board-slate); }
-  span > svg { margin-left: auto; }
+
+  label > span {
+    font-size: .83rem;
+  }
+
+  i {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    color: var(--on-chrome-strong);
+  }
+
+  .chalk {
+    background: var(--board-green);
+  }
+
+  .slate {
+    background: var(--board-slate);
+  }
+
+  .bing {
+    background: color-mix(in srgb, var(--board-green) 75%, var(--caramel));
+  }
+
+  .nasa {
+    background: var(--board-slate);
+  }
+
+  span > svg {
+    margin-left: auto;
+  }
 }
 
 .widget-rows {
   gap: .5rem;
-  article { padding: .55rem .75rem; border-radius: 8px; }
-  label { margin-top: .55rem; }
-  input[type='number'] { max-width: 7rem; }
+
+  article {
+    padding: .55rem .75rem;
+    border-radius: 8px;
+  }
+
+  label {
+    margin-top: .55rem;
+  }
+
+  input[type='number'] {
+    max-width: 7rem;
+  }
 }
 
 .widget-settings-head {
   gap: .35rem;
-  strong { margin-right: auto; }
-  > svg { color: var(--module-label); }
-  .icon-button { width: 32px; height: 32px; }
+
+  strong {
+    margin-right: auto;
+  }
+
+  > svg {
+    color: var(--module-label);
+  }
+
+  .icon-button {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .board-modules .module-add {
-  align-items: center; gap: .45rem; flex-wrap: wrap;
-  .button { min-height: 38px; padding: .4rem .65rem; font-size: .85rem; }
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+
+  .button {
+    min-height: 38px;
+    padding: .4rem .65rem;
+    font-size: .85rem;
+  }
 }
 
 @container (max-width: 45rem) {
-  .board-settings-grid { grid-template-columns: 1fr; }
+  .board-settings-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .projection {
@@ -684,7 +819,17 @@ async function chooseScreen(event: Event) {
   }
 }
 
-.board-credit { display: block; width: fit-content; max-width: 100%; margin-block: .6rem; padding: .25rem .55rem; background: var(--board-green); color: var(--page); border-radius: 5px; font-size: .8rem; }
+.board-credit {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: .6rem;
+  padding: .25rem .55rem;
+  background: var(--board-green);
+  color: var(--page);
+  border-radius: 5px;
+  font-size: .8rem;
+}
 
 @media (width <= 465px) {
   .board-shell,

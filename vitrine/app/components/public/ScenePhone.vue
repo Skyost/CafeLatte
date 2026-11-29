@@ -245,9 +245,18 @@
     .phone-row {
       animation: write-in 0.45s ease-out forwards;
     }
-    .row-1 { animation-delay: 0.2s; }
-    .row-2 { animation-delay: 0.35s; }
-    .row-3 { animation-delay: 0.5s; }
+
+    .row-1 {
+      animation-delay: 0.2s;
+    }
+
+    .row-2 {
+      animation-delay: 0.35s;
+    }
+
+    .row-3 {
+      animation-delay: 0.5s;
+    }
 
     .phone-notice {
       animation: notice 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) 1.2s forwards;
@@ -283,9 +292,17 @@
 }
 
 @keyframes ring {
-  0%, 100% { transform: rotate(0); }
-  25% { transform: rotate(14deg); }
-  75% { transform: rotate(-14deg); }
+  0%, 100% {
+    transform: rotate(0);
+  }
+
+  25% {
+    transform: rotate(14deg);
+  }
+
+  75% {
+    transform: rotate(-14deg);
+  }
 }
 
 @keyframes fade {

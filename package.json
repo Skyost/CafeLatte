@@ -32,6 +32,7 @@
     "lint:stylelint": "stylelint \"{carnet/app,vitrine/app,packages/web/app}/**/*.{vue,scss,css}\""
   },
   "devDependencies": {
+    "@stylistic/stylelint-plugin": "^6.0.1",
     "@types/node": "catalog:",
     "eslint": "^10.15.0",
     "postcss-html": "^2.0.1",

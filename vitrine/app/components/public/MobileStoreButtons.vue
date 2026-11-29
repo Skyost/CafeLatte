@@ -68,7 +68,9 @@ const stores = [
     opacity: 1;
   }
 
-  &:any-link:hover { background: var(--roast-dark); }
+  &:any-link:hover {
+    background: var(--roast-dark);
+  }
 }
 
 .store-icon {
@@ -78,8 +80,13 @@ const stores = [
   background: currentcolor;
   mask: center / contain no-repeat;
 
-  &.google-play { mask-image: url('~/assets/stores/google-play.svg'); }
-  &.app-store { mask-image: url('~/assets/stores/app-store.svg'); }
+  &.google-play {
+    mask-image: url('~/assets/stores/google-play.svg');
+  }
+
+  &.app-store {
+    mask-image: url('~/assets/stores/app-store.svg');
+  }
 }
 
 .store-label {
@@ -87,7 +94,13 @@ const stores = [
   gap: 2px;
   line-height: 1.1;
 
-  small { color: inherit; font-size: 0.72rem; }
-  strong { font-size: 1.05rem; }
+  small {
+    color: inherit;
+    font-size: 0.72rem;
+  }
+
+  strong {
+    font-size: 1.05rem;
+  }
 }
 </style>

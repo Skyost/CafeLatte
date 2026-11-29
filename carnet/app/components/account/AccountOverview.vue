@@ -244,9 +244,21 @@ async function copyOrigin() {
   border-radius: 12px;
   background: var(--chrome);
   color: var(--on-chrome-strong);
-  .identity-text { flex: 1 1 13rem; min-width: 0; }
-  h2 { margin-bottom: .3rem; font-size: clamp(1.5rem, 3vw, 2rem); }
-  p { color: var(--on-chrome); overflow-wrap: anywhere; }
+
+  .identity-text {
+    flex: 1 1 13rem;
+    min-width: 0;
+  }
+
+  h2 {
+    margin-bottom: .3rem;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+
+  p {
+    color: var(--on-chrome);
+    overflow-wrap: anywhere;
+  }
 }
 
 .account-emblem {
@@ -260,11 +272,19 @@ async function copyOrigin() {
 }
 
 .end-session {
-  display: inline-flex; align-items: center; gap: .55rem;
-  min-height: 42px; padding: .55rem .85rem;
-  background: var(--chrome-raised); color: var(--on-chrome-strong);
-  border: 1px solid color-mix(in srgb, var(--on-chrome-muted) 30%, transparent); border-radius: 8px;
-  &:hover { background: color-mix(in srgb, var(--chrome-raised) 80%, var(--on-chrome)); }
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 42px;
+  padding: .55rem .85rem;
+  background: var(--chrome-raised);
+  color: var(--on-chrome-strong);
+  border: 1px solid color-mix(in srgb, var(--on-chrome-muted) 30%, transparent);
+  border-radius: 8px;
+
+  &:hover {
+    background: color-mix(in srgb, var(--chrome-raised) 80%, var(--on-chrome));
+  }
 }
 
 .account-cards {
@@ -275,20 +295,59 @@ async function copyOrigin() {
 
 .account-card {
   min-width: 0;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
   padding: clamp(1.15rem, 2.6vw, 1.75rem);
-  background: var(--page); border: 1px solid var(--line); border-radius: 12px;
-  :deep(h2) { display: flex; align-items: center; gap: .65rem; font-size: var(--card-title); color: var(--espresso); }
-  h3 { font-size: .94rem; }
-  :deep(p), li { color: var(--muted); font-size: .94rem; }
-  h3 + p, h2 + p { margin-top: .35rem; }
-  .text-button { margin-top: auto; }
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+
+  :deep(h2) {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    font-size: var(--card-title);
+    color: var(--espresso);
+  }
+
+  h3 {
+    font-size: .94rem;
+  }
+
+  :deep(p), li {
+    color: var(--muted);
+    font-size: .94rem;
+  }
+
+  h3 + p, h2 + p {
+    margin-top: .35rem;
+  }
+
+  .text-button {
+    margin-top: auto;
+  }
 }
 
 .account-perks {
-  display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none;
-  li { display: flex; align-items: flex-start; gap: .55rem; }
-  svg { flex: none; margin-top: .2rem; color: var(--roast); }
+  display: grid;
+  gap: .55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+  }
+
+  svg {
+    flex: none;
+    margin-top: .2rem;
+    color: var(--roast);
+  }
 }
 
 .preference {
@@ -296,7 +355,10 @@ async function copyOrigin() {
   gap: .65rem;
   width: 100%;
 
-  & + & { padding-top: 1rem; border-top: 1px solid var(--line); }
+  & + & {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
 }
 
 .calendar-setting {
@@ -311,10 +373,23 @@ async function copyOrigin() {
   color: var(--espresso);
   text-align: start;
 
-  &:hover { background: var(--panel-tint); border-color: var(--control-border); }
-  strong, small { display: block; }
-  strong { font-size: .94rem; }
-  small { margin-top: .15rem; color: var(--muted); }
+  &:hover {
+    background: var(--panel-tint);
+    border-color: var(--control-border);
+  }
+
+  strong, small {
+    display: block;
+  }
+
+  strong {
+    font-size: .94rem;
+  }
+
+  small {
+    margin-top: .15rem;
+    color: var(--muted);
+  }
 
   .calendar-icon {
     display: grid;
@@ -327,10 +402,25 @@ async function copyOrigin() {
   }
 }
 
-.school-list { display: grid; gap: .4rem; margin: -.55rem 0 0; padding-inline-start: 1.2rem; overflow-wrap: anywhere; }
+.school-list {
+  display: grid;
+  gap: .4rem;
+  margin: -.55rem 0 0;
+  padding-inline-start: 1.2rem;
+  overflow-wrap: anywhere;
+}
 
 .address-row {
-  width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem;
-  code { user-select: all; overflow-wrap: anywhere; color: var(--espresso); }
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem 1rem;
+
+  code {
+    user-select: all;
+    overflow-wrap: anywhere;
+    color: var(--espresso);
+  }
 }
 </style>

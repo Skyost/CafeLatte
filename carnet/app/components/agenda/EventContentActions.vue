@@ -71,6 +71,8 @@ const pasteHint = computed(() => {
   display: block;
   color: var(--muted);
 
-  &:not(:empty) { margin-top: .4rem; }
+  &:not(:empty) {
+    margin-top: .4rem;
+  }
 }
 </style>

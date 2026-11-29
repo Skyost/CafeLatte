@@ -81,7 +81,9 @@ function selectDate(event: Event) {
   color: var(--espresso);
 }
 
-.sheet-heading::first-letter { text-transform: uppercase; }
+.sheet-heading::first-letter {
+  text-transform: uppercase;
+}
 
 .sheet-title {
   display: flex;
@@ -164,10 +166,14 @@ function selectDate(event: Event) {
 }
 
 @media (width <= 720px) {
-  .sheet-title { padding: 16px; }
+  .sheet-title {
+    padding: 16px;
+  }
 }
 
 @media (width <= 465px) {
-  .day-empty { padding: 30px 14px; }
+  .day-empty {
+    padding: 30px 14px;
+  }
 }
 </style>

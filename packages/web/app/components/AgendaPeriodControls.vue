@@ -51,7 +51,10 @@ defineEmits<{ step: [direction: number], today: [] }>()
   border-radius: 8px;
   display: flex;
 
-  .icon-button { height: 36px; width: 32px; }
+  .icon-button {
+    height: 36px;
+    width: 32px;
+  }
 }
 
 .agenda-controls .today-button {
@@ -60,7 +63,13 @@ defineEmits<{ step: [direction: number], today: [] }>()
 }
 
 @media (width <= 465px) {
-  .agenda-controls { gap: 5px; }
-  .agenda-controls .today-button { font-size: 0.83rem; padding-inline: 8px; }
+  .agenda-controls {
+    gap: 5px;
+  }
+
+  .agenda-controls .today-button {
+    font-size: 0.83rem;
+    padding-inline: 8px;
+  }
 }
 </style>

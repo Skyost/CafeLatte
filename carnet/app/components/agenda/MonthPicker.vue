@@ -109,7 +109,11 @@ function move(n: number) {
   font-size: .75rem;
   color: var(--muted);
 
-  span { display: inline-flex; align-items: center; gap: .3rem; }
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+  }
 
   span::before {
     content: '';
@@ -184,7 +188,9 @@ function move(n: number) {
     background: var(--espresso);
   }
 
-  button.selected.vacation::before { background: currentcolor; }
+  button.selected.vacation::before {
+    background: currentcolor;
+  }
 
   .occupied::after {
     position: absolute;

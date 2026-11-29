@@ -881,7 +881,11 @@ async function persist(deleting = false, exchange = false) {
 .visibility-rule {
   grid-column: 1 / -1;
 
-  small { display: block; margin-top: .2rem; color: var(--muted); }
+  small {
+    display: block;
+    margin-top: .2rem;
+    color: var(--muted);
+  }
 }
 
 .assignment-editor,
@@ -914,7 +918,9 @@ async function persist(deleting = false, exchange = false) {
   }
 }
 
-.assignment-editor > button { justify-self: start; }
+.assignment-editor > button {
+  justify-self: start;
+}
 
 .event-details {
   border-top: 1px solid var(--line);
@@ -928,7 +934,9 @@ async function persist(deleting = false, exchange = false) {
     font-weight: 600;
   }
 
-  .event-fields { padding-bottom: .5rem; }
+  .event-fields {
+    padding-bottom: .5rem;
+  }
 }
 
 .when-fields {
@@ -945,7 +953,9 @@ async function persist(deleting = false, exchange = false) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .75rem 13px;
 
-  @media (width <= 465px) { grid-template-columns: 1fr; }
+  @media (width <= 465px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .label-with-icon {
@@ -999,21 +1009,43 @@ async function persist(deleting = false, exchange = false) {
   background: var(--paper);
   border-radius: 8px;
   padding: 1rem;
-  strong { font-size: 1.12rem; }
-  small { color: var(--muted); }
+
+  strong {
+    font-size: 1.12rem;
+  }
+
+  small {
+    color: var(--muted);
+  }
 }
 
 .timetable-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 
-  @media (width >= 800px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (width >= 800px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 
   gap: .85rem 1.25rem;
   margin: .8rem 0 0;
-  dt { color: var(--muted); font-size: .85rem; }
-  dd { margin: .15rem 0 0; color: var(--ink); overflow-wrap: anywhere; }
+
+  dt {
+    color: var(--muted);
+    font-size: .85rem;
+  }
+
+  dd {
+    margin: .15rem 0 0;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
 }
 
-.school-source { justify-self: end; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.school-source {
+  justify-self: end;
+  color: var(--muted);
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+}
 </style>

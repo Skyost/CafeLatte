@@ -249,7 +249,10 @@ select {
   background-repeat: no-repeat;
   background-position: right .85rem center;
 
-  @media (forced-colors: active) { appearance: auto; background-image: none; }
+  @media (forced-colors: active) {
+    appearance: auto;
+    background-image: none;
+  }
 }
 
 input:focus-visible,

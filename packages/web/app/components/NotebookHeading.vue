@@ -20,7 +20,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
 </template>
 
 <style scoped lang="scss">
-.page-heading { min-width: 0; }
+.page-heading {
+  min-width: 0;
+}
 
 .page-heading .section-heading {
   font-family: var(--serif);
@@ -38,7 +40,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
   align-items: center;
   gap: 8px;
 
-  span::first-letter { text-transform: uppercase; }
+  span::first-letter {
+    text-transform: uppercase;
+  }
 
   &::before {
     content: '';
@@ -50,6 +54,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
 }
 
 @media (width <= 720px) {
-  .today-line { font-size: 0.76rem; gap: 5px; }
+  .today-line {
+    font-size: 0.76rem;
+    gap: 5px;
+  }
 }
 </style>

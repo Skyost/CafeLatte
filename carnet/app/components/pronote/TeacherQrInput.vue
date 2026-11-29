@@ -141,7 +141,9 @@ async function scan() {
       playsinline
       muted
       aria-label="Aperçu de la caméra"
-      style="max-width: 100%; width: 23rem; border-radius: 12px"
+      style="max-width: 100%;
+  width: 23rem;
+  border-radius: 12px"
     />
     <ActionFeedback
       :message="message"

@@ -52,6 +52,8 @@ defineProps<{ icon: LucideIcon, title: string }>()
   border-radius: 10px 10px 10px 2px;
   rotate: -4deg;
 
-  svg { rotate: 4deg; }
+  svg {
+    rotate: 4deg;
+  }
 }
 </style>

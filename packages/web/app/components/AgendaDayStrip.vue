@@ -68,7 +68,10 @@ const days = computed(() => props.dates.map((date) => {
 
   button.festive {
     border: 1px dashed var(--roast);
-    &:not(.vacation, .selected) { background: var(--accent-tint); }
+
+    &:not(.vacation, .selected) {
+      background: var(--accent-tint);
+    }
   }
 
   button:hover {
@@ -94,7 +97,9 @@ const days = computed(() => props.dates.map((date) => {
     color: var(--page);
   }
 
-  button.selected.festive { border-color: var(--page); }
+  button.selected.festive {
+    border-color: var(--page);
+  }
 
   // A caramel bookmark hangs from the chosen day, as in a paper planner.
   button.selected::after {
