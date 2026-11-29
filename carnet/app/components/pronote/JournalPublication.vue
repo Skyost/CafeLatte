@@ -1,0 +1,336 @@
+<script setup lang="ts">
+import { Check, CircleAlert, Minus } from '@lucide/vue'
+import { journalFields, type JournalConflict, type JournalField } from '#shared/journal'
+import { journalIsReadOnly } from '#shared/teacher-journal'
+import { isJournalBusy } from '~/utils/api-response'
+import { errorText } from '~/utils/planner'
+import { publishLesson, type PublicationOutcome, type PublicationStep } from '~/utils/journal-publication'
+
+const props = defineProps<{ itemId: string }>()
+const emit = defineEmits<{ close: [] }>()
+const { items, accountRequest, reloadItems, resolveConflict, acknowledgeError } = useWorkspace()
+const { ask } = useAsk()
+const item = computed(() => items.value.find(i => i.id === props.itemId))
+const outcome = ref<PublicationOutcome>(),
+  step = ref<PublicationStep>(),
+  conflict = ref<JournalConflict>(),
+  busy = ref(false),
+  message = ref(''),
+  failed = ref(false),
+  reconnectPortal = ref<string>()
+const steps: Record<PublicationStep, string> = {
+  read: 'Lecture de la séance dans PRONOTE…',
+  type: 'Changement du type de contenu…',
+  content: 'Envoi du contenu de la séance…',
+  homework: 'Envoi du travail à faire…'
+}
+const fieldNames: Record<JournalField, string> = { content: 'Contenu de la séance', homework: 'Travail à faire' }
+const states: Record<string, string> = {
+  published: 'Déjà à jour dans PRONOTE',
+  equal: 'Déjà à jour dans PRONOTE',
+  pulled: 'Mis à jour depuis PRONOTE',
+  write: 'Non publié',
+  conflict: 'Modifié dans PRONOTE et dans Café Latte',
+  localDraft: 'Conservé dans Café Latte',
+  unpublished: 'Rien n’est encore publié pour cette séance',
+  nativeManual: 'À modifier directement dans PRONOTE',
+  unavailable: 'Indisponible dans PRONOTE'
+}
+const reply = computed(() => outcome.value?.reply)
+const readOnly = computed(() => journalIsReadOnly(reply.value?.journalAccess))
+const rows = computed(() => journalFields.flatMap((field) => {
+  const status = reply.value?.fields[field]
+  if (!status) return []
+  const sent = outcome.value!.published.includes(field)
+  return [{
+    field,
+    done: sent || ['published', 'equal', 'pulled'].includes(status.state),
+    text: sent ? 'Publié dans PRONOTE' : status.reason || states[status.state] || status.state
+  }]
+}))
+const conflicting = computed(() => journalFields.filter(field => reply.value?.fields[field]?.state === 'conflict'))
+const summary = computed(() => {
+  if (!outcome.value || readOnly.value || reply.value?.journalMissing || reply.value?.connectPortal || conflicting.value.length) return ''
+  if (outcome.value.declined) return 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été publiés.'
+  if (outcome.value.published.length) return 'Séance publiée dans PRONOTE.'
+  return rows.value.every(row => row.done) ? 'La séance est déjà à jour dans PRONOTE.' : ''
+})
+
+// Saving the lesson starts a journal synchronization, which holds the account's PRONOTE lock for a moment.
+async function teacherRequest<T>(body: Record<string, unknown>) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await accountRequest<T>('integrations/teacher', 'POST', body)
+    }
+    catch (error) {
+      if (!isJournalBusy(error) || attempt >= 10) throw error
+      await new Promise(resolve => setTimeout(resolve, 1000))
+    }
+  }
+}
+async function publish() {
+  if (busy.value) return
+  busy.value = true
+  message.value = ''
+  failed.value = false
+  reconnectPortal.value = undefined
+  conflict.value = undefined
+  try {
+    outcome.value = await publishLesson(
+      teacherRequest,
+      props.itemId,
+      item.value?.data.categoryDrafts || {},
+      () => ask({
+        title: 'Publier aussi les autres brouillons ?',
+        message: 'Ce cahier PRONOTE contient d’autres éléments en brouillon. Ils seront publiés en même temps que cette séance.',
+        confirm: 'Tout publier',
+        cancel: 'Ne rien envoyer'
+      }),
+      (current) => { step.value = current }
+    )
+    if (conflicting.value.length) {
+      const { conflicts } = await accountRequest<{ conflicts: JournalConflict[] }>('integrations/journal/conflicts')
+      conflict.value = conflicts.find(c => c.itemId === props.itemId)
+    }
+  }
+  catch (error) {
+    outcome.value = undefined
+    acknowledgeError(error)
+    failed.value = !isJournalBusy(error)
+    reconnectPortal.value = teacherReconnectPortal(error)
+    message.value = errorText(error)
+  }
+  finally {
+    step.value = undefined
+    busy.value = false
+  }
+  // The read may have imported changes from PRONOTE into the lesson.
+  await reloadItems().catch(() => {})
+}
+async function keep(choice: 'local' | 'remote') {
+  if (!conflict.value || busy.value) return
+  busy.value = true
+  message.value = ''
+  try {
+    await resolveConflict(conflict.value, choice)
+  }
+  catch (error) {
+    acknowledgeError(error)
+    failed.value = !isJournalBusy(error)
+    message.value = errorText(error)
+    return
+  }
+  finally {
+    busy.value = false
+  }
+  // Keeping the Café Latte version still has to be sent; keeping PRONOTE's is checked by the same read.
+  await publish()
+}
+onMounted(publish)
+</script>
+
+<template>
+  <LatteDialog
+    :visible="true"
+    title="Publier dans PRONOTE"
+    @update:visible="!busy && emit('close')"
+  >
+    <p>
+      <strong>{{ item?.data.title }}</strong><template v-if="item?.data.group">
+        · {{ item.data.group }}
+      </template>
+    </p>
+    <p
+      v-if="busy"
+      class="publication-step"
+      role="status"
+    >
+      {{ step ? steps[step] : 'Enregistrement du choix…' }}
+    </p>
+    <template v-else-if="reply">
+      <p v-if="readOnly">
+        La saisie du cahier est verrouillée dans PRONOTE pour ce créneau. Votre préparation reste dans Café Latte.
+      </p>
+      <p v-else-if="reply.journalMissing">
+        PRONOTE n’a renvoyé aucun cahier pour cette séance. Votre préparation reste dans Café Latte.
+      </p>
+      <div
+        v-else-if="reply.connectPortal"
+        class="source-info"
+      >
+        <p>Reliez votre compte professeur pour publier dans le cahier de cet établissement.</p>
+        <TeacherReconnect
+          connect
+          :portal="reply.connectPortal"
+        />
+      </div>
+      <ul
+        v-if="!reply.journalMissing && rows.length"
+        class="publication-rows"
+      >
+        <li
+          v-for="row in rows"
+          :key="row.field"
+          :class="{ done: row.done }"
+        >
+          <component
+            :is="row.done ? Check : conflicting.includes(row.field) ? CircleAlert : Minus"
+            :size="17"
+            aria-hidden="true"
+          />
+          <span><strong>{{ fieldNames[row.field] }}</strong>{{ row.text }}</span>
+        </li>
+      </ul>
+      <p v-if="outcome!.types.length">
+        Type de contenu changé dans PRONOTE : {{ outcome!.types.join(', ') }}.
+      </p>
+      <p
+        v-for="name in outcome!.unknownTypes"
+        :key="name"
+      >
+        Le type « {{ name }} » n’est pas proposé par cet établissement. Choisissez-en un autre dans la séance, puis publiez de nouveau.
+      </p>
+      <p v-if="outcome!.published.length && reply.publication">
+        Date de publication dans PRONOTE : {{ reply.publication }}.
+      </p>
+      <section
+        v-if="conflicting.length"
+        class="publication-conflict"
+        aria-labelledby="publication-conflict-title"
+      >
+        <h3 id="publication-conflict-title">
+          Deux versions différentes
+        </h3>
+        <p>La séance a été modifiée dans PRONOTE depuis votre dernière publication. Choisissez la version à garder.</p>
+        <div
+          v-for="field in conflicting"
+          :key="field"
+          class="versions"
+        >
+          <h4>{{ fieldNames[field] }}</h4>
+          <p><b>PRONOTE</b>{{ (conflict?.remote ?? reply.remote)[field] || 'Vide' }}</p>
+          <p><b>Café Latte</b>{{ (conflict?.local ?? reply.local)[field] || 'Vide' }}</p>
+        </div>
+        <div
+          v-if="conflict"
+          class="actions"
+        >
+          <button
+            type="button"
+            class="button"
+            @click="keep('remote')"
+          >
+            Garder la version PRONOTE
+          </button>
+          <button
+            type="button"
+            class="button primary"
+            @click="keep('local')"
+          >
+            Garder et publier ma version
+          </button>
+        </div>
+        <p v-else>
+          Départagez les deux versions dans Mon compte, puis publiez de nouveau.
+        </p>
+      </section>
+    </template>
+    <ActionFeedback
+      :message="message || summary"
+      :failed="failed"
+    >
+      <TeacherReconnect
+        v-if="reconnectPortal"
+        :portal="reconnectPortal"
+      />
+    </ActionFeedback>
+    <div class="dialog-actions">
+      <button
+        v-if="!busy && (message || outcome?.declined || outcome?.unknownTypes.length)"
+        type="button"
+        class="text-button"
+        @click="publish"
+      >
+        Réessayer
+      </button>
+      <button
+        type="button"
+        :class="conflicting.length ? 'button' : 'button primary'"
+        :disabled="busy"
+        @click="emit('close')"
+      >
+        Fermer
+      </button>
+    </div>
+  </LatteDialog>
+</template>
+
+<style scoped lang="scss">
+.publication-step {
+  color: var(--muted);
+}
+
+.publication-rows {
+  display: grid;
+  gap: .6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    color: var(--muted);
+
+    svg {
+      flex-shrink: 0;
+      margin-top: .15rem;
+    }
+
+    &.done svg {
+      color: var(--crema);
+    }
+  }
+
+  span {
+    display: grid;
+  }
+
+  strong {
+    color: var(--espresso);
+  }
+}
+
+.publication-conflict {
+  display: grid;
+  gap: .75rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--line);
+
+  h3, h4 {
+    margin: 0;
+  }
+
+  .versions {
+    display: grid;
+    gap: .5rem;
+  }
+
+  .versions p {
+    display: grid;
+    margin: 0;
+    padding: .6rem .75rem;
+    border-radius: 6px;
+    background: var(--paper);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+}
+</style>

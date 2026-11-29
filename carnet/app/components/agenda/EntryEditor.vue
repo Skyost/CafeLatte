@@ -11,7 +11,7 @@ import { commonLessonCategories, type LessonCategory } from '#shared/lesson-cate
 import { assignmentsOf, homeworkText } from '#shared/assignments'
 import Button from 'openvue/button'
 import InputText from 'openvue/inputtext'
-import { BookOpen, CalendarClock, Check, Copy, NotebookPen, NotepadText, Plus, Repeat, Trash2 } from '@lucide/vue'
+import { CalendarClock, Check, Copy, NotebookPen, NotepadText, Plus, Repeat, Send, Trash2 } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { errorText, formatDate, kindNames, localInput } from '~/utils/planner'
 import { copyOfEntry, defaultRepeatEnd, repeatedEntries } from '~/utils/repeat'
@@ -48,6 +48,8 @@ const editorVersion = ref(0)
 const content = ref<string>(original.content ?? '')
 const lessonTitle = ref<string>(original.lessonTitle || '')
 const readOnlyJournal = journalIsReadOnly(original.journalAccess)
+// Saving first, then sending the journal is only possible for a lesson linked to a school and stored in the account.
+const canPublish = computed(() => !!props.item?.data.schoolId && kind.value === 'lesson' && mode.value === 'account' && !readOnlyJournal)
 const categoryBlocks: LessonCategory[] = original.lessonCategories?.length ? original.lessonCategories : [{ key: 'single', title: '', name: '' }]
 const categoryDrafts = reactive(new Map(Object.entries<string>(original.categoryDrafts || {})))
 const categoryOptions: string[] = original.categoryOptions?.length ? original.categoryOptions : commonLessonCategories
@@ -777,6 +779,26 @@ async function persist(deleting = false, exchange = false) {
         :file-busy="fileBusy"
         @busy="trackTransfer"
       />
+      <div
+        v-if="canPublish"
+        class="journal-publication"
+      >
+        <p>
+          <strong>Cahier de textes PRONOTE</strong>
+          Publiez la séance pour que vos élèves voient son contenu et le travail à faire.
+        </p>
+        <button
+          type="button"
+          class="button"
+          :disabled="working || fileBusy || draft.conflicting.value"
+          @click="persist(false, true)"
+        >
+          <Send
+            :size="16"
+            aria-hidden="true"
+          />Publier dans PRONOTE
+        </button>
+      </div>
       <details
         v-if="(scheduled || kind === 'task') && (start || kind === 'lesson')"
         class="event-details"
@@ -814,15 +836,6 @@ async function persist(deleting = false, exchange = false) {
           </small></span></label>
         </div>
       </details>
-      <button
-        v-if="item?.data.schoolId && kind === 'lesson' && mode === 'account' && !readOnlyJournal"
-        type="button"
-        class="button"
-        :disabled="working || fileBusy || draft.conflicting.value"
-        @click="persist(false, true)"
-      >
-        <BookOpen :size="16" />Enregistrer et synchroniser le cahier
-      </button>
       <div class="dialog-actions">
         <button
           v-if="item"
@@ -1039,6 +1052,26 @@ async function persist(deleting = false, exchange = false) {
     margin: .15rem 0 0;
     color: var(--ink);
     overflow-wrap: anywhere;
+  }
+}
+
+.journal-publication {
+  display: grid;
+  gap: .75rem;
+  justify-items: start;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-tint);
+
+  p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  strong {
+    display: block;
+    color: var(--espresso);
   }
 }
 

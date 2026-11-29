@@ -7,7 +7,6 @@ import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
-import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/school/data/teacher_qr.dart';
@@ -20,13 +19,10 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
 import 'package:url_launcher/url_launcher.dart';
 
-/// Link to the teacher's PRONOTE account, and the journal of one lesson when [itemId] is given.
+/// Link to the teacher's PRONOTE account.
 class TeacherPortal extends ConsumerStatefulWidget {
   /// Creates the teacher portal page.
-  const TeacherPortal({super.key, this.itemId, this.school});
-
-  /// Lesson whose journal is shown.
-  final String? itemId;
+  const TeacherPortal({super.key, this.school});
 
   /// School portal to connect, when the connection must be renewed.
   final String? school;
@@ -55,10 +51,6 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
 
   late final Session session;
   Json state = {};
-  Json comparison = {};
-  int selectedBlock = -1;
-  List<String> typeOptions = [];
-  String? selectedType;
   String notice = '';
   String selected = '';
   String? reconnectPortal;
@@ -108,10 +100,8 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
       return;
     }
     state = value;
-    final Iterable<Entry> entries = ref.read(workspaceProvider).entries.where((e) => e.id == widget.itemId);
-    final dynamic preferred = selected.isNotEmpty ? selected : entries.firstOrNull?.data['schoolPortal'];
     final options = [...?value['schools'] as List?];
-    selected = preferred is String && options.any((s) => s['portal'] == preferred) ? preferred : value['portal'] as String? ?? '';
+    selected = options.any((s) => s['portal'] == selected) ? selected : value['portal'] as String? ?? '';
     portal.text = selected;
   }
 
@@ -130,7 +120,6 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
       if (mounted) {
         reconnectPortal = e is ApiException ? e.reconnectPortal : null;
         notice = e is ApiException ? e.message : message(e);
-        comparison = {};
       }
     } finally {
       if (mounted) {
@@ -246,14 +235,10 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
     notice = translations.school.unlinked;
   }
 
-  Future<void> helpWithJournal(String school) async {
+  /// Renews the connection to [school], then reloads the linked schools.
+  Future<void> renew(String school) async {
     if (await reconnectTeacher(context, ref.read(workspaceProvider), school) && mounted) {
-      await run(() async {
-        await loadStatus();
-        if (mounted && widget.itemId != null) {
-          await exchange();
-        }
-      });
+      await run(loadStatus);
     }
   }
 
@@ -267,85 +252,6 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
     }
     await ref.read(workspaceProvider).sync();
     notice = translations.school.coursesChanged(changed: changed['changed'] as Object);
-  }
-
-  Future<void> categoryAction(int index, {bool apply = false}) async {
-    final blocks = comparison['categories'] as List;
-    final Json result = await request('integrations/teacher', {
-      'action': apply ? 'categorySet' : 'categoryChoices',
-      'itemId': widget.itemId,
-      'key': comparison['key'],
-      'blocks': blocks,
-      'index': index,
-      if (apply) 'value': selectedType,
-    });
-    if (!mounted) {
-      return;
-    }
-    if (apply) {
-      selectedBlock = -1;
-      if (result['confirmed'] != true) {
-        throw FormatException(translations.school.categoryNotConfirmed);
-      }
-      await exchange();
-      notice = translations.school.categoryConfirmed;
-    } else {
-      final Workspace w = ref.read(workspaceProvider);
-      final Map<dynamic, dynamic> drafts = w.store.get(session.scope, widget.itemId!)?.data['categoryDrafts'] as Map? ?? {};
-      final dynamic block = blocks[index];
-      final dynamic preferred = drafts[block['key']] ?? (blocks.length == 1 ? drafts['single'] : null);
-      comparison['key'] = result['key'];
-      typeOptions = (result['options'] as List).whereType<String>().toList();
-      selectedType = typeOptions.contains(preferred) ? preferred as String : block['name'] as String;
-      selectedBlock = index;
-    }
-  }
-
-  Future<void> exchange([String? field]) async {
-    selectedBlock = -1;
-    final Workspace w = ref.read(workspaceProvider);
-    await w.sync();
-    if (!mounted) {
-      return;
-    }
-    if (w.session != session ||
-        w.entries.any(
-          (e) => e.id == widget.itemId && (e.dirty || e.conflict != null),
-        )) {
-      throw FormatException(
-        translations.school.syncBeforeCompare,
-      );
-    }
-    final bool whole = field != null && comparison['fields']?[field]?['whole'] == true;
-    if (whole &&
-        !await confirmAction(
-          context,
-          title: translations.school.publishAllTitle,
-          text: translations.school.publishAllDescription,
-          confirm: translations.school.publish,
-          destructive: false,
-        )) {
-      return;
-    }
-    final Json result = await request('integrations/teacher', {
-      'publishWholeJournal': whole,
-      'itemId': widget.itemId,
-      'action': field == null ? 'read' : 'write',
-      if (field != null) ...{
-        'field': field,
-        'key': comparison['key'],
-        'expected': comparison['remote'][field],
-        'value': comparison['fields'][field]['value'],
-      },
-    });
-    if (!mounted) {
-      return;
-    }
-    comparison = result;
-    if (result['published'] == true) {
-      notice = translations.school.publishConfirmed;
-    }
-    await w.sync();
   }
 
   /// Changes the way the teacher links their account, unless a request is running.
@@ -362,9 +268,6 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
 
   @override
   Widget build(BuildContext context) {
-    final bool readOnly = journalIsReadOnly(comparison['journalAccess']);
-    final bool missing = comparison['journalMissing'] == true;
-    final List<Map<dynamic, dynamic>> blocks = (comparison['categories'] as List<dynamic>? ?? []).whereType<Map<dynamic, dynamic>>().toList();
     final List<Map<dynamic, dynamic>> schools = (state['schools'] as List<dynamic>? ?? []).whereType<Map<dynamic, dynamic>>().toList();
     final bool linked = schools.any((s) => s['portal'] == selected);
     final options = schools;
@@ -372,87 +275,9 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
     final bool enabled = !working && state['native'] == true;
     final bool showModes = !linked || renewing || reconnectPortal != null;
     return SubPage(
-      title: widget.itemId == null ? 'PRONOTE' : translations.school.journalTitle,
+      title: 'PRONOTE',
       children: [
-        if (widget.itemId != null) ...[
-          if (label.isNotEmpty) ...[
-            Text(label, style: display.copyWith(fontSize: 22, color: context.palette.espresso)),
-            const SizedBox(height: 12),
-          ],
-          if (linked) ...[
-            FButton(
-              onPress: enabled ? () => run(exchange) : null,
-              prefix: const Icon(FLucideIcons.download),
-              child: Text(translations.school.readLesson),
-            ),
-            const SizedBox(height: 12),
-            if (readOnly)
-              FAlert(
-                icon: const Icon(FLucideIcons.lock),
-                title: Text(translations.school.journalReadOnly),
-                subtitle: Text(
-                  translations.school.journalReadOnlyHint,
-                ),
-              )
-            else if (missing)
-              Text(translations.school.journalMissing)
-            else if (comparison['connectPortal'] case final String school) ...[
-              Text(
-                translations.school.linkToEdit,
-              ),
-              const SizedBox(height: 8),
-              FButton(
-                variant: FButtonVariant.outline,
-                onPress: working ? null : () => helpWithJournal(school),
-                prefix: const Icon(FLucideIcons.link2),
-                child: Text(translations.school.linkTeacherAccountShort),
-              ),
-            ],
-            for (final (index, block) in blocks.indexed) ...[
-              const SizedBox(height: 12),
-              _CategoryPanel(
-                index: index,
-                block: block,
-                editing: selectedBlock == index,
-                typeOptions: typeOptions,
-                selectedType: selectedType,
-                working: working,
-                canChange: !readOnly && comparison['provider'] == 'device' && blocks.where((b) => b['key'] == block['key']).length == 1,
-                onTypeChanged: (value) => setState(() => selectedType = value),
-                onSave: () => run(() => categoryAction(index, apply: true)),
-                onChange: () => run(() => categoryAction(index)),
-              ),
-            ],
-            for (final field in ['content', 'homework'])
-              if (!missing && comparison['fields']?[field] != null) ...[
-                const SizedBox(height: 12),
-                _FieldPanel(
-                  field: field,
-                  comparison: comparison,
-                  readOnly: readOnly,
-                  onPublish: enabled ? () => run(() => exchange(field)) : null,
-                ),
-              ],
-          ],
-          const SizedBox(height: 12),
-          FButton(
-            variant: FButtonVariant.ghost,
-            prefix: const Icon(FLucideIcons.school),
-            onPress: working
-                ? null
-                : () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const TeacherPortal()),
-                    );
-                    if (mounted) {
-                      await run(loadStatus);
-                    }
-                  },
-            child: Text(translations.school.schools),
-          ),
-        ],
-        if (widget.itemId == null && (state['native'] == true)) ...[
+        if (state['native'] == true) ...[
           if (options.isNotEmpty) ...[
             FSelect<String>(
               key: ValueKey(('school', selected)),
@@ -469,7 +294,6 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
                   renewing = false;
                   selected = value ?? '';
                   portal.text = selected;
-                  comparison = {};
                 }),
               ),
             ),
@@ -525,7 +349,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
           const SizedBox(height: 12),
           FButton(
             variant: FButtonVariant.outline,
-            onPress: working ? null : () => helpWithJournal(school),
+            onPress: working ? null : () => renew(school),
             prefix: const Icon(FLucideIcons.rotateCw),
             child: Text(translations.common.renewConnection),
           ),
@@ -584,190 +408,6 @@ class _PortalField extends StatelessWidget {
       autofillHints: autofill,
     ),
   );
-}
-
-/// A content of the lesson with its PRONOTE type, and how to change it.
-class _CategoryPanel extends StatelessWidget {
-  /// Creates the panel of the content at [index].
-  const _CategoryPanel({
-    required this.index,
-    required this.block,
-    required this.editing,
-    required this.typeOptions,
-    required this.selectedType,
-    required this.working,
-    required this.canChange,
-    required this.onTypeChanged,
-    required this.onSave,
-    required this.onChange,
-  });
-
-  /// Position of the content in the lesson.
-  final int index;
-
-  /// Content and its current type.
-  final Map<dynamic, dynamic> block;
-
-  /// Whether the type of this content is being changed.
-  final bool editing;
-
-  /// Types offered by PRONOTE.
-  final List<String> typeOptions;
-
-  /// Type chosen in the select.
-  final String? selectedType;
-
-  /// Whether a request is running.
-  final bool working;
-
-  /// Whether the type of this content can be changed from the phone.
-  final bool canChange;
-
-  /// Called with the type chosen in the select.
-  final ValueChanged<String?> onTypeChanged;
-
-  /// Saves the chosen type in PRONOTE.
-  final VoidCallback onSave;
-
-  /// Starts changing the type.
-  final VoidCallback onChange;
-
-  @override
-  Widget build(BuildContext context) => PaperPanel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          (block['title'] == '' ? translations.common.contentNumber(index: index + 1) : block['title']) as String,
-          style: display.copyWith(fontSize: 20, color: context.palette.espresso),
-        ),
-        Text(
-          translations.school.contentCategory(block: block['name'] as Object),
-          style: TextStyle(color: context.palette.muted),
-        ),
-        if (editing) ...[
-          const SizedBox(height: 12),
-          FSelect<String>(
-            key: ValueKey(('type', index)),
-            label: Text(translations.school.pronoteCategory),
-            enabled: !working,
-            items: {
-              for (final name in typeOptions) name: name,
-            },
-            control: FSelectControl.managed(
-              initial: typeOptions.contains(selectedType) ? selectedType : null,
-              onChange: onTypeChanged,
-            ),
-          ),
-          const SizedBox(height: 12),
-          FButton(
-            variant: FButtonVariant.outline,
-            onPress: working || !typeOptions.contains(selectedType) || selectedType == block['name'] ? null : onSave,
-            child: Text(translations.school.saveCategory),
-          ),
-        ] else if (canChange) ...[
-          const SizedBox(height: 12),
-          FButton(
-            variant: FButtonVariant.outline,
-            onPress: working ? null : onChange,
-            child: Text(translations.school.changeCategory),
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
-/// The content or the homework of the lesson, compared between PRONOTE and Café Latte.
-class _FieldPanel extends StatelessWidget {
-  /// Creates the comparison of [field].
-  const _FieldPanel({
-    required this.field,
-    required this.comparison,
-    required this.readOnly,
-    required this.onPublish,
-  });
-
-  /// Compared field: `content` or `homework`.
-  final String field;
-
-  /// Comparison returned by the server.
-  final Json comparison;
-
-  /// Whether PRONOTE refuses edits for this lesson.
-  final bool readOnly;
-
-  /// Publishes the Café Latte version, or null while it cannot be published.
-  final VoidCallback? onPublish;
-
-  @override
-  Widget build(BuildContext context) {
-    final dynamic state = comparison['fields'][field]['state'];
-    return PaperPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 6,
-        children: [
-          Text(
-            field == 'content' ? translations.common.lessonContent : translations.common.homework,
-            style: display.copyWith(fontSize: 20, color: context.palette.espresso),
-          ),
-          Text(
-            comparison['fields'][field]['reason'] as String? ??
-                {
-                  'published': translations.school.timetableUpToDate,
-                  'unpublished': translations.school.timetableEmpty,
-                  'localDraft': readOnly ? translations.school.keptInCafeLatte : translations.school.keptLocally,
-                  'pulled': translations.school.imported,
-                  'equal': translations.school.upToDate,
-                  'unavailable': translations.school.fieldUnavailable,
-                  'nativeManual': translations.school.usePronote,
-                  'write': translations.school.ready,
-                  'conflict': translations.school.twoVersions,
-                }[state] ??
-                '',
-            style: TextStyle(color: context.palette.muted),
-          ),
-          if (['write', 'conflict', 'localDraft'].contains(state))
-            for (final (name, side) in [
-              ('PRONOTE', 'remote'),
-              (translations.common.appName, 'local'),
-            ])
-              PaperPanel(
-                color: context.palette.paper,
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: TextStyle(
-                        color: context.palette.espresso,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text('${comparison[side][field] ?? ''}'),
-                  ],
-                ),
-              ),
-          if (comparison['provider'] == 'device' && state == 'write')
-            Text(
-              [
-                if (comparison['publication'] != null) translations.school.publicationKept(publication: comparison['publication'] as Object) else translations.school.publicationToday,
-                if (field == 'homework' && comparison['nextDue'] != null) translations.school.nextDue(nextDue: comparison['nextDue'] as Object),
-              ].join(' '),
-              style: TextStyle(color: context.palette.muted),
-            ),
-          if (state == 'write')
-            FButton(
-              onPress: onPublish,
-              prefix: const Icon(FLucideIcons.upload),
-              child: Text(translations.school.publishToPronote),
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 /// The linked account, as the identity card of the web PRONOTE page.

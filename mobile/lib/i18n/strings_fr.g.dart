@@ -746,6 +746,12 @@ class AppLocalizations$editor$fr {
   /// fr: 'Copier'
   String get copyAction => 'Copier';
 
+  /// fr: 'La copie dans le presse-papiers a échoué.'
+  String get copyFailed => 'La copie dans le presse-papiers a échoué.';
+
+  /// fr: 'Copiez d’abord le contenu d’un événement.'
+  String get copyFirst => 'Copiez d’abord le contenu d’un événement.';
+
   /// fr: 'Délai personnalisé…'
   String get customDelay => 'Délai personnalisé…';
 
@@ -793,12 +799,6 @@ class AppLocalizations$editor$fr {
 
   /// fr: 'Dupliquer'
   String get duplicate => 'Dupliquer';
-
-  /// fr: 'La copie dans le presse-papiers a échoué.'
-  String get copyFailed => 'La copie dans le presse-papiers a échoué.';
-
-  /// fr: 'Copiez d’abord le contenu d’un événement.'
-  String get copyFirst => 'Copiez d’abord le contenu d’un événement.';
 
   /// fr: 'Aucun contenu à copier.'
   String get emptyCopy => 'Aucun contenu à copier.';
@@ -963,6 +963,12 @@ class AppLocalizations$editor$fr {
   /// fr: 'Reconnectez votre Espace Professeurs pour accéder au cahier de textes.'
   String get pronoteReconnectJournal => 'Reconnectez votre Espace Professeurs pour accéder au cahier de textes.';
 
+  /// fr: 'Publiez la séance pour que vos élèves voient son contenu et le travail à faire.'
+  String get publishHint => 'Publiez la séance pour que vos élèves voient son contenu et le travail à faire.';
+
+  /// fr: 'Cahier de textes PRONOTE'
+  String get publishTitle => 'Cahier de textes PRONOTE';
+
   /// fr: 'Lecture du calendrier des vacances… '
   String get readingHolidays => 'Lecture du calendrier des vacances… ';
 
@@ -1043,9 +1049,6 @@ class AppLocalizations$editor$fr {
 
   /// fr: 'Ex. B12'
   String get roomHint => 'Ex. B12';
-
-  /// fr: 'Enregistrer et synchroniser le cahier'
-  String get saveAndSync => 'Enregistrer et synchroniser le cahier';
 
   /// fr: 'Fiche enregistrée. Autorisez les notifications dans les réglages du téléphone.'
   String get savedWithoutNotifications => 'Fiche enregistrée. Autorisez les notifications dans les réglages du téléphone.';
@@ -1443,17 +1446,17 @@ class AppLocalizations$school$fr {
   /// fr: 'Ajouter un établissement…'
   String get addSchool => 'Ajouter un établissement…';
 
+  /// fr: 'La séance est déjà à jour dans PRONOTE.'
+  String get alreadyPublished => 'La séance est déjà à jour dans PRONOTE.';
+
+  /// fr: 'Modifié dans PRONOTE et dans Café Latte'
+  String get bothChanged => 'Modifié dans PRONOTE et dans Café Latte';
+
   /// fr: 'Autorisez la caméra ou importez une image du QR.'
   String get cameraPermission => 'Autorisez la caméra ou importez une image du QR.';
 
-  /// fr: 'Type enregistré et relu dans PRONOTE.'
-  String get categoryConfirmed => 'Type enregistré et relu dans PRONOTE.';
-
   /// fr: 'PRONOTE n’a pas confirmé le type.'
   String get categoryNotConfirmed => 'PRONOTE n’a pas confirmé le type.';
-
-  /// fr: 'Changer le type'
-  String get changeCategory => 'Changer le type';
 
   /// fr: 'Vérifier le PIN'
   String get checkPin => 'Vérifier le PIN';
@@ -1464,8 +1467,14 @@ class AppLocalizations$school$fr {
   /// fr: 'Choisissez un mode pour renouveler la connexion'
   String get chooseRenewMode => 'Choisissez un mode pour renouveler la connexion';
 
-  /// fr: 'Type de contenu · {block}'
-  String contentCategory({required Object block}) => 'Type de contenu · ${block}';
+  /// fr: 'La séance a été modifiée dans PRONOTE depuis votre dernière publication. Choisissez la version à garder.'
+  String get conflictHint => 'La séance a été modifiée dans PRONOTE depuis votre dernière publication. Choisissez la version à garder.';
+
+  /// fr: 'Départagez les deux versions dans Mon compte, puis publiez de nouveau.'
+  String get conflictInAccount => 'Départagez les deux versions dans Mon compte, puis publiez de nouveau.';
+
+  /// fr: 'Deux versions différentes'
+  String get conflictTitle => 'Deux versions différentes';
 
   /// fr: '{changed} cours ajouté(s) ou actualisé(s).'
   String coursesChanged({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).';
@@ -1476,11 +1485,17 @@ class AppLocalizations$school$fr {
   /// fr: 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.'
   String get credentialsWarning => 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.';
 
+  /// fr: 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été publiés.'
+  String get declined => 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été publiés.';
+
+  /// fr: 'Vide'
+  String get empty => 'Vide';
+
   /// fr: 'Portail de l’établissement'
   String get entPortal => 'Portail de l’établissement';
 
-  /// fr: 'Champ indisponible'
-  String get fieldUnavailable => 'Champ indisponible';
+  /// fr: 'Indisponible dans PRONOTE'
+  String get fieldUnavailable => 'Indisponible dans PRONOTE';
 
   /// fr: 'Cadrez le QR d’ajout de compte PRONOTE.'
   String get frameQr => 'Cadrez le QR d’ajout de compte PRONOTE.';
@@ -1497,29 +1512,33 @@ class AppLocalizations$school$fr {
   /// fr: 'Importer'
   String get import => 'Importer';
 
-  /// fr: 'Importé depuis PRONOTE'
-  String get imported => 'Importé depuis PRONOTE';
+  /// fr: 'Mis à jour depuis PRONOTE'
+  String get imported => 'Mis à jour depuis PRONOTE';
 
-  /// fr: 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Vous pouvez enregistrer votre préparation dans Café Latte.'
-  String get journalMissing => 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Vous pouvez enregistrer votre préparation dans Café Latte.';
+  /// fr: 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Votre préparation reste dans Café Latte.'
+  String get journalMissing => 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Votre préparation reste dans Café Latte.';
 
   /// fr: 'Cahier en lecture seule'
   String get journalReadOnly => 'Cahier en lecture seule';
 
-  /// fr: 'La saisie du cahier est indisponible pour ce créneau. Votre préparation reste dans Café Latte.'
-  String get journalReadOnlyHint => 'La saisie du cahier est indisponible pour ce créneau. Votre préparation reste dans Café Latte.';
+  /// fr: 'La saisie du cahier est verrouillée dans PRONOTE pour ce créneau. Votre préparation reste dans Café Latte.'
+  String get journalReadOnlyHint => 'La saisie du cahier est verrouillée dans PRONOTE pour ce créneau. Votre préparation reste dans Café Latte.';
 
-  /// fr: 'Cahier de textes PRONOTE'
-  String get journalTitle => 'Cahier de textes PRONOTE';
+  /// fr: 'Garder et publier ma version'
+  String get keepMine => 'Garder et publier ma version';
 
-  /// fr: 'Préparation conservée dans Café Latte.'
-  String get keptInCafeLatte => 'Préparation conservée dans Café Latte.';
+  /// fr: 'Garder la version PRONOTE'
+  String get keepPronote => 'Garder la version PRONOTE';
 
-  /// fr: 'Préparation locale conservée. Connectez votre espace professeur pour la publier.'
-  String get keptLocally => 'Préparation locale conservée. Connectez votre espace professeur pour la publier.';
+  /// fr: 'Conservé dans Café Latte'
+  String get keptInCafeLatte => 'Conservé dans Café Latte';
 
-  /// fr: 'La liaison est facultative. Le serveur Café Latte conserve un jeton chiffré pour synchroniser le cahier. Café Latte est indépendant d’Index Éducation, éditeur de PRONOTE.'
-  String get linkHint => 'La liaison est facultative. Le serveur Café Latte conserve un jeton chiffré pour synchroniser le cahier. Café Latte est indépendant d’Index Éducation, éditeur de PRONOTE.';
+  /// fr: 'Séance publiée dans PRONOTE.'
+  String get lessonPublished => 'Séance publiée dans PRONOTE.';
+
+  /// fr: 'La liaison est facultative. Le serveur Café Latte conserve un jeton chiffré pour publier vos séances dans le cahier de textes. Café Latte est indépendant d’Index Éducation, éditeur de PRONOTE.'
+  String get linkHint =>
+      'La liaison est facultative. Le serveur Café Latte conserve un jeton chiffré pour publier vos séances dans le cahier de textes. Café Latte est indépendant d’Index Éducation, éditeur de PRONOTE.';
 
   /// fr: 'Relier mon compte professeur'
   String get linkTeacherAccount => 'Relier mon compte professeur';
@@ -1527,8 +1546,8 @@ class AppLocalizations$school$fr {
   /// fr: 'Relier le compte professeur'
   String get linkTeacherAccountShort => 'Relier le compte professeur';
 
-  /// fr: 'Reliez votre compte professeur pour modifier ce cahier.'
-  String get linkToEdit => 'Reliez votre compte professeur pour modifier ce cahier.';
+  /// fr: 'Reliez votre compte professeur pour publier dans le cahier de cet établissement.'
+  String get linkToPublish => 'Reliez votre compte professeur pour publier dans le cahier de cet établissement.';
 
   /// fr: 'Compte professeur relié. {changed} cours ajouté(s) ou actualisé(s).'
   String linked({required Object changed}) => 'Compte professeur relié. ${changed} cours ajouté(s) ou actualisé(s).';
@@ -1536,11 +1555,14 @@ class AppLocalizations$school$fr {
   /// fr: 'Mode de connexion'
   String get mode => 'Mode de connexion';
 
-  /// fr: 'Échéance proposée pour un nouveau devoir : {nextDue}.'
-  String nextDue({required Object nextDue}) => 'Échéance proposée pour un nouveau devoir : ${nextDue}.';
-
   /// fr: 'Aucun QR lisible dans cette image.'
   String get noReadableQr => 'Aucun QR lisible dans cette image.';
+
+  /// fr: 'Non publié'
+  String get notPublished => 'Non publié';
+
+  /// fr: 'Rien n’est encore publié pour cette séance'
+  String get nothingPublished => 'Rien n’est encore publié pour cette séance';
 
   /// fr: 'Ouvrir mon ENT'
   String get openEnt => 'Ouvrir mon ENT';
@@ -1563,29 +1585,23 @@ class AppLocalizations$school$fr {
   /// fr: 'Impossible d’ouvrir le portail de votre établissement.'
   String get portalFailed => 'Impossible d’ouvrir le portail de votre établissement.';
 
-  /// fr: 'Type dans PRONOTE'
-  String get pronoteCategory => 'Type dans PRONOTE';
+  /// fr: 'Date de publication dans PRONOTE : {publication}.'
+  String publicationDate({required Object publication}) => 'Date de publication dans PRONOTE : ${publication}.';
 
-  /// fr: 'Date de publication conservée : {publication}.'
-  String publicationKept({required Object publication}) => 'Date de publication conservée : ${publication}.';
+  /// fr: 'Tout publier'
+  String get publishAll => 'Tout publier';
 
-  /// fr: 'Le cahier de cette séance sera publié à la date du jour.'
-  String get publicationToday => 'Le cahier de cette séance sera publié à la date du jour.';
+  /// fr: 'Ce cahier PRONOTE contient d’autres éléments en brouillon. Ils seront publiés en même temps que cette séance.'
+  String get publishAllDescription => 'Ce cahier PRONOTE contient d’autres éléments en brouillon. Ils seront publiés en même temps que cette séance.';
 
-  /// fr: 'Publier'
-  String get publish => 'Publier';
-
-  /// fr: 'Les autres éléments actuellement en brouillon deviendront également visibles.'
-  String get publishAllDescription => 'Les autres éléments actuellement en brouillon deviendront également visibles.';
-
-  /// fr: 'Publier tout le cahier ?'
-  String get publishAllTitle => 'Publier tout le cahier ?';
-
-  /// fr: 'Envoi confirmé par une relecture du cahier PRONOTE.'
-  String get publishConfirmed => 'Envoi confirmé par une relecture du cahier PRONOTE.';
+  /// fr: 'Publier aussi les autres brouillons ?'
+  String get publishAllTitle => 'Publier aussi les autres brouillons ?';
 
   /// fr: 'Publier dans PRONOTE'
   String get publishToPronote => 'Publier dans PRONOTE';
+
+  /// fr: 'Publié dans PRONOTE'
+  String get published => 'Publié dans PRONOTE';
 
   /// fr: 'QR code'
   String get qrCode => 'QR code';
@@ -1609,23 +1625,29 @@ class AppLocalizations$school$fr {
   /// fr: 'QR trop volumineux.'
   String get qrTooLarge => 'QR trop volumineux.';
 
-  /// fr: 'Lire la séance PRONOTE'
-  String get readLesson => 'Lire la séance PRONOTE';
-
-  /// fr: 'Prêt à envoyer'
-  String get ready => 'Prêt à envoyer';
-
   /// fr: 'Rafraîchir la liste des cours'
   String get refreshCourses => 'Rafraîchir la liste des cours';
-
-  /// fr: 'Enregistrer le type'
-  String get saveCategory => 'Enregistrer le type';
 
   /// fr: 'Établissements PRONOTE'
   String get schools => 'Établissements PRONOTE';
 
-  /// fr: 'La fiche doit être synchronisée avec Café Latte avant de comparer son cahier.'
-  String get syncBeforeCompare => 'La fiche doit être synchronisée avec Café Latte avant de comparer son cahier.';
+  /// fr: 'Enregistrement du choix…'
+  String get stepChoice => 'Enregistrement du choix…';
+
+  /// fr: 'Envoi du contenu de la séance…'
+  String get stepContent => 'Envoi du contenu de la séance…';
+
+  /// fr: 'Envoi du travail à faire…'
+  String get stepHomework => 'Envoi du travail à faire…';
+
+  /// fr: 'Lecture de la séance dans PRONOTE…'
+  String get stepRead => 'Lecture de la séance dans PRONOTE…';
+
+  /// fr: 'Changement du type de contenu…'
+  String get stepType => 'Changement du type de contenu…';
+
+  /// fr: 'La séance doit être enregistrée sur le serveur Café Latte avant sa publication. Vérifiez votre connexion, puis réessayez.'
+  String get syncBeforePublishing => 'La séance doit être enregistrée sur le serveur Café Latte avant sa publication. Vérifiez votre connexion, puis réessayez.';
 
   /// fr: 'Un QR de l’Espace Professeurs est requis.'
   String get teacherQrRequired => 'Un QR de l’Espace Professeurs est requis.';
@@ -1636,14 +1658,11 @@ class AppLocalizations$school$fr {
   /// fr: 'La connexion professeur est indisponible sur ce serveur.'
   String get teacherUnavailable => 'La connexion professeur est indisponible sur ce serveur.';
 
-  /// fr: 'Aucun texte publié dans l’emploi du temps pour cette séance'
-  String get timetableEmpty => 'Aucun texte publié dans l’emploi du temps pour cette séance';
+  /// fr: 'Type de contenu changé dans PRONOTE : {types}.'
+  String typesChanged({required Object types}) => 'Type de contenu changé dans PRONOTE : ${types}.';
 
-  /// fr: 'À jour dans l’emploi du temps PRONOTE'
-  String get timetableUpToDate => 'À jour dans l’emploi du temps PRONOTE';
-
-  /// fr: 'Deux versions à départager dans Mon compte.'
-  String get twoVersions => 'Deux versions à départager dans Mon compte.';
+  /// fr: 'Le type « {type} » n’est pas proposé par cet établissement. Choisissez-en un autre dans la séance, puis publiez de nouveau.'
+  String unknownType({required Object type}) => 'Le type « ${type} » n’est pas proposé par cet établissement. Choisissez-en un autre dans la séance, puis publiez de nouveau.';
 
   /// fr: 'Dissocier'
   String get unlink => 'Dissocier';
@@ -1657,11 +1676,11 @@ class AppLocalizations$school$fr {
   /// fr: 'Compte dissocié.'
   String get unlinked => 'Compte dissocié.';
 
-  /// fr: 'À jour'
-  String get upToDate => 'À jour';
+  /// fr: 'Déjà à jour dans PRONOTE'
+  String get upToDate => 'Déjà à jour dans PRONOTE';
 
-  /// fr: 'Utilisez la saisie PRONOTE pour cette modification.'
-  String get usePronote => 'Utilisez la saisie PRONOTE pour cette modification.';
+  /// fr: 'À modifier directement dans PRONOTE'
+  String get usePronote => 'À modifier directement dans PRONOTE';
 
   /// fr: 'Identifiant PRONOTE'
   String get username => 'Identifiant PRONOTE';
@@ -2074,6 +2093,8 @@ extension on AppLocalizations {
           'editor.contentTypeTitled' => ({required Object index, required Object title}) => 'Type du contenu ${index} · ${title}',
           'editor.copy' => 'Copie',
           'editor.copyAction' => 'Copier',
+          'editor.copyFailed' => 'La copie dans le presse-papiers a échoué.',
+          'editor.copyFirst' => 'Copiez d’abord le contenu d’un événement.',
           'editor.customDelay' => 'Délai personnalisé…',
           'editor.customReminder' => 'Rappel personnalisé',
           'editor.date' => 'Date',
@@ -2090,8 +2111,6 @@ extension on AppLocalizations {
           'editor.dueAndReminder' => 'Échéance et rappel',
           'editor.dueOn' => ({required Object due}) => 'Pour le ${due}',
           'editor.duplicate' => 'Dupliquer',
-          'editor.copyFailed' => 'La copie dans le presse-papiers a échoué.',
-          'editor.copyFirst' => 'Copiez d’abord le contenu d’un événement.',
           'editor.emptyCopy' => 'Aucun contenu à copier.',
           'editor.emptyFile' => 'Le fichier est vide.',
           'editor.end' => 'Fin',
@@ -2149,6 +2168,8 @@ extension on AppLocalizations {
           'editor.pronoteReadOnly' => 'Emploi du temps PRONOTE · Lecture seule',
           'editor.pronoteReconnectDocument' => 'Reconnectez votre Espace Professeurs pour ouvrir ce document.',
           'editor.pronoteReconnectJournal' => 'Reconnectez votre Espace Professeurs pour accéder au cahier de textes.',
+          'editor.publishHint' => 'Publiez la séance pour que vos élèves voient son contenu et le travail à faire.',
+          'editor.publishTitle' => 'Cahier de textes PRONOTE',
           'editor.readingHolidays' => 'Lecture du calendrier des vacances… ',
           'editor.reconnectedDocument' => 'Connexion rétablie. Vous pouvez ouvrir le document.',
           'editor.reminder' => 'Rappel',
@@ -2176,7 +2197,6 @@ extension on AppLocalizations {
           'editor.replaceWithLink' => 'Remplacer par un lien',
           'editor.room' => 'Salle',
           'editor.roomHint' => 'Ex. B12',
-          'editor.saveAndSync' => 'Enregistrer et synchroniser le cahier',
           'editor.savedWithoutNotifications' => 'Fiche enregistrée. Autorisez les notifications dans les réglages du téléphone.',
           'editor.scheduleDetails' => 'Horaires, classe et rappel',
           'editor.skipHoliday' => 'Ne pas créer celui qui tombe pendant les vacances',
@@ -2299,40 +2319,45 @@ extension on AppLocalizations {
           'school.accountChanged' => 'Le compte ouvert a changé.',
           'school.accountLinked' => 'Compte professeur lié',
           'school.addSchool' => 'Ajouter un établissement…',
+          'school.alreadyPublished' => 'La séance est déjà à jour dans PRONOTE.',
+          'school.bothChanged' => 'Modifié dans PRONOTE et dans Café Latte',
           'school.cameraPermission' => 'Autorisez la caméra ou importez une image du QR.',
-          'school.categoryConfirmed' => 'Type enregistré et relu dans PRONOTE.',
           'school.categoryNotConfirmed' => 'PRONOTE n’a pas confirmé le type.',
-          'school.changeCategory' => 'Changer le type',
           'school.checkPin' => 'Vérifier le PIN',
           'school.chooseQr' => 'Choisissez le QR d’ajout de compte de votre Espace Professeurs.',
           'school.chooseRenewMode' => 'Choisissez un mode pour renouveler la connexion',
-          'school.contentCategory' => ({required Object block}) => 'Type de contenu · ${block}',
+          'school.conflictHint' => 'La séance a été modifiée dans PRONOTE depuis votre dernière publication. Choisissez la version à garder.',
+          'school.conflictInAccount' => 'Départagez les deux versions dans Mon compte, puis publiez de nouveau.',
+          'school.conflictTitle' => 'Deux versions différentes',
           'school.coursesChanged' => ({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).',
           'school.credentialsRequired' => 'Indiquez vos identifiants PRONOTE.',
           'school.credentialsWarning' => 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.',
+          'school.declined' => 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été publiés.',
+          'school.empty' => 'Vide',
           'school.entPortal' => 'Portail de l’établissement',
-          'school.fieldUnavailable' => 'Champ indisponible',
+          'school.fieldUnavailable' => 'Indisponible dans PRONOTE',
           'school.frameQr' => 'Cadrez le QR d’ajout de compte PRONOTE.',
           'school.hideModes' => 'Masquer les modes',
           'school.imageTooLarge' => 'Choisissez une image de moins de 12 Mo.',
           'school.imageTooLargeShort' => 'Image trop volumineuse.',
           'school.import' => 'Importer',
-          'school.imported' => 'Importé depuis PRONOTE',
-          'school.journalMissing' => 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Vous pouvez enregistrer votre préparation dans Café Latte.',
+          'school.imported' => 'Mis à jour depuis PRONOTE',
+          'school.journalMissing' => 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Votre préparation reste dans Café Latte.',
           'school.journalReadOnly' => 'Cahier en lecture seule',
-          'school.journalReadOnlyHint' => 'La saisie du cahier est indisponible pour ce créneau. Votre préparation reste dans Café Latte.',
-          'school.journalTitle' => 'Cahier de textes PRONOTE',
-          'school.keptInCafeLatte' => 'Préparation conservée dans Café Latte.',
-          'school.keptLocally' => 'Préparation locale conservée. Connectez votre espace professeur pour la publier.',
-          'school.linkHint' =>
-            'La liaison est facultative. Le serveur Café Latte conserve un jeton chiffré pour synchroniser le cahier. Café Latte est indépendant d’Index Éducation, éditeur de PRONOTE.',
+          'school.journalReadOnlyHint' => 'La saisie du cahier est verrouillée dans PRONOTE pour ce créneau. Votre préparation reste dans Café Latte.',
+          'school.keepMine' => 'Garder et publier ma version',
+          'school.keepPronote' => 'Garder la version PRONOTE',
+          'school.keptInCafeLatte' => 'Conservé dans Café Latte',
+          'school.lessonPublished' => 'Séance publiée dans PRONOTE.',
+          'school.linkHint' => 'La liaison est facultative. Le serveur Café Latte conserve un jeton chiffré pour publier vos séances dans le cahier de textes. Café Latte est indépendant d’Index Éducation, éditeur de PRONOTE.',
           'school.linkTeacherAccount' => 'Relier mon compte professeur',
           'school.linkTeacherAccountShort' => 'Relier le compte professeur',
-          'school.linkToEdit' => 'Reliez votre compte professeur pour modifier ce cahier.',
+          'school.linkToPublish' => 'Reliez votre compte professeur pour publier dans le cahier de cet établissement.',
           'school.linked' => ({required Object changed}) => 'Compte professeur relié. ${changed} cours ajouté(s) ou actualisé(s).',
           'school.mode' => 'Mode de connexion',
-          'school.nextDue' => ({required Object nextDue}) => 'Échéance proposée pour un nouveau devoir : ${nextDue}.',
           'school.noReadableQr' => 'Aucun QR lisible dans cette image.',
+          'school.notPublished' => 'Non publié',
+          'school.nothingPublished' => 'Rien n’est encore publié pour cette séance',
           'school.openEnt' => 'Ouvrir mon ENT',
           'school.openTeacherPortal' => 'Ouvrir mon portail professeur',
           'school.password' => 'Mot de passe PRONOTE',
@@ -2340,14 +2365,12 @@ extension on AppLocalizations {
           'school.pinRequired' => 'Indiquez votre PIN de sécurité.',
           'school.portal' => 'Code UAI ou adresse du portail PRONOTE',
           'school.portalFailed' => 'Impossible d’ouvrir le portail de votre établissement.',
-          'school.pronoteCategory' => 'Type dans PRONOTE',
-          'school.publicationKept' => ({required Object publication}) => 'Date de publication conservée : ${publication}.',
-          'school.publicationToday' => 'Le cahier de cette séance sera publié à la date du jour.',
-          'school.publish' => 'Publier',
-          'school.publishAllDescription' => 'Les autres éléments actuellement en brouillon deviendront également visibles.',
-          'school.publishAllTitle' => 'Publier tout le cahier ?',
-          'school.publishConfirmed' => 'Envoi confirmé par une relecture du cahier PRONOTE.',
+          'school.publicationDate' => ({required Object publication}) => 'Date de publication dans PRONOTE : ${publication}.',
+          'school.publishAll' => 'Tout publier',
+          'school.publishAllDescription' => 'Ce cahier PRONOTE contient d’autres éléments en brouillon. Ils seront publiés en même temps que cette séance.',
+          'school.publishAllTitle' => 'Publier aussi les autres brouillons ?',
           'school.publishToPronote' => 'Publier dans PRONOTE',
+          'school.published' => 'Publié dans PRONOTE',
           'school.qrCode' => 'QR code',
           'school.qrCodeLabel' => 'Code temporaire du QR',
           'school.qrCodeRequired' => 'Indiquez les quatre chiffres choisis pour le QR.',
@@ -2355,24 +2378,25 @@ extension on AppLocalizations {
           'school.qrHint' => 'Ouvrez votre Espace Professeurs PRONOTE, en passant par votre ENT si nécessaire. À côté de votre nom, ouvrez le QR d’ajout de compte mobile et choisissez un code à quatre chiffres. Revenez dans Café Latte, scannez le QR ou importez son image, puis saisissez ce code.',
           'school.qrRead' => ({required Object host}) => 'QR professeur lu · ${host}',
           'school.qrTooLarge' => 'QR trop volumineux.',
-          'school.readLesson' => 'Lire la séance PRONOTE',
-          'school.ready' => 'Prêt à envoyer',
           'school.refreshCourses' => 'Rafraîchir la liste des cours',
-          'school.saveCategory' => 'Enregistrer le type',
           'school.schools' => 'Établissements PRONOTE',
-          'school.syncBeforeCompare' => 'La fiche doit être synchronisée avec Café Latte avant de comparer son cahier.',
+          'school.stepChoice' => 'Enregistrement du choix…',
+          'school.stepContent' => 'Envoi du contenu de la séance…',
+          'school.stepHomework' => 'Envoi du travail à faire…',
+          'school.stepRead' => 'Lecture de la séance dans PRONOTE…',
+          'school.stepType' => 'Changement du type de contenu…',
+          'school.syncBeforePublishing' => 'La séance doit être enregistrée sur le serveur Café Latte avant sa publication. Vérifiez votre connexion, puis réessayez.',
           'school.teacherQrRequired' => 'Un QR de l’Espace Professeurs est requis.',
           'school.teacherSpace' => 'Espace Professeurs PRONOTE',
           'school.teacherUnavailable' => 'La connexion professeur est indisponible sur ce serveur.',
-          'school.timetableEmpty' => 'Aucun texte publié dans l’emploi du temps pour cette séance',
-          'school.timetableUpToDate' => 'À jour dans l’emploi du temps PRONOTE',
-          'school.twoVersions' => 'Deux versions à départager dans Mon compte.',
+          'school.typesChanged' => ({required Object types}) => 'Type de contenu changé dans PRONOTE : ${types}.',
+          'school.unknownType' => ({required Object type}) => 'Le type « ${type} » n’est pas proposé par cet établissement. Choisissez-en un autre dans la séance, puis publiez de nouveau.',
           'school.unlink' => 'Dissocier',
           'school.unlinkDescription' => 'Les cours resteront dans le carnet. Leur synchronisation sera interrompue.',
           'school.unlinkTitle' => 'Dissocier cet établissement ?',
           'school.unlinked' => 'Compte dissocié.',
-          'school.upToDate' => 'À jour',
-          'school.usePronote' => 'Utilisez la saisie PRONOTE pour cette modification.',
+          'school.upToDate' => 'Déjà à jour dans PRONOTE',
+          'school.usePronote' => 'À modifier directement dans PRONOTE',
           'school.username' => 'Identifiant PRONOTE',
           'school.waitingForPronote' => 'Échange avec PRONOTE…',
           'search.hint' => 'Cherchez dans les cours, les événements, le pense-bête et vos liens. Les accents et les majuscules sont ignorés.',
@@ -2402,15 +2426,15 @@ extension on AppLocalizations {
           'signIn.serverHint' => 'Adresse du carnet web à utiliser pour votre prochaine connexion.',
           'signIn.serverSetting' => 'Serveur du carnet',
           'signIn.signIn' => 'Se connecter',
+          _ => null,
+        } ??
+        switch (path) {
           'signIn.title' => 'Connexion',
           'signIn.useOffline' => 'Utiliser hors ligne',
           'signIn.waiting' => 'Un instant…',
           'subscription.accountHint' => ({required Object authority, required Object email}) => 'Sur ${authority}, utilisez le compte ${email}.',
           'subscription.active' => 'Votre carnet synchronisé est actif.',
           'subscription.browserFailed' => 'Impossible d’ouvrir le carnet dans le navigateur.',
-          _ => null,
-        } ??
-        switch (path) {
           'subscription.check' => 'Vérifier mon abonnement',
           'subscription.checking' => 'Vérification de l’abonnement…',
           'subscription.complimentary' => 'Accès offert par ce serveur.',

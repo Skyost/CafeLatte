@@ -14,7 +14,7 @@ import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
 import 'package:cafe_latte/features/holidays/domain/school_holidays_providers.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
-import 'package:cafe_latte/features/school/presentation/teacher_portal.dart';
+import 'package:cafe_latte/features/school/presentation/journal_publication_page.dart';
 import 'package:cafe_latte/features/school/presentation/teacher_reconnect.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/services.dart';
@@ -108,6 +108,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   bool avoidHolidays = true;
   List<SchoolHoliday> holidays = [];
   String holidayState = 'idle';
+
+  /// Whether the lesson is linked to a school and stored in an account, so that it can be published in PRONOTE.
+  bool get canPublish => kind == 'lesson' && !journal.readOnly && old['schoolId'] is String && (old['schoolId'] as String).isNotEmpty && ref.read(workspaceProvider).session?.local == false;
+
   bool get canRepeat => widget.entry == null && (kind == 'lesson' || kind == 'meeting');
 
   List<DateTime> get allRepeats => canRepeat ? repeatedStarts(start, repeatEvery, repeatUntil) : const [];
@@ -272,7 +276,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         if (publish) {
           await Navigator.pushReplacement(
             context,
-            MaterialPageRoute<void>(builder: (_) => TeacherPortal(itemId: id)),
+            MaterialPageRoute<void>(builder: (_) => JournalPublicationPage(itemId: id)),
           );
           return;
         }
@@ -616,6 +620,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             itemId: widget.entry?.id,
             onBusy: (busy) => setState(() => fileBusy = busy),
           ),
+          if (canPublish) ...[
+            const SizedBox(height: 18),
+            _PublishPanel(onPublish: !saving && !fileBusy ? () => save(publish: true) : null),
+          ],
           const SizedBox(height: 18),
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: group,
@@ -664,13 +672,11 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         const SizedBox(height: 26),
         _SaveActions(
           enabled: !saving && !fileBusy,
-          canPublish: kind == 'lesson' && !journal.readOnly && old['schoolId'] is String && (old['schoolId'] as String).isNotEmpty && ref.read(workspaceProvider).session?.local == false,
           portal: switch (Uri.tryParse(old['schoolPortal']?.toString() ?? '')) {
             final Uri portal when portal.scheme == 'https' && portal.host.isNotEmpty && portal.userInfo.isEmpty => portal,
             _ => null,
           },
           onSave: save,
-          onPublish: () => save(publish: true),
         ),
       ],
     );

@@ -834,7 +834,7 @@ test('une réponse perdue conserve la fiche, le brouillon et la position de sync
   await page.goto(origin + '/carnet')
   const dialog = page.getByRole('dialog')
   await page.getByRole('button', { name: /Cours personnel/ }).first().click()
-  assert.equal(await dialog.getByText('Enregistrer et synchroniser le cahier').count(), 0)
+  assert.equal(await dialog.getByText('Publier dans PRONOTE').count(), 0)
   await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
   const add = page.getByRole('button', { name: 'Ajouter', exact: true }).first()
   await add.click()

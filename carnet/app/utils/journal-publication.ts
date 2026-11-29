@@ -1,0 +1,108 @@
+import type { LessonCategory } from '../../shared/lesson-categories.ts'
+import type { JournalAccess } from '../../shared/teacher-journal.ts'
+import { journalFields, type JournalField, type JournalText } from '../../shared/journal.ts'
+
+/** State of one journal section, as compared by the server. */
+export interface JournalFieldState {
+  state: string
+  value?: string
+  reason?: string
+  /** Publishing this section would also publish the other drafts of the PRONOTE journal. */
+  whole?: boolean
+}
+
+/** Server reply to a read or a write of a lesson journal. */
+export interface JournalReply {
+  connectPortal?: string
+  journalAccess?: JournalAccess
+  journalMissing?: boolean
+  published?: boolean
+  nextDue?: string
+  publication?: string
+  provider?: string
+  categories?: LessonCategory[]
+  key: string
+  fields: Partial<Record<JournalField, JournalFieldState>>
+  remote: Partial<JournalText>
+  local: Partial<JournalText>
+}
+
+/** Steps reported while a lesson is being published. */
+export type PublicationStep = 'read' | 'type' | JournalField
+
+/** What a publication changed in PRONOTE, with the journal as read at the end. */
+export interface PublicationOutcome {
+  reply: JournalReply
+  /** Sections sent and confirmed by PRONOTE. */
+  published: JournalField[]
+  /** Content types changed in PRONOTE. */
+  types: string[]
+  /** Prepared types that the school does not offer. */
+  unknownTypes: string[]
+  /** The teacher declined to publish the other drafts of the journal. */
+  declined?: boolean
+}
+
+type Request = <T>(body: Record<string, unknown>) => Promise<T>
+
+/**
+ * Publish a saved lesson in one go: read PRONOTE, apply the prepared content types, then send each section ready to be sent.
+ * Every write carries the version just read, so the server rejects it if PRONOTE changed in the meantime.
+ */
+export async function publishLesson(
+  request: Request,
+  itemId: string,
+  drafts: Record<string, string>,
+  confirmWhole: () => Promise<boolean>,
+  progress: (step: PublicationStep) => void = () => {}
+): Promise<PublicationOutcome> {
+  const read = () => {
+    progress('read')
+    return request<JournalReply>({ action: 'read', itemId })
+  }
+  let reply = await read()
+  const types: string[] = [], unknownTypes: string[] = [], tried = new Set<string>()
+  // Each type change stores the lesson again, so the journal is read anew before the next one.
+  for (;;) {
+    const blocks = reply.categories || []
+    if (reply.provider !== 'device' || reply.journalAccess === 'locked') break
+    const index = blocks.findIndex((block, i) => {
+      const draft = drafts[block.key] || (blocks.length === 1 ? drafts.single : undefined)
+      return draft && draft !== block.name && !tried.has(i + ':' + draft) && blocks.filter(b => b.key === block.key).length === 1
+    })
+    if (index < 0) break
+    const block = blocks[index]!, value = (drafts[block.key] || drafts.single)!
+    tried.add(index + ':' + value)
+    progress('type')
+    const choices = await request<{ options?: string[], key?: string }>({ action: 'categoryChoices', itemId, key: reply.key, blocks, index })
+    // Loading the school's types may store the lesson, which renews the version to send.
+    reply.key = choices.key ?? reply.key
+    if (!choices.options?.includes(value)) {
+      unknownTypes.push(value)
+      continue
+    }
+    const set = await request<{ confirmed?: boolean }>({ action: 'categorySet', itemId, key: reply.key, blocks, index, value })
+    if (!set.confirmed) throw new Error('PRONOTE n’a pas confirmé le type « ' + value + ' ».')
+    types.push(value)
+    reply = await read()
+  }
+  const published: JournalField[] = []
+  const ready = (field: JournalField) => reply.fields[field]?.state === 'write'
+  const whole = journalFields.some(field => ready(field) && reply.fields[field]?.whole)
+  if (whole && !(await confirmWhole())) return { reply, published, types, unknownTypes, declined: true }
+  for (const field of journalFields) {
+    if (!ready(field)) continue
+    progress(field)
+    reply = await request<JournalReply>({
+      action: 'write',
+      itemId,
+      field,
+      publishWholeJournal: whole && reply.fields[field]!.whole === true,
+      key: reply.key,
+      value: reply.fields[field]!.value,
+      expected: reply.remote[field]
+    })
+    published.push(field)
+  }
+  return { reply, published, types, unknownTypes }
+}

@@ -514,31 +514,54 @@ class _RepeatFields extends ConsumerWidget {
   }
 }
 
-/// The save buttons, and a link to the school's PRONOTE.
+/// The invitation to publish the journal of a lesson linked to a school.
+class _PublishPanel extends StatelessWidget {
+  /// Creates the panel.
+  const _PublishPanel({required this.onPublish});
+
+  /// Saves the lesson, then publishes it in PRONOTE, or null while it cannot be done.
+  final VoidCallback? onPublish;
+
+  @override
+  Widget build(BuildContext context) => PaperPanel(
+    child: Column(
+      crossAxisAlignment: .stretch,
+      spacing: 6,
+      children: [
+        Text(
+          translations.editor.publishTitle,
+          style: TextStyle(color: context.palette.espresso, fontWeight: .w700),
+        ),
+        Text(translations.editor.publishHint, style: TextStyle(color: context.palette.muted)),
+        const SizedBox(height: 4),
+        FButton(
+          variant: FButtonVariant.outline,
+          onPress: onPublish,
+          prefix: const Icon(FLucideIcons.send),
+          child: Text(translations.school.publishToPronote),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The save button, and a link to the school's PRONOTE.
 class _SaveActions extends StatelessWidget {
   /// Creates the actions.
   const _SaveActions({
     required this.enabled,
-    required this.canPublish,
     required this.portal,
     required this.onSave,
-    required this.onPublish,
   });
 
   /// Whether saving is possible now.
   final bool enabled;
-
-  /// Whether the journal can be sent to PRONOTE while saving.
-  final bool canPublish;
 
   /// PRONOTE portal of the school, when it is a safe HTTPS address.
   final Uri? portal;
 
   /// Saves the entry.
   final VoidCallback onSave;
-
-  /// Saves the entry, then sends its journal to PRONOTE.
-  final VoidCallback onPublish;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -549,14 +572,6 @@ class _SaveActions extends StatelessWidget {
         prefix: const Icon(FLucideIcons.check),
         child: Text(translations.common.save),
       ),
-      if (canPublish) ...[
-        const SizedBox(height: 8),
-        FButton(
-          variant: FButtonVariant.outline,
-          onPress: enabled ? onPublish : null,
-          child: Text(translations.editor.saveAndSync),
-        ),
-      ],
       if (portal case final Uri portal) ...[
         const SizedBox(height: 4),
         FTappable(

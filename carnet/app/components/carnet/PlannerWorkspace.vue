@@ -389,11 +389,10 @@ useHead({
         @leave="leave"
       />
     </main>
-    <TeacherLesson
+    <JournalPublication
       v-if="journalItemId"
       :item-id="journalItemId"
       @close="journalItemId = ''"
-      @connections="showConnections"
     />
     <LatteDialog
       v-if="editor?.loading"
