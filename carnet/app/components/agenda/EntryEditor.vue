@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import type { JournalBlock } from '#shared/journal-blocks'
-import { documentFor, plainDocument, type TextOp, type LessonAttachment } from '#shared/lesson-document'
+import { documentFor, documentText, type LessonAttachment, plainDocument, type TextOp } from '#shared/lesson-document'
 import { archiveFiles } from '#shared/notebook-archive'
-import { uploadDraftFiles, clearDraftFiles } from '~/utils/lesson-files'
+import { clearEventClipboard, copiedEvent, copyEvent, currentEventCopy } from '~/utils/event-clipboard'
+import { eventContent } from '~/utils/event-content'
+import { clearDraftFiles, copiedDraftFiles, pasteDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
 import { hasPronoteTimetable, timetableNotice } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import { commonLessonCategories, type LessonCategory } from '#shared/lesson-categories'
 import { assignmentsOf, homeworkText } from '#shared/assignments'
 import Button from 'openvue/button'
 import InputText from 'openvue/inputtext'
-import { BookOpen, CalendarClock, Check, Copy, NotebookPen, Plus, Repeat, Trash2 } from '@lucide/vue'
+import { BookOpen, CalendarClock, Check, Copy, NotebookPen, NotepadText, Plus, Repeat, Trash2 } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { errorText, formatDate, kindNames, localInput } from '~/utils/planner'
 import { copyOfEntry, defaultRepeatEnd, repeatedEntries } from '~/utils/repeat'
@@ -25,7 +27,7 @@ const props = defineProps<{
   reconnectPortal?: string
 }>()
 const emit = defineEmits<{ close: [], saved: [string], exchange: [string], deleted: [string], duplicate: [ItemData] }>()
-const { save, saveMany, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
+const { notebookSession, save, saveMany, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const original = JSON.parse(JSON.stringify(props.item?.data ?? (props.template ? copyOfEntry(props.template) : {})))
 const linkedTimetable = hasPronoteTimetable(original)
@@ -165,6 +167,72 @@ const draft = useEntryDraft(draftKey, reactive({
 // After opening the saved or recovered entry, the native disclosure belongs to the user.
 const initiallyOpenReminder = reminder.value != null || hidden.value || props.item?.hiddenByRule === true
 const filePrefix = owner === 'local' ? undefined : entryDraftPrefix(owner) + draft.id + '/'
+const clipboardNotice = ref('')
+const clipboardDisabled = computed(() => working.value || fileBusy.value || draft.conflicting.value)
+
+/** Copy the visible draft, including formatted blocks and homework, independently of the event's schedule. */
+async function copyContent() {
+  if (clipboardDisabled.value) return
+  const entry = {
+    kind: kind.value,
+    title: title.value,
+    lessonTitle: kind.value === 'lesson' ? lessonTitle.value : '',
+    content: content.value,
+    contentOps: contentOps.value,
+    attachments: attachments.value,
+    additionalContents: extraBlocks.value.map(row => row.block),
+    assignments: assignments.value
+  }
+  clearEventClipboard()
+  const snapshot = eventContent(entry)
+  if (!snapshot.notes) {
+    clipboardNotice.value = snapshot.omitted ? 'Les documents PRONOTE sont liés à leur séance d’origine.' : 'Aucun contenu à copier.'
+    return
+  }
+  trackTransfer(true)
+  try {
+    const { check } = notebookSession()
+    const files = copiedDraftFiles(filePrefix, archiveFiles([{ id: draft.id, data: entry }]))
+    const copied = await copyEvent(snapshot, files)
+    check()
+    if (!copied) return
+    clipboardNotice.value = snapshot.omitted
+      ? 'Contenu copié. Les documents PRONOTE restent liés à leur séance d’origine.'
+      : 'Contenu copié. Vous pouvez le coller dans un autre événement.'
+  }
+  catch (issue) { clipboardNotice.value = errorText(issue) }
+  finally { trackTransfer(false) }
+}
+
+/** Append to the open draft; saving and publishing stay separate teacher actions. */
+async function pasteContent() {
+  if (!copiedEvent.value || clipboardDisabled.value || (kind.value === 'lesson' && readOnlyJournal)) return
+  trackTransfer(true)
+  try {
+    const { check } = notebookSession()
+    const clip = await currentEventCopy()
+    check()
+    if (!clip) return
+    const snapshot = structuredClone(clip.content)
+    if (kind.value === 'lesson') {
+      if (filePrefix && clip.files.size) await pasteDraftFiles(filePrefix, clip.files)
+      check()
+      if (snapshot.blocks.length && !extraBlocks.value.length && !lessonTitle.value.trim() && !content.value.trim() && !attachments.value.length) {
+        const first = snapshot.blocks.shift()!
+        lessonTitle.value = first.title
+        setContent(documentText(first.ops), first.ops)
+        attachments.value = first.attachments
+        editorVersion.value++
+      }
+      extraBlocks.value.push(...snapshot.blocks.map(block => ({ key: crypto.randomUUID(), block })))
+      assignments.value.push(...snapshot.assignments.map(row => ({ ...row, attachments: row.attachments || [] })))
+    }
+    else content.value = [content.value, snapshot.notes].filter(Boolean).join('\n\n')
+    clipboardNotice.value = 'Contenu ajouté au brouillon.'
+  }
+  catch (issue) { clipboardNotice.value = errorText(issue) }
+  finally { trackTransfer(false) }
+}
 function finishDraft() {
   draft.finish()
   if (filePrefix) void clearDraftFiles(filePrefix).catch(() => {})
@@ -551,15 +619,24 @@ async function persist(deleting = false, exchange = false) {
         class="lesson-content"
         aria-labelledby="lesson-content-title"
       >
-        <h3
-          id="lesson-content-title"
-          class="form-section"
+        <EventContentActions
+          :source="copiedEvent?.content.source"
+          :read-only="readOnlyJournal"
+          :disabled="clipboardDisabled"
+          :feedback="clipboardNotice"
+          @copy="copyContent"
+          @paste="pasteContent"
         >
-          <NotebookPen
-            :size="18"
-            aria-hidden="true"
-          />Cahier de textes
-        </h3>
+          <h3
+            id="lesson-content-title"
+            class="form-section"
+          >
+            <NotebookPen
+              :size="18"
+              aria-hidden="true"
+            />Cahier de textes
+          </h3>
+        </EventContentActions>
         <p
           v-if="readOnlyJournal"
           class="source-info"
@@ -659,6 +736,32 @@ async function persist(deleting = false, exchange = false) {
         >
           <Plus :size="16" />Ajouter un contenu
         </button>
+      </section>
+      <section
+        v-else-if="scheduled || (kind === 'task' && start)"
+        class="lesson-content"
+      >
+        <EventContentActions
+          :source="copiedEvent?.content.source"
+          :read-only="false"
+          :disabled="clipboardDisabled"
+          :feedback="clipboardNotice"
+          @copy="copyContent"
+          @paste="pasteContent"
+        >
+          <h3 class="form-section">
+            <NotepadText
+              :size="18"
+              aria-hidden="true"
+            /><label for="event-notes">Notes</label>
+          </h3>
+        </EventContentActions>
+        <textarea
+          id="event-notes"
+          v-model="content"
+          rows="3"
+          maxlength="16000"
+        />
       </section>
       <label v-else>Notes<textarea
         v-model="content"

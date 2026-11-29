@@ -1,6 +1,6 @@
 import { database } from '#platform'
 import { journalIsReadOnly } from '../../../shared/teacher-journal'
-import { hasPronoteTimetable, timetableFields, validateItem, type ItemData } from '../../../shared/planner'
+import { hasPronoteTimetable, type ItemData, timetableFields, validateItem } from '../../../shared/planner'
 
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event)
@@ -35,6 +35,8 @@ export default defineEventHandler(async (event) => {
         if (original[key] === undefined) Reflect.deleteProperty(body.data, key)
         else body.data[key] = original[key]
       }
+      // Older clients cached an empty journal lookup as a permission.
+      if (body.data.journalAccess === 'unavailable') delete body.data.journalAccess
     }
   }
   const message = validateItem(body.data)

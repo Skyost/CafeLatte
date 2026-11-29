@@ -1,4 +1,4 @@
-import { validCategoryBlocks, type LessonCategory } from './lesson-categories.ts'
+import { type LessonCategory, validCategoryBlocks } from './lesson-categories.ts'
 import type { ItemData } from './planner.ts'
 
 type ObjectMap = Record<string, unknown>
@@ -6,25 +6,32 @@ const object = (v: unknown): ObjectMap | undefined =>
   v && typeof v === 'object' && !Array.isArray(v) ? v as ObjectMap : undefined
 const value = (v: unknown) => object(v)?.V
 
-/** Last known editing capability for a specific lesson's journal. */
-export type JournalAccess = 'editable' | 'locked' | 'unavailable'
+/** Includes the legacy status stored when a read returned no journal. */
+export type JournalAccess = NonNullable<ItemData['journalAccess']>
 /** Access and category metadata extracted from a teacher journal response. */
 export interface NativeJournal {
   /** Known write capability, absent when the provider result is inconclusive. */
-  access?: JournalAccess
+  access?: 'editable' | 'locked'
+  /** The provider completed the lookup but returned no journal. */
+  missing?: true
   /** Observed content types, absent if the result could not be decoded. */
   categories?: LessonCategory[]
 }
 
 /** Return whether the provider explicitly disallows a journal write. */
 export function journalIsReadOnly(access: JournalAccess | undefined) {
-  return access === 'locked' || access === 'unavailable'
+  return access === 'locked'
+}
+
+/** An inconclusive read preserves established permissions and retires the old inferred lock. */
+export function accessAfterRead(previous: JournalAccess | undefined, native: NativeJournal) {
+  return native.access ?? (previous === 'unavailable' ? undefined : previous)
 }
 
 /** 'stale' means PRONOTE could not be read again, but the type from an earlier read is shown. */
 export function categoryReadState(native: NativeJournal | undefined, access: JournalAccess | undefined, hasContent: boolean,
   rateLimited = false, known = false) {
-  if (!journalIsReadOnly(access) && native?.categories === undefined && (access === 'editable' || hasContent || known))
+  if (!native?.missing && access !== 'unavailable' && !journalIsReadOnly(access) && native?.categories === undefined && (access === 'editable' || hasContent || known))
     return known ? 'stale' : rateLimited ? 'rateLimited' : 'unknown'
 }
 
@@ -33,7 +40,7 @@ export function nativeJournal(response: unknown, courseId: string): NativeJourna
   const data = object(response)
   const journals = value(data?.listeCahiersDeTexte)
   if (!Array.isArray(journals)) return {}
-  if (!journals.length) return data?.voirTousLeCDTetCharge === true ? { access: 'unavailable' } : {}
+  if (!journals.length) return data?.voirTousLeCDTetCharge === true ? { missing: true } : {}
   const matches = journals.map(object).filter(j => object(value(j?.cours))?.N === courseId)
   if (matches.length !== 1) return {}
   const journal = matches[0]!

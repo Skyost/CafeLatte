@@ -7,6 +7,7 @@ import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
+import 'package:cafe_latte/features/editor/domain/event_content.dart';
 import 'package:cafe_latte/features/editor/domain/repeat.dart';
 import 'package:cafe_latte/features/editor/presentation/lesson_document.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
@@ -93,6 +94,9 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   int reminderKey = 0;
   late bool done = old['done'] == true;
   bool saving = false;
+
+  /// Inline feedback for the content toolbar, keeping the save button available.
+  String clipboardNotice = '';
   late bool hidden = old['hidden'] == true;
   bool connectionRestored = false;
   bool get linkedTimetable => old['fromFeed'] == true || old['schoolId'] != null || old['teacherSubject'] != null || (old['sourceId'] != null && old['sourceSnapshot'] == null);
@@ -318,6 +322,63 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     }
   }
 
+  /// Copies the current draft, also making its plain text available to other applications.
+  Future<void> copyContent() async {
+    final Workspace workspace = ref.read(workspaceProvider);
+    final EventContent copied = EventContent.snapshot(
+      source: kind == 'lesson' && journal.title.text.trim().isNotEmpty ? journal.title.text.trim() : title.text.trim(),
+      blocks: kind == 'lesson'
+          ? [
+              {
+                'title': journal.title.text,
+                'ops': journal.rich.document.toDelta().toJson(),
+                'attachments': journal.attachments,
+              },
+              for (final block in journal.extraContents) block.toJson(),
+            ]
+          : [
+              {
+                'title': '',
+                'ops': [
+                  {'insert': '${content.text}\n'},
+                ],
+              },
+            ],
+      assignments: kind == 'lesson' ? journal.assignments : [],
+    );
+    if (copied.notes.isEmpty) {
+      workspace.eventClipboard.clear();
+      setState(() => clipboardNotice = copied.omitted ? translations.editor.onlyPronoteDocuments : translations.editor.emptyCopy);
+      return;
+    }
+    try {
+      await workspace.eventClipboard.copy(copied);
+      if (mounted && workspace.eventClipboard.value == copied) {
+        setState(() => clipboardNotice = copied.omitted ? translations.editor.contentCopiedWithoutDocuments : translations.editor.contentCopied);
+      }
+    } on PlatformException {
+      if (mounted) {
+        setState(() => clipboardNotice = translations.editor.copyFailed);
+      }
+    }
+  }
+
+  /// Appends to this draft and leaves saving or publishing to the teacher.
+  Future<void> pasteContent() async {
+    final EventContent? copied = await ref.read(workspaceProvider).eventClipboard.current();
+    if (!mounted || copied == null || saving || fileBusy || (kind == 'lesson' && journal.readOnly)) {
+      return;
+    }
+    setState(() {
+      if (kind == 'lesson') {
+        journal.append(copied);
+      } else {
+        content.text = [content.text, copied.notes].where((part) => part.isNotEmpty).join('\n\n');
+      }
+      clipboardNotice = translations.editor.contentPasted;
+    });
+  }
+
   /// Open a new editor prefilled with this entry, to be saved as a separate one.
   void duplicate() => Navigator.pushReplacement(
     context,
@@ -392,6 +453,17 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             .toList()
           ..sort();
     final List<int> choices = <int>{0, 5, 10, 15, 30, 60, 1440, 4320, ?minutes}.toList()..sort();
+    final contentHeading = ValueListenableBuilder<EventContent?>(
+      valueListenable: workspace.eventClipboard,
+      builder: (context, copied, _) => _EventContentHeading(
+        label: kind == 'lesson' ? translations.common.journal : translations.common.notes,
+        writable: kind != 'lesson' || !journal.readOnly,
+        source: copied?.source,
+        notice: clipboardNotice,
+        onCopy: saving || fileBusy ? null : copyContent,
+        onPaste: copied == null || saving || fileBusy ? null : pasteContent,
+      ),
+    );
     return SubPage(
       title: widget.entry == null ? (widget.template == null ? translations.editor.newEntry : translations.editor.copy) : kinds[kind]!,
       actions: [
@@ -527,11 +599,19 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         ],
         if (kind != 'lesson') ...[
           const SizedBox(height: 14),
-          _EditorField(controller: content, label: translations.common.notes, lines: 4),
+          if (dated) ...[
+            contentHeading,
+            Semantics(
+              label: translations.common.notes,
+              child: FTextField.multiline(control: FTextFieldControl.managed(controller: content), minLines: 4),
+            ),
+          ] else
+            _EditorField(controller: content, label: translations.common.notes, lines: 4),
         ],
         if (kind == 'lesson') ...[
           _LessonJournalSection(
             draft: journal,
+            heading: contentHeading,
             start: start,
             itemId: widget.entry?.id,
             onBusy: (busy) => setState(() => fileBusy = busy),

@@ -1,0 +1,83 @@
+import 'dart:convert';
+
+import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/i18n/strings.g.dart';
+
+/// A snapshot of the editable contents of an event, held only in the open notebook.
+class EventContent {
+  const EventContent._(this.source, this.blocks, this.assignments, this.notes, this.omitted);
+
+  /// Creates an independent copy and removes identities belonging to the source lesson.
+  factory EventContent.snapshot({required String source, required List<Json> blocks, required List<Json> assignments}) {
+    bool omitted = false;
+    List<Json> files(Json row) {
+      final result = <Json>[];
+      for (final Json file in (row['attachments'] as List<dynamic>? ?? []).cast<Json>()) {
+        if (file['providerName'] != null) {
+          omitted = true;
+          continue;
+        }
+        final String label = file['label'] as String? ?? '';
+        final String? id = file['fileId'] as String?;
+        final String? url = file['url'] as String?;
+        final Uri? uri = url == null ? null : Uri.tryParse(url);
+        final bool validFile = id != null && url == null && RegExp(r'^[a-f0-9]{64}$').hasMatch(id);
+        final bool validLink = id == null && uri != null && url!.length <= 4096 && {'http', 'https'}.contains(uri.scheme) && uri.host.isNotEmpty && uri.userInfo.isEmpty;
+        if (label.trim().isNotEmpty && label.length <= 500 && (validFile || validLink)) {
+          result.add(Map.of(file));
+        }
+      }
+      return result;
+    }
+
+    final copiedBlocks = <Json>[];
+    final copiedWork = <Json>[];
+    final paragraphs = <String>[];
+    Iterable<String> labels(List<Json> rows) => rows.map((row) => row['url'] == null ? row['label'] as String : "${row['label']} — ${row['url']}");
+    for (final block in blocks) {
+      final String title = block['title'] as String;
+      final List<dynamic> ops = block['ops'] as List<dynamic>;
+      final String body = ops.map((op) => op['insert'] as String).join().replaceFirst(RegExp(r'\n$'), '');
+      final List<Json> attachments = files(block);
+      if (title.trim().isEmpty && body.trim().isEmpty && attachments.isEmpty) {
+        continue;
+      }
+      copiedBlocks.add({
+        'title': title,
+        'ops': jsonDecode(jsonEncode(ops)),
+        'attachments': attachments,
+      });
+      paragraphs.add([title, body, ...labels(attachments)].where((line) => line.isNotEmpty).join('\n'));
+    }
+    final work = <String>[];
+    for (final row in assignments) {
+      final String text = row['text'] as String? ?? '';
+      if (text.trim().isEmpty) {
+        continue;
+      }
+      final String? due = row['due'] as String?;
+      final List<Json> attachments = files(row);
+      copiedWork.add({'text': text, 'due': ?due, 'attachments': attachments});
+      work.add([text + (due == null || due.isEmpty ? '' : ' · $due'), ...labels(attachments)].join('\n'));
+    }
+    if (work.isNotEmpty) {
+      paragraphs.add([translations.common.homework, ...work].join('\n'));
+    }
+    return EventContent._(source, copiedBlocks, copiedWork, paragraphs.join('\n\n'), omitted);
+  }
+
+  /// Human-readable name shown on the paste action.
+  final String source;
+
+  /// Ordered rich-text sections and portable attachments.
+  final List<Json> blocks;
+
+  /// Homework instructions, due dates and portable attachments.
+  final List<Json> assignments;
+
+  /// Plain-text representation for notes and the operating system clipboard.
+  final String notes;
+
+  /// Whether the source contained documents bound to its PRONOTE session.
+  final bool omitted;
+}

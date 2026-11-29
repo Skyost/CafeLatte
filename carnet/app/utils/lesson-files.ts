@@ -37,6 +37,23 @@ export async function clearDraftFiles(prefix: string) {
   }
   finally { db.close() }
 }
+/** Snapshot pending uploads referenced by a copy before its source draft is closed. */
+export async function copiedDraftFiles(prefix: string | undefined, ids: Set<string>) {
+  const files = new Map<string, Blob>()
+  if (prefix) {
+    for (const id of ids) {
+      const blob = await localFile(prefix + id)
+      if (blob) files.set(id, blob)
+    }
+  }
+  return files
+}
+
+/** Give the destination draft its own copy of pending uploads, using their content hashes. */
+export async function pasteDraftFiles(prefix: string, files: Map<string, Blob>) {
+  for (const [id, blob] of files) await localFile(prefix + id, blob)
+}
+
 /** Upload staged files just before saving. A retry sends the same content hashes. */
 export async function uploadDraftFiles(prefix: string, ids: Set<string>, request: ReturnType<typeof useWorkspace>['accountRequest'], check: () => void) {
   for (const id of ids) {

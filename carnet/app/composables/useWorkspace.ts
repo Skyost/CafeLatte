@@ -1,11 +1,12 @@
+import { clearEventClipboard } from '~/utils/event-clipboard'
 import { sourceUuid } from '#shared/source-uuid'
 import { archiveFiles, type NotebookArchive } from '#shared/notebook-archive'
 import { addLessonFile, clearDraftFiles, readLessonFile } from '~/utils/lesson-files'
-import { ref, computed, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { ApiError, isJournalBusy, readApiResponse } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
 import type { JournalConflict } from '../../shared/journal'
-import { validateItem, type ItemData, type PlannerItem } from '#shared/planner'
+import { type ItemData, type PlannerItem, validateItem } from '#shared/planner'
 import { lessonTypeKey, visibilitySchool, visibleNotebookItems } from '#shared/lesson-visibility'
 
 export type { ItemData, PlannerItem } from '#shared/planner'
@@ -94,6 +95,7 @@ function clear() {
   ++refreshId
   itemCursor = 0
   syncError.value = undefined
+  clearEventClipboard()
   mode.value = 'signed-out'
   records.value = []
   email.value = ''
@@ -439,7 +441,7 @@ function disconnectFeed() {
   })
 }
 /** Bind every asynchronous step to the notebook that initiated the transfer. */
-function archiveSession() {
+function notebookSession() {
   const ticket = generation
   const local = mode.value === 'local'
   function check() {
@@ -449,7 +451,7 @@ function archiveSession() {
   return { local, check }
 }
 async function exportNotebook() {
-  const { local, check } = archiveSession()
+  const { local, check } = notebookSession()
   const rows = local ? localRows() : (await api<{ items: PlannerItem[] }>('items')).items
   const { createArchive } = await import('~/utils/notebook-archive')
   const result = await createArchive(rows, (id) => {
@@ -460,7 +462,7 @@ async function exportNotebook() {
   return result
 }
 async function restoreNotebook(archive: NotebookArchive) {
-  const { local, check } = archiveSession()
+  const { local, check } = notebookSession()
   const { decodeArchiveFile } = await import('~/utils/notebook-archive')
   const rows = local ? localRows() : (await api<{ items: PlannerItem[] }>('items')).items
   const active = new Set(rows.filter(i => !i.deleted).map(i => i.id))
@@ -531,6 +533,7 @@ export function useWorkspace() {
   }
   return {
     accountRequest: api,
+    notebookSession,
     reloadItems: loadRemote,
     restoreSession,
     email,

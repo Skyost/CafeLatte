@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:cafe_latte/app.dart';
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/agenda/presentation/week_agenda.dart';
@@ -530,7 +533,7 @@ void main() {
         'group': '4D',
         'location': 'B12',
         'content': 'Fractions',
-        'journalAccess': 'unavailable',
+        'journalAccess': 'locked',
       }, expectedGeneration: null);
       await tester.pumpWidget(
         ProviderScope(
@@ -573,6 +576,110 @@ void main() {
       check(data.containsKey('contentOps')).isFalse;
     },
   );
+  testWidgets('une séance de 4D avec un ancien statut indisponible accepte la préparation hors ligne', (tester) async {
+    final workspace = LocalWorkspace();
+    addTearDown(workspace.store.db.close);
+    final String scope = workspace.session!.scope;
+    final DateTime today = DateTime.now();
+    workspace.store.edit(scope, '4d', {
+      'kind': 'lesson',
+      'title': 'Mathématiques 4D',
+      'start': DateTime(today.year, today.month, today.day, 14, 29).toUtc().toIso8601String(),
+      'fromFeed': true,
+      'journalAccess': 'unavailable',
+    }, expectedGeneration: null);
+    await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => workspace)], child: const LatteApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mathématiques 4D').first);
+    await tester.pumpAndSettle();
+    final Finder scrollable = find.byType(Scrollable).first;
+    final Finder title = find.widgetWithText(FTextField, 'Titre de la séance');
+    await tester.scrollUntilVisible(title, 320, scrollable: scrollable);
+    await tester.enterText(title, 'Calcul mental');
+    await tester.scrollUntilVisible(find.text('Enregistrer'), 320, scrollable: scrollable);
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    check(workspace.store.get(scope, '4d')!.data['lessonTitle']).equals('Calcul mental');
+  });
+  testWidgets('le contenu est copié depuis un cours en lecture seule et ajouté à un autre brouillon', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    const channel = MethodChannel('fr.cafelatte/event-clipboard');
+    final TestDefaultBinaryMessenger messenger = tester.binding.defaultBinaryMessenger;
+    String? marker;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'write') {
+        marker = 'copie du carnet';
+      }
+      return marker;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final w = LocalWorkspace();
+    addTearDown(w.store.db.close);
+    final String scope = w.session!.scope;
+    final String now = DateTime.now().toUtc().toIso8601String();
+    final Json source = jsonDecode(File('../packages/shared/fixtures/event-content.json').readAsStringSync()) as Json;
+    w.store.edit(scope, 'source', {...source, 'start': now}, expectedGeneration: null);
+    w.store.edit(scope, 'target', {
+      'kind': 'lesson',
+      'title': 'Atelier destinataire',
+      'start': now,
+      'group': '5e B',
+      'contentId': 'existant',
+      'lessonTitle': 'Mise en route',
+    }, expectedGeneration: null);
+    await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => w)], child: const LatteApp()));
+    await tester.pumpAndSettle();
+    Future<void> press(String text) async {
+      final Finder button = find.text(text).first;
+      if (find.text(text).evaluate().isEmpty) {
+        await tester.scrollUntilVisible(find.text(text), 320, scrollable: find.byType(Scrollable).first);
+      }
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    final Finder paste = find.widgetWithText(FButton, 'Coller');
+    await press('Atelier destinataire');
+    await tester.scrollUntilVisible(find.text('Coller'), 320, scrollable: find.byType(Scrollable).first);
+    check(tester.widget<FButton>(paste).onPress).isNull;
+    await tester.tap(find.bySemanticsLabel('Retour').first);
+    await tester.pumpAndSettle();
+    await press('Atelier source');
+    await press('Copier');
+    check(w.eventClipboard.value!.notes).contains('Exercice 3 · 2026-12-07');
+    check(w.eventClipboard.value!.omitted).isTrue;
+    check(find.text('Coller')).findsNothing();
+    await tester.tap(find.bySemanticsLabel('Retour').first);
+    await tester.pumpAndSettle();
+    await press('Atelier destinataire');
+    await press('Coller');
+    check(w.store.get(scope, 'target')!.data.containsKey('assignments')).isFalse;
+    marker = 'autre copie';
+    await messenger.handlePlatformMessage(channel.name, const StandardMethodCodec().encodeMethodCall(const MethodCall('changed')), null);
+    await tester.pumpAndSettle();
+    check(tester.widget<FButton>(paste).onPress).isNull;
+    check(w.eventClipboard.value).isNull;
+    await press('Enregistrer');
+    final Json data = w.store.get(scope, 'target')!.data;
+    check(data['group']).equals('5e B');
+    check(data['contentId']).equals('existant');
+    check(data['lessonTitle']).equals('Mise en route');
+    final List<Json> added = (data['additionalContents'] as List<dynamic>).cast<Json>();
+    check(added[0]['ops']).isA<List<dynamic>>().deepEquals(source['contentOps'] as List<dynamic>);
+    check(added[0]['attachments']).isA<List<dynamic>>().deepEquals([source['attachments'][0]]);
+    check(added[1].containsKey('id')).isFalse;
+    final Json work = data['assignments'][0] as Json;
+    check(work.containsKey('id')).isFalse;
+    check(work['due']).equals('2026-12-07');
+    check(data['todos']).isA<List<dynamic>>().isEmpty;
+    check(tester.takeException()).isNull;
+  });
+
   testWidgets('un type peut être préparé hors ligne pour le deuxième contenu', (
     tester,
   ) async {

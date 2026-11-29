@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createSessionHandle, saveTeacherLessonJournal, teacherJournalCategories, teacherLessonJournal } from '../server/pronote/pawnote.ts'
-import { changeDeviceCategory, schoolCategories, deviceJournalPage } from '../server/pronote/device-journal.ts'
-import { publishSection, readSection, sectionChange, publishesOtherDrafts, publicationMatches } from '../server/pronote/journal-parts.ts'
+import {
+  createSessionHandle,
+  saveTeacherLessonJournal,
+  teacherJournalCategories,
+  teacherLessonJournal
+} from '../server/pronote/pawnote.ts'
+import { changeDeviceCategory, deviceJournalPage, schoolCategories } from '../server/pronote/device-journal.ts'
+import {
+  publicationMatches,
+  publishesOtherDrafts,
+  publishSection,
+  readSection,
+  sectionChange
+} from '../server/pronote/journal-parts.ts'
 import { reconcileNativeParts } from '../server/utils/journal-observation.ts'
 import { documentHtml, documentText, plainDocument, readFragment } from '../shared/lesson-document.ts'
 import type { JournalBlock } from '../shared/journal-blocks.ts'
@@ -161,6 +172,7 @@ test('le compte professeur publie puis relit le contenu par le protocole du cahi
 test('un créneau verrouillé ou ambigu, les contenus multiples et les devoirs ciblés restent protégés', () => {
   const j = fixture([original], [homework])
   assert.equal(read({ ...j, verrouille: true }), undefined)
+  assert.equal(deviceJournalPage({ listeCahiersDeTexte: typed([]), voirTousLeCDTetCharge: true }, course.id), undefined)
   assert.equal(deviceJournalPage(response(j), 'other'), undefined)
   assert.equal(deviceJournalPage({ listeCahiersDeTexte: typed([j, j]) }, course.id), undefined)
   assert.equal(read(fixture([original, original])), undefined)
@@ -177,6 +189,9 @@ test('un créneau verrouillé ou ambigu, les contenus multiples et les devoirs c
 
 test('une modification concurrente et une réponse positive sans enregistrement ne valident jamais un envoi', async () => {
   const before = read(fixture([original]))
+  const missing = await publish(before, edited(before), 'content', '30/11/2026', async () => undefined,
+    async () => assert.fail('aucune publication sans retrouver le cahier du créneau'))
+  assert.equal(missing.status, 'changed')
   const changed = read(fixture([{ ...original, descriptif: typed('Autre version', 21) }]))
   const refused = await publish(before, edited(before), 'content', '23/11/2026', async () => changed,
     async () => assert.fail('aucune écriture attendue'))

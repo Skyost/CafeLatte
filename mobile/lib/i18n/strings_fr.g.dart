@@ -719,6 +719,15 @@ class AppLocalizations$editor$fr {
   /// fr: 'Choisir un type'
   String get chooseType => 'Choisir un type';
 
+  /// fr: 'Contenu copié. Vous pouvez le coller dans un autre événement.'
+  String get contentCopied => 'Contenu copié. Vous pouvez le coller dans un autre événement.';
+
+  /// fr: 'Contenu copié. Les documents PRONOTE restent liés à leur séance d’origine.'
+  String get contentCopiedWithoutDocuments => 'Contenu copié. Les documents PRONOTE restent liés à leur séance d’origine.';
+
+  /// fr: 'Contenu ajouté au brouillon.'
+  String get contentPasted => 'Contenu ajouté au brouillon.';
+
   /// fr: 'Titre du contenu'
   String get contentTitle => 'Titre du contenu';
 
@@ -733,6 +742,9 @@ class AppLocalizations$editor$fr {
 
   /// fr: 'Copie'
   String get copy => 'Copie';
+
+  /// fr: 'Copier'
+  String get copyAction => 'Copier';
 
   /// fr: 'Délai personnalisé…'
   String get customDelay => 'Délai personnalisé…';
@@ -781,6 +793,15 @@ class AppLocalizations$editor$fr {
 
   /// fr: 'Dupliquer'
   String get duplicate => 'Dupliquer';
+
+  /// fr: 'La copie dans le presse-papiers a échoué.'
+  String get copyFailed => 'La copie dans le presse-papiers a échoué.';
+
+  /// fr: 'Copiez d’abord le contenu d’un événement.'
+  String get copyFirst => 'Copiez d’abord le contenu d’un événement.';
+
+  /// fr: 'Aucun contenu à copier.'
+  String get emptyCopy => 'Aucun contenu à copier.';
 
   /// fr: 'Le fichier est vide.'
   String get emptyFile => 'Le fichier est vide.';
@@ -894,6 +915,9 @@ class AppLocalizations$editor$fr {
   /// fr: 'Liste numérotée'
   String get numberedList => 'Liste numérotée';
 
+  /// fr: 'Les documents PRONOTE sont liés à leur séance d’origine.'
+  String get onlyPronoteDocuments => 'Les documents PRONOTE sont liés à leur séance d’origine.';
+
   /// fr: 'Ouverture impossible.'
   String get openFailed => 'Ouverture impossible.';
 
@@ -905,6 +929,15 @@ class AppLocalizations$editor$fr {
 
   /// fr: 'Ouverture du document…'
   String get openingDocument => 'Ouverture du document…';
+
+  /// fr: 'Coller'
+  String get pasteAction => 'Coller';
+
+  /// fr: 'Coller le contenu'
+  String get pasteContent => 'Coller le contenu';
+
+  /// fr: 'Ajouter le contenu de « {source} » à la suite'
+  String pasteFrom({required Object source}) => 'Ajouter le contenu de « ${source} » à la suite';
 
   /// fr: 'Vous aviez préparé le type « {single} ». Choisissez le contenu auquel il s’applique.'
   String plannedCategory({required Object single}) => 'Vous aviez préparé le type « ${single} ». Choisissez le contenu auquel il s’applique.';
@@ -1466,6 +1499,9 @@ class AppLocalizations$school$fr {
 
   /// fr: 'Importé depuis PRONOTE'
   String get imported => 'Importé depuis PRONOTE';
+
+  /// fr: 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Vous pouvez enregistrer votre préparation dans Café Latte.'
+  String get journalMissing => 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Vous pouvez enregistrer votre préparation dans Café Latte.';
 
   /// fr: 'Cahier en lecture seule'
   String get journalReadOnly => 'Cahier en lecture seule';
@@ -2029,11 +2065,15 @@ extension on AppLocalizations {
           'editor.choose' => 'Choisir',
           'editor.chooseDue' => 'Choisir une échéance',
           'editor.chooseType' => 'Choisir un type',
+          'editor.contentCopied' => 'Contenu copié. Vous pouvez le coller dans un autre événement.',
+          'editor.contentCopiedWithoutDocuments' => 'Contenu copié. Les documents PRONOTE restent liés à leur séance d’origine.',
+          'editor.contentPasted' => 'Contenu ajouté au brouillon.',
           'editor.contentTitle' => 'Titre du contenu',
           'editor.contentType' => 'Type de contenu',
           'editor.contentTypeNumber' => ({required Object index}) => 'Type du contenu ${index}',
           'editor.contentTypeTitled' => ({required Object index, required Object title}) => 'Type du contenu ${index} · ${title}',
           'editor.copy' => 'Copie',
+          'editor.copyAction' => 'Copier',
           'editor.customDelay' => 'Délai personnalisé…',
           'editor.customReminder' => 'Rappel personnalisé',
           'editor.date' => 'Date',
@@ -2050,6 +2090,9 @@ extension on AppLocalizations {
           'editor.dueAndReminder' => 'Échéance et rappel',
           'editor.dueOn' => ({required Object due}) => 'Pour le ${due}',
           'editor.duplicate' => 'Dupliquer',
+          'editor.copyFailed' => 'La copie dans le presse-papiers a échoué.',
+          'editor.copyFirst' => 'Copiez d’abord le contenu d’un événement.',
+          'editor.emptyCopy' => 'Aucun contenu à copier.',
           'editor.emptyFile' => 'Le fichier est vide.',
           'editor.end' => 'Fin',
           'editor.endBeforeStart' => 'La fin doit suivre le début.',
@@ -2090,10 +2133,14 @@ extension on AppLocalizations {
           'editor.noLessonContent' => 'Aucun contenu de séance saisi.',
           'editor.noReminder' => 'Aucun rappel',
           'editor.numberedList' => 'Liste numérotée',
+          'editor.onlyPronoteDocuments' => 'Les documents PRONOTE sont liés à leur séance d’origine.',
           'editor.openFailed' => 'Ouverture impossible.',
           'editor.openInTeacherSpace' => 'Ouvrez la séance dans votre espace professeur.',
           'editor.openLink' => 'Ouvrir le lien',
           'editor.openingDocument' => 'Ouverture du document…',
+          'editor.pasteAction' => 'Coller',
+          'editor.pasteContent' => 'Coller le contenu',
+          'editor.pasteFrom' => ({required Object source}) => 'Ajouter le contenu de « ${source} » à la suite',
           'editor.plannedCategory' => ({required Object single}) => 'Vous aviez préparé le type « ${single} ». Choisissez le contenu auquel il s’applique.',
           'editor.practicalWork' => 'Travaux pratiques',
           'editor.previousLesson' => ({required Object start}) => 'Séance précédente · ${start}',
@@ -2271,6 +2318,7 @@ extension on AppLocalizations {
           'school.imageTooLargeShort' => 'Image trop volumineuse.',
           'school.import' => 'Importer',
           'school.imported' => 'Importé depuis PRONOTE',
+          'school.journalMissing' => 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Vous pouvez enregistrer votre préparation dans Café Latte.',
           'school.journalReadOnly' => 'Cahier en lecture seule',
           'school.journalReadOnlyHint' => 'La saisie du cahier est indisponible pour ce créneau. Votre préparation reste dans Café Latte.',
           'school.journalTitle' => 'Cahier de textes PRONOTE',
@@ -2360,6 +2408,9 @@ extension on AppLocalizations {
           'subscription.accountHint' => ({required Object authority, required Object email}) => 'Sur ${authority}, utilisez le compte ${email}.',
           'subscription.active' => 'Votre carnet synchronisé est actif.',
           'subscription.browserFailed' => 'Impossible d’ouvrir le carnet dans le navigateur.',
+          _ => null,
+        } ??
+        switch (path) {
           'subscription.check' => 'Vérifier mon abonnement',
           'subscription.checking' => 'Vérification de l’abonnement…',
           'subscription.complimentary' => 'Accès offert par ce serveur.',
@@ -2372,9 +2423,6 @@ extension on AppLocalizations {
           'subscription.noActiveSubscription' => 'Aucun abonnement actif retrouvé pour ce compte.',
           'subscription.pageFailed' => 'Impossible d’ouvrir cette page.',
           'subscription.paymentPending' => 'Votre paiement est en cours de confirmation.',
-          _ => null,
-        } ??
-        switch (path) {
           'subscription.privacy' => 'Confidentialité',
           'subscription.refresh' => 'Actualiser',
           'subscription.renewalHint' => 'Renouvellement automatique. Résiliation dans les réglages de votre boutique.',

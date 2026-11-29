@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { observeEventClipboard } from '~/utils/event-clipboard'
 import { palette } from '@cafe-latte/shared/palette'
 import { isJournalBusy } from '~/utils/api-response'
 import { CircleAlert, Link2, Plus, RefreshCw } from '@lucide/vue'
-import { journalIsReadOnly, type JournalAccess } from '#shared/teacher-journal'
+import { type JournalAccess, journalIsReadOnly } from '#shared/teacher-journal'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
-import { errorText, sectionNames, sectionPaths as paths, type Section } from '~/utils/planner'
+import { errorText, type Section, sectionNames, sectionPaths as paths } from '~/utils/planner'
 
 const {
   mode,
@@ -94,6 +95,11 @@ function reportIssue(issue: unknown) {
   else tell(text, 'error')
 }
 onUnmounted(dismiss)
+let stopObservingClipboard: (() => void) | undefined
+onMounted(() => {
+  stopObservingClipboard = observeEventClipboard()
+})
+onUnmounted(() => stopObservingClipboard?.())
 function openSearch(event?: KeyboardEvent) {
   if (event && !(event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey))) return
   event?.preventDefault()
@@ -156,13 +162,16 @@ async function edit(item: PlannerItem) {
   try {
     const result = await accountRequest<{
       journalAccess?: JournalAccess
+      journalMissing?: boolean
       categoryState?: string
       fields: Record<string, { state: string }>
     }>('integrations/teacher', 'POST', { action: 'read', itemId: item.id, preferCalendar: true })
     await reloadItems()
     const stored = items.value.find(i => i.id === item.id) ?? item
     const readOnly = journalIsReadOnly(result.journalAccess ?? stored.data.journalAccess)
-    if (!readOnly && result.categoryState === 'stale')
+    if (!readOnly && result.journalMissing)
+      notice = 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Vous pouvez enregistrer votre préparation dans Café Latte.'
+    else if (!readOnly && result.categoryState === 'stale')
       notice = 'Type relevé lors de la dernière lecture de PRONOTE.'
     else if (!readOnly && result.categoryState === 'rateLimited')
       notice = 'PRONOTE limite temporairement les connexions. Rouvrez la séance dans quelques minutes pour actualiser son type.'

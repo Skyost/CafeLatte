@@ -1,12 +1,23 @@
-import { readSection, sectionChange, publishesOtherDrafts, publishSection } from '../pronote/journal-parts'
-import { changeDeviceCategory, schoolCategories, deviceJournalPage, type DeviceJournalPage } from '../pronote/device-journal'
+import { publishesOtherDrafts, publishSection, readSection, sectionChange } from '../pronote/journal-parts'
+import {
+  changeDeviceCategory,
+  deviceJournalPage,
+  type DeviceJournalPage,
+  schoolCategories
+} from '../pronote/device-journal'
 import type { ItemData, PlannerItem } from '../../shared/planner'
-import { journalFields, type JournalField } from '../../shared/journal'
-import { applyLessonCategories, categoryReadState, journalIsReadOnly, nativeJournal } from '../../shared/teacher-journal'
+import { type JournalField, journalFields } from '../../shared/journal'
+import {
+  accessAfterRead,
+  applyLessonCategories,
+  categoryReadState,
+  journalIsReadOnly,
+  nativeJournal
+} from '../../shared/teacher-journal'
 import { Buffer } from 'node:buffer'
 import { validCategoryBlocks } from '../../shared/lesson-categories'
 import { webUrl } from '../../shared/lesson-document'
-import { isError, type H3Event } from 'h3'
+import { type H3Event, isError } from 'h3'
 import { Temporal } from '@js-temporal/polyfill'
 import type { RefreshInformation, SessionHandle } from '@blockshub/pawnote-lts'
 import type { Database } from './platform-types'
@@ -191,19 +202,23 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
     const read = () => sdk.teacherLessonJournal(session, course, week)
     const raw = await read()
     const native = nativeJournal(raw, course.id)
-    if (!exact && !sameClass && !journalIsReadOnly(native.access)) return
-    // A calendar can omit the class on a non-teaching slot. Its unique time match
-    // may establish that entry is locked, but cannot identify any journal content.
+    // A time match alone cannot establish a lock or identify another lesson's content.
+    if (!exact && !sameClass && !native.missing) return
     const page = exact || sameClass ? deviceJournalPage(raw, course.id, input.action === 'read') : undefined
     if (!page) {
-      if (input.action !== 'read') return
-      if (native.access && item.data.journalAccess !== native.access)
-        await storeItem(db, email, item.id, item.revision, false, { ...item.data, journalAccess: native.access })
+      if (input.action !== 'read') {
+        if (native.missing) problem(409, 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Relisez-la avant de réessayer.')
+        return
+      }
+      const access = accessAfterRead(item.data.journalAccess, native)
+      if (item.data.journalAccess !== access)
+        await storeItem(db, email, item.id, item.revision, false, { ...item.data, journalAccess: access })
       return {
         provider: 'device',
-        journalAccess: native.access,
+        journalAccess: access,
+        journalMissing: native.missing,
         categories: exact || sameClass ? native.categories : undefined,
-        categoryState: categoryReadState(native, native.access, !!item.data.content, false, !!item.data.lessonCategories?.length),
+        categoryState: categoryReadState(native, access, !!item.data.content, false, !!item.data.lessonCategories?.length),
         fields: {
           content: {
             state: 'unavailable'

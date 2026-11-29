@@ -503,6 +503,38 @@ for (const paid of [false, true])
         assert.equal((await run('unlink', { portal })).status, 200)
         assert.equal((await (await api(route, 'GET', undefined, teacher)).json()).schools.length, 0)
       }
+      if (!paid) await t.test('un cahier précédemment introuvable accepte la préparation du bon créneau de 4D', async () => {
+        const db = new DatabaseSync(join(dir, 'db'))
+        const first = randomUUID(), second = randomUUID()
+        const data = {
+          kind: 'lesson',
+          fromFeed: true,
+          title: 'Mathématiques',
+          group: '4D',
+          start: '2026-11-30T13:29:00.000Z',
+          journalAccess: 'unavailable'
+        }
+        try {
+          const insert = db.prepare('INSERT INTO items(email,id,revision,deleted,data) VALUES(?,?,1,0,?)')
+          insert.run('enseignant@example.invalid', first, JSON.stringify(data))
+          insert.run('enseignant@example.invalid', second, JSON.stringify({
+            ...data, start: '2026-11-30T14:37:00.000Z', journalAccess: 'editable', content: 'Séance suivante'
+          }))
+          const response = await api('items/' + first, 'PUT', {
+            baseRevision: 1, deleted: false, data: { ...data, content: 'Calcul mental', homework: 'Exercice 2' }
+          }, teacher)
+          assert.equal(response.status, 200)
+          const stored = (await response.json()).item.data
+          assert.equal(stored.content, 'Calcul mental')
+          assert.equal(stored.homework, 'Exercice 2')
+          assert.equal(stored.start, data.start)
+          assert.equal(stored.journalAccess, undefined)
+          const next = db.prepare('SELECT revision, json_extract(data, ?) AS content FROM items WHERE id=?').get('$.content', second)
+          assert.equal(next?.revision, 1)
+          assert.equal(next?.content, 'Séance suivante')
+        }
+        finally { db.close() }
+      })
       if (!paid) await t.test('un ancien client peut enregistrer le pense-bête sans écraser le créneau ni le cahier verrouillé', async () => {
         const id = randomUUID(), path = 'items/' + id
         const data = {

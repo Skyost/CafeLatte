@@ -21,6 +21,7 @@
   "imageTooLargeShort": "Image trop volumineuse.",
   "import": "Importer",
   "imported": "Importé depuis PRONOTE",
+  "journalMissing": "PRONOTE n’a renvoyé aucun cahier pour cette séance. Vous pouvez enregistrer votre préparation dans Café Latte.",
   "journalReadOnly": "Cahier en lecture seule",
   "journalReadOnlyHint": "La saisie du cahier est indisponible pour ce créneau. Votre préparation reste dans Café Latte.",
   "journalTitle": "Cahier de textes PRONOTE",

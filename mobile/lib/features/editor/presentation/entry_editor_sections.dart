@@ -1,5 +1,84 @@
 part of 'entry_editor.dart';
 
+/// Section heading and actions for transferring contents between agenda entries.
+class _EventContentHeading extends StatelessWidget {
+  /// Creates the toolbar for an editable or read-only destination.
+  const _EventContentHeading({required this.label, required this.source, required this.writable, required this.notice, required this.onCopy, required this.onPaste});
+
+  /// Heading of the journal or notes section.
+  final String label;
+
+  /// Title of the copied section, if it can be pasted here.
+  final String? source;
+
+  /// Whether the destination accepts pasted content.
+  final bool writable;
+
+  /// Last action announced inline, keeping the rest of the editor available.
+  final String notice;
+
+  /// Copies the open draft.
+  final VoidCallback? onCopy;
+
+  /// Appends to the open draft.
+  final VoidCallback? onPaste;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 18, bottom: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Text(label, style: display.copyWith(fontSize: 22, color: context.palette.espresso)),
+            Wrap(
+              spacing: 2,
+              children: [
+                FButton(
+                  variant: FButtonVariant.ghost,
+                  size: FButtonSizeVariant.sm,
+                  mainAxisSize: MainAxisSize.min,
+                  prefix: const Icon(FLucideIcons.clipboardCopy),
+                  onPress: onCopy,
+                  child: Text(translations.editor.copyAction),
+                ),
+                if (writable)
+                  FTooltip(
+                    tipBuilder: (context, _) => Text(switch (source) {
+                      null => translations.editor.copyFirst,
+                      '' => translations.editor.pasteContent,
+                      final String title => translations.editor.pasteFrom(source: title),
+                    }),
+                    child: FButton(
+                      variant: FButtonVariant.ghost,
+                      size: FButtonSizeVariant.sm,
+                      mainAxisSize: MainAxisSize.min,
+                      prefix: const Icon(FLucideIcons.clipboardPaste),
+                      onPress: onPaste,
+                      child: Text(translations.editor.pasteAction),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+        if (notice.isNotEmpty)
+          Semantics(
+            liveRegion: true,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(notice, style: TextStyle(fontSize: 13, color: context.palette.muted)),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 /// The PRONOTE connection to renew before editing the journal, then its confirmation.
 class _ReconnectNotice extends StatelessWidget {
   /// Creates the notice.

@@ -183,7 +183,9 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
         }
         entry = w.store.get(session.scope, entry.id) ?? entry;
         final dynamic access = result['journalAccess'] ?? entry.data['journalAccess'];
-        if (!journalIsReadOnly(access) && result['categoryState'] == 'stale') {
+        if (!journalIsReadOnly(access) && result['journalMissing'] == true) {
+          feedback(context, translations.school.journalMissing);
+        } else if (!journalIsReadOnly(access) && result['categoryState'] == 'stale') {
           feedback(
             context,
             translations.home.categoryRead,

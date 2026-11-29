@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { LessonCategory } from '#shared/lesson-categories'
+import { type JournalAccess, journalIsReadOnly } from '#shared/teacher-journal'
 import { isJournalBusy } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
-import { journalFields, type JournalField, type JournalText } from '#shared/journal'
+import { type JournalField, journalFields, type JournalText } from '#shared/journal'
 
 const props = defineProps<{ itemId: string }>()
 const emit = defineEmits<{ close: [], connections: [] }>()
@@ -10,7 +11,8 @@ const { items, accountRequest, reloadItems } = useWorkspace()
 const item = computed(() => items.value.find(i => i.id === props.itemId))
 type Result = {
   connectPortal?: string
-  journalAccess?: string
+  journalAccess?: JournalAccess
+  journalMissing?: boolean
   published?: boolean
   nextDue?: string
   publication?: string
@@ -26,7 +28,7 @@ const result = ref<Result>(),
   message = ref(''),
   failed = ref(false)
 const reconnectPortal = ref<string>()
-const readOnly = computed(() => ['unavailable', 'locked'].includes(result.value?.journalAccess || item.value?.data.journalAccess || ''))
+const readOnly = computed(() => journalIsReadOnly(result.value?.journalAccess ?? item.value?.data.journalAccess))
 const acknowledged = ref<Partial<Record<JournalField, boolean>>>({})
 const categoryIndex = ref(-1), choices = ref<string[]>([]), selectedType = ref('')
 async function categoryAction(index: number, apply = false) {
@@ -141,6 +143,9 @@ onMounted(() => {
     <p v-if="readOnly">
       La saisie du cahier est indisponible pour ce créneau. Votre préparation reste dans Café Latte.
     </p>
+    <p v-else-if="result?.journalMissing">
+      PRONOTE n’a renvoyé aucun cahier pour cette séance. Votre préparation est conservée dans Café Latte.
+    </p>
     <div
       v-else-if="result?.connectPortal && !reconnectPortal"
       class="source-info"
@@ -186,7 +191,7 @@ onMounted(() => {
       </button>
     </div>
     <article
-      v-for="field in result ? journalFields : []"
+      v-for="field in result && !result.journalMissing ? journalFields : []"
       :key="field"
       class="field-compare"
     >

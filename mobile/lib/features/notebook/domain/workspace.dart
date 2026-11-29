@@ -8,6 +8,7 @@ import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/backup/data/notebook_archive.dart';
 import 'package:cafe_latte/features/device_calendar/data/device_calendar.dart';
 import 'package:cafe_latte/features/device_calendar/domain/device_calendar_sync.dart';
+import 'package:cafe_latte/features/editor/data/event_clipboard.dart';
 import 'package:cafe_latte/features/journal/data/journal_conflict.dart';
 import 'package:cafe_latte/features/journal/domain/journal_status.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
@@ -66,6 +67,9 @@ class Workspace extends ChangeNotifier {
 
   /// Outcome of the last synchronization, when it failed.
   String? notice;
+
+  /// Last content explicitly copied within this session.
+  final EventClipboard eventClipboard = EventClipboard();
 
   /// Current notebook account, or null before one is opened.
   Session? session;
@@ -132,6 +136,7 @@ class Workspace extends ChangeNotifier {
   /// Persist a new session and switch to the corresponding notebook.
   Future<void> open(Session next) async {
     await SimpleSecureStorage.write('session', jsonEncode(next.toJson()));
+    eventClipboard.clear();
     session = next;
     journal.clear();
     notice = null;
@@ -166,6 +171,7 @@ class Workspace extends ChangeNotifier {
       }
     }
     await SimpleSecureStorage.delete('session');
+    eventClipboard.clear();
     session = null;
     journal.clear();
     notice = null;
@@ -374,5 +380,12 @@ class Workspace extends ChangeNotifier {
     notifyListeners();
     runInBackground(refreshDeviceAgenda, name: 'device-agenda');
     _requestSync();
+  }
+
+  @override
+  void dispose() {
+    _saveTimer?.cancel();
+    eventClipboard.dispose();
+    super.dispose();
   }
 }

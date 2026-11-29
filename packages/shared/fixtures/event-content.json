@@ -1,0 +1,27 @@
+{
+  "kind": "lesson",
+  "title": "Atelier source",
+  "group": "5e A",
+  "sourceId": "source-pronote",
+  "contentId": "contenu-source",
+  "journalAccess": "locked",
+  "lessonTitle": "Les triangles",
+  "content": "Tracer.",
+  "contentOps": [
+    { "insert": "Tracer.", "attributes": { "bold": true } },
+    { "insert": "\n" }
+  ],
+  "attachments": [
+    { "label": "Construction", "url": "https://example.org/triangle" },
+    { "label": "Feuille PRONOTE", "providerName": "triangle.pdf" }
+  ],
+  "additionalContents": [
+    { "id": "suite-source", "title": "Application", "ops": [{ "insert": "Comparer.\n" }], "attachments": [] }
+  ],
+  "assignments": [
+    { "id": "devoir-source", "text": "Exercice 3", "due": "2026-12-07", "attachments": [] }
+  ],
+  "todos": [
+    { "id": "perso", "text": "Sortir les compas", "done": false }
+  ]
+}

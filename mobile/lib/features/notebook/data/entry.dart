@@ -5,7 +5,7 @@ import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// Whether PRONOTE has explicitly disabled edits for this lesson.
-bool journalIsReadOnly(Object? access) => access == 'locked' || access == 'unavailable';
+bool journalIsReadOnly(Object? access) => access == 'locked';
 
 /// Assemble a plain-text preview of all content blocks.
 String lessonBody(Json data) {

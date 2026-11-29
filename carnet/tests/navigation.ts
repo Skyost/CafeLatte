@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { chromium, type Page } from 'playwright-core'
@@ -245,7 +246,7 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
     action: string
     portal: string
   }[] = []
-  let locked = false
+  let journalAccess: 'editable' | 'locked' | 'unavailable' = 'editable'
   await page.route(new URL('/api/**', origin).href, async (route) => {
     const path = new URL(route.request().url()).pathname
     let body: unknown = {}
@@ -260,7 +261,7 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
       ...record,
       data: {
         ...record.data,
-        journalAccess: locked ? 'locked' : 'editable'
+        journalAccess
       }
     }] }
     if (path.endsWith('/journal/sync')) body = { provider: 'device', conflicts: 0 }
@@ -273,10 +274,14 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
       else {
         const request = route.request().postDataJSON()
         if (request.action === 'read') {
-          if (locked) body = {
+          if (journalAccess === 'locked') body = {
             journalAccess: 'locked',
             categoryState: 'unknown',
             fields: {}
+          }
+          else if (journalAccess === 'unavailable') body = {
+            journalMissing: true,
+            fields: { content: { state: 'unavailable' }, homework: { state: 'unavailable' } }
           }
           else {
             status = 409
@@ -337,12 +342,20 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
   assert.equal(await modes.getByRole('button', { name: 'QR code' }).getAttribute('aria-pressed'), 'true')
   assert.equal(windowRequests.length, posted)
 
-  locked = true
+  journalAccess = 'locked'
   await page.goto(origin + '/carnet')
   await page.getByRole('button', { name: /Mathématiques/ }).click()
   await page.getByText(/La saisie est indisponible/).waitFor()
   assert.equal(await page.getByText(/type de contenu n’a pas pu être relu/).count(), 0)
   assert.equal(await page.getByRole('link', { name: 'Relier le compte professeur' }).count(), 0)
+  journalAccess = 'unavailable'
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: /Mathématiques/ }).click()
+  await page.getByText(/PRONOTE n’a renvoyé aucun cahier/).waitFor()
+  assert.equal(await draft.inputValue(), 'Préparation conservée')
+  await draft.fill('Préparation de la séance de 14 h 29')
+  assert.equal(await draft.inputValue(), 'Préparation de la séance de 14 h 29')
+  assert.equal(await page.getByText(/La saisie est indisponible/).count(), 0)
 })
 
 test('le carnet distingue la synchronisation en cours, les erreurs et le remplacement du QR', async (t) => {
@@ -1160,4 +1173,153 @@ test('les repères du calendrier et le masquage annuel des week-ends restent ind
   await page.getByLabel('Aller à une date').fill('2026-12-25')
   assert.equal(await page.locator('.day-holiday').count(), 0)
   assert.equal(await page.locator('.month-grid .vacation').count(), 0)
+})
+
+test('le contenu d’un cours verrouillé se colle à la suite dans un autre événement', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  const source = JSON.parse(await readFile(new URL('../../packages/shared/fixtures/event-content.json', import.meta.url), 'utf8'))
+  await page.addInitScript((sample) => {
+    const start = new Date()
+    start.setHours(10, 0, 0, 0)
+    const rows = [sample, {
+      kind: 'lesson', title: 'Atelier destinataire', group: '5e B', content: 'Déjà présent', contentId: 'existant'
+    }, { kind: 'meeting', title: 'Conseil destinataire', content: 'Ordre du jour' }]
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify(rows.map((data, i) => ({
+      id: 'copie-' + i, revision: 1, deleted: false,
+      data: { ...data, start: start.toISOString(), end: new Date(+start + 3600000).toISOString() }
+    }))))
+  }, source)
+  await page.goto(origin + '/carnet')
+  const dialog = page.getByRole('dialog')
+  const paste = dialog.getByRole('button', { name: 'Coller le contenu', exact: true })
+  const targetButton = page.getByRole('button', { name: /Atelier destinataire/ }).first()
+  await targetButton.click()
+  assert.equal(await paste.isDisabled(), true)
+  await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
+  await page.getByRole('button', { name: /Atelier source/ }).first().click()
+  await dialog.getByRole('button', { name: 'Copier le contenu' }).click()
+  await dialog.getByText('Contenu copié.', { exact: false }).waitFor()
+  assert.equal(await paste.count(), 0)
+  await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
+  await page.getByRole('button', { name: /Atelier destinataire/ }).first().click()
+  await paste.click()
+  await dialog.getByText('Contenu ajouté au brouillon.').waitFor()
+  assert.equal(await dialog.getByLabel('Titre du contenu 2').inputValue(), source.lessonTitle)
+  assert.equal(await dialog.getByLabel('Texte du contenu 2').locator('strong').innerText(), 'Tracer.')
+  assert.equal(await dialog.getByRole('textbox', { name: 'Devoir 1', exact: true }).inputValue(), 'Exercice 3')
+  assert.equal(await dialog.getByText('Feuille PRONOTE', { exact: true }).count(), 0)
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('cafe-latte.local.v1')!))
+  assert.equal((await read())[1].revision, 1)
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  const [original, target] = await read()
+  assert.equal(original.revision, 1)
+  assert.equal(target.data.group, '5e B')
+  assert.equal(target.data.content, 'Déjà présent')
+  assert.equal(target.data.contentId, 'existant')
+  assert.deepEqual(target.data.additionalContents[0].attachments, [source.attachments[0]])
+  assert.equal(target.data.additionalContents[1].id, undefined)
+  assert.equal(target.data.assignments[0].id, undefined)
+  assert.equal(target.data.assignments[0].due, '2026-12-07')
+  assert.deepEqual(target.data.todos, [])
+  await page.getByRole('button', { name: /Conseil destinataire/ }).first().click()
+  await paste.click()
+  await dialog.getByText('Contenu ajouté au brouillon.').waitFor()
+  // Replacing the clipboard with identical plain text must not revive the rich event snapshot.
+  await page.evaluate(async () => navigator.clipboard.writeText(await navigator.clipboard.readText()))
+  await page.waitForFunction(() => document.querySelector<HTMLButtonElement>('[aria-label="Coller le contenu"]')?.disabled)
+  assert.match(await dialog.getByLabel('Notes', { exact: true }).inputValue(), /^Ordre du jour\n\nLes triangles[\s\S]+Exercice 3 · 2026-12-07$/)
+})
+
+test('un fichier du brouillon copié reste disponible après l’abandon de sa fiche source', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const start = new Date().toISOString()
+  const entries = ['Source', 'Destination'].map((title, index) => ({
+    id: String(index), revision: 1, deleted: false, data: { kind: 'lesson', title, start, end: new Date(Date.parse(start) + 3600000).toISOString() }
+  }))
+  const bytes = Buffer.from('Construction au compas')
+  const id = createHash('sha256').update(bytes).digest('hex')
+  const uploads: Buffer[] = []
+  let saved: { attachments: unknown[] } | undefined
+  await page.route(new URL('/api/**', origin).href, (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/files' && route.request().method() === 'POST') {
+      uploads.push(route.request().postDataBuffer()!)
+      return route.fulfill({ json: { id } })
+    }
+    if (path === '/api/items/1' && route.request().method() === 'PUT') {
+      saved = route.request().postDataJSON().data
+      return route.fulfill({ json: { item: { ...entries[1], revision: 2, data: saved } } })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' },
+      '/api/items': { items: entries },
+      '/api/integrations/teacher': { schools: [] },
+      '/api/integrations/pronote': { connected: false },
+      '/api/integrations/journal/sync': { conflicts: 0 }
+    }
+    return route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet')
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: /Source/ }).first().click()
+  await dialog.locator('input[type=file]').first().setInputFiles({ name: 'compas.txt', mimeType: 'text/plain', buffer: bytes })
+  await dialog.getByText('compas.txt', { exact: true }).waitFor()
+  await dialog.getByRole('button', { name: 'Copier le contenu' }).click()
+  await dialog.getByText('Contenu copié.', { exact: false }).waitFor()
+  await dialog.getByRole('button', { name: 'Abandonner le brouillon' }).click()
+  await page.getByRole('button', { name: 'Abandonner', exact: true }).click()
+  await page.getByRole('button', { name: /Destination/ }).first().click()
+  await dialog.getByRole('button', { name: 'Coller le contenu' }).click()
+  await dialog.getByText('compas.txt', { exact: true }).waitFor()
+  assert.deepEqual(uploads, [])
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  assert.deepEqual(uploads, [bytes])
+  assert.ok(saved)
+  assert.deepEqual(saved.attachments, [{ label: 'compas.txt', fileId: id }])
+})
+
+test('une copie vide désactive Coller même si le navigateur ne donne pas accès au presse-papiers', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.addInitScript(() => {
+    const now = new Date()
+    now.setHours(9, 0, 0, 0)
+    const data = {
+      kind: 'meeting', title: 'Conseil du jour', content: 'Préparer le bilan',
+      start: now.toISOString(), end: new Date(+now + 3600000).toISOString()
+    }
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify([{ id: 'conseil', revision: 1, deleted: false, data }]))
+    Object.defineProperty(navigator, 'clipboard', { value: undefined })
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: /Conseil du jour/ }).first().click()
+  const dialog = page.getByRole('dialog')
+  const paste = dialog.getByRole('button', { name: 'Coller le contenu' })
+  const copy = dialog.getByRole('button', { name: 'Copier le contenu' })
+  assert.equal(await paste.isDisabled(), true)
+  await copy.click()
+  await dialog.getByText('Contenu copié.', { exact: false }).waitFor()
+  assert.equal(await paste.isEnabled(), true)
+  const notes = dialog.getByLabel('Notes', { exact: true })
+  await notes.fill('  ')
+  await copy.click()
+  await dialog.getByText('Aucun contenu à copier.').waitFor()
+  assert.equal(await paste.isDisabled(), true)
+  await notes.fill('Deuxième point')
+  await copy.click()
+  await dialog.getByText('Contenu copié.', { exact: false }).waitFor()
+  await notes.focus()
+  await page.keyboard.press('Control+a')
+  await page.keyboard.press('Control+c')
+  assert.equal(await paste.isDisabled(), true)
 })

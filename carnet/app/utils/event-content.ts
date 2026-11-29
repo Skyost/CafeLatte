@@ -1,0 +1,46 @@
+import { type Assignment, assignmentsOf } from '../../shared/assignments.ts'
+import { blocksOf, type JournalBlock } from '../../shared/journal-blocks.ts'
+import { documentText, type LessonAttachment, plainDocument, validAttachments } from '../../shared/lesson-document.ts'
+import type { ItemData } from '../../shared/planner.ts'
+
+/** Independent snapshot of the transferable contents of an open agenda entry. */
+export function eventContent(data: Partial<ItemData>) {
+  let omitted = false
+  const portable = (rows: LessonAttachment[] = []) => rows.filter((row) => {
+    if (row.providerName) omitted = true
+    return !row.providerName && validAttachments([row])
+  })
+  const blocks: JournalBlock[] = data.kind === 'lesson'
+    ? blocksOf(data).map(block => ({
+        title: block.title,
+        ops: block.ops,
+        attachments: portable(block.attachments)
+      })).filter(block => block.title.trim() || documentText(block.ops).trim() || block.attachments.length)
+    : data.content?.trim() ? [{ title: '', ops: plainDocument(data.content), attachments: [] }] : []
+  const assignments: Assignment[] = data.kind === 'lesson'
+    ? assignmentsOf(data).filter(row => row.text.trim()).map(row => ({
+        text: row.text,
+        due: row.due,
+        attachments: portable(row.attachments)
+      }))
+    : []
+  const labels = (rows: LessonAttachment[] = []) => rows.map(row => row.url ? row.label + ' — ' + row.url : row.label)
+  const paragraphs = blocks.map(b => [b.title, documentText(b.ops), ...labels(b.attachments)].filter(Boolean).join('\n'))
+  if (assignments.length) {
+    const work = assignments.map(row => [
+      row.text + (row.due ? ' · ' + row.due : ''),
+      ...labels(row.attachments)
+    ].join('\n'))
+    paragraphs.push(['Travail à faire', ...work].join('\n'))
+  }
+  // Vue proxies and editor operations must not be shared with the source or a later paste.
+  return {
+    source: data.lessonTitle?.trim() || data.title?.trim() || '',
+    blocks: JSON.parse(JSON.stringify(blocks)) as JournalBlock[],
+    assignments: JSON.parse(JSON.stringify(assignments)) as Assignment[],
+    notes: paragraphs.join('\n\n'),
+    omitted
+  }
+}
+
+export type EventContent = ReturnType<typeof eventContent>

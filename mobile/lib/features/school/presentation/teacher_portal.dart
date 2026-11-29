@@ -362,10 +362,8 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
 
   @override
   Widget build(BuildContext context) {
-    final bool readOnly = [
-      'locked',
-      'unavailable',
-    ].contains(comparison['journalAccess']);
+    final bool readOnly = journalIsReadOnly(comparison['journalAccess']);
+    final bool missing = comparison['journalMissing'] == true;
     final List<Map<dynamic, dynamic>> blocks = (comparison['categories'] as List<dynamic>? ?? []).whereType<Map<dynamic, dynamic>>().toList();
     final List<Map<dynamic, dynamic>> schools = (state['schools'] as List<dynamic>? ?? []).whereType<Map<dynamic, dynamic>>().toList();
     final bool linked = schools.any((s) => s['portal'] == selected);
@@ -396,6 +394,8 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
                   translations.school.journalReadOnlyHint,
                 ),
               )
+            else if (missing)
+              Text(translations.school.journalMissing)
             else if (comparison['connectPortal'] case final String school) ...[
               Text(
                 translations.school.linkToEdit,
@@ -424,7 +424,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
               ),
             ],
             for (final field in ['content', 'homework'])
-              if (comparison['fields']?[field] != null) ...[
+              if (!missing && comparison['fields']?[field] != null) ...[
                 const SizedBox(height: 12),
                 _FieldPanel(
                   field: field,

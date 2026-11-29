@@ -86,6 +86,24 @@ class _LessonJournalDraft {
     return options.isEmpty ? _commonCategoryNames : options;
   }
 
+  /// Appends independent copies of the blocks and homework, preserving destination identifiers.
+  void append(EventContent copied) {
+    final List<Json> blocks = copied.blocks.toList();
+    if (blocks.isNotEmpty && extraContents.isEmpty && title.text.trim().isEmpty && rich.document.toPlainText().trim().isEmpty && attachments.isEmpty) {
+      final Json first = blocks.removeAt(0);
+      title.text = first['title'] as String;
+      rich.document = q.Document.fromJson(first['ops'] as List<dynamic>);
+      attachments.addAll((first['attachments'] as List<Json>).map(Map<String, dynamic>.of));
+    }
+    extraContents.addAll(blocks.map((row) => _BlockDraft(row: row, locked: false)));
+    for (final Json row in copied.assignments) {
+      assignments.add({
+        ...row,
+        'attachments': (row['attachments'] as List<Json>).map(Map<String, dynamic>.of).toList(),
+      });
+    }
+  }
+
   /// Checks the documents, then writes the journal into the entry being saved.
   void write(Json data) {
     for (final Json a in [
@@ -187,6 +205,7 @@ class _LessonJournalSection extends ConsumerStatefulWidget {
   /// Creates the section editing [draft].
   const _LessonJournalSection({
     required this.draft,
+    required this.heading,
     required this.start,
     required this.itemId,
     required this.onBusy,
@@ -194,6 +213,9 @@ class _LessonJournalSection extends ConsumerStatefulWidget {
 
   /// Journal being edited.
   final _LessonJournalDraft draft;
+
+  /// Journal heading with its copy and paste actions.
+  final Widget heading;
 
   /// Start of the lesson, proposed as the first due date.
   final DateTime start;
@@ -235,7 +257,7 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionLabel(text: translations.common.journal),
+        widget.heading,
         if (readOnly) ...[
           FAlert(
             icon: const Icon(FLucideIcons.lock),
