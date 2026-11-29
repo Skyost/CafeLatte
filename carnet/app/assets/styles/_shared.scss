@@ -302,9 +302,30 @@
   --module-label: color-mix(in srgb, var(--board-green) 55%, var(--espresso));
 }
 
-.module-timer {
+.module-timer,
+.module-stopwatch {
   --module-surface: var(--accent-tint);
   --module-label: var(--roast);
+}
+
+.module-countdown {
+  --module-surface: color-mix(in srgb, var(--vacation-surface) 80%, var(--page));
+  --module-label: var(--vacation-mark);
+}
+
+.module-steps {
+  --module-surface: color-mix(in srgb, var(--latte) 38%, var(--page));
+  --module-label: var(--roast);
+}
+
+.module-lesson {
+  --module-surface: color-mix(in srgb, var(--crema) 10%, var(--page));
+  --module-label: color-mix(in srgb, var(--crema) 80%, var(--espresso));
+}
+
+.module-qr {
+  --module-surface: var(--page);
+  --module-label: var(--muted);
 }
 
 .module-instruction {
@@ -317,7 +338,8 @@
   --module-label: color-mix(in srgb, var(--board-slate) 28%, var(--ink));
 }
 
-.module-draw {
+.module-draw,
+.module-groups {
   --module-surface: color-mix(in srgb, var(--caramel) 16%, var(--page));
   --module-label: var(--roast);
 }

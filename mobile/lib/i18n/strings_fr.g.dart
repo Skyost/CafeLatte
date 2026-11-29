@@ -358,6 +358,27 @@ class AppLocalizations$board$fr {
   /// fr: 'Valider'
   String get confirm => 'Valider';
 
+  /// fr: 'Compte à rebours'
+  String get countdown => 'Compte à rebours';
+
+  /// fr: 'Date'
+  String get countdownDate => 'Date';
+
+  /// fr: 'Événement'
+  String get countdownEvent => 'Événement';
+
+  /// fr: 'le contrôle de géométrie'
+  String get countdownEventHint => 'le contrôle de géométrie';
+
+  /// fr: 'J-{count}'
+  String dayTotal({required Object count}) => 'J-${count}';
+
+  /// fr: 'jours avant {event}'
+  String daysBefore({required Object event}) => 'jours avant ${event}';
+
+  /// fr: 'jours restants'
+  String get daysLeft => 'jours restants';
+
   /// fr: 'Supprimer l’écran'
   String get deleteBoard => 'Supprimer l’écran';
 
@@ -385,6 +406,18 @@ class AppLocalizations$board$fr {
   /// fr: 'Ajoutez un premier module à projeter.'
   String get emptyHint => 'Ajoutez un premier module à projeter.';
 
+  /// fr: 'Vie de classe'
+  String get familyClass => 'Vie de classe';
+
+  /// fr: 'Contenu'
+  String get familyContent => 'Contenu';
+
+  /// fr: 'Temps'
+  String get familyTime => 'Temps';
+
+  /// fr: 'Former les groupes'
+  String get formGroups => 'Former les groupes';
+
   /// fr: 'Placement libre'
   String get free => 'Placement libre';
 
@@ -394,6 +427,36 @@ class AppLocalizations$board$fr {
   /// fr: 'Grille'
   String get grid => 'Grille';
 
+  /// fr: 'Former'
+  String get groupBy => 'Former';
+
+  /// fr: 'un nombre de groupes'
+  String get groupByCount => 'un nombre de groupes';
+
+  /// fr: 'des groupes de'
+  String get groupBySize => 'des groupes de';
+
+  /// fr: 'Nombre de groupes'
+  String get groupCount => 'Nombre de groupes';
+
+  /// fr: 'Groupe {number}'
+  String groupName({required Object number}) => 'Groupe ${number}';
+
+  /// fr: 'Élèves par groupe'
+  String get groupSize => 'Élèves par groupe';
+
+  /// fr: '{count} groupes'
+  String groupTotal({required Object count}) => '${count} groupes';
+
+  /// fr: 'Entre 2 et 30'
+  String get groupValueRange => 'Entre 2 et 30';
+
+  /// fr: 'Groupes'
+  String get groups => 'Groupes';
+
+  /// fr: 'Liste des élèves · un nom par ligne'
+  String get groupsRoster => 'Liste des élèves · un nom par ligne';
+
   /// fr: 'Consigne'
   String get instruction => 'Consigne';
 
@@ -402,6 +465,18 @@ class AppLocalizations$board$fr {
 
   /// fr: 'Texte de la consigne'
   String get instructionText => 'Texte de la consigne';
+
+  /// fr: 'Séance du jour'
+  String get lesson => 'Séance du jour';
+
+  /// fr: 'Affiche la séance en cours, ou la suivante de la journée, avec son contenu et le travail à faire.'
+  String get lessonHint => 'Affiche la séance en cours, ou la suivante de la journée, avec son contenu et le travail à faire.';
+
+  /// fr: 'Ensuite'
+  String get lessonNext => 'Ensuite';
+
+  /// fr: 'En cours'
+  String get lessonNow => 'En cours';
 
   /// fr: 'Œuvre du Met'
   String get met => 'Œuvre du Met';
@@ -433,11 +508,35 @@ class AppLocalizations$board$fr {
   /// fr: 'NASA · {innerText}'
   String nasaCredit({required Object innerText}) => 'NASA · ${innerText}';
 
+  /// fr: 'Nouveaux groupes'
+  String get newGroups => 'Nouveaux groupes';
+
   /// fr: 'Commencer une nouvelle ligne'
   String get newRow => 'Commencer une nouvelle ligne';
 
+  /// fr: 'Étape suivante'
+  String get nextStep => 'Étape suivante';
+
+  /// fr: 'Aucune autre séance aujourd’hui.'
+  String get noLesson => 'Aucune autre séance aujourd’hui.';
+
+  /// fr: 'Aucune séance'
+  String get noLessonShort => 'Aucune séance';
+
+  /// fr: 'Aucune étape'
+  String get noSteps => 'Aucune étape';
+
   /// fr: '1 colonne'
   String get oneColumn => '1 colonne';
+
+  /// fr: 'jour avant {event}'
+  String oneDayBefore({required Object event}) => 'jour avant ${event}';
+
+  /// fr: 'jour restant'
+  String get oneDayLeft => 'jour restant';
+
+  /// fr: 'Passé'
+  String get past => 'Passé';
 
   /// fr: 'Pause'
   String get pause => 'Pause';
@@ -451,8 +550,29 @@ class AppLocalizations$board$fr {
   /// fr: 'Placement des modules'
   String get placement => 'Placement des modules';
 
+  /// fr: 'Étape précédente'
+  String get previousStep => 'Étape précédente';
+
   /// fr: 'Projeter'
   String get project => 'Projeter';
+
+  /// fr: 'QR code'
+  String get qr => 'QR code';
+
+  /// fr: 'Adresse'
+  String get qrAddress => 'Adresse';
+
+  /// fr: 'Légende · facultative'
+  String get qrCaption => 'Légende · facultative';
+
+  /// fr: 'Saisissez une adresse qui commence par https://'
+  String get qrInvalid => 'Saisissez une adresse qui commence par https://';
+
+  /// fr: 'Lien du carnet'
+  String get qrLink => 'Lien du carnet';
+
+  /// fr: 'Autre adresse'
+  String get qrOther => 'Autre adresse';
 
   /// fr: 'Retirer le module'
   String get removeModule => 'Retirer le module';
@@ -465,6 +585,12 @@ class AppLocalizations$board$fr {
 
   /// fr: 'Liste de tirage · une entrée par ligne'
   String get roster => 'Liste de tirage · une entrée par ligne';
+
+  /// fr: '{count} noms dans la liste'
+  String rosterCount({required Object count}) => '${count} noms dans la liste';
+
+  /// fr: '1 nom dans la liste'
+  String get rosterOne => '1 nom dans la liste';
 
   /// fr: 'Tour terminé'
   String get roundDone => 'Tour terminé';
@@ -481,6 +607,24 @@ class AppLocalizations$board$fr {
   /// fr: 'Démarrer'
   String get start => 'Démarrer';
 
+  /// fr: 'Terminée'
+  String get stepDone => 'Terminée';
+
+  /// fr: 'Étape {current} sur {total}'
+  String stepProgress({required Object current, required Object total}) => 'Étape ${current} sur ${total}';
+
+  /// fr: 'Étapes'
+  String get steps => 'Étapes';
+
+  /// fr: 'Étapes · une par ligne'
+  String get stepsText => 'Étapes · une par ligne';
+
+  /// fr: 'Chronomètre'
+  String get stopwatch => 'Chronomètre';
+
+  /// fr: 'Mesure la durée d’une activité. Démarrez-le pendant la projection.'
+  String get stopwatchHint => 'Mesure la durée d’une activité. Démarrez-le pendant la projection.';
+
   /// fr: 'Minuteur'
   String get timer => 'Minuteur';
 
@@ -489,6 +633,9 @@ class AppLocalizations$board$fr {
 
   /// fr: 'Entre 1 et 240 minutes'
   String get timerRange => 'Entre 1 et 240 minutes';
+
+  /// fr: 'Aujourd’hui'
+  String get today => 'Aujourd’hui';
 
   /// fr: 'Niveau de voix'
   String get voice => 'Niveau de voix';
@@ -2046,6 +2193,13 @@ extension on AppLocalizations {
           'board.columnCount' => ({required Object count}) => '${count} colonnes',
           'board.columns' => 'Colonnes',
           'board.confirm' => 'Valider',
+          'board.countdown' => 'Compte à rebours',
+          'board.countdownDate' => 'Date',
+          'board.countdownEvent' => 'Événement',
+          'board.countdownEventHint' => 'le contrôle de géométrie',
+          'board.dayTotal' => ({required Object count}) => 'J-${count}',
+          'board.daysBefore' => ({required Object event}) => 'jours avant ${event}',
+          'board.daysLeft' => 'jours restants',
           'board.deleteBoard' => 'Supprimer l’écran',
           'board.deleted' => ({required Object title}) => 'Écran « ${title} » supprimé.',
           'board.discussion' => 'Discussion',
@@ -2055,12 +2209,30 @@ extension on AppLocalizations {
           'board.drawProgress' => ({required Object drawn, required Object total}) => '${drawn} sur ${total}',
           'board.drawReady' => 'À qui le tour ?',
           'board.emptyHint' => 'Ajoutez un premier module à projeter.',
+          'board.familyClass' => 'Vie de classe',
+          'board.familyContent' => 'Contenu',
+          'board.familyTime' => 'Temps',
+          'board.formGroups' => 'Former les groupes',
           'board.free' => 'Placement libre',
           'board.freeHint' => 'Utilisez les poignées pour déplacer et redimensionner les modules.',
           'board.grid' => 'Grille',
+          'board.groupBy' => 'Former',
+          'board.groupByCount' => 'un nombre de groupes',
+          'board.groupBySize' => 'des groupes de',
+          'board.groupCount' => 'Nombre de groupes',
+          'board.groupName' => ({required Object number}) => 'Groupe ${number}',
+          'board.groupSize' => 'Élèves par groupe',
+          'board.groupTotal' => ({required Object count}) => '${count} groupes',
+          'board.groupValueRange' => 'Entre 2 et 30',
+          'board.groups' => 'Groupes',
+          'board.groupsRoster' => 'Liste des élèves · un nom par ligne',
           'board.instruction' => 'Consigne',
           'board.instructionRequired' => 'Saisissez une consigne',
           'board.instructionText' => 'Texte de la consigne',
+          'board.lesson' => 'Séance du jour',
+          'board.lessonHint' => 'Affiche la séance en cours, ou la suivante de la journée, avec son contenu et le travail à faire.',
+          'board.lessonNext' => 'Ensuite',
+          'board.lessonNow' => 'En cours',
           'board.met' => 'Œuvre du Met',
           'board.metCredit' => ({required Object title, required Object artist}) => 'The Met · ${title} · ${artist}',
           'board.module' => 'Module',
@@ -2071,25 +2243,49 @@ extension on AppLocalizations {
           'board.nameRequired' => 'Donnez un nom à cet écran.',
           'board.nasa' => 'Image de la NASA',
           'board.nasaCredit' => ({required Object innerText}) => 'NASA · ${innerText}',
+          'board.newGroups' => 'Nouveaux groupes',
           'board.newRow' => 'Commencer une nouvelle ligne',
+          'board.nextStep' => 'Étape suivante',
+          'board.noLesson' => 'Aucune autre séance aujourd’hui.',
+          'board.noLessonShort' => 'Aucune séance',
+          'board.noSteps' => 'Aucune étape',
           'board.oneColumn' => '1 colonne',
+          'board.oneDayBefore' => ({required Object event}) => 'jour avant ${event}',
+          'board.oneDayLeft' => 'jour restant',
+          'board.past' => 'Passé',
           'board.pause' => 'Pause',
           'board.photoFallback' => 'Photo indisponible · Fond uni',
           'board.photoUnavailable' => 'Photo indisponible',
           'board.placement' => 'Placement des modules',
+          'board.previousStep' => 'Étape précédente',
           'board.project' => 'Projeter',
+          'board.qr' => 'QR code',
+          'board.qrAddress' => 'Adresse',
+          'board.qrCaption' => 'Légende · facultative',
+          'board.qrInvalid' => 'Saisissez une adresse qui commence par https://',
+          'board.qrLink' => 'Lien du carnet',
+          'board.qrOther' => 'Autre adresse',
           'board.removeModule' => 'Retirer le module',
           'board.resize' => 'Redimensionner le module',
           'board.restartRound' => 'Nouveau tour',
           'board.roster' => 'Liste de tirage · une entrée par ligne',
+          'board.rosterCount' => ({required Object count}) => '${count} noms dans la liste',
+          'board.rosterOne' => '1 nom dans la liste',
           'board.roundDone' => 'Tour terminé',
           'board.settings' => 'Réglages de l’écran',
           'board.silent' => 'Silence',
           'board.slate' => 'Ardoise bleue',
           'board.start' => 'Démarrer',
+          'board.stepDone' => 'Terminée',
+          'board.stepProgress' => ({required Object current, required Object total}) => 'Étape ${current} sur ${total}',
+          'board.steps' => 'Étapes',
+          'board.stepsText' => 'Étapes · une par ligne',
+          'board.stopwatch' => 'Chronomètre',
+          'board.stopwatchHint' => 'Mesure la durée d’une activité. Démarrez-le pendant la projection.',
           'board.timer' => 'Minuteur',
           'board.timerMinutes' => 'Durée en minutes',
           'board.timerRange' => 'Entre 1 et 240 minutes',
+          'board.today' => 'Aujourd’hui',
           'board.voice' => 'Niveau de voix',
           'board.whisper' => 'Chuchotement',
           'board.width' => 'Largeur du module',
@@ -2446,6 +2642,9 @@ extension on AppLocalizations {
           'school.linkTeacherAccountShort' => 'Relier le compte professeur',
           'school.linkToPublish' => 'Reliez votre compte professeur pour publier dans le cahier de cet établissement.',
           'school.linked' => ({required Object changed}) => 'Compte professeur relié. ${changed} cours ajouté(s) ou actualisé(s).',
+          _ => null,
+        } ??
+        switch (path) {
           'school.mode' => 'Mode de connexion',
           'school.noReadableQr' => 'Aucun QR lisible dans cette image.',
           'school.notPublished' => 'Non publié',
@@ -2495,9 +2694,6 @@ extension on AppLocalizations {
           'search.noResult' => ({required Object text}) => 'Rien ne correspond à « ${text} ». Essayez un autre mot, une classe ou une salle.',
           'search.placeholder' => 'Un cours, une classe, un devoir, une note…',
           'signIn.advanced' => 'Paramètres avancés',
-          _ => null,
-        } ??
-        switch (path) {
           'signIn.checkEmails' => 'Consultez vos e-mails',
           'signIn.chooseStorage' => 'Où ranger vos fiches ?',
           'signIn.code' => 'Code temporaire',

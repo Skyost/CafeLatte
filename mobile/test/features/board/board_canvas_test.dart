@@ -65,6 +65,21 @@ void main() {
           'text': 'Indigo',
           'drawn': ['Indigo'],
         },
+        {'id': 'q', 'type': 'qr', 'url': 'https://example.org/', 'text': 'Ressource'},
+        {'id': 'r', 'type': 'countdown', 'date': '2027-02-28', 'text': 'le contrôle'},
+        {'id': 's', 'type': 'steps', 'text': 'Lire\nChercher', 'step': 1},
+        {
+          'id': 'g',
+          'type': 'groups',
+          'text': 'Ada\nBen',
+          'groupBy': 'size',
+          'groupValue': 2,
+          'groups': [
+            ['Ada', 'Ben'],
+          ],
+        },
+        {'id': 'w', 'type': 'stopwatch'},
+        {'id': 'l', 'type': 'lesson'},
       ],
     };
     Uint8List archive() => Uint8List.fromList(
@@ -83,6 +98,9 @@ void main() {
       ),
     );
     check(NotebookArchive.read(archive()).items.single['data']['layout']).isA<Json>().deepEquals(layout);
+    (layout['widgets'] as List)[6]['date'] = '2027-02-30';
+    check(() => NotebookArchive.read(archive())).throws<FormatException>();
+    (layout['widgets'] as List)[6]['date'] = '2027-02-28';
     modules.last['frame']['x'] = 900;
     check(() => NotebookArchive.read(archive())).throws<FormatException>();
   });

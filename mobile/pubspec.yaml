@@ -39,6 +39,7 @@ dependencies:
   eventide: ^2.4.1
   slang: ^4.19.2
   slang_flutter: ^4.19.0
+  qr: ^3.0.3
 
 dev_dependencies:
   flutter_test:

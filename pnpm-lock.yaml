@@ -311,6 +311,9 @@ importers:
       quill:
         specifier: ^2.0.3
         version: 2.0.3
+      uqr:
+        specifier: ^0.1.3
+        version: 0.1.3
       vue:
         specifier: 'catalog:'
         version: 3.5.46(typescript@6.0.3)

@@ -3,10 +3,16 @@ import test from 'node:test'
 import {
   adjustFrame,
   type BoardWidget,
+  currentGroups,
+  daysUntil,
   drawNext,
   drawRound,
+  formGroups,
   gridCells,
+  lessonOfDay,
   placeWidgets,
+  stepList,
+  validDay,
   validFrame
 } from '../shared/board-layout.ts'
 import { validateItem } from '../shared/planner.ts'
@@ -50,4 +56,40 @@ test('un tirage épuise les entrées distinctes et conserve le tour lorsque la l
   assert.equal(validateItem(board), undefined)
   assert.ok(validateItem({ ...board, layout: { ...board.layout, widgets: [{ ...widget, drawn: [123] }] } }))
   assert.ok(validateItem({ ...board, layout: { ...board.layout, widgets: [{ id: 'v', type: 'voice', voice: 'unknown' }] } }))
+})
+
+test('les groupes sont équilibrés, suivent la liste et la validation des nouveaux modules', () => {
+  const roster = 'Ada\nBen\nCléo\nDan\nEva\nFlo\nGus'
+  const byCount = formGroups({ id: 'g', type: 'groups', text: roster, groupBy: 'count', groupValue: 3 })
+  assert.deepEqual(byCount.map(group => group.length), [3, 2, 2])
+  assert.deepEqual(new Set(byCount.flat()), new Set(roster.split('\n')))
+  const bySize = formGroups({ id: 'g', type: 'groups', text: roster, groupBy: 'size', groupValue: 2 })
+  assert.deepEqual(bySize.map(group => group.length), [2, 2, 2, 1])
+  assert.deepEqual(currentGroups({ id: 'g', type: 'groups', text: 'ada\nBen', groups: [['Ada', 'Cléo'], ['Dan']] }), [['ada']])
+  assert.deepEqual(stepList({ id: 's', type: 'steps', text: 'Lire\n\nChercher ', step: 9 }), { steps: ['Lire', 'Chercher'], current: 1 })
+  const board = (widget: Partial<BoardWidget>) => ({ kind: 'board', title: 'Atelier', layout: { columns: 2, widgets: [{ id: 'm', type: 'qr', ...widget }] } })
+  assert.equal(validateItem(board({ url: 'https://example.org/ressource', text: 'Ressource' })), undefined)
+  assert.equal(validateItem(board({ type: 'countdown', date: '2027-02-28' })), undefined)
+  for (const invalid of [{ url: 'javascript:alert(1)' }, { type: 'countdown', date: '2027-02-30' }, { type: 'groups', groupValue: 1 }, { type: 'steps', step: -1 }, { type: 'groups', groups: [[1]] }])
+    assert.ok(validateItem(board(invalid as Partial<BoardWidget>)))
+})
+
+test('le compte à rebours compte les jours du calendrier et la séance du jour suit l’horaire', () => {
+  const now = new Date(2026, 10, 30, 10, 30)
+  assert.ok(validDay('2026-12-25') && !validDay('2026-13-01'))
+  assert.equal(daysUntil('2026-12-01', now), 1)
+  assert.equal(daysUntil('2026-11-30', now), 0)
+  assert.equal(daysUntil('2026-11-20', now), -10)
+  const at = (h: number, m = 0) => new Date(2026, 10, 30, h, m).toISOString()
+  const lesson = (id: string, start: string, end: string, extra = {}) => ({ id, deleted: false, data: { kind: 'lesson', start, end, ...extra } })
+  const items = [
+    lesson('fini', at(8), at(9)),
+    lesson('annule', at(10), at(11), { sourceStatus: 'cancelled' }),
+    lesson('en-cours', at(10), at(11)),
+    lesson('ensuite', at(14), at(15)),
+    lesson('demain', new Date(2026, 11, 1, 8).toISOString(), new Date(2026, 11, 1, 9).toISOString())
+  ]
+  assert.equal(lessonOfDay(items, now)?.item.id, 'en-cours')
+  assert.deepEqual(lessonOfDay(items, new Date(2026, 10, 30, 12)), { item: items[3], current: false })
+  assert.equal(lessonOfDay(items, new Date(2026, 10, 30, 16)), undefined)
 })

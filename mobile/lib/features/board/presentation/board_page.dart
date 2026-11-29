@@ -11,9 +11,11 @@ import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/board/data/board_photo.dart';
 import 'package:cafe_latte/features/board/domain/board_draw.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
+import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/board/presentation/board_activities.dart';
 import 'package:cafe_latte/features/board/presentation/board_background.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
+import 'package:cafe_latte/features/board/presentation/board_contents.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -21,25 +23,44 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
+import 'package:material_ui/material_ui.dart' show DateUtils, MaterialPageRoute;
 import 'package:uuid/uuid.dart';
 
 /// Names of the modules a class screen can show.
 final Map<String, String> moduleNames = {
   'clock': translations.board.clock,
   'timer': translations.board.timer,
+  'stopwatch': translations.board.stopwatch,
+  'countdown': translations.board.countdown,
   'instruction': translations.board.instruction,
+  'steps': translations.board.steps,
+  'lesson': translations.board.lesson,
+  'qr': translations.board.qr,
   'voice': translations.board.voice,
   'draw': translations.board.draw,
+  'groups': translations.board.groups,
 };
 
 /// Icons of the modules a class screen can show.
 const Map<String, IconData> moduleIcons = {
   'clock': FLucideIcons.clock,
   'timer': FLucideIcons.timer,
+  'stopwatch': FLucideIcons.watch,
+  'countdown': FLucideIcons.hourglass,
   'instruction': FLucideIcons.messageSquareText,
+  'steps': FLucideIcons.listOrdered,
+  'lesson': FLucideIcons.bookOpen,
+  'qr': FLucideIcons.qrCode,
   'voice': FLucideIcons.volume1,
   'draw': FLucideIcons.shuffle,
+  'groups': FLucideIcons.usersRound,
+};
+
+/// Families of modules, as the editor offers them.
+Map<String, List<String>> get moduleFamilies => {
+  translations.board.familyTime: ['clock', 'timer', 'stopwatch', 'countdown'],
+  translations.board.familyContent: ['instruction', 'steps', 'lesson', 'qr'],
+  translations.board.familyClass: ['voice', 'draw', 'groups'],
 };
 
 /// Editor of a class screen, from which it is projected.
@@ -89,7 +110,17 @@ class _BoardPageState extends ConsumerState<BoardPage> {
   Future<void> configure(String type, [Json? current]) async {
     final Json? configured = await showFDialog<Json>(
       context: context,
-      builder: (context, style, animation) => _ModuleDialog(type: type, current: current, animation: animation, columns: columns, grid: !free),
+      builder: (context, style, animation) => _ModuleDialog(
+        type: type,
+        current: current,
+        animation: animation,
+        columns: columns,
+        grid: !free,
+        links: [
+          for (final Entry entry in ref.read(workspaceProvider).entries)
+            if (entry.kind == 'link' && !entry.deleted && entry.data['url'] is String) entry,
+        ],
+      ),
     );
     if (configured == null || !mounted) {
       return;
@@ -160,6 +191,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
       MaterialPageRoute(
         builder: (_) => _Projection(
           title: name.text,
+          entries: ref.read(workspaceProvider).entries,
           modules: modules,
           columns: columns,
           free: free,
@@ -238,7 +270,12 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                   columns: columns,
                   free: free,
                   onPlace: (module, frame) => setState(() => module['frame'] = frame),
-                  builder: (module) => _ModuleChip(module: module, placing: free, onPress: () => configure(module['type'] as String, module)),
+                  builder: (module) => _ModuleChip(
+                    module: module,
+                    placing: free,
+                    lesson: module['type'] == 'lesson' ? lessonOfDay(ref.read(workspaceProvider).entries, DateTime.now()) : null,
+                    onPress: () => configure(module['type'] as String, module),
+                  ),
                 ),
               if (free && modules.isNotEmpty)
                 Padding(
@@ -322,7 +359,11 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                       subtitle: m['type'] == 'clock'
                           ? null
                           : Text(
-                              m['type'] == 'voice' || m['type'] == 'draw' ? activityValue(m) : (m['text'] ?? (m['type'] == 'timer' ? '${m['minutes']} min' : '')) as String,
+                              switch (m['type']) {
+                                'instruction' => m['text'] as String? ?? '',
+                                'timer' => '${m['minutes']} min',
+                                _ => activityValue(m),
+                              },
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -346,21 +387,29 @@ class _BoardPageState extends ConsumerState<BoardPage> {
               ),
               const SizedBox(height: 14),
             ],
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final m in moduleNames.entries)
-                  FButton(
-                    variant: FButtonVariant.outline,
-                    size: FButtonSizeVariant.sm,
-                    mainAxisSize: MainAxisSize.min,
-                    prefix: const Icon(FLucideIcons.plus),
-                    onPress: () => configure(m.key),
-                    child: Text(m.value),
-                  ),
-              ],
-            ),
+            for (final MapEntry<String, List<String>> family in moduleFamilies.entries) ...[
+              Text(
+                family.key,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: LattePalette.light.muted),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final String type in family.value)
+                    FButton(
+                      variant: FButtonVariant.outline,
+                      size: FButtonSizeVariant.sm,
+                      mainAxisSize: MainAxisSize.min,
+                      prefix: Icon(moduleIcons[type]),
+                      onPress: () => configure(type),
+                      child: Text(moduleNames[type]!),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
           ],
         ),
       ),
@@ -376,16 +425,23 @@ class _BoardPageState extends ConsumerState<BoardPage> {
 
 /// Opaque paper colours distinguish activities in the editor and in projection.
 Color? _modulePaper(Object? type, {bool preview = false}) => switch (type) {
-  'timer' => const Color(0xffefe3bf),
+  'timer' || 'stopwatch' => const Color(0xffefe3bf),
+  'countdown' => const Color(0xffe8efe0),
+  'steps' => const Color(0xfff4ece2),
+  'lesson' => const Color(0xfff6ede5),
+  'qr' => LattePalette.light.page,
   'voice' => const Color(0xffe3eaf0),
-  'draw' => const Color(0xfff3e5d4),
+  'draw' || 'groups' => const Color(0xfff3e5d4),
   'instruction' when !preview => LattePalette.light.page,
   _ => null,
 };
 
 class _ModuleChip extends StatelessWidget {
-  const _ModuleChip({required this.module, required this.placing, required this.onPress});
+  const _ModuleChip({required this.module, required this.placing, required this.lesson, required this.onPress});
   final Json module;
+
+  /// Lesson shown by a lesson module.
+  final ({Entry entry, bool current})? lesson;
 
   /// Keeps the content clear of the placement handles in the corners.
   final bool placing;
@@ -431,8 +487,12 @@ class _ModuleChip extends StatelessWidget {
                   (switch (module['type']) {
                     'clock' => DateFormat('HH:mm', 'fr_FR').format(DateTime.now()),
                     'timer' => '${module['minutes'] ?? 5}:00',
-                    'voice' || 'draw' => activityValue(module),
-                    _ => module['text'] ?? '',
+                    'instruction' => module['text'] ?? '',
+                    'lesson' => switch (lesson?.entry) {
+                      final Entry entry => (entry.data['lessonTitle'] as String? ?? '').trim().isEmpty ? entry.title : entry.data['lessonTitle'],
+                      null => translations.board.noLessonShort,
+                    },
+                    _ => activityValue(module),
                   }) as String,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -457,7 +517,11 @@ class _ModuleDialog extends StatefulWidget {
     required this.animation,
     required this.columns,
     required this.grid,
+    required this.links,
   });
+
+  /// Links of the notebook offered to a QR code.
+  final List<Entry> links;
 
   /// Maximum number of grid columns this module can span.
   final int columns;
@@ -480,23 +544,39 @@ class _ModuleDialogState extends State<_ModuleDialog> {
   late int span = (widget.current?['span'] as int? ?? 1).clamp(1, widget.columns);
   late String voice = widget.current?['voice'] as String? ?? 'silent';
   late bool newRow = widget.current?['newRow'] == true;
+
+  /// Address of a QR code.
+  late final url = TextEditingController(text: widget.current?['url'] as String? ?? '');
+
+  /// Number of groups, or of members per group.
+  late final amount = TextEditingController(text: '${widget.current?['groupValue'] ?? 4}');
+  late String groupBy = widget.current?['groupBy'] as String? ?? 'count';
+  late DateTime day = parseDay(widget.current?['date']) ?? DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 7));
   String? error;
   @override
   void dispose() {
     field.dispose();
+    url.dispose();
+    amount.dispose();
     super.dispose();
   }
 
   void submit() {
     final int? minutes = int.tryParse(field.text.trim());
-    if (widget.type == 'timer' && (minutes == null || minutes < 1 || minutes > 240)) {
-      setState(() => error = translations.board.timerRange);
+    final int? groupValue = int.tryParse(amount.text.trim());
+    final Uri? address = Uri.tryParse(url.text.trim());
+    final String? problem = switch (widget.type) {
+      'timer' when minutes == null || minutes < 1 || minutes > 240 => translations.board.timerRange,
+      'instruction' when field.text.trim().isEmpty => translations.board.instructionRequired,
+      'groups' when groupValue == null || groupValue < 2 || groupValue > 30 => translations.board.groupValueRange,
+      'qr' when address == null || !['http', 'https'].contains(address.scheme) || address.host.isEmpty || url.text.trim().length > 2000 => translations.board.qrInvalid,
+      _ => null,
+    };
+    if (problem != null) {
+      setState(() => error = problem);
       return;
     }
-    if (widget.type == 'instruction' && field.text.trim().isEmpty) {
-      setState(() => error = translations.board.instructionRequired);
-      return;
-    }
+    final String text = field.text.trim();
     Navigator.pop(context, <String, dynamic>{
       ...?widget.current,
       'id': widget.current?['id'] ?? const Uuid().v4(),
@@ -505,8 +585,11 @@ class _ModuleDialogState extends State<_ModuleDialog> {
       if (widget.grid) 'newRow': newRow,
       if (widget.type == 'voice') 'voice': voice,
       if (widget.type == 'draw') 'drawn': drawRound(field.text, (widget.current?['drawn'] as List? ?? []).cast<String>()).selected,
-      if (widget.type == 'instruction' || widget.type == 'draw') 'text': field.text.trim(),
+      if (['instruction', 'draw', 'steps', 'groups', 'countdown', 'qr'].contains(widget.type)) 'text': text,
       if (widget.type == 'timer') 'minutes': minutes,
+      if (widget.type == 'countdown') 'date': formatDay(day),
+      if (widget.type == 'qr') 'url': url.text.trim(),
+      if (widget.type == 'groups') ...{'groupBy': groupBy, 'groupValue': groupValue},
     });
   }
 
@@ -543,11 +626,88 @@ class _ModuleDialogState extends State<_ModuleDialog> {
               items: {for (final level in voiceLabels.entries) level.value: level.key},
               control: FSelectControl.managed(initial: voice, onChange: (value) => setState(() => voice = value ?? voice)),
             )
-          else
+          else if (widget.type == 'stopwatch' || widget.type == 'lesson')
+            Text(
+              widget.type == 'stopwatch' ? translations.board.stopwatchHint : translations.board.lessonHint,
+              style: TextStyle(color: LattePalette.light.muted),
+            )
+          else if (widget.type == 'countdown') ...[
+            FTextField(
+              control: FTextFieldControl.managed(controller: field),
+              label: Text(translations.board.countdownEvent),
+              hint: translations.board.countdownEventHint,
+              maxLength: 120,
+            ),
+            FDateField.calendar(
+              label: Text(translations.board.countdownDate),
+              selectionControl: FDateSelectionControl.managedSingle(
+                initial: DateTime.utc(day.year, day.month, day.day),
+                onChange: (value) {
+                  if (value != null) {
+                    day = DateTime(value.year, value.month, value.day);
+                  }
+                },
+              ),
+            ),
+          ] else if (widget.type == 'qr') ...[
+            if (widget.links.isNotEmpty)
+              FSelect<String>(
+                label: Text(translations.board.qrLink),
+                items: {
+                  translations.board.qrOther: '',
+                  for (final Entry link in widget.links) link.title: link.id,
+                },
+                control: FSelectControl.managed(
+                  initial: widget.links.where((link) => link.data['url'] == url.text).firstOrNull?.id ?? '',
+                  onChange: (id) {
+                    final Entry? link = widget.links.where((link) => link.id == id).firstOrNull;
+                    if (link != null) {
+                      setState(() {
+                        url.text = link.data['url'] as String;
+                        field.text = link.title;
+                      });
+                    }
+                  },
+                ),
+              ),
+            FTextField(
+              control: FTextFieldControl.managed(controller: url),
+              label: Text(translations.board.qrAddress),
+              hint: 'https://',
+              keyboardType: TextInputType.url,
+              error: error == null ? null : Text(error!),
+            ),
+            FTextField(
+              control: FTextFieldControl.managed(controller: field),
+              label: Text(translations.board.qrCaption),
+              maxLength: 120,
+            ),
+          ] else if (widget.type == 'groups') ...[
             FTextField.multiline(
               maxLength: 3000,
               control: FTextFieldControl.managed(controller: field),
-              label: Text(widget.type == 'draw' ? translations.board.roster : translations.board.instructionText),
+              label: Text(translations.board.groupsRoster),
+            ),
+            FSelect<String>(
+              label: Text(translations.board.groupBy),
+              items: {translations.board.groupByCount: 'count', translations.board.groupBySize: 'size'},
+              control: FSelectControl.managed(initial: groupBy, onChange: (value) => setState(() => groupBy = value ?? groupBy)),
+            ),
+            FTextField(
+              control: FTextFieldControl.managed(controller: amount),
+              label: Text(groupBy == 'size' ? translations.board.groupSize : translations.board.groupCount),
+              keyboardType: TextInputType.number,
+              error: error == null ? null : Text(error!),
+            ),
+          ] else
+            FTextField.multiline(
+              maxLength: 3000,
+              control: FTextFieldControl.managed(controller: field),
+              label: Text(switch (widget.type) {
+                'draw' => translations.board.roster,
+                'steps' => translations.board.stepsText,
+                _ => translations.board.instructionText,
+              }),
               error: error == null ? null : Text(error!),
             ),
           if (widget.grid && widget.columns > 1) ...[
@@ -584,6 +744,7 @@ class _ModuleDialogState extends State<_ModuleDialog> {
 class _Projection extends StatefulWidget {
   const _Projection({
     required this.title,
+    required this.entries,
     required this.modules,
     required this.columns,
     required this.free,
@@ -591,6 +752,9 @@ class _Projection extends StatefulWidget {
     required this.origin,
   });
   final String title;
+
+  /// Notebook entries, in which the lesson of the day is looked up.
+  final List<Entry> entries;
   final List<Json> modules;
   final int columns;
 
@@ -607,6 +771,12 @@ class _ProjectionState extends State<_Projection> {
   late final Timer ticker;
   final running = <String, DateTime>{};
   final remaining = <String, int>{};
+
+  /// Start of running stopwatches, shifted back by the time already measured.
+  final watchSince = <String, DateTime>{};
+
+  /// Time measured by paused stopwatches.
+  final watchElapsed = <String, Duration>{};
   @override
   void initState() {
     super.initState();
@@ -624,6 +794,10 @@ class _ProjectionState extends State<_Projection> {
   }
 
   int seconds(Json m) {
+    if (m['type'] == 'stopwatch') {
+      final DateTime? since = watchSince[m['id']];
+      return (since == null ? (watchElapsed[m['id']] ?? Duration.zero) : DateTime.now().difference(since)).inSeconds;
+    }
     final DateTime? end = running[m['id']];
     return end == null
         ? (remaining[m['id']] ?? (m['minutes'] as int? ?? 5) * 60)
@@ -664,8 +838,9 @@ class _ProjectionState extends State<_Projection> {
               free: widget.free,
               builder: (module) => _ProjectedModule(
                 module: module,
+                lesson: module['type'] == 'lesson' ? lessonOfDay(widget.entries, DateTime.now()) : null,
                 seconds: seconds(module),
-                running: running.containsKey(module['id']),
+                running: running.containsKey(module['id']) || watchSince.containsKey(module['id']),
                 onToggle: () => toggle(module),
                 onReset: () => reset(module),
                 onChange: (patch) => setState(() => module.addAll(patch)),
@@ -689,6 +864,14 @@ class _ProjectionState extends State<_Projection> {
   /// Starts or pauses the timer of module [m].
   void toggle(Json m) => setState(() {
     final String id = m['id'] as String;
+    if (m['type'] == 'stopwatch') {
+      if (watchSince.remove(id) case final DateTime since) {
+        watchElapsed[id] = DateTime.now().difference(since);
+      } else {
+        watchSince[id] = DateTime.now().subtract(watchElapsed[id] ?? Duration.zero);
+      }
+      return;
+    }
     if (running.containsKey(id)) {
       remaining[id] = seconds(m);
       running.remove(id);
@@ -701,6 +884,8 @@ class _ProjectionState extends State<_Projection> {
   void reset(Json m) => setState(() {
     running.remove(m['id']);
     remaining.remove(m['id']);
+    watchSince.remove(m['id']);
+    watchElapsed.remove(m['id']);
   });
 }
 
@@ -709,6 +894,7 @@ class _ProjectedModule extends StatelessWidget {
   /// Creates the card of [module].
   const _ProjectedModule({
     required this.module,
+    required this.lesson,
     required this.seconds,
     required this.running,
     required this.onToggle,
@@ -719,7 +905,10 @@ class _ProjectedModule extends StatelessWidget {
   /// Module settings.
   final Json module;
 
-  /// Seconds left on a timer.
+  /// Lesson in progress or next, for the lesson module.
+  final ({Entry entry, bool current})? lesson;
+
+  /// Seconds left on a timer, or measured by a stopwatch.
   final int seconds;
 
   /// Whether the timer is running.
@@ -736,7 +925,7 @@ class _ProjectedModule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool timer = module['type'] == 'timer';
+    final bool timer = module['type'] == 'timer' || module['type'] == 'stopwatch';
     final Color? paper = _modulePaper(module['type']);
     final bool light = paper != null;
     final Color text = light ? LattePalette.light.ink : LattePalette.light.page;
@@ -783,7 +972,10 @@ class _ProjectedModule extends StatelessWidget {
                     style: TextStyle(color: text),
                   ),
                 ],
-                if (module['type'] == 'voice' || module['type'] == 'draw') BoardActivity(module: module, onChange: onChange),
+                if (['voice', 'draw', 'steps', 'groups'].contains(module['type'])) BoardActivity(module: module, onChange: onChange),
+                if (module['type'] == 'countdown') BoardCountdown(module: module, now: DateTime.now()),
+                if (module['type'] == 'lesson') BoardLesson(lesson: lesson),
+                if (module['type'] == 'qr') BoardQr(module: module),
                 if (module['type'] == 'instruction')
                   Text(
                     (module['text'] ?? '') as String,
@@ -792,7 +984,9 @@ class _ProjectedModule extends StatelessWidget {
                   ),
                 if (timer) ...[
                   Text(
-                    '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+                    seconds < 3600
+                        ? '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}'
+                        : '${seconds ~/ 3600}:${(seconds ~/ 60 % 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
                     style: display.copyWith(fontSize: 56, color: text),
                   ),
                   const SizedBox(height: 8),
@@ -805,7 +999,7 @@ class _ProjectedModule extends StatelessWidget {
                       FButton(
                         size: FButtonSizeVariant.sm,
                         mainAxisSize: MainAxisSize.min,
-                        onPress: seconds == 0 ? null : onToggle,
+                        onPress: seconds == 0 && module['type'] == 'timer' ? null : onToggle,
                         prefix: Icon(running ? FLucideIcons.pause : FLucideIcons.play),
                         child: Text(running ? translations.board.pause : translations.board.start),
                       ),

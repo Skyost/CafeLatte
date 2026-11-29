@@ -2,7 +2,8 @@
 import { Pause, Play, RotateCcw } from '@lucide/vue'
 import { icons, labels } from '~/utils/board-widgets'
 import { formatDate, hour } from '~/utils/planner'
-import { type BoardFrame, type BoardMode, type BoardWidget, gridCells } from '#shared/board-layout'
+import { type BoardFrame, type BoardMode, type BoardPlay, type BoardWidget, gridCells } from '#shared/board-layout'
+import type { PlannerItem } from '~/composables/useWorkspace'
 
 const props = defineProps<{
   widgets: BoardWidget[]
@@ -11,10 +12,13 @@ const props = defineProps<{
   now: Date
   /** Full-screen projection uses larger type and short control labels. */
   projected?: boolean
+  /** The lesson in progress, otherwise the next one of the day. */
+  lesson?: { item: PlannerItem, current: boolean }
+  /** Remaining time of a timer, or elapsed time of a stopwatch. */
   duration: (widget: BoardWidget) => string
   running: (widget: BoardWidget) => boolean
 }>()
-const emit = defineEmits<{ update: [BoardWidget, Pick<BoardWidget, 'voice' | 'drawn'>], toggle: [BoardWidget], reset: [string], place: [BoardWidget, BoardFrame] }>()
+const emit = defineEmits<{ update: [BoardWidget, BoardPlay], toggle: [BoardWidget], reset: [string], place: [BoardWidget, BoardFrame] }>()
 const heading = computed(() => props.projected ? 'h2' : 'h3')
 const canvas = useTemplateRef('canvas')
 const cells = computed(() => gridCells(props.widgets, props.columns))
@@ -68,11 +72,11 @@ function placement(widget: BoardWidget, index: number) {
           projected ? formatDate(now, { dateStyle: 'full' }) : formatDate(now, { weekday: 'long', day: 'numeric', month: 'long' })
         }}</small>
       </template>
-      <template v-else-if="w.type === 'timer'">
+      <template v-else-if="w.type === 'timer' || w.type === 'stopwatch'">
         <strong>{{ duration(w) }}</strong>
         <div class="timer-actions">
           <button
-            :aria-label="running(w) ? 'Mettre en pause' : 'Démarrer le minuteur'"
+            :aria-label="running(w) ? 'Mettre en pause' : w.type === 'timer' ? 'Démarrer le minuteur' : 'Démarrer le chronomètre'"
             @click="emit('toggle', w)"
           >
             <Pause
@@ -83,15 +87,31 @@ function placement(widget: BoardWidget, index: number) {
               :size="projected ? 22 : 16"
             />
           </button><button
-            aria-label="Réinitialiser le minuteur"
+            :aria-label="w.type === 'timer' ? 'Réinitialiser le minuteur' : 'Remettre le chronomètre à zéro'"
             @click="emit('reset', w.id)"
           >
             <RotateCcw :size="projected ? 20 : 15" />
           </button>
         </div>
       </template>
+      <BoardCountdown
+        v-else-if="w.type === 'countdown'"
+        :widget="w"
+        :now="now"
+        :projected="projected"
+      />
+      <BoardLesson
+        v-else-if="w.type === 'lesson'"
+        :lesson="lesson"
+        :projected="projected"
+      />
+      <BoardQr
+        v-else-if="w.type === 'qr'"
+        :widget="w"
+        :projected="projected"
+      />
       <BoardActivity
-        v-else-if="w.type === 'voice' || w.type === 'draw'"
+        v-else-if="w.type !== 'instruction'"
         :widget="w"
         @update="emit('update', w, $event)"
       />
@@ -125,8 +145,12 @@ function placement(widget: BoardWidget, index: number) {
   border: 1px solid var(--line);
   background: var(--module-surface);
 
-  &.module-draw,
-  &.module-voice {
+  // Sizes shared with the modules drawn by child components.
+  --module-display: clamp(2.4rem, 4.6vw, 4.6rem);
+  --module-text: 1rem;
+  --module-caption: .9rem;
+
+  &:not(.module-clock, .module-timer, .module-stopwatch, .module-instruction) {
     container-type: inline-size;
   }
 
@@ -140,7 +164,7 @@ function placement(widget: BoardWidget, index: number) {
   }
 
   > strong {
-    font: 400 clamp(2.4rem, 4.6vw, 4.6rem) / 1 var(--serif);
+    font: 400 var(--module-display) / 1 var(--serif);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.06em;
   }
@@ -186,16 +210,17 @@ function placement(widget: BoardWidget, index: number) {
   gap: 2vw;
 
   .widget {
+    --module-display: clamp(3rem, 8.5vw, 12rem);
+    --module-text: clamp(1.15rem, 2.25vw, 3rem);
+    --module-caption: clamp(1rem, 1.6vw, 2rem);
+    --qr-size: min(70cqw, 42vh);
+
     min-height: 140px;
     padding: 2vw;
   }
 
   .widget h2 {
     font-size: clamp(1rem, 1.7vw, 2rem);
-  }
-
-  .widget > strong {
-    font-size: clamp(3rem, 8.5vw, 12rem);
   }
 
   .widget small,
@@ -219,6 +244,11 @@ function placement(widget: BoardWidget, index: number) {
   aspect-ratio: 16 / 9;
 
   .widget {
+    --module-display: clamp(.9rem, min(26cqw, 43cqh), var(--clock-max, 5rem));
+    --module-text: clamp(.75rem, min(7.5cqw, 14cqh), var(--instruction-max, 1.35rem));
+    --module-caption: clamp(.7rem, min(6.5cqw, 12cqh), var(--caption-max, 1rem));
+    --qr-size: min(78cqw, 66cqh);
+
     position: absolute;
     container-type: size;
     min-height: 0;
@@ -227,10 +257,6 @@ function placement(widget: BoardWidget, index: number) {
     align-items: safe center;
     justify-content: safe center;
     gap: 4px;
-  }
-
-  .widget > strong {
-    font-size: clamp(.9rem, min(26cqw, 43cqh), var(--clock-max, 5rem));
   }
 
   .widget p {
@@ -276,12 +302,13 @@ function placement(widget: BoardWidget, index: number) {
     gap: 6px;
 
     .widget {
-      padding: 6px;
-      overflow-wrap: anywhere;
-    }
+      --module-display: clamp(1.1rem, 5vw, 2.8rem);
+      --module-text: .9rem;
+      --module-caption: .8rem;
 
-    .widget > strong {
-      font-size: clamp(1.1rem, 5vw, 2.8rem);
+      padding: 6px;
+      overflow-wrap: break-word;
+      hyphens: auto;
     }
 
     .timer-actions {

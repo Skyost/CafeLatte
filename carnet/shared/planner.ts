@@ -1,4 +1,4 @@
-import { type BoardLayout, validFrame } from './board-layout.ts'
+import { type BoardLayout, validDay, validFrame, widgetTypes } from './board-layout.ts'
 import { type JournalBlock, validBlock } from './journal-blocks.ts'
 import {
   type LessonCategory,
@@ -185,7 +185,7 @@ export function validateItem(value: unknown): string | undefined {
         || typeof w.id !== 'string'
         || !w.id
         || ids.has(w.id)
-        || !['clock', 'timer', 'instruction', 'voice', 'draw'].includes(w.type)
+        || !widgetTypes.includes(w.type)
       )
         return 'Module d’écran invalide.'
       if (w.text != null && (typeof w.text !== 'string' || w.text.length > 3000))
@@ -197,6 +197,17 @@ export function validateItem(value: unknown): string | undefined {
         || !w.drawn.every(label => typeof label === 'string')
         || w.drawn.join('\n').length > 3000
       )) return 'Tirage au sort invalide.'
+      if (w.url !== undefined && (!webUrl(w.url) || w.url.length > 2000)) return 'Adresse du QR code invalide.'
+      if (w.date !== undefined && !validDay(w.date)) return 'Date du compte à rebours invalide.'
+      if ((w.groupBy !== undefined && !['count', 'size'].includes(w.groupBy))
+        || (w.groupValue !== undefined && (!Number.isInteger(w.groupValue) || w.groupValue < 2 || w.groupValue > 30))
+        || (w.groups !== undefined && (
+          !Array.isArray(w.groups)
+          || w.groups.length > 100
+          || !w.groups.every(group => Array.isArray(group) && group.every(name => typeof name === 'string'))
+          || w.groups.flat().join('\n').length > 3000
+        ))) return 'Groupes invalides.'
+      if (w.step !== undefined && (!Number.isInteger(w.step) || w.step < 0 || w.step > 300)) return 'Étape invalide.'
       if (w.minutes != null && (!Number.isInteger(w.minutes) || w.minutes < 1 || w.minutes > 240))
         return 'Le minuteur doit durer entre 1 et 240 minutes.'
       if ((w.span !== undefined && ![1, 2, 3].includes(w.span))

@@ -6,20 +6,41 @@ export interface BoardFrame {
   height: number
 }
 
+/** Modules of a classroom screen, in the order the editor offers them. */
+export const widgetTypes = [
+  'clock', 'timer', 'stopwatch', 'countdown', 'instruction', 'steps', 'lesson', 'voice', 'draw', 'groups', 'qr'
+] as const
+
 /** Each module keeps its grid and free settings when the teacher switches modes. */
 export interface BoardWidget {
   id: string
-  type: 'clock' | 'timer' | 'instruction' | 'voice' | 'draw'
+  type: typeof widgetTypes[number]
   /** Expected voice level shown to the class. */
   voice?: 'silent' | 'whisper' | 'discussion'
   /** Entries already selected in the current round, in draw order. */
   drawn?: string[]
+  /** Instruction, roster, steps or the event of a countdown, depending on the module. */
   text?: string
+  /** Address opened by a QR code. */
+  url?: string
+  /** Local day a countdown leads to, as YYYY-MM-DD. */
+  date?: string
+  /** Whether the roster is split into a number of groups or into groups of a given size. */
+  groupBy?: 'count' | 'size'
+  /** Number of groups, or number of members per group. */
+  groupValue?: number
+  /** Groups formed during class. */
+  groups?: string[][]
+  /** Zero-based index of the step in progress. */
+  step?: number
   minutes?: number
   span?: number
   newRow?: boolean
   frame?: BoardFrame
 }
+
+/** Changes a module makes during class, which are not edits of the screen. */
+export type BoardPlay = Pick<BoardWidget, 'voice' | 'drawn' | 'step' | 'groups'>
 
 export type BoardMode = 'grid' | 'free'
 
@@ -84,13 +105,19 @@ export function adjustFrame(start: BoardFrame, dx: number, dy: number, resize: b
   }
 }
 
-/** Match distinct lines to the current round, preserving the spelling in the roster. */
-export function drawRound(text: string | null = '', drawn: string[] = []) {
+/** Distinct non-empty lines of a roster, keyed by their lower case spelling. */
+function rosterEntries(text: string | null = '') {
   const entries = new Map<string, string>()
   for (const line of (text ?? '').split('\n')) {
     const label = line.trim()
     if (label && !entries.has(label.toLowerCase())) entries.set(label.toLowerCase(), label)
   }
+  return entries
+}
+
+/** Match distinct lines to the current round, preserving the spelling in the roster. */
+export function drawRound(text: string | null = '', drawn: string[] = []) {
+  const entries = rosterEntries(text)
   const selected: string[] = []
   for (const previous of drawn) {
     const key = previous.toLowerCase()
@@ -108,4 +135,70 @@ export function drawNext(widget: BoardWidget) {
   const { selected, remaining } = drawRound(widget.text, widget.drawn)
   if (remaining.length) selected.push(remaining[Math.floor(Math.random() * remaining.length)]!)
   return selected
+}
+
+/** Shuffle the roster into balanced groups, by number of groups or by number of members. */
+export function formGroups(widget: BoardWidget, random = Math.random) {
+  const entries = [...rosterEntries(widget.text).values()]
+  for (let i = entries.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[entries[i], entries[j]] = [entries[j]!, entries[i]!]
+  }
+  const value = widget.groupValue ?? 2
+  const count = Math.min(entries.length, widget.groupBy === 'size' ? Math.ceil(entries.length / value) : value)
+  const groups: string[][] = Array.from({ length: count }, () => [])
+  entries.forEach((entry, i) => groups[i % count]!.push(entry))
+  return groups
+}
+
+/** Groups still matching the roster after an edit, with the spelling of the roster. */
+export function currentGroups(widget: BoardWidget) {
+  const entries = rosterEntries(widget.text)
+  return (widget.groups ?? [])
+    .map(group => group.flatMap(name => entries.get(name.toLowerCase()) ?? []))
+    .filter(group => group.length)
+}
+
+/** Non-empty lines of a list of steps, with the step in progress kept within the list. */
+export function stepList(widget: BoardWidget) {
+  const steps = (widget.text ?? '').split('\n').map(line => line.trim()).filter(Boolean)
+  return { steps, current: Math.max(0, Math.min(widget.step ?? 0, steps.length - 1)) }
+}
+
+/** Whether a string is a real calendar day written as YYYY-MM-DD. */
+export function validDay(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number) as [number, number, number]
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
+/** Whole days from the local day of [now] to [day], negative once the day has passed. */
+export function daysUntil(day: string, now: Date) {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number]
+  return Math.round((Date.UTC(year, month - 1, date) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000)
+}
+
+/** A lesson as the classroom screen needs it, independently of how the notebook stores it. */
+interface ScheduledItem {
+  deleted?: boolean
+  hiddenByRule?: boolean
+  data: { kind: string, start?: string, end?: string, hidden?: boolean, sourceStatus?: string }
+}
+
+/** The lesson in progress, otherwise the next one of the day, skipping hidden and cancelled lessons. */
+export function lessonOfDay<T extends ScheduledItem>(items: T[], now: Date) {
+  const time = now.getTime()
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime()
+  let best: { item: T, current: boolean, start: number } | undefined
+  for (const item of items) {
+    const { kind, start, end, hidden, sourceStatus } = item.data
+    if (kind !== 'lesson' || item.deleted || item.hiddenByRule || hidden || sourceStatus === 'cancelled' || !start) continue
+    const from = Date.parse(start), to = end ? Date.parse(end) : from + 3_600_000
+    const current = from <= time && time < to
+    if (!current && (from < time || from >= midnight)) continue
+    if (!best || (current && !best.current) || (current === best.current && from < best.start))
+      best = { item, current, start: from }
+  }
+  return best && { item: best.item, current: best.current }
 }

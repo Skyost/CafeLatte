@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
+import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/data/lesson_visibility.dart';
@@ -255,7 +256,7 @@ void _validate(Json data) {
       _require(value is Json);
       final Json widget = value as Json;
       _require(
-        widget['id'] is String && widget['id'].isNotEmpty as bool && ids.add(widget['id'] as String) && ['clock', 'timer', 'instruction', 'voice', 'draw'].contains(widget['type']),
+        widget['id'] is String && widget['id'].isNotEmpty as bool && ids.add(widget['id'] as String) && boardModuleTypes.contains(widget['type']),
       );
       _require(
         widget['text'] == null || (widget['text'] is String && (widget['text'].length <= 3000) as bool),
@@ -263,6 +264,22 @@ void _validate(Json data) {
       _require(!widget.containsKey('voice') || ['silent', 'whisper', 'discussion'].contains(widget['voice']));
       final dynamic drawn = widget['drawn'];
       _require(!widget.containsKey('drawn') || (drawn is List && drawn.length <= 1500 && drawn.every((entry) => entry is String) && drawn.join('\n').length <= 3000));
+      final dynamic url = widget['url'];
+      _require(!widget.containsKey('url') || (url is String && url.length <= 2000 && _url(url)));
+      _require(!widget.containsKey('date') || parseDay(widget['date']) != null);
+      _require(!widget.containsKey('groupBy') || ['count', 'size'].contains(widget['groupBy']));
+      final dynamic groupValue = widget['groupValue'];
+      _require(!widget.containsKey('groupValue') || (groupValue is int && groupValue >= 2 && groupValue <= 30));
+      final dynamic groups = widget['groups'];
+      _require(
+        !widget.containsKey('groups') ||
+            (groups is List &&
+                groups.length <= 100 &&
+                groups.every((group) => group is List && group.every((name) => name is String)) &&
+                groups.expand((group) => group as List).join('\n').length <= 3000),
+      );
+      final dynamic step = widget['step'];
+      _require(!widget.containsKey('step') || (step is int && step >= 0 && step <= 300));
       _require(!widget.containsKey('span') || (widget['span'] is int && [1, 2, 3].contains(widget['span'])));
       _require(!widget.containsKey('newRow') || widget['newRow'] is bool);
       _require(!widget.containsKey('frame') || validBoardFrame(widget['frame']));

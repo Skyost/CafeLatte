@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp, CalendarClock, Check, Grid2X2, Landmark, Maximize2, Mountain, Move, Orbit, Plus, Save, SlidersHorizontal, Trash2, X } from '@lucide/vue'
-import { icons, labels, voices } from '~/utils/board-widgets'
+import { families, icons, labels, voices } from '~/utils/board-widgets'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { errorText } from '~/utils/planner'
-import { type BoardFrame, type BoardLayout, type BoardMode, type BoardWidget, drawRound, placeWidgets } from '#shared/board-layout'
+import {
+  type BoardFrame,
+  type BoardLayout,
+  type BoardMode,
+  type BoardPlay,
+  type BoardWidget,
+  drawRound,
+  lessonOfDay,
+  placeWidgets
+} from '#shared/board-layout'
 
 type WidgetType = BoardWidget['type']
 type Widget = BoardWidget
@@ -12,6 +21,7 @@ const { items, save, remove, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const { deleted } = useNotice()
 const screens = computed(() => items.value.filter(i => i.data.kind === 'board' && !i.deleted))
+const links = computed(() => items.value.filter(i => i.data.kind === 'link' && !i.deleted && i.data.url))
 const activeId = ref('')
 let newId = ''
 const revision = ref(0)
@@ -65,6 +75,8 @@ const busy = ref(false)
 const projection = ref<HTMLDialogElement>()
 const projecting = ref(false)
 const timerStates = reactive(new Map<string, { until: number } | { pausedMs: number }>())
+const watchStates = reactive(new Map<string, { since: number } | { elapsedMs: number }>())
+const lesson = computed(() => widgets.value.some(w => w.type === 'lesson') ? lessonOfDay(items.value, now.value) : undefined)
 let tick: ReturnType<typeof setTimeout> | undefined
 function updateClock(time = Date.now()) {
   now.value = new Date(time)
@@ -72,6 +84,9 @@ function updateClock(time = Date.now()) {
   for (const state of timerStates.values()) {
     if ('until' in state && state.until > time)
       delay = Math.min(delay, (state.until - time) % 1000 || 1000)
+  }
+  for (const state of watchStates.values()) {
+    if ('since' in state) delay = Math.min(delay, 1000 - (time - state.since) % 1000)
   }
   clearTimeout(tick)
   tick = setTimeout(updateClock, delay)
@@ -98,6 +113,7 @@ function load(item?: PlannerItem) {
   mode.value = layout?.mode ?? 'grid'
   if (mode.value === 'free') placeWidgets(widgets.value, columns.value)
   timerStates.clear()
+  watchStates.clear()
   dirty.value = false
   notice.value = ''
 }
@@ -124,8 +140,8 @@ function updateWidget(widget: Widget, patch: Pick<Widget, 'voice' | 'drawn'>) {
   Object.assign(widget, patch)
   edit()
 }
-// Drawing a name or changing the voice level during class is not an edit of the screen, like starting a timer.
-function play(widget: Widget, patch: Pick<Widget, 'voice' | 'drawn'>) {
+// Drawing a name, forming groups or moving to the next step during class is not an edit of the screen, like starting a timer.
+function play(widget: Widget, patch: BoardPlay) {
   Object.assign(widget, patch)
 }
 function updateRoster(widget: Widget, text: string) {
@@ -142,12 +158,18 @@ function place(widget: Widget, frame: BoardFrame) {
   widget.frame = frame
   edit()
 }
+function inAWeek() {
+  const day = new Date(now.value.getFullYear(), now.value.getMonth(), now.value.getDate() + 7)
+  return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(n => String(n).padStart(2, '0')).join('-')
+}
 function addWidget(type: WidgetType) {
-  widgets.value.push({
-    id: crypto.randomUUID(),
-    type,
-    ...(type === 'timer' ? { minutes: 5 } : type === 'instruction' ? { text: '' } : {})
-  })
+  const defaults: Partial<Record<WidgetType, Partial<Widget>>> = {
+    timer: { minutes: 5 },
+    instruction: { text: '' },
+    countdown: { date: inAWeek(), text: '' },
+    groups: { groupBy: 'count', groupValue: 4 }
+  }
+  widgets.value.push({ id: crypto.randomUUID(), type, ...defaults[type] })
   if (mode.value === 'free') placeWidgets(widgets.value, columns.value)
   edit()
 }
@@ -214,21 +236,45 @@ async function erase() {
     busy.value = false
   }
 }
+function elapsedMs(w: Widget, time: number) {
+  const state = watchStates.get(w.id)
+  if (!state) return 0
+  return 'since' in state ? time - state.since : state.elapsedMs
+}
 function remainingMs(w: Widget, time: number) {
   const state = timerStates.get(w.id)
   if (!state) return (w.minutes || 5) * 60_000
   return 'until' in state ? Math.max(0, state.until - time) : state.pausedMs
 }
 function running(w: Widget) {
+  if (w.type === 'stopwatch') {
+    const watch = watchStates.get(w.id)
+    return !!watch && 'since' in watch
+  }
   const state = timerStates.get(w.id)
   return !!state && 'until' in state && state.until > now.value.getTime()
 }
 function duration(w: Widget) {
-  const n = Math.ceil(remainingMs(w, now.value.getTime()) / 1000)
-  return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0')
+  const time = now.value.getTime()
+  const n = w.type === 'stopwatch' ? Math.floor(elapsedMs(w, time) / 1000) : Math.ceil(remainingMs(w, time) / 1000)
+  const seconds = String(n % 60).padStart(2, '0')
+  if (n < 3600) return Math.floor(n / 60) + ':' + seconds
+  return Math.floor(n / 3600) + ':' + String(Math.floor(n / 60) % 60).padStart(2, '0') + ':' + seconds
+}
+function resetTimer(id: string) {
+  timerStates.delete(id)
+  watchStates.delete(id)
 }
 function toggleTimer(w: Widget) {
   const time = Date.now()
+  if (w.type === 'stopwatch') {
+    const state = watchStates.get(w.id)
+    watchStates.set(w.id, state && 'since' in state
+      ? { elapsedMs: time - state.since }
+      : { since: time - elapsedMs(w, time) })
+    updateClock(time)
+    return
+  }
   const ms = remainingMs(w, time)
   const state = timerStates.get(w.id)
   timerStates.set(w.id, state && 'until' in state && ms > 0
@@ -254,6 +300,20 @@ function leave() {
 }
 function removeWidget(index: number) {
   widgets.value.splice(index, 1)
+  edit()
+}
+function chooseLink(widget: Widget, id: string) {
+  const link = links.value.find(l => l.id === id)
+  if (link) {
+    widget.url = link.data.url
+    widget.text = link.data.title
+  }
+  edit()
+}
+function setUrl(widget: Widget, value: string) {
+  const url = value.trim()
+  if (url) widget.url = url
+  else delete widget.url
   edit()
 }
 function setDuration(id: string) {
@@ -338,12 +398,13 @@ async function chooseScreen(event: Event) {
         :columns="columns"
         :mode="mode"
         :now="now"
+        :lesson="lesson"
         :duration="duration"
         :running="running"
         @place="place"
         @update="play"
         @toggle="toggleTimer"
-        @reset="timerStates.delete($event)"
+        @reset="resetTimer"
       />
       <p
         v-if="mode === 'free' && widgets.length"
@@ -482,6 +543,83 @@ async function chooseScreen(event: Event) {
                 placeholder="Groupe bleu&#10;Groupe vert&#10;Groupe ocre"
                 @input="updateRoster(w, ($event.target as HTMLTextAreaElement).value)"
               /></label>
+              <template v-if="w.type === 'countdown'">
+                <label>Événement<input
+                  v-model="w.text"
+                  maxlength="120"
+                  placeholder="le contrôle de géométrie"
+                  @input="edit"
+                ></label>
+                <label>Date<input
+                  v-model="w.date"
+                  type="date"
+                  required
+                  @input="edit"
+                ></label>
+              </template>
+              <label v-if="w.type === 'steps'">Étapes · une par ligne<textarea
+                :value="w.text"
+                rows="4"
+                maxlength="3000"
+                placeholder="Lire l’énoncé&#10;Chercher seul&#10;Comparer en binôme"
+                @input="w.text = ($event.target as HTMLTextAreaElement).value; edit()"
+              /></label>
+              <p
+                v-if="w.type === 'lesson'"
+                class="module-hint"
+              >
+                Affiche la séance en cours, ou la suivante de la journée, avec son contenu et le travail à faire.
+              </p>
+              <template v-if="w.type === 'qr'">
+                <label v-if="links.length">Lien du carnet<select
+                  :value="links.find(l => l.data.url === w.url)?.id ?? ''"
+                  @change="chooseLink(w, ($event.target as HTMLSelectElement).value)"
+                >
+                  <option value="">Autre adresse</option>
+                  <option
+                    v-for="link in links"
+                    :key="link.id"
+                    :value="link.id"
+                  >{{ link.data.title }}</option>
+                </select></label>
+                <label>Adresse<input
+                  :value="w.url"
+                  type="url"
+                  maxlength="2000"
+                  placeholder="https://"
+                  @input="setUrl(w, ($event.target as HTMLInputElement).value)"
+                ></label>
+                <label>Légende · facultative<input
+                  v-model="w.text"
+                  maxlength="120"
+                  @input="edit"
+                ></label>
+              </template>
+              <template v-if="w.type === 'groups'">
+                <label>Liste des élèves · un nom par ligne<textarea
+                  v-model="w.text"
+                  rows="4"
+                  maxlength="3000"
+                  @input="edit"
+                /></label>
+                <div class="module-grid-options">
+                  <label>Former<select
+                    v-model="w.groupBy"
+                    @change="edit"
+                  >
+                    <option value="count">un nombre de groupes</option>
+                    <option value="size">des groupes de</option>
+                  </select></label>
+                  <label>{{ w.groupBy === 'size' ? 'Élèves par groupe' : 'Nombre de groupes' }}<input
+                    v-model.number="w.groupValue"
+                    type="number"
+                    min="2"
+                    max="30"
+                    required
+                    @input="edit"
+                  ></label>
+                </div>
+              </template>
               <label v-if="w.type === 'timer'">Durée en minutes<input
                 v-model.number="w.minutes"
                 type="number"
@@ -523,21 +661,30 @@ async function chooseScreen(event: Event) {
           >
             Ajoutez un premier module à projeter.
           </p>
-          <div
-            class="module-add"
-            role="group"
-            aria-label="Ajouter un module"
-          >
-            <button
-              v-for="(name, type) in labels"
-              :key="type"
-              class="button"
-              type="button"
-              :aria-label="'Ajouter un module ' + name"
-              @click="addWidget(type)"
+          <div class="module-families">
+            <div
+              v-for="family in families"
+              :key="family.name"
+              class="module-add"
+              role="group"
+              :aria-label="'Ajouter un module · ' + family.name"
             >
-              <Plus :size="15" />{{ name }}
-            </button>
+              <span class="family-name">{{ family.name }}</span>
+              <button
+                v-for="type in family.types"
+                :key="type"
+                class="button"
+                :class="'module-' + type"
+                type="button"
+                :aria-label="'Ajouter un module ' + labels[type]"
+                @click="addWidget(type)"
+              >
+                <component
+                  :is="icons[type]"
+                  :size="15"
+                />{{ labels[type] }}
+              </button>
+            </div>
           </div>
         </section>
       </div>
@@ -595,12 +742,13 @@ async function chooseScreen(event: Event) {
             :columns="columns"
             :mode="mode"
             :now="now"
+            :lesson="lesson"
             projected
             :duration="duration"
             :running="running"
             @update="play"
             @toggle="toggleTimer"
-            @reset="timerStates.delete($event)"
+            @reset="resetTimer"
           />
         </div>
       </dialog>
@@ -903,6 +1051,11 @@ async function chooseScreen(event: Event) {
   }
 }
 
+.module-families {
+  display: grid;
+  gap: .6rem;
+}
+
 .board-modules .module-add {
   align-items: center;
   gap: .45rem;
@@ -912,7 +1065,30 @@ async function chooseScreen(event: Event) {
     min-height: 38px;
     padding: .4rem .65rem;
     font-size: .85rem;
+    background: var(--module-surface);
+    border-color: var(--line);
+
+    svg {
+      color: var(--module-label);
+    }
+
+    &:hover {
+      border-color: var(--control-border);
+    }
   }
+}
+
+.family-name {
+  flex-basis: 100%;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.module-hint {
+  margin: 0;
+  font-size: .88rem;
+  color: var(--muted);
 }
 
 @container (max-width: 45rem) {

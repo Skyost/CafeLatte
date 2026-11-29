@@ -1,17 +1,13 @@
 import 'dart:math';
 
+import 'package:cafe_latte/features/board/domain/board_modules.dart';
+
 /// Entries already drawn and entries still available in this round.
 typedef DrawRound = ({List<String> selected, List<String> remaining});
 
 /// Ignores blank lines and case-insensitive duplicates, retaining the spelling in the current roster.
 DrawRound drawRound(String roster, List<String> drawn) {
-  final entries = <String, String>{};
-  for (final String line in roster.split('\n')) {
-    final String label = line.trim();
-    if (label.isNotEmpty) {
-      entries.putIfAbsent(label.toLowerCase(), () => label);
-    }
-  }
+  final Map<String, String> entries = rosterEntries(roster);
   final selected = <String>[];
   for (final previous in drawn) {
     final String? label = entries.remove(previous.toLowerCase());

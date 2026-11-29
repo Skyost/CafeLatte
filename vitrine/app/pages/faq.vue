@@ -147,7 +147,8 @@ const groups: {
         id: 'projection',
         q: 'Que voient les élèves pendant une projection ?',
         a: [
-          'Uniquement les modules de l’écran choisi : horloge, minuteur, consigne, niveau de voix ou résultat du tirage au sort. Le fond peut être uni ou illustré par Bing, la NASA ou le Metropolitan Museum of Art. Votre agenda et vos notes ne s’affichent pas.',
+          'Uniquement les modules de l’écran choisi : horloge, minuteur, chronomètre, compte à rebours, consigne, étapes, QR code, niveau de voix, tirage au sort ou groupes. Le fond peut être uni ou illustré par Bing, la NASA ou le Metropolitan Museum of Art.',
+          'Le module « Séance du jour » montre le titre, le contenu et le travail à faire de la séance en cours. Le reste de votre agenda et vos notes ne s’affichent pas.',
           'Préparez plusieurs écrans et enregistrez-les pour les séances suivantes.'
         ]
       },

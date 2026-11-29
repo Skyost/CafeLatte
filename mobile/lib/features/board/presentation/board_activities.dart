@@ -1,6 +1,8 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/features/board/domain/board_draw.dart';
+import 'package:cafe_latte/features/board/domain/board_modules.dart';
+import 'package:cafe_latte/features/board/presentation/board_contents.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
@@ -21,16 +23,49 @@ const Map<String, IconData> _voiceIcons = {
 /// The round stored on a draw module.
 DrawRound moduleRound(Json module) => drawRound(module['text'] as String? ?? '', (module['drawn'] as List? ?? []).cast<String>());
 
-/// The current level or drawn entry shown in previews and projection.
-String activityValue(Json module) {
-  if (module['type'] == 'voice') {
-    return voiceLabels[module['voice']] ?? translations.board.silent;
-  }
-  final DrawRound round = moduleRound(module);
-  return round.selected.lastOrNull ?? (round.remaining.isEmpty ? translations.board.drawEmpty : translations.board.drawReady);
+/// Number of names in the roster of a draw or groups module, as a sentence.
+String rosterSize(Json module) {
+  final int count = rosterEntries(module['text'] as String? ?? '').length;
+  return count == 0
+      ? translations.board.drawEmpty
+      : count == 1
+      ? translations.board.rosterOne
+      : translations.board.rosterCount(count: count);
 }
 
-/// The controls and result of a voice or draw module during projection.
+/// A short summary of a module, shown in the editor's previews and list.
+String activityValue(Json module) {
+  switch (module['type']) {
+    case 'voice':
+      return voiceLabels[module['voice']] ?? translations.board.silent;
+    case 'draw':
+      final DrawRound round = moduleRound(module);
+      return round.selected.lastOrNull ?? (round.remaining.isEmpty ? translations.board.drawEmpty : translations.board.drawReady);
+    case 'steps':
+      final ({List<String> steps, int current}) plan = stepList(module);
+      return plan.steps.isEmpty ? translations.board.noSteps : plan.steps[plan.current];
+    case 'groups':
+      final int count = currentGroups(module).length;
+      return count == 0 ? rosterSize(module) : translations.board.groupTotal(count: count);
+    case 'countdown':
+      final DateTime? day = parseDay(module['date']);
+      final int days = day == null ? 0 : daysUntil(day, DateTime.now());
+      return day == null
+          ? ''
+          : days > 0
+          ? translations.board.dayTotal(count: days)
+          : countdownText(module, DateTime.now())!.value;
+    case 'qr':
+      return module['text'] as String? ?? Uri.tryParse(module['url'] as String? ?? '')?.host ?? '';
+    case 'stopwatch':
+      return '0:00';
+    case 'lesson':
+      return translations.board.lessonHint;
+  }
+  return module['text'] as String? ?? '';
+}
+
+/// The controls and result of an activity module during projection: voice level, draw, groups or steps.
 class BoardActivity extends StatelessWidget {
   /// Creates the activity for [module] and reports changes to its board.
   const BoardActivity({super.key, required this.module, required this.onChange});
@@ -43,7 +78,130 @@ class BoardActivity extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final voice = module['type'] == 'voice';
+    final TextStyle muted = TextStyle(color: LattePalette.light.muted);
+    switch (module['type']) {
+      case 'voice':
+        final String voice = module['voice'] as String? ?? 'silent';
+        return Column(
+          spacing: 8,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                activityValue(module),
+                textAlign: TextAlign.center,
+                style: display.copyWith(fontSize: 34, color: LattePalette.light.ink),
+              ),
+            ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 4,
+              children: [
+                for (final level in voiceLabels.entries)
+                  Semantics(
+                    selected: level.key == voice,
+                    child: FButton.icon(
+                      size: FButtonSizeVariant.sm,
+                      variant: level.key == voice ? FButtonVariant.primary : FButtonVariant.secondary,
+                      onPress: () => onChange({'voice': level.key}),
+                      semanticsLabel: level.value,
+                      child: Icon(_voiceIcons[level.key]),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        );
+      case 'groups':
+        final List<List<String>> groups = currentGroups(module);
+        return Column(
+          spacing: 8,
+          children: [
+            if (groups.isEmpty)
+              Text(rosterSize(module), style: muted)
+            else
+              Semantics(
+                liveRegion: true,
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (int index, List<String> group) in groups.indexed)
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 110, maxWidth: 200),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: LattePalette.light.page.withValues(alpha: 0.75),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              translations.board.groupName(number: index + 1),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: LattePalette.light.roast),
+                            ),
+                            Text(group.join(', '), style: TextStyle(color: LattePalette.light.ink)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: FButton(
+                size: FButtonSizeVariant.sm,
+                mainAxisSize: MainAxisSize.min,
+                variant: FButtonVariant.secondary,
+                prefix: const Icon(FLucideIcons.shuffle),
+                onPress: rosterEntries(module['text'] as String? ?? '').length < 2 ? null : () => onChange({'groups': formGroups(module)}),
+                child: Text(groups.isEmpty ? translations.board.formGroups : translations.board.newGroups),
+              ),
+            ),
+          ],
+        );
+      case 'steps':
+        final ({List<String> steps, int current}) plan = stepList(module);
+        if (plan.steps.isEmpty) {
+          return Text(translations.board.noSteps, style: muted);
+        }
+        return Column(
+          spacing: 6,
+          children: [
+            for (final (int index, String step) in plan.steps.indexed) _StepRow(number: index + 1, text: step, done: index < plan.current, current: index == plan.current),
+            if (plan.steps.length > 1)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  FButton.icon(
+                    size: FButtonSizeVariant.sm,
+                    variant: FButtonVariant.secondary,
+                    semanticsLabel: translations.board.previousStep,
+                    onPress: plan.current == 0 ? null : () => onChange({'step': plan.current - 1}),
+                    child: const Icon(FLucideIcons.chevronLeft),
+                  ),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      translations.board.stepProgress(current: plan.current + 1, total: plan.steps.length),
+                      style: muted,
+                    ),
+                  ),
+                  FButton.icon(
+                    size: FButtonSizeVariant.sm,
+                    variant: FButtonVariant.secondary,
+                    semanticsLabel: translations.board.nextStep,
+                    onPress: plan.current == plan.steps.length - 1 ? null : () => onChange({'step': plan.current + 1}),
+                    child: const Icon(FLucideIcons.chevronRight),
+                  ),
+                ],
+              ),
+          ],
+        );
+    }
     final DrawRound round = moduleRound(module);
     final bool complete = round.remaining.isEmpty && round.selected.isNotEmpty;
     return Column(
@@ -57,43 +215,80 @@ class BoardActivity extends StatelessWidget {
             style: display.copyWith(fontSize: 34, color: LattePalette.light.ink),
           ),
         ),
-        if (voice)
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 4,
-            children: [
-              for (final level in voiceLabels.entries)
-                Semantics(
-                  selected: level.key == (module['voice'] ?? 'silent'),
-                  child: FButton.icon(
-                    size: FButtonSizeVariant.sm,
-                    variant: level.key == (module['voice'] ?? 'silent') ? FButtonVariant.primary : FButtonVariant.secondary,
-                    onPress: () => onChange({'voice': level.key}),
-                    semanticsLabel: level.value,
-                    child: Icon(_voiceIcons[level.key]),
-                  ),
-                ),
-            ],
-          )
-        else ...[
-          if (round.remaining.isNotEmpty || complete)
-            Text(
-              complete ? translations.board.roundDone : translations.board.drawProgress(drawn: round.selected.length, total: round.selected.length + round.remaining.length),
-              style: TextStyle(color: LattePalette.light.muted),
+        if (round.remaining.isNotEmpty || complete)
+          Text(
+            complete ? translations.board.roundDone : translations.board.drawProgress(drawn: round.selected.length, total: round.selected.length + round.remaining.length),
+            style: muted,
+          ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: FButton(
+            size: FButtonSizeVariant.sm,
+            mainAxisSize: MainAxisSize.min,
+            variant: FButtonVariant.secondary,
+            prefix: Icon(complete ? FLucideIcons.rotateCcw : FLucideIcons.shuffle),
+            onPress: round.remaining.isEmpty && !complete ? null : () => onChange({'drawn': complete ? <String>[] : drawNext(round)}),
+            child: Text(complete ? translations.board.restartRound : translations.board.drawAction),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One step of the list, numbered, checked once done and highlighted while in progress.
+class _StepRow extends StatelessWidget {
+  const _StepRow({required this.number, required this.text, required this.done, required this.current});
+
+  final int number;
+  final String text;
+  final bool done;
+  final bool current;
+
+  @override
+  Widget build(BuildContext context) {
+    const LattePalette colors = LattePalette.light;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: current ? colors.page : null,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: current
+                  ? colors.roast
+                  : done
+                  ? colors.latte
+                  : colors.page,
+              border: Border.all(color: current || done ? const Color(0x00000000) : colors.controlBorder),
             ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: FButton(
-              size: FButtonSizeVariant.sm,
-              mainAxisSize: MainAxisSize.min,
-              variant: FButtonVariant.secondary,
-              prefix: Icon(complete ? FLucideIcons.rotateCcw : FLucideIcons.shuffle),
-              onPress: round.remaining.isEmpty && !complete ? null : () => onChange({'drawn': complete ? <String>[] : drawNext(round)}),
-              child: Text(complete ? translations.board.restartRound : translations.board.drawAction),
+            child: done
+                ? Icon(FLucideIcons.check, size: 13, color: colors.roast, semanticLabel: translations.board.stepDone)
+                : Text(
+                    '$number',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: current ? colors.page : colors.roast),
+                  ),
+          ),
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontWeight: current ? FontWeight.w600 : FontWeight.w400,
+                color: done ? colors.muted : colors.ink,
+              ),
             ),
           ),
         ],
-      ],
+      ),
     );
   }
 }
