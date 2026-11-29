@@ -77,7 +77,7 @@ export async function currentEmail(event: H3Event) {
     Date.now()
   )
   if (!session) problem(401, 'Votre session a expiré. Demandez un nouveau code.')
-  if (!emailAllowed(event, session.email)) problem(401, 'Votre adresse n’a plus accès à cette instance.')
+  if (!emailAllowed(event, session.email)) problem(401, 'Votre adresse n’a plus accès à ce serveur.')
   const expected = getHeader(event, 'x-cafe-account')
   if (expected && expected !== session.email)
     problem(401, 'Le compte ouvert dans ce navigateur a changé. Rouvrez le carnet.')

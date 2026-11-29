@@ -4,7 +4,7 @@ Le carnet, la vitrine et le compagnon mobile lisent ici les éléments qui doive
 
 | Élément | Fichiers de référence |
 | --- | --- |
-| Couleurs claires et sombres, aussi utilisées pour les PDF et l’écran de classe | [palette.ts](palette.ts) |
+| Couleurs claires et sombres, aussi utilisées pour les PDF, et fonds de l’écran de classe | [palette.ts](palette.ts) |
 | Zones de vacances scolaires et territoires des jours fériés | [calendar.ts](calendar.ts) |
 | Tasse, logo et logo pour fond sombre | [icon.svg](assets/brand/icon.svg), [logo.svg](assets/brand/logo.svg) et [logo-reversed.svg](assets/brand/logo-reversed.svg) |
 | Cas de test communs au web et au mobile : export PDF, sauvegarde du carnet et bornes des vacances | [fixtures](fixtures/) |
@@ -21,6 +21,6 @@ Les fichiers générés sont versionnés pour que le compagnon puisse se constru
 
 Pour modifier la marque, changez `icon.svg` ou `logo.svg`, puis lancez `node dev/scripts/brand-assets.ts`. Le script recrée le logo pour fond sombre, les favicons, l’image de partage et les icônes Android et iOS, puis lance `pnpm generate:shared`. [Vérifications du dépôt](../../README.md#vérifier-une-modification)
 
-## Note sur l'utilisation des agents de code
+## Note sur l’utilisation des agents de code
 
-Ce projet, a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l'aide d'agents de code. Malgré cette utilisation de l'IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même, écrites à la main !
+Ce projet a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l’aide d’agents de code. Malgré cette utilisation de l’IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même écrites à la main !

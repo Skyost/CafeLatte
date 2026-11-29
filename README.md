@@ -44,9 +44,9 @@ Après avoir modifié la [palette](packages/shared/palette.ts), le [catalogue de
 
 Pour les parcours navigateur, installez Chromium avec `pnpm --dir carnet exec playwright-core install chromium`, laissez `pnpm dev` ouvert et lancez `pnpm test:navigation` dans un autre terminal. Le compagnon a ses propres [commandes de vérification](mobile/README.md#lancer-en-développement).
 
-## Note sur l'utilisation des agents de code
+## Note sur l’utilisation des agents de code
 
-Ce projet, a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l'aide d'agents de code. Malgré cette utilisation de l'IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même, écrites à la main !
+Ce projet a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l’aide d’agents de code. Malgré cette utilisation de l’IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même écrites à la main !
 
 ## Licence
 

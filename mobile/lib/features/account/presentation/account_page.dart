@@ -103,7 +103,7 @@ class AccountPage extends ConsumerWidget {
                     color: context.palette.chromeRaised,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(FLucideIcons.bookOpen, color: context.palette.caramel),
+                  child: Icon(FLucideIcons.bookOpen, color: context.palette.onChromeAccent),
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -135,14 +135,74 @@ class AccountPage extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
+        // Versions to choose between come first: they wait for the teacher before the notebook can sync again.
+        for (final e in w.entries.where((e) => e.conflict != null)) ...[
+          PaperPanel(
+            border: context.palette.caramel,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CardTitle(
+                  text: translations.account.twoVersionsOf(title: e.title),
+                  icon: FLucideIcons.triangleAlert,
+                ),
+                const SizedBox(height: 12),
+                for (final (title, text) in [
+                  (translations.account.onThisPhone, describe(e.data, e.deleted)),
+                  (
+                    translations.account.onTheServer,
+                    describe(e.conflict!['data'] as Json, e.conflict!['deleted'] as bool),
+                  ),
+                ]) ...[
+                  PaperPanel(
+                    color: context.palette.paper,
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            color: context.palette.espresso,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(text),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                for (final useLocal in [true, false])
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: FButton(
+                      variant: useLocal ? FButtonVariant.primary : FButtonVariant.outline,
+                      onPress: w.syncing
+                          ? null
+                          : () {
+                              try {
+                                w.resolve(e, useLocal);
+                              } catch (error) {
+                                feedback(context, message(error));
+                              }
+                            },
+                      child: Text(
+                        useLocal ? translations.account.keepPhoneVersion : translations.account.keepServerVersion,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (!s.local)
           SubscriptionPanel(
             key: ObjectKey(s),
             session: s,
             apiKey: SubscriptionPanel.keyFor(s),
           ),
-        const BackupPanel(),
-        const SizedBox(height: 16),
         PaperPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,67 +328,9 @@ class AccountPage extends ConsumerWidget {
             ),
           ),
         ],
-        for (final e in w.entries.where((e) => e.conflict != null)) ...[
-          const SizedBox(height: 16),
-          PaperPanel(
-            border: context.palette.caramel,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CardTitle(
-                  text: translations.account.twoVersionsOf(title: e.title),
-                  icon: FLucideIcons.triangleAlert,
-                ),
-                const SizedBox(height: 12),
-                for (final (title, text) in [
-                  (translations.account.onThisPhone, describe(e.data, e.deleted)),
-                  (
-                    translations.account.onTheServer,
-                    describe(e.conflict!['data'] as Json, e.conflict!['deleted'] as bool),
-                  ),
-                ]) ...[
-                  PaperPanel(
-                    color: context.palette.paper,
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            color: context.palette.espresso,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(text),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                for (final useLocal in [true, false])
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: FButton(
-                      variant: useLocal ? FButtonVariant.primary : FButtonVariant.outline,
-                      onPress: w.syncing
-                          ? null
-                          : () {
-                              try {
-                                w.resolve(e, useLocal);
-                              } catch (error) {
-                                feedback(context, message(error));
-                              }
-                            },
-                      child: Text(
-                        useLocal ? translations.account.keepPhoneVersion : translations.account.keepServerVersion,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
+        // Backup comes last, as on the web account page.
+        const SizedBox(height: 16),
+        const BackupPanel(),
       ],
     );
   }

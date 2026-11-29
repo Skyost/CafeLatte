@@ -124,7 +124,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       check(calls).deepEquals(['/api/billing']);
-      check(find.text('Accès offert par cette instance.')).findsOne();
+      check(find.text('Accès offert par ce serveur.')).findsOne();
       check(find.text('Gérer mon abonnement')).findsNothing();
       check(find.text('Gérer mon abonnement sur le web')).findsNothing();
       check(find.text('Restaurer mes achats')).findsNothing();

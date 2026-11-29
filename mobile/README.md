@@ -4,7 +4,7 @@ L’application Flutter pour Android et iOS permet de consulter son agenda hors 
 
 ## Connecter un carnet
 
-À la première ouverture, le compagnon propose `https://carnet.cafe-latte.fr` par défaut. Connectez-vous avec la même adresse e-mail que sur le web et saisissez le code reçu. **Utiliser hors-ligne** permet aussi de commencer sur le téléphone sans compte.
+À la première ouverture, le compagnon propose `https://carnet.cafe-latte.fr` par défaut. Connectez-vous avec la même adresse e-mail que sur le web et saisissez le code reçu. **Utiliser hors ligne** permet aussi de commencer sur le téléphone sans compte.
 
 Pour une instance personnelle, touchez **Instance du carnet** et saisissez son adresse avec `https://` ou `http://`, par exemple `http://192.168.1.42:3000`. Réservez HTTP à un réseau de confiance, car le code de connexion et les données du carnet y circulent en clair.
 
@@ -49,6 +49,6 @@ Sur une instance tierce payante, **Abonnement au carnet** affiche le statut du c
 
 Le DSN appartient à la version installée et s’applique aux carnets ouverts sur cet appareil. **Mon compte → Sur cet appareil** affiche l’état des rapports et le domaine destinataire. Pour les désactiver dans une distribution, videz le DSN et recompilez.
 
-## Note sur l'utilisation des agents de code
+## Note sur l’utilisation des agents de code
 
-Ce projet, a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l'aide d'agents de code. Malgré cette utilisation de l'IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même, écrites à la main !
+Ce projet a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l’aide d’agents de code. Malgré cette utilisation de l’IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même écrites à la main !

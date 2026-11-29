@@ -49,7 +49,7 @@ onMounted(() => run(new URLSearchParams(location.search).get('subscription') ===
       v-if="status?.exempt"
       role="status"
     >
-      Accès offert par cette instance.
+      Accès offert par ce serveur.
     </p>
     <p
       v-else-if="status?.enabled"

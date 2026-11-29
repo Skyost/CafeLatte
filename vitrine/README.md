@@ -30,6 +30,6 @@ Publiez le contenu de `vitrine/.output/public/` sur votre hébergement statique.
 
 Si les deux applications partagent un domaine, laissez `CAFELATTE_CARNET_ORIGIN` vide. Configurez le reverse proxy pour envoyer `/connexion`, `/inscription`, `/carnet`, `/carnet/**`, `/conditions`, `/confidentialite`, `/api/**` et `/_nuxt/**` au carnet. Servez les pages et les ressources `/_vitrine/` depuis l’hébergement statique.
 
-## Note sur l'utilisation des agents de code
+## Note sur l’utilisation des agents de code
 
-Ce projet, a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l'aide d'agents de code. Malgré cette utilisation de l'IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même, écrites à la main !
+Ce projet a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l’aide d’agents de code. Malgré cette utilisation de l’IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même écrites à la main !

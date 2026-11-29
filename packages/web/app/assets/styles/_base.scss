@@ -3,6 +3,7 @@
 // Daytime palette, also applied to surfaces that must keep it, such as a projected classroom screen.
 @mixin light-palette {
   @include palette.light;
+  @include palette.board;
 
   --ink: var(--espresso);
   --selection-bg: #f6dc91;
@@ -12,11 +13,6 @@
   --accent-tint: color-mix(in srgb, var(--caramel) 25%, var(--page));
   --accent-light: color-mix(in srgb, var(--caramel) 55%, var(--foam));
   --roast-dark: color-mix(in srgb, var(--roast) 55%, var(--espresso));
-  --board-green: #213f34;
-  --board-slate: #344454;
-
-  // Roasted surfaces stay dark in both themes: navigation, covers and featured cards.
-  --chrome-accent: color-mix(in srgb, #c59248 55%, #f3e9dd);
 
   color-scheme: light;
 }

@@ -29,8 +29,8 @@ class TimetableSlot {
   final int lanes;
 }
 
-/// Shortest height given to an entry, so that tasks and brief events stay readable.
-const int minimumSlotMinutes = 15;
+/// Shortest height given to an entry, so that the title of a task or a brief event fits, as on the web timetable.
+const int minimumSlotMinutes = 30;
 
 /// Places the [entries] occurring on [day] in the timetable, as the web notebook does.
 ///

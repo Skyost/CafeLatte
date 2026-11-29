@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays, FileUp, Link2, RefreshCw, Unlink } from '@lucide/vue'
+import { BookOpen, CalendarDays, FileUp, Link2, RefreshCw, Unlink } from '@lucide/vue'
 import { isJournalBusy } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
 
@@ -45,12 +45,18 @@ function upload(event: Event) {
       v-else
       class="connection-card"
     >
-      <h2>Relier mon espace professeur</h2>
-      <p>Ouvrez votre compte Café Latte pour y associer votre établissement.</p>
+      <div class="connection-title">
+        <BookOpen
+          :size="20"
+          aria-hidden="true"
+        />
+        <h2>Relier mon espace professeur</h2>
+      </div>
+      <p>Connectez-vous à votre compte Café Latte pour y relier votre établissement.</p>
       <NuxtLink
         :to="{ path: signIn, query: { suivant: '/carnet/pronote' } }"
         class="button primary"
-      >Se connecter à Café Latte</NuxtLink>
+      >Se connecter par e-mail</NuxtLink>
     </div>
     <details class="connection-card">
       <summary>

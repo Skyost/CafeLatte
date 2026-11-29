@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { holidayZones, publicHolidayTerritories } from '../../packages/shared/calendar.ts'
-import { palette } from '../../packages/shared/palette.ts'
+import { board, palette } from '../../packages/shared/palette.ts'
 
 const root = new URL('../../', import.meta.url)
 const check = process.argv.includes('--check')
@@ -24,21 +24,32 @@ function dartString(value: string) {
   return `'${value.replace(/[\\'$]/g, character => '\\' + character)}'`
 }
 
+/** Check one color and give its CSS custom property name, its CSS value and its Dart value. */
+function color(key: string, value: string) {
+  if (!/^#[0-9a-f]{6}$/.test(value)) throw Error('Expected a hexadecimal color for ' + key)
+  return {
+    css: `  --${key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase())}: ${value.replace(/^#(.)\1(.)\2(.)\3$/, '#$1$2$3')};`,
+    dart: `Color(0xff${value.slice(1)})`
+  }
+}
+
 const scss: string[] = []
 const dart = ['part of \'app_theme.dart\';']
 for (const [theme, colors] of Object.entries(palette)) {
   const properties: string[] = []
   const dartProperties = [`  brightness: Brightness.${theme},`]
   for (const [key, value] of Object.entries(colors)) {
-    if (!/^#[0-9a-f]{6}$/.test(value)) throw Error('Expected a hexadecimal color for ' + key)
-    const cssKey = key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase())
-    const shortHex = value.replace(/^#(.)\1(.)\2(.)\3$/, '#$1$2$3')
-    properties.push(`  --${cssKey}: ${shortHex};`)
-    dartProperties.push(`  ${key}: Color(0xff${value.slice(1)}),`)
+    const { css, dart: dartValue } = color(key, value)
+    properties.push(css)
+    dartProperties.push(`  ${key}: ${dartValue},`)
   }
   scss.push(`@mixin ${theme} {\n${properties.join('\n')}\n}`)
   dart.push(`const _${theme}Palette = LattePalette._(\n${dartProperties.join('\n')}\n);`)
 }
+const boardColors = Object.entries(board).map(([key, value]) => ({ key: 'board' + key[0]!.toUpperCase() + key.slice(1), value }))
+scss.push(`@mixin board {\n${boardColors.map(({ key, value }) => color(key, value).css).join('\n')}\n}`)
+for (const { key, value } of boardColors)
+  dart.push(`/// Class screen background that keeps its color whatever the theme.\nconst ${key} = ${color(key, value).dart};`)
 output('packages/web/app/assets/styles/_palette.scss', 'palette.ts', scss.join('\n\n'))
 output('mobile/lib/design/theme/palette.g.dart', 'palette.ts', dart.join('\n\n'))
 

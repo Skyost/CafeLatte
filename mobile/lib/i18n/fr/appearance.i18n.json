@@ -1,6 +1,6 @@
 {
   "dark": "Sombre",
-  "hint": "Couleurs claires, sombres ou selon le réglage du téléphone.",
+  "hint": "Auto suit le réglage clair ou sombre du téléphone.",
   "light": "Clair",
   "system": "Auto",
   "title": "Apparence"

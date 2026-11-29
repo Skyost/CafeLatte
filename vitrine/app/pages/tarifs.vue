@@ -347,7 +347,7 @@ usePublicPageSeo({
 
   &.featured .plan-icon {
     background: var(--chrome-raised);
-    color: var(--chrome-accent);
+    color: var(--on-chrome-accent);
   }
 
   &.featured > p,
@@ -361,7 +361,7 @@ usePublicPageSeo({
   }
 
   &.featured li svg {
-    color: var(--chrome-accent);
+    color: var(--on-chrome-accent);
   }
 
   &.featured .button {

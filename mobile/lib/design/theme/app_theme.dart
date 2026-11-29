@@ -32,6 +32,7 @@ class LattePalette {
     required this.onChrome,
     required this.onChromeStrong,
     required this.onChromeMuted,
+    required this.onChromeAccent,
     required this.shadow,
   });
 
@@ -107,6 +108,9 @@ class LattePalette {
   /// Secondary text on [chrome].
   final Color onChromeMuted;
 
+  /// Caramel softened with milk, for icons and marks on [chrome].
+  final Color onChromeAccent;
+
   /// Base of shadows and overlays, which darken in both themes.
   final Color shadow;
 
@@ -151,9 +155,6 @@ extension LattePaletteContext on BuildContext {
   /// Palette matching the brightness of the enclosing ForUI theme.
   LattePalette get palette => theme.colors.brightness == Brightness.dark ? LattePalette.dark : LattePalette.light;
 }
-
-/// Green of the class screen, which imitates a real chalkboard whatever the notebook palette.
-const chalkboard = Color(0xff203f35);
 
 /// Accent drawn on the chalkboard.
 const chalkAccent = Color(0xff7e591e);

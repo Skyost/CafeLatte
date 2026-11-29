@@ -2,7 +2,7 @@
 import { ArrowRight, Check, CodeXml } from '@lucide/vue'
 
 const carnetLinks = useCarnetLinks()
-const highlights = ['Utilisation hors-ligne possible', 'Synchronisation optionnelle', 'Export en PDF', 'Logiciel open-source']
+const highlights = ['Utilisable hors ligne', 'Synchronisation facultative', 'Export en PDF', 'Logiciel libre']
 const scenes = [
   {
     time: '7 h 45',

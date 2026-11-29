@@ -143,7 +143,7 @@ function checkout() {
           </p>
           <p v-else-if="sent">
             <template v-if="instance?.emailLoginRestricted">
-              Si {{ address }} est autorisée sur cette instance, vous recevrez un code.
+              Si {{ address }} est autorisée sur ce serveur, vous recevrez un code.
             </template>
             <template v-else>
               Un code temporaire a été demandé pour {{ address }}.
@@ -153,7 +153,7 @@ function checkout() {
             </template>
           </p>
           <p v-else-if="instance?.emailLoginRestricted">
-            Ce carnet est réservé aux adresses e-mail autorisées par la personne qui héberge l’instance.
+            Ce carnet est réservé aux adresses e-mail autorisées par la personne qui héberge ce serveur.
           </p>
           <p v-else-if="props.signup">
             Vérifiez votre adresse e-mail pour retrouver vos cours sur vos appareils.

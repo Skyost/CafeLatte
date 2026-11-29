@@ -1072,7 +1072,7 @@ test('la première carte du compte annonce le résultat de la vérification du p
     json: { enabled: false, active: true, exempt: true }
   }))
   await page.reload()
-  await card.getByRole('status').filter({ hasText: 'Accès offert par cette instance.' }).waitFor()
+  await card.getByRole('status').filter({ hasText: 'Accès offert par ce serveur.' }).waitFor()
   assert.equal(await card.getByRole('button').count(), 0)
 })
 

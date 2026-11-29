@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, BookOpen, CalendarDays, ChevronRight, Copy, HardDrive, LogOut, School, Smartphone } from '@lucide/vue'
+import { ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, Copy, HardDrive, LogOut, School, Smartphone } from '@lucide/vue'
 
 defineProps<{
   schools?: {
@@ -173,7 +173,12 @@ async function copyOrigin() {
         class="account-card"
       >
         <h2><Smartphone :size="20" />Sur plusieurs appareils</h2>
-        <p>Un compte Café Latte permet de retrouver le même agenda sur ordinateur et sur téléphone. Le carnet local reste distinct.</p>
+        <p>Avec un compte Café Latte, vos fiches vous suivent d’un appareil à l’autre. Le carnet local reste distinct.</p>
+        <ul class="account-perks">
+          <li><Check :size="15" />Le même agenda sur ordinateur et sur téléphone</li>
+          <li><Check :size="15" />Des rappels avant vos cours dans l’application mobile</li>
+          <li><Check :size="15" />La liaison facultative avec le cahier de textes PRONOTE</li>
+        </ul>
         <NuxtLink
           v-if="instance?.emailLogin"
           class="text-button"
@@ -249,7 +254,7 @@ async function copyOrigin() {
   height: 3.4rem;
   border-radius: 12px;
   background: var(--chrome-raised);
-  color: var(--chrome-accent);
+  color: var(--on-chrome-accent);
 }
 
 .end-session {
@@ -276,6 +281,12 @@ async function copyOrigin() {
   :deep(p), li { color: var(--muted); font-size: .94rem; }
   h3 + p, h2 + p { margin-top: .35rem; }
   .text-button { margin-top: auto; }
+}
+
+.account-perks {
+  display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none;
+  li { display: flex; align-items: flex-start; gap: .55rem; }
+  svg { flex: none; margin-top: .2rem; color: var(--roast); }
 }
 
 .preference {

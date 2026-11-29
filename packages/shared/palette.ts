@@ -40,6 +40,8 @@ const light = {
   onChromeStrong: '#fffdfa',
   /** Secondary text on `chrome`. */
   onChromeMuted: '#e3d1bc',
+  /** Caramel softened with milk, for icons and marks on `chrome`. */
+  onChromeAccent: '#dab98b',
   /** Base of shadows and overlays, which must darken in both themes. */
   shadow: '#2b1d16'
 } as const
@@ -67,8 +69,17 @@ const dark = {
   onChrome: light.onChrome,
   onChromeStrong: light.onChromeStrong,
   onChromeMuted: light.onChromeMuted,
+  onChromeAccent: light.onChromeAccent,
   shadow: '#000000'
 } as const satisfies Record<keyof typeof light, string>
 
 /** Named colors shared by the web, PDF and native renderers. */
 export const palette = { light, dark } as const
+
+/** Backgrounds of the class screen, which imitate a real board whatever the theme. */
+export const board = {
+  /** Green chalkboard, the default background. */
+  green: '#213f34',
+  /** Blue-grey slate. */
+  slate: '#344454'
+} as const

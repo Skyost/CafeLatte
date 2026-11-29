@@ -118,7 +118,7 @@ export async function requireSubscription(event: H3Event, email: string) {
 export async function checkoutAccount(event: H3Event, email: string) {
   await limit(event, 'billing:' + email, 20, 600000)
   const { appUserId, active, exempt } = await accountStatus(event, email, true)
-  if (exempt) problem(409, 'Accès offert par cette instance.')
+  if (exempt) problem(409, 'Accès offert par ce serveur.')
   if (active) problem(409, 'Votre abonnement est déjà actif.')
   return { appUserId, webKey: instanceConfig(event).billing.webKey }
 }
@@ -127,7 +127,7 @@ export async function checkoutAccount(event: H3Event, email: string) {
 export async function subscriptionPortal(event: H3Event, email: string) {
   await limit(event, 'billing-portal:' + email, 20, 600000)
   const { url, exempt } = await accountStatus(event, email, true)
-  if (exempt) problem(409, 'Accès offert par cette instance.')
+  if (exempt) problem(409, 'Accès offert par ce serveur.')
   if (!url) problem(404, 'Gérez votre abonnement depuis le service utilisé pour l’achat.')
   return { url }
 }

@@ -257,8 +257,8 @@ class AppLocalizations$appearance$fr {
   /// fr: 'Sombre'
   String get dark => 'Sombre';
 
-  /// fr: 'Couleurs claires, sombres ou selon le réglage du téléphone.'
-  String get hint => 'Couleurs claires, sombres ou selon le réglage du téléphone.';
+  /// fr: 'Auto suit le réglage clair ou sombre du téléphone.'
+  String get hint => 'Auto suit le réglage clair ou sombre du téléphone.';
 
   /// fr: 'Clair'
   String get light => 'Clair';
@@ -1606,8 +1606,8 @@ class AppLocalizations$school$fr {
   /// fr: 'À jour dans l’emploi du temps PRONOTE'
   String get timetableUpToDate => 'À jour dans l’emploi du temps PRONOTE';
 
-  /// fr: 'Deux versions à départager dans Mon carnet.'
-  String get twoVersions => 'Deux versions à départager dans Mon carnet.';
+  /// fr: 'Deux versions à départager dans Mon compte.'
+  String get twoVersions => 'Deux versions à départager dans Mon compte.';
 
   /// fr: 'Dissocier'
   String get unlink => 'Dissocier';
@@ -1678,8 +1678,8 @@ class AppLocalizations$signIn$fr {
   /// fr: 'Saisissez les six chiffres du code.'
   String get codeRequired => 'Saisissez les six chiffres du code.';
 
-  /// fr: 'Si l’adresse {text} est autorisée sur cette instance, vous y recevrez un code.'
-  String codeSent({required Object text}) => 'Si l’adresse ${text} est autorisée sur cette instance, vous y recevrez un code.';
+  /// fr: 'Si l’adresse {text} est autorisée sur ce serveur, vous y recevrez un code.'
+  String codeSent({required Object text}) => 'Si l’adresse ${text} est autorisée sur ce serveur, vous y recevrez un code.';
 
   /// fr: 'Adresse e-mail'
   String get email => 'Adresse e-mail';
@@ -1735,8 +1735,8 @@ class AppLocalizations$signIn$fr {
   /// fr: 'Connexion'
   String get title => 'Connexion';
 
-  /// fr: 'Utiliser hors-ligne'
-  String get useOffline => 'Utiliser hors-ligne';
+  /// fr: 'Utiliser hors ligne'
+  String get useOffline => 'Utiliser hors ligne';
 
   /// fr: 'Un instant…'
   String get waiting => 'Un instant…';
@@ -1765,8 +1765,8 @@ class AppLocalizations$subscription$fr {
   /// fr: 'Vérification de l’abonnement…'
   String get checking => 'Vérification de l’abonnement…';
 
-  /// fr: 'Accès offert par cette instance.'
-  String get complimentary => 'Accès offert par cette instance.';
+  /// fr: 'Accès offert par ce serveur.'
+  String get complimentary => 'Accès offert par ce serveur.';
 
   /// fr: 'La synchronisation est gratuite sur ce serveur.'
   String get freeOnServer => 'La synchronisation est gratuite sur ce serveur.';
@@ -1892,7 +1892,7 @@ extension on AppLocalizations {
           'agenda.weekAgenda' => 'Agenda de la semaine',
           'agenda.weekTimetable' => 'Emploi du temps de la semaine',
           'appearance.dark' => 'Sombre',
-          'appearance.hint' => 'Couleurs claires, sombres ou selon le réglage du téléphone.',
+          'appearance.hint' => 'Auto suit le réglage clair ou sombre du téléphone.',
           'appearance.light' => 'Clair',
           'appearance.system' => 'Auto',
           'appearance.title' => 'Apparence',
@@ -2318,7 +2318,7 @@ extension on AppLocalizations {
           'school.teacherUnavailable' => 'La connexion professeur est indisponible sur ce serveur.',
           'school.timetableEmpty' => 'Aucun texte publié dans l’emploi du temps pour cette séance',
           'school.timetableUpToDate' => 'À jour dans l’emploi du temps PRONOTE',
-          'school.twoVersions' => 'Deux versions à départager dans Mon carnet.',
+          'school.twoVersions' => 'Deux versions à départager dans Mon compte.',
           'school.unlink' => 'Dissocier',
           'school.unlinkDescription' => 'Les cours resteront dans le carnet. Leur synchronisation sera interrompue.',
           'school.unlinkTitle' => 'Dissocier cet établissement ?',
@@ -2336,7 +2336,7 @@ extension on AppLocalizations {
           'signIn.code' => 'Code temporaire',
           'signIn.codeHint' => 'Recevez un code de connexion à usage unique, sans mot de passe.',
           'signIn.codeRequired' => 'Saisissez les six chiffres du code.',
-          'signIn.codeSent' => ({required Object text}) => 'Si l’adresse ${text} est autorisée sur cette instance, vous y recevrez un code.',
+          'signIn.codeSent' => ({required Object text}) => 'Si l’adresse ${text} est autorisée sur ce serveur, vous y recevrez un code.',
           'signIn.email' => 'Adresse e-mail',
           'signIn.httpWarning' => 'En HTTP, votre code de connexion et les données du carnet circulent en clair. Utilisez un réseau de confiance.',
           'signIn.invalidEmail' => 'Indiquez une adresse e-mail valide.',
@@ -2355,14 +2355,14 @@ extension on AppLocalizations {
           'signIn.serverSetting' => 'Serveur du carnet',
           'signIn.signIn' => 'Se connecter',
           'signIn.title' => 'Connexion',
-          'signIn.useOffline' => 'Utiliser hors-ligne',
+          'signIn.useOffline' => 'Utiliser hors ligne',
           'signIn.waiting' => 'Un instant…',
           'subscription.accountHint' => ({required Object authority, required Object email}) => 'Sur ${authority}, utilisez le compte ${email}.',
           'subscription.active' => 'Votre carnet synchronisé est actif.',
           'subscription.browserFailed' => 'Impossible d’ouvrir le carnet dans le navigateur.',
           'subscription.check' => 'Vérifier mon abonnement',
           'subscription.checking' => 'Vérification de l’abonnement…',
-          'subscription.complimentary' => 'Accès offert par cette instance.',
+          'subscription.complimentary' => 'Accès offert par ce serveur.',
           'subscription.freeOnServer' => 'La synchronisation est gratuite sur ce serveur.',
           'subscription.inactive' => 'Aucun abonnement actif sur ce serveur.',
           'subscription.manage' => 'Gérer mon abonnement',

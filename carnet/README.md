@@ -40,6 +40,6 @@ Les deux modes Cloudflare utilisent Wrangler en local et partagent la base de `.
 
 L’interface Vue est dans [app/](app/), l’API et les adaptateurs SQLite et D1 dans [server/](server/). Les clients et le serveur échangent des [fiches versionnées](shared/planner.ts). La comparaison avec PRONOTE est implémentée dans [journal.ts](server/utils/journal.ts).
 
-## Note sur l'utilisation des agents de code
+## Note sur l’utilisation des agents de code
 
-Ce projet, a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l'aide d'agents de code. Malgré cette utilisation de l'IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même, écrites à la main !
+Ce projet a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l’aide d’agents de code. Malgré cette utilisation de l’IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même écrites à la main !

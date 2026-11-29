@@ -24,6 +24,7 @@ const _lightPalette = LattePalette._(
   onChrome: Color(0xfff3e9dd),
   onChromeStrong: Color(0xfffffdfa),
   onChromeMuted: Color(0xffe3d1bc),
+  onChromeAccent: Color(0xffdab98b),
   shadow: Color(0xff2b1d16),
 );
 
@@ -49,5 +50,12 @@ const _darkPalette = LattePalette._(
   onChrome: Color(0xfff3e9dd),
   onChromeStrong: Color(0xfffffdfa),
   onChromeMuted: Color(0xffe3d1bc),
+  onChromeAccent: Color(0xffdab98b),
   shadow: Color(0xff000000),
 );
+
+/// Class screen background that keeps its color whatever the theme.
+const boardGreen = Color(0xff213f34);
+
+/// Class screen background that keeps its color whatever the theme.
+const boardSlate = Color(0xff344454);

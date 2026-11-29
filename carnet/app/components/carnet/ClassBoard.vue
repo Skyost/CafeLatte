@@ -619,7 +619,8 @@ async function chooseScreen(event: Event) {
 }
 
 .board-backgrounds {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr));
+  // Two by two, so that the four backgrounds never leave one tile alone on its row.
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   label > span { font-size: .83rem; }
   i { width: 20px; height: 20px; border-radius: 4px; flex: none; display: grid; place-items: center; color: var(--on-chrome-strong); }
   .chalk { background: var(--board-green); } .slate { background: var(--board-slate); }

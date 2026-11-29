@@ -18,6 +18,6 @@ Le carnet fournit les fiches et les actions d’édition aux composants d’agen
 
 Après une modification du socle, lancez `pnpm typecheck` et `pnpm build` à la racine pour vérifier les deux applications. Si vous modifiez les SVG de la marque, `node dev/scripts/brand-assets.ts` régénère les visuels dérivés du web et du mobile avec `rsvg-convert`, ImageMagick (`magick`) et le compilateur vectoriel du compagnon (après `flutter pub get` dans `mobile`). [Vérifications du dépôt](../../README.md#vérifier-une-modification)
 
-## Note sur l'utilisation des agents de code
+## Note sur l’utilisation des agents de code
 
-Ce projet, a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l'aide d'agents de code. Malgré cette utilisation de l'IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même, écrites à la main !
+Ce projet a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l’aide d’agents de code. Malgré cette utilisation de l’IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même écrites à la main !

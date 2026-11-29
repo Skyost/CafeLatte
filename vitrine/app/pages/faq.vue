@@ -56,7 +56,7 @@ const groups: {
       },
       {
         id: 'code',
-        q: 'Je ne reçois pas le code de connexion.',
+        q: 'Que faire si le code de connexion n’arrive pas ?',
         a: [
           'Vérifiez le dossier des indésirables et l’orthographe de l’adresse. Un nouveau code peut être demandé après une minute ; le nombre de demandes est limité pour éviter les abus.',
           'Si aucun e-mail n’arrive, l’envoi n’est peut-être pas encore configuré : contactez l’administrateur du carnet.'
@@ -65,7 +65,7 @@ const groups: {
     ]
   },
   {
-    title: 'Liaison facultative avec PRONOTE',
+    title: 'PRONOTE',
     questions: [
       {
         id: 'sans-pronote',
@@ -101,7 +101,7 @@ const groups: {
       },
       {
         id: 'ent',
-        q: 'Mon établissement passe par un ENT.',
+        q: 'Comment faire si mon établissement passe par un ENT ?',
         a: [
           'Sur le web comme sur mobile, choisissez « QR code », puis ouvrez « Où trouver mon QR code ? ». Vous pouvez y sélectionner votre ENT ou ouvrir votre portail habituel dans votre navigateur.',
           'Identifiez-vous sur votre ENT et ouvrez PRONOTE. Dans l’Espace Professeurs, générez le QR d’ajout de compte mobile, puis revenez le scanner ou l’importer dans Café Latte avec son code à quatre chiffres.'
@@ -117,7 +117,7 @@ const groups: {
       },
       {
         id: 'etablissements',
-        q: 'J’enseigne dans plusieurs établissements.',
+        q: 'Puis-je relier plusieurs établissements ?',
         a: [
           'Ajoutez chaque établissement depuis la rubrique PRONOTE. Chaque cours garde son établissement, et l’agenda peut être filtré par établissement et par classe.'
         ]
@@ -203,9 +203,9 @@ const groups: {
       },
       {
         id: 'deux-appareils',
-        q: 'J’ai modifié la même fiche sur deux appareils.',
+        q: 'Que se passe-t-il si je modifie la même fiche sur deux appareils ?',
         a: [
-          'Les deux versions sont conservées et apparaissent dans Mon carnet, même si l’une a été supprimée. Choisissez celle à garder, puis synchronisez.'
+          'Les deux versions sont conservées et apparaissent dans Mon compte, sur le téléphone, même si l’une a été supprimée. Choisissez celle à garder, puis synchronisez.'
         ]
       },
       {

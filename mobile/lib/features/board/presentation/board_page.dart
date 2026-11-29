@@ -159,7 +159,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
       // A small preview of the board, like the green board heading the web page.
       DecoratedBox(
         decoration: BoxDecoration(
-          color: background == 'slate' ? const Color(0xff344454) : chalkboard,
+          color: background == 'slate' ? boardSlate : boardGreen,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Padding(
@@ -540,7 +540,7 @@ class _ProjectionState extends State<_Projection> {
   @override
   Widget build(BuildContext context) => FScaffold(
     childPad: false,
-    scaffoldStyle: const .delta(backgroundColor: chalkboard),
+    scaffoldStyle: const .delta(backgroundColor: boardGreen),
     header: FHeader.nested(
       title: Text(widget.title, style: TextStyle(color: LattePalette.light.page)),
       style: .delta(

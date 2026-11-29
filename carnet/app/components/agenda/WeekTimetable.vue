@@ -18,6 +18,9 @@ function showSelectedDay() {
 onMounted(showSelectedDay)
 watch(() => dateKey(props.selected), showSelectedDay, { flush: 'post' })
 
+// Shortest height given to an entry, so that the title of a task or a brief event fits, as in the mobile timetable.
+const minimumSlotMinutes = 30
+
 // Split overlapping periods into lanes. Periods crossing midnight are clipped to each day.
 function layout(day: Date) {
   const midnight = new Date(day).setHours(0, 0, 0, 0),
@@ -29,7 +32,7 @@ function layout(day: Date) {
     return {
       item,
       start,
-      end: Math.min(1440, Math.max(start + 15, minute(Date.parse(item.data.end || item.data.start!)))),
+      end: Math.min(1440, Math.max(start + minimumSlotMinutes, minute(Date.parse(item.data.end || item.data.start!)))),
       lane: 0,
       count: 1
     }

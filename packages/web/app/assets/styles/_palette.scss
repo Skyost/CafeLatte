@@ -21,6 +21,7 @@
   --on-chrome: #f3e9dd;
   --on-chrome-strong: #fffdfa;
   --on-chrome-muted: #e3d1bc;
+  --on-chrome-accent: #dab98b;
   --shadow: #2b1d16;
 }
 
@@ -45,5 +46,11 @@
   --on-chrome: #f3e9dd;
   --on-chrome-strong: #fffdfa;
   --on-chrome-muted: #e3d1bc;
+  --on-chrome-accent: #dab98b;
   --shadow: #000;
+}
+
+@mixin board {
+  --board-green: #213f34;
+  --board-slate: #344454;
 }

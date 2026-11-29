@@ -127,7 +127,7 @@ watch(() => route.fullPath, () => {
           <NuxtLink
             :to="carnetLinks.signUp"
             :external="onWebsite"
-          >Ouvrir un carnet</NuxtLink>
+          >Créer mon carnet</NuxtLink>
           <NuxtLink
             :to="carnetLinks.signIn"
             :external="onWebsite"

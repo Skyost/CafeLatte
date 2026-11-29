@@ -37,7 +37,7 @@ class _BoardBackgroundState extends State<BoardBackground> {
       photo = ['bing', 'nasa'].contains(widget.source) ? fetchBoardPhoto(widget.source, widget.origin) : null;
     }
     return ColoredBox(
-      color: widget.source == 'slate' ? const Color(0xff344454) : chalkboard,
+      color: widget.source == 'slate' ? boardSlate : boardGreen,
       child: FutureBuilder<BoardPhoto>(
         key: ValueKey(key),
         future: photo,
@@ -57,7 +57,7 @@ class _BoardBackgroundState extends State<BoardBackground> {
                 Expanded(child: widget.child),
                 if (snapshot.hasData || snapshot.hasError)
                   ColoredBox(
-                    color: chalkboard,
+                    color: boardGreen,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
