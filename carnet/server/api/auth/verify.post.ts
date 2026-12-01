@@ -1,4 +1,5 @@
 import { database } from '#platform'
+import { rememberedWebSessionDays } from '@cafe-latte/web/instance'
 
 export default defineEventHandler(async (event) => {
   const body = event.context.input
@@ -26,8 +27,9 @@ export default defineEventHandler(async (event) => {
   }
   const token = hex(crypto.getRandomValues(new Uint8Array(32)))
   const mobile = body.client === 'mobile'
-  const { mobileSessionDays, webSessionHours } = instanceConfig(event).durations
-  const maxAge = mobile ? mobileSessionDays * 86400 : webSessionHours * 3600
+  const durations = instanceConfig(event).durations
+  const days = mobile ? durations.mobileSessionDays : body.rememberMe === true && rememberedWebSessionDays(durations)
+  const maxAge = days ? days * 86400 : durations.webSessionHours * 3600
   await db.run(
     'INSERT INTO sessions(digest,email,expires) VALUES(?,?,?)',
     await digest(token),

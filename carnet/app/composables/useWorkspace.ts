@@ -259,9 +259,9 @@ function checkConnection() {
 function requestCode(address: string) {
   return action(() => api('auth/request', 'POST', { email: address }))
 }
-function verifyCode(address: string, code: string) {
+function verifyCode(address: string, code: string, rememberMe: boolean) {
   return action(async () => {
-    const result = await api<{ email: string }>('auth/verify', 'POST', { email: address, code })
+    const result = await api<{ email: string }>('auth/verify', 'POST', { email: address, code, rememberMe })
     await account(result.email)
   })
 }

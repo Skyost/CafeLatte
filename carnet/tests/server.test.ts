@@ -55,6 +55,7 @@ for (const paid of [false, true])
             CAFELATTE_PUBLIC_ORIGIN: appOrigin,
             CAFELATTE_SENTRY_DSN: '',
             CAFELATTE_LOGIN_CODE_MINUTES: '4',
+            CAFELATTE_REMEMBERED_WEB_SESSION_DAYS: paid ? '12' : '0',
             CAFELATTE_REVENUECAT_SECRET_KEY: 'sk_fixture',
             CAFELATTE_REVENUECAT_PROJECT_ID: 'proj_fixture',
             CAFELATTE_BILLING_DISPLAY_PRICE: '2,75 €',
@@ -158,7 +159,7 @@ for (const paid of [false, true])
         amount: paid ? '2,75 €' : null,
         period: paid ? 'par mois' : null
       })
-      async function login(email: string, mobile: boolean) {
+      async function login(email: string, mobile: boolean, rememberMe?: boolean) {
         const req = await api('auth/request', 'POST', { email })
         assert.equal(req.status, 200, await req.text())
         const db = new DatabaseSync(join(dir, 'db'))
@@ -174,19 +175,38 @@ for (const paid of [false, true])
           .replace(/=\r?\n/g, '')
           .match(/^(\d{6})\r?$/m)?.[1]
         assert.ok(code, 'Code reçu par SMTP')
-        const response = await api('auth/verify', 'POST', { email, code, client: mobile ? 'mobile' : 'web' })
+        const before = Date.now()
+        const response = await api('auth/verify', 'POST', { email, code, client: mobile ? 'mobile' : 'web', rememberMe })
+        const after = Date.now()
         assert.equal(response.status, 200)
         const data = await response.json()
         assert.equal(data.email, email)
         assert.equal((await api('auth/verify', 'POST', { email, code })).status, 401)
-        if (mobile) return { Authorization: 'Bearer ' + data.token } as Record<string, string>
+        const expectedDays = mobile ? instance.durations.mobileSessionDays : paid && rememberMe && 12
+        const maxAge = expectedDays ? expectedDays * 86400 : instance.durations.webSessionHours * 3600
+        const cookie = response.headers.get('set-cookie')?.split(';')[0]
+        const token = mobile ? data.token : cookie?.split('=')[1]
+        const sessions = new DatabaseSync(join(dir, 'db'), { readOnly: true })
+        try {
+          const row = sessions.prepare('SELECT expires FROM sessions WHERE digest=?').get(createHash('sha256').update(token).digest('hex'))
+          assert.ok(row && Number(row.expires) >= before + maxAge * 1000 && Number(row.expires) <= after + maxAge * 1000)
+        }
+        finally { sessions.close() }
+        if (mobile) {
+          assert.equal(cookie, undefined)
+          return { Authorization: 'Bearer ' + data.token } as Record<string, string>
+        }
         assert.equal(data.token, undefined)
         assert.match(response.headers.get('set-cookie')!, /HttpOnly/i)
-        assert.ok(response.headers.get('set-cookie')!.includes('Max-Age=' + instance.durations.webSessionHours * 3600 + ';'))
-        return { Cookie: response.headers.get('set-cookie')!.split(';')[0]! } as Record<string, string>
+        assert.ok(response.headers.get('set-cookie')!.includes('Max-Age=' + maxAge + ';'))
+        return { Cookie: cookie! } as Record<string, string>
       }
       const teacher = await login('enseignant@example.invalid', false),
-        second = await login('collegue@example.invalid', true)
+        second = await login('collegue@example.invalid', true, true)
+      const personal = await login('enseignant@example.invalid', false, true)
+      assert.equal((await api('auth/me', 'GET', undefined, personal)).status, 200)
+      assert.equal((await api('auth/logout', 'POST', {}, personal)).status, 200)
+      assert.equal((await api('auth/me', 'GET', undefined, personal)).status, 401)
       const path = 'items/' + randomUUID(),
         create = {
           baseRevision: 0,

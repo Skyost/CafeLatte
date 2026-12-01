@@ -33,6 +33,7 @@ export interface PublicInstance {
     loginCodeMinutes: number
     loginRequestWindowMinutes: number
     webSessionHours: number
+    rememberedWebSessionDays: number
     mobileSessionDays: number
     teacherPinMinutes: number
     unusedFileHours: number
@@ -46,4 +47,10 @@ export interface PublicInstance {
     providers: string | null
     retention: string | null
   }
+}
+
+/** Duration offered on personal browsers, only when longer than a standard session. */
+export function rememberedWebSessionDays(durations?: PublicInstance['durations']) {
+  if (durations && durations.rememberedWebSessionDays * 24 > durations.webSessionHours)
+    return durations.rememberedWebSessionDays
 }

@@ -3,12 +3,14 @@ import Button from 'openvue/button'
 import InputText from 'openvue/inputtext'
 import { ArrowLeft, ArrowRight, BookOpen, Info, KeyRound, Mail } from '@lucide/vue'
 import { errorText } from '~/utils/planner'
-import { durationLabel } from '@cafe-latte/web/instance'
+import { durationLabel, rememberedWebSessionDays } from '@cafe-latte/web/instance'
 
 const { purchase } = useNotebookBilling()
 const props = defineProps<{ signup?: boolean }>()
 const { mode, hasLocalNotebook, email, requestCode, verifyCode, openLocal, logout, accountRequest, busy } = useWorkspace()
 const { instance, refresh: reloadInstance, paid, status, price, period, notice } = usePublicOffer()
+const rememberMe = ref(false)
+const rememberDays = computed(() => rememberedWebSessionDays(instance.value?.durations))
 const route = useRoute()
 const localOnly = computed(() => route.query.carnet === 'local')
 const address = ref(''),
@@ -96,11 +98,12 @@ function submit() {
       document.querySelector<HTMLInputElement>('#login-code')?.focus()
       return
     }
-    await verifyCode(address.value.trim(), code.value.trim())
+    await verifyCode(address.value.trim(), code.value.trim(), rememberMe.value && !!rememberDays.value)
   })
 }
 function resetCode() {
   sent.value = false
+  rememberMe.value = false
   code.value = ''
   message.value = ''
 }
@@ -288,6 +291,16 @@ function checkout() {
             placeholder="000000"
             required
           />
+          <label
+            v-if="sent && rememberDays"
+            class="check-label"
+          >
+            <input
+              v-model="rememberMe"
+              type="checkbox"
+            >
+            <span>Rester connecté pendant {{ durationLabel(rememberDays, 'day') }} sur mon appareil personnel</span>
+          </label>
           <Button
             type="submit"
             :disabled="disabled || mode === 'loading'"

@@ -52,6 +52,7 @@ test('les dispenses de paiement sont privées à une instance et indépendantes 
 
 test('une instance peut adapter une durée et son hébergeur en conservant les autres valeurs', () => {
   const defaults = defineCafeLatteConfig({})({})
+  assert.equal(defaults.durations.rememberedWebSessionDays, 30)
   const config = defineCafeLatteConfig({
     durations: {
       loginCodeMinutes: 3

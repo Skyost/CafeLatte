@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { durationLabel } from '@cafe-latte/web/instance'
+import { durationLabel, rememberedWebSessionDays } from '@cafe-latte/web/instance'
 
 const { data: instance, error, refresh } = usePublicInstance()
 const durations = computed(() => instance.value?.durations)
+const rememberDays = computed(() => rememberedWebSessionDays(durations.value))
 usePublicPageSeo({
   title: 'Politique de confidentialité · Café Latte',
   description: 'Où sont conservées vos fiches, ce que partagent vos appareils et comment exercer vos droits sur ce serveur.'
@@ -75,7 +76,11 @@ usePublicPageSeo({
             <dd>Valable {{ durationLabel(durations.loginCodeMinutes, 'minute') }}, utilisable une fois. La base de données conserve une empreinte du code.</dd>
             <dt>Session</dt>
             <dd>
-              {{ durationLabel(durations.webSessionHours, 'hour') }} sur le web et {{ durationLabel(durations.mobileSessionDays, 'day') }} sur mobile. Le serveur conserve une empreinte du jeton de session.
+              Sur le web, la session dure {{ durationLabel(durations.webSessionHours, 'hour') }}.
+              <template v-if="rememberDays">
+                Si vous choisissez de rester connecté sur votre appareil personnel, elle dure {{ durationLabel(rememberDays, 'day') }}.
+              </template>
+              Sur mobile, elle dure {{ durationLabel(durations.mobileSessionDays, 'day') }}. Vous pouvez vous déconnecter à tout moment. Le serveur conserve une empreinte du jeton de session.
               Le navigateur utilise le cookie de connexion <code>cafe_session</code>.
             </dd>
             <dt>Demandes de code</dt>

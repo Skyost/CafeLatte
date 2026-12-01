@@ -31,7 +31,11 @@ async function mockSignIn(page: Page, offerMode: 'free' | 'revenuecat') {
       '/api/items': { items: [] },
       '/api/integrations/pronote': { connected: false },
       '/api/integrations/teacher': { schools: [] },
-      '/api/instance': { emailLogin: true, offer: { mode: offerMode, available: true } },
+      '/api/instance': {
+        emailLogin: true,
+        durations: { loginCodeMinutes: 10, webSessionHours: 8, rememberedWebSessionDays: 30 },
+        offer: { mode: offerMode, available: true }
+      },
       '/api/billing': { enabled: true, active: false }
     }
     await route.fulfill({ json: responses[path] ?? {} })
@@ -49,11 +53,16 @@ test('la connexion ouvre la rubrique demandée après le code ou avec une sessio
   await page.getByRole('button', { name: 'Recevoir un code' }).click()
   const code = page.getByLabel('Code de connexion')
   const verify = page.getByRole('button', { name: 'Vérifier le code' })
+  const remember = page.getByRole('checkbox', { name: /Rester connecté pendant 30 jours/ })
+  assert.equal(await remember.isChecked(), false)
+  await remember.check()
   await code.fill('000000')
   await verify.click()
   await page.getByRole('alert').waitFor()
   await code.fill('123456')
+  const verification = page.waitForRequest(request => new URL(request.url()).pathname === '/api/auth/verify')
   await verify.click()
+  assert.equal((await verification).postDataJSON().rememberMe, true)
   await page.waitForURL(origin + '/carnet/notes')
 
   await page.goto(origin + '/connexion')

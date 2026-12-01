@@ -1,5 +1,5 @@
 import { accountEmail } from './email/address.ts'
-import { renderLoginCode, loginCodeParams } from './email/message.ts'
+import { loginCodeParams, renderLoginCode } from './email/message.ts'
 
 /** Environment supplied by Node or by the current Worker's request. Bindings can also be objects. */
 export type InstanceEnvironment = Record<string, unknown>
@@ -78,8 +78,10 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[], exemptEmai
       loginCodeMinutes: Number(read('LOGIN_CODE_MINUTES') || 10),
       /** Minutes in the email and IP request-counting window. */
       loginRequestWindowMinutes: Number(read('LOGIN_REQUEST_WINDOW_MINUTES') || 15),
-      /** Hours before a browser sign-in expires. */
+      /** Hours before a standard browser sign-in expires. */
       webSessionHours: Number(read('WEB_SESSION_HOURS') || 8),
+      /** Days before an explicitly remembered browser sign-in expires. Zero disables the option. */
+      rememberedWebSessionDays: Number(read('REMEMBERED_WEB_SESSION_DAYS') || 30),
       /** Days before a mobile bearer token expires. */
       mobileSessionDays: Number(read('MOBILE_SESSION_DAYS') || 30),
       /** Minutes allowed to complete a PRONOTE PIN challenge. */
@@ -206,6 +208,7 @@ export function defineCafeLatteConfig({ access, billing, ...overrides }: Overrid
     if (!mailDrivers.includes(config.email.driver)) throw new Error('Valeur invalide pour CAFELATTE_MAIL_DRIVER.')
     if (!billingModes.includes(config.billing.mode)) throw new Error('Valeur invalide pour CAFELATTE_BILLING_MODE.')
     for (const [name, value] of Object.entries(config.durations)) {
+      if (name === 'rememberedWebSessionDays' && value === 0) continue
       if (!Number.isSafeInteger(value) || value < 1 || !Number.isSafeInteger(Date.now() + value * 86_400_000))
         throw new Error(`Durée invalide dans cafe-latte.config.ts : ${name}. Indiquez un entier positif.`)
     }
