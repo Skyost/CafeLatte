@@ -57,6 +57,16 @@ export function lessonBody(data: Partial<ItemData>) {
     .join('\n\n')
 }
 
+/** Whether a lesson has content of its own: a title, some text or a document, in any of its blocks. */
+export function hasLessonContent(data: Partial<ItemData>) {
+  return data.kind === 'lesson' && Boolean(
+    data.lessonTitle?.trim()
+    || lessonBody(data).trim()
+    || data.attachments?.length
+    || data.additionalContents?.some(block => block.attachments?.length)
+  )
+}
+
 /** Replace the item's blocks and update the primary block's plain-text representation. */
 export function setBlocks(data: ItemData, blocks: JournalBlock[]) {
   const first = blocks[0]

@@ -17,7 +17,8 @@ const week: AgendaEntry[][] = [
       title: 'Mathématiques',
       group: '6ᵉ B',
       location: '203',
-      lessonTitle: 'Fractions et partages'
+      lessonTitle: 'Fractions et partages',
+      filled: true
     },
     {
       id: 'paralleles',
@@ -27,7 +28,8 @@ const week: AgendaEntry[][] = [
       title: 'Mathématiques',
       group: '5ᵉ A',
       location: '201',
-      lessonTitle: 'Droites parallèles'
+      lessonTitle: 'Droites parallèles',
+      filled: true
     }
   ],
   [
@@ -39,7 +41,8 @@ const week: AgendaEntry[][] = [
       title: 'Mathématiques',
       group: '5ᵉ B',
       location: '203',
-      lessonTitle: 'Triangles et constructions'
+      lessonTitle: 'Triangles et constructions',
+      filled: true
     },
     {
       id: 'reunion',
@@ -60,7 +63,8 @@ const week: AgendaEntry[][] = [
       title: 'Mathématiques',
       group: '5ᵉ A',
       location: '201',
-      lessonTitle: 'Les nombres relatifs'
+      lessonTitle: 'Les nombres relatifs',
+      filled: true
     }
   ],
   [
@@ -72,7 +76,8 @@ const week: AgendaEntry[][] = [
       title: 'Mathématiques',
       group: '4ᵉ A',
       location: '203',
-      lessonTitle: 'Calcul littéral'
+      lessonTitle: 'Calcul littéral',
+      filled: true
     }
   ],
   [
@@ -84,7 +89,8 @@ const week: AgendaEntry[][] = [
       title: 'Mathématiques',
       group: '6ᵉ B',
       location: '203',
-      lessonTitle: 'Comparer des fractions'
+      lessonTitle: 'Comparer des fractions',
+      filled: true
     },
     {
       id: 'conseil',

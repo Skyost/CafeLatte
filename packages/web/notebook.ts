@@ -55,5 +55,7 @@ export interface AgendaEntry {
   hidden?: boolean
   lessonTitle?: string
   summary?: string
+  /** The lesson has content of its own, as opposed to a bare timetable slot. */
+  filled?: boolean
   work?: { text: string, due?: string }[]
 }

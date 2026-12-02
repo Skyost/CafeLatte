@@ -62,6 +62,10 @@ const services = computed(() => {
               :size="13"
             />
             {{ entry.category || kindNames[entry.kind] }}
+            <span
+              v-if="entry.filled"
+              class="filled"
+            ><Check :size="12" />Contenu saisi</span>
           </span>
           <strong class="event-title">{{ entry.title }}</strong>
           <span
@@ -203,6 +207,18 @@ button.timeline-row:hover {
   &.task {
     color: var(--crema);
   }
+}
+
+.filled {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  margin-left: 4px;
+  padding: 1px 7px 1px 5px;
+  border-radius: 999px;
+  background: var(--foam);
+  color: var(--roast);
+  font-weight: 600;
 }
 
 .event-body small {

@@ -94,6 +94,26 @@ class AgendaTile extends StatelessWidget with FTileMixin {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text([details, ...extra].join('\n')),
+          if (hasLessonContent(entry.data))
+            Container(
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.fromLTRB(5, 1, 7, 1),
+              decoration: BoxDecoration(
+                color: context.palette.foam,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 3,
+                children: [
+                  Icon(FLucideIcons.check, size: 12, color: context.palette.roast),
+                  Text(
+                    translations.agenda.filled,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.roast),
+                  ),
+                ],
+              ),
+            ),
           if (content.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -548,9 +568,10 @@ class _Period extends StatelessWidget {
       if (entry.data['location'] case final String room when room.isNotEmpty) room,
     ].join(' · ');
     final String? notice = entry.timetableNotice;
+    final bool filled = hasLessonContent(entry.data);
     final TextStyle small = TextStyle(fontSize: 11, height: 1.2, color: text);
     return FTappable(
-      semanticsLabel: [?notice, if (entry.hidden) translations.agenda.hiddenLesson, entry.title, hours, place].where((part) => part.isNotEmpty).join(' · '),
+      semanticsLabel: [?notice, if (entry.hidden) translations.agenda.hiddenLesson, entry.title, hours, place, if (filled) translations.agenda.filled].where((part) => part.isNotEmpty).join(' · '),
       onPress: onPress,
       child: Container(
         margin: const EdgeInsets.all(1.5),
@@ -561,42 +582,74 @@ class _Period extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           border: Border(left: BorderSide(color: event ? palette.caramel : palette.roast, width: 3)),
         ),
-        child: ExcludeSemantics(
-          // Short entries show their first lines only; the container clips the rest.
-          child: OverflowBox(
-            alignment: Alignment.topLeft,
-            maxHeight: double.infinity,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (notice != null)
-                  Text(
-                    notice,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: small.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                Text(
-                  entry.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.2,
-                    fontWeight: FontWeight.w700,
-                    color: text,
-                    decoration: cancelled ? TextDecoration.lineThrough : null,
-                  ),
+        child: Stack(
+          // The container clips the corner to its rounded edge.
+          clipBehavior: Clip.none,
+          children: [
+            ExcludeSemantics(
+              // Short entries show their first lines only; the container clips the rest.
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                maxHeight: double.infinity,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (notice != null)
+                      Text(
+                        notice,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: small.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    Text(
+                      entry.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                        color: text,
+                        decoration: cancelled ? TextDecoration.lineThrough : null,
+                      ),
+                    ),
+                    Text(hours, maxLines: 1, softWrap: false, style: small),
+                    if (entry.hidden) Text(translations.agenda.hiddenLesson, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                    if (place.isNotEmpty) Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                  ],
                 ),
-                Text(hours, maxLines: 1, softWrap: false, style: small),
-                if (entry.hidden) Text(translations.agenda.hiddenLesson, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
-                if (place.isNotEmpty) Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
-              ],
+              ),
             ),
-          ),
+            // A folded corner, like the dog-ear of a page already written on. It takes no room from the text.
+            if (filled)
+              Positioned(
+                top: -3,
+                right: -4,
+                child: CustomPaint(size: const Size.square(7), painter: _FoldedCorner(palette.caramel)),
+              ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// The triangle of a folded corner, at the top right of a lesson with content.
+class _FoldedCorner extends CustomPainter {
+  _FoldedCorner(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+    Path()
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height)
+      ..close(),
+    Paint()..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_FoldedCorner old) => old.color != color;
 }

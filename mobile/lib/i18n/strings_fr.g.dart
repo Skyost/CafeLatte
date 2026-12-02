@@ -206,6 +206,9 @@ class AppLocalizations$agenda$fr {
   /// fr: 'Cours masqué'
   String get hiddenLesson => 'Cours masqué';
 
+  /// fr: 'Contenu saisi'
+  String get filled => 'Contenu saisi';
+
   /// fr: 'Masquer les jours de week-end libres toute l’année'
   String get hideEmptyWeekends => 'Masquer les jours de week-end libres toute l’année';
 
@@ -2149,6 +2152,7 @@ extension on AppLocalizations {
           'agenda.filtersTitle' => 'Filtres de l’agenda',
           'agenda.group' => 'Classe',
           'agenda.hiddenLesson' => 'Cours masqué',
+          'agenda.filled' => 'Contenu saisi',
           'agenda.hideEmptyWeekends' => 'Masquer les jours de week-end libres toute l’année',
           'agenda.homeworkLabel' => 'Travail à faire   ',
           'agenda.morning' => 'Matinée',
@@ -2641,10 +2645,10 @@ extension on AppLocalizations {
           'school.linkTeacherAccount' => 'Relier mon compte professeur',
           'school.linkTeacherAccountShort' => 'Relier le compte professeur',
           'school.linkToPublish' => 'Reliez votre compte professeur pour publier dans le cahier de cet établissement.',
-          'school.linked' => ({required Object changed}) => 'Compte professeur relié. ${changed} cours ajouté(s) ou actualisé(s).',
           _ => null,
         } ??
         switch (path) {
+          'school.linked' => ({required Object changed}) => 'Compte professeur relié. ${changed} cours ajouté(s) ou actualisé(s).',
           'school.mode' => 'Mode de connexion',
           'school.noReadableQr' => 'Aucun QR lisible dans cette image.',
           'school.notPublished' => 'Non publié',

@@ -7,6 +7,14 @@ import 'package:sqlite3/sqlite3.dart';
 /// Whether PRONOTE has explicitly disabled edits for this lesson.
 bool journalIsReadOnly(Object? access) => access == 'locked';
 
+/// Whether a lesson has content of its own: a title, some text or a document, in any of its blocks.
+bool hasLessonContent(Json data) =>
+    data['kind'] == 'lesson' &&
+    ((data['lessonTitle'] as String? ?? '').trim().isNotEmpty ||
+        lessonBody(data).trim().isNotEmpty ||
+        (data['attachments'] as List? ?? []).isNotEmpty ||
+        (data['additionalContents'] as List? ?? []).whereType<Map<dynamic, dynamic>>().any((block) => (block['attachments'] as List? ?? []).isNotEmpty));
+
 /// Assemble a plain-text preview of all content blocks.
 String lessonBody(Json data) {
   final parts = <String>[data['content'] as String? ?? ''];

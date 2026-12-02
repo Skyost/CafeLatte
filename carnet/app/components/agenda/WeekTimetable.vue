@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { timetableNotice } from '#shared/planner'
+import { hasLessonContent } from '#shared/journal-blocks'
 import { Plus } from '@lucide/vue'
 import type { AgendaHoliday } from '@cafe-latte/web/notebook'
 import type { PlannerItem } from '~/composables/useWorkspace'
@@ -126,14 +127,14 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
             :key="s.item.id"
             type="button"
             class="period"
-            :class="[s.item.data.kind, { cancelled: s.item.data.sourceStatus === 'cancelled' }]"
+            :class="[s.item.data.kind, { cancelled: s.item.data.sourceStatus === 'cancelled', filled: hasLessonContent(s.item.data) }]"
             :style="{
               top: ((s.start / 60 - first) * 100) / hours.length + '%',
               height: (((s.end - s.start) / 60) * 100) / hours.length + '%',
               left: (s.lane * 100) / s.count + '%',
               width: 100 / s.count + '%',
             }"
-            :title="[s.item.hiddenByRule || s.item.data.hidden ? 'Cours masqué' : '', timetableNotice(s.item.data), s.item.data.title, s.item.data.group, s.item.data.location].filter(Boolean).join(' · ')"
+            :title="[s.item.hiddenByRule || s.item.data.hidden ? 'Cours masqué' : '', timetableNotice(s.item.data), s.item.data.title, s.item.data.group, s.item.data.location, hasLessonContent(s.item.data) ? 'Contenu saisi' : ''].filter(Boolean).join(' · ')"
             @click="$emit('edit', s.item)"
             @pointerenter="$emit('prepare', s.item)"
             @focus="$emit('prepare', s.item)"
@@ -146,6 +147,10 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
             }}<template v-if="s.item.data.end"> – {{ hour(s.item.data.end) }}</template></small>
             <span v-if="s.item.hiddenByRule || s.item.data.hidden">Cours masqué</span>
             <span>{{ [s.item.data.group, s.item.data.location].filter(Boolean).join(' · ') }}</span>
+            <span
+              v-if="hasLessonContent(s.item.data)"
+              class="sr-only"
+            >Contenu saisi</span>
           </button>
         </div>
       </div>
@@ -327,6 +332,18 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
 
     .period-status {
       font-weight: 700;
+    }
+
+    // A folded corner, like the dog-ear of a page already written on. It takes no room from the text.
+    &.filled::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 0.45rem;
+      height: 0.45rem;
+      background: var(--caramel);
+      clip-path: polygon(0 0, 100% 0, 100% 100%);
     }
 
     &.cancelled {
