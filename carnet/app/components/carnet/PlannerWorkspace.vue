@@ -16,7 +16,7 @@ const {
   refresh,
   refreshFeed,
   feedConnected,
-  reloadItems,
+  adoptItem,
   restoreSession,
   checkConnection,
   connectionLost,
@@ -76,6 +76,20 @@ const editor = ref<{
 // Each opening gets a fresh editor, including when a copy replaces the entry being viewed.
 const editorRun = ref(0)
 watch(editor, () => editorRun.value++)
+// The reading dialog only appears once a lesson takes a while to come back from PRONOTE.
+const readingShown = ref(false)
+watch(() => editor.value?.loading, (loading) => {
+  if (!loading) readingShown.value = false
+})
+// Hovering a lesson signs in to its school ahead of the click, at most once every few minutes.
+const prepared = new Map<string, number>()
+function prepare(item: PlannerItem) {
+  const school = item.data.schoolId
+  if (mode.value !== 'account' || item.data.kind !== 'lesson' || !school || Date.now() - (prepared.get(school) ?? 0) < 3 * 60_000) return
+  prepared.set(school, Date.now())
+  // Without a warm-up, the lesson simply signs in when it opens.
+  accountRequest('integrations/teacher', 'POST', { action: 'warm', schoolId: school }).catch(() => undefined)
+}
 const { notice: feedback, tell, dismiss, deleted } = useNotice()
 const searching = ref(false)
 const visibleItems = computed(() => items.value.filter(i => !i.deleted))
@@ -157,6 +171,10 @@ async function edit(item: PlannerItem) {
   editor.value = { ...model, loading: read }
   if (!read) return
   const opening = editor.value
+  // A quick read opens the editor directly, without flashing the reading dialog first.
+  const slow = setTimeout(() => {
+    if (editor.value === opening) readingShown.value = true
+  }, 400)
   let notice = ''
   let reconnectPortal: string | undefined
   try {
@@ -165,8 +183,9 @@ async function edit(item: PlannerItem) {
       journalMissing?: boolean
       categoryState?: string
       fields: Record<string, { state: string }>
+      item?: PlannerItem
     }>('integrations/teacher', 'POST', { action: 'read', itemId: item.id, preferCalendar: true })
-    await reloadItems()
+    if (result.item) adoptItem(result.item)
     const stored = items.value.find(i => i.id === item.id) ?? item
     const readOnly = journalIsReadOnly(result.journalAccess ?? stored.data.journalAccess)
     if (!readOnly && result.journalMissing)
@@ -183,6 +202,9 @@ async function edit(item: PlannerItem) {
   catch (error) {
     reconnectPortal = teacherReconnectPortal(error)
     notice = errorText(error)
+  }
+  finally {
+    clearTimeout(slow)
   }
   if (editor.value === opening)
     editor.value = { ...model, item: items.value.find(i => i.id === item.id) || item, notice, reconnectPortal }
@@ -282,6 +304,8 @@ useHead({
   <div
     v-else
     class="workspace"
+    :class="{ reading: editor?.loading }"
+    :aria-busy="editor?.loading ? 'true' : undefined"
   >
     <a
       class="skip"
@@ -366,6 +390,7 @@ useHead({
         :items="visibleItems"
         @select="day = $event"
         @edit="edit"
+        @prepare="prepare"
         @add="add"
         @notes="go('notes')"
         @toggle="toggle"
@@ -395,7 +420,7 @@ useHead({
       @close="journalItemId = ''"
     />
     <LatteDialog
-      v-if="editor?.loading"
+      v-if="editor?.loading && readingShown"
       :visible="true"
       title="Cahier de textes"
       @update:visible="editor = undefined"
@@ -405,7 +430,7 @@ useHead({
       </p>
     </LatteDialog>
     <EntryEditor
-      v-else-if="editor"
+      v-else-if="editor && !editor.loading"
       :key="editorRun"
       :notice="editor.notice"
       :reconnect-portal="editor.reconnectPortal"
@@ -434,6 +459,11 @@ useHead({
   display: grid;
   grid-template-columns: 235px minmax(0, 1fr);
   min-height: 100svh;
+
+  // A lesson is being read before its editor opens.
+  &.reading {
+    cursor: progress;
+  }
 }
 
 .work-content {

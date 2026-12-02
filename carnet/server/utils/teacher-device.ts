@@ -144,6 +144,11 @@ function withTeacherSession<T>(
   )
 }
 
+/** Sign in ahead of a lesson read, so opening the lesson reuses a ready session. */
+export async function warmTeacherDevice(event: H3Event, db: Database, email: string, school: DeviceSchool) {
+  await withTeacherSession(event, db, email, school, async () => undefined)
+}
+
 /** Import the timetable using the teacher's linked device credentials. */
 export async function refreshTeacherDevice(event: H3Event, db: Database, email: string, school: DeviceSchool) {
   return withTeacherSession(event, db, email, school, async (sdk, session) => {

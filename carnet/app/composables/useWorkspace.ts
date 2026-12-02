@@ -337,6 +337,14 @@ async function mutate(data: ItemData, id: string, base: number, deleted = false)
   }
   return item
 }
+/** Keep a newer copy of an entry returned by the server, such as a lesson just read from PRONOTE. */
+function adoptItem(item: PlannerItem) {
+  if (mode.value !== 'account') return
+  ++refreshId
+  const current = records.value.find(x => x.id === item.id)
+  if (!current || current.revision < item.revision)
+    records.value = [...records.value.filter(x => x.id !== item.id), item]
+}
 /** A deferred background exchange will be retried; surface failures that require attention. */
 function syncAfterSave(saved: string) {
   const session = generation
@@ -535,6 +543,7 @@ export function useWorkspace() {
     accountRequest: api,
     notebookSession,
     reloadItems: loadRemote,
+    adoptItem,
     restoreSession,
     email,
     mode,

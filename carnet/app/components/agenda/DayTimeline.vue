@@ -6,7 +6,7 @@ import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { schoolName } from '~/utils/planner'
 
 const props = defineProps<{ day: Date, items: PlannerItem[], showSchool: boolean }>()
-const emit = defineEmits<{ edit: [PlannerItem] }>()
+const emit = defineEmits<{ edit: [PlannerItem], prepare: [PlannerItem] }>()
 function contentTypes(data: ItemData) {
   if (data.kind !== 'lesson') return ''
   const names = [...new Set(data.lessonCategories?.map(block => block.name))]
@@ -36,5 +36,6 @@ const entries = computed(() => props.items.map((item) => {
     :day="day"
     :entries="entries"
     :open="entry => emit('edit', entry.item)"
+    :prepare="entry => emit('prepare', entry.item)"
   />
 </template>

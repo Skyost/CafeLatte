@@ -74,22 +74,11 @@ async function readPublishedLesson(
     link.identity
   )
   if (!feed && !link.device) requireDevice(link.portal)
-  if (refreshFeed && feed && Date.now() - feed.last_refresh > 60000) {
-    await limit(event, 'refresh-feed:' + email, 10, 600000)
-    await syncFeed(event, email, feed.url, link)
-    await db.run(
-      'UPDATE teacher_links SET last_refresh=? WHERE email=? AND identity=? AND url=?',
-      Date.now(),
-      email,
-      link.identity,
-      feed.url
-    )
-  }
-  const item = await journalItem(db, email, id)
-  const { data } = item
-  const source = (data.sourceSnapshot as typeof data | undefined) || data
   let rateLimited = false
-  if (link.device && source.start) {
+  async function readDirect() {
+    const item = await journalItem(db, email, id)
+    const source = (item.data.sourceSnapshot as typeof item.data | undefined) || item.data
+    if (!link.device || !source.start) return
     try {
       const direct = await exchangeDeviceJournal(event, db, email, link, item, { action: 'read' })
       if (direct) return direct
@@ -102,6 +91,23 @@ async function readPublishedLesson(
       rateLimited = isError(error) && error.statusCode === 429
     }
   }
+  // The notebook refreshes the calendar on its own. Downloading it here only helps when the
+  // direct read cannot place the lesson, for instance after it moved in PRONOTE.
+  let direct = await readDirect()
+  if (!direct && refreshFeed && feed && Date.now() - feed.last_refresh > 60000) {
+    await limit(event, 'refresh-feed:' + email, 10, 600000)
+    await syncFeed(event, email, feed.url, link)
+    await db.run(
+      'UPDATE teacher_links SET last_refresh=? WHERE email=? AND identity=? AND url=?',
+      Date.now(),
+      email,
+      link.identity,
+      feed.url
+    )
+    if (link.device && !rateLimited) direct = await readDirect()
+  }
+  if (direct) return direct
+  const { data } = await journalItem(db, email, id)
   const journal = calendarJournal((data.sourceDescription as string) || '')
   const local = { content: data.content || '', homework: data.homework || '' }
   const remote = {
@@ -146,6 +152,13 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
       problem(400, (error as Error).message)
     }
   }
+  if (input.action === 'warm') {
+    // Outside the journal lock, so a lesson opened right after the warm-up is never told to wait.
+    await limit(event, 'warm-teacher:' + email, 30, 600000)
+    const link = (await schoolsFor(db, email)).find(s => s.identity === input.schoolId)
+    if (link?.device) await warmTeacherDevice(event, db, email, link)
+    return { ready: Boolean(link?.device) }
+  }
   return journalLock(db, email, async () => {
     if (deviceActions.includes(input.action)) return pairDevice(event, email, input)
     const schools = await schoolsFor(db, email)
@@ -163,7 +176,11 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
       if (!source.start) problem(409, 'Cette séance doit avoir une date.')
       return teacherDeviceResource(event, db, email, link, source.start, source.group || '', input.name)
     }
-    if (input.action === 'read') return readPublishedLesson(event, db, email, item.id, link, input.preferCalendar === true || !link.device)
+    if (input.action === 'read') {
+      const result = await readPublishedLesson(event, db, email, item.id, link, input.preferCalendar === true || !link.device)
+      // The read may update the lesson. Returning it lets the editor open without reloading the notebook.
+      return { ...result, item: await journalItem(db, email, item.id) }
+    }
     if (link.device) {
       const result = await exchangeDeviceJournal(event, db, email, link, item, input)
       if (result) return result

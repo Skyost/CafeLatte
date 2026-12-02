@@ -6,7 +6,7 @@ import type { PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, hour, plusDays } from '~/utils/planner'
 
 const props = defineProps<{ dates: Date[], selected: Date, items: PlannerItem[], holidayFor: (day: Date) => AgendaHoliday }>()
-defineEmits<{ edit: [PlannerItem], add: [Date], day: [Date] }>()
+defineEmits<{ edit: [PlannerItem], prepare: [PlannerItem], add: [Date], day: [Date] }>()
 const scroller = useTemplateRef('scroller')
 function showSelectedDay() {
   const container = scroller.value
@@ -135,6 +135,8 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
             }"
             :title="[s.item.hiddenByRule || s.item.data.hidden ? 'Cours masqué' : '', timetableNotice(s.item.data), s.item.data.title, s.item.data.group, s.item.data.location].filter(Boolean).join(' · ')"
             @click="$emit('edit', s.item)"
+            @pointerenter="$emit('prepare', s.item)"
+            @focus="$emit('prepare', s.item)"
           >
             <span
               v-if="timetableNotice(s.item.data)"

@@ -9,6 +9,7 @@ const props = defineProps<{ day: Date, items: PlannerItem[] }>()
 const emit = defineEmits<{
   select: [Date]
   edit: [PlannerItem]
+  prepare: [PlannerItem]
   add: [ItemData['kind'], Date?]
   notes: []
   toggle: [PlannerItem]
@@ -236,6 +237,7 @@ function openDay(day: Date) {
           :items="journal"
           :show-school="schools.length > 1"
           @edit="emit('edit', $event)"
+          @prepare="emit('prepare', $event)"
         />
         <WeekTimetable
           v-else
@@ -244,6 +246,7 @@ function openDay(day: Date) {
           :holiday-for="forDay"
           :items="filtered"
           @edit="emit('edit', $event)"
+          @prepare="emit('prepare', $event)"
           @add="emit('add', 'lesson', $event)"
           @day="openDay"
         />
@@ -267,6 +270,8 @@ function openDay(day: Date) {
           :key="lesson.id"
           class="note-link"
           @click="emit('edit', lesson)"
+          @pointerenter="emit('prepare', lesson)"
+          @focus="emit('prepare', lesson)"
         >
           <small>{{ formatDate(lesson.data.start!, { day: 'numeric', month: 'long' }) }}</small>{{
             lesson.data.title

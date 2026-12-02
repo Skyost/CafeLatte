@@ -7,6 +7,8 @@ const props = defineProps<{
   entries: T[]
   /** Supplied by the editable notebook. Demo rows are ordinary text. */
   open?: (entry: T) => void
+  /** Called when an entry is about to be opened, on hover or keyboard focus. */
+  prepare?: (entry: T) => void
 }>()
 const clock = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const services = computed(() => {
@@ -40,7 +42,7 @@ const services = computed(() => {
         :type="open ? 'button' : undefined"
         class="timeline-row"
         :class="{ cancelled: entry.cancelled }"
-        v-on="open ? { click: () => open?.(entry) } : {}"
+        v-on="open ? { click: () => open?.(entry), pointerenter: () => prepare?.(entry), focus: () => prepare?.(entry) } : {}"
       >
         <span class="time-block">
           <strong>{{ clock.format(new Date(entry.start)) }}</strong>
