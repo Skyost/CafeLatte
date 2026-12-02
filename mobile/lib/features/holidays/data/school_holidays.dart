@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:clock/clock.dart';
 import 'package:http/http.dart' as http;
 
 export 'package:cafe_latte_shared/calendar.dart' show holidayZones;
@@ -86,7 +87,7 @@ SchoolHoliday? holidayAt(DateTime instant, List<SchoolHoliday> holidays) {
 Future<Json> fetchCalendar(http.Client client, AgendaStore store, String key, Uri url) async {
   final Json? saved = store.cachedCalendar(key);
   final Json? records = saved?['records'] as Json?;
-  if (records != null && DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(saved!['updated'] as int)) < const Duration(days: 1)) {
+  if (records != null && clock.now().difference(DateTime.fromMillisecondsSinceEpoch(saved!['updated'] as int)) < const Duration(days: 1)) {
     return records;
   }
   try {

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -74,7 +75,7 @@ class AgendaStore {
   /// Replace a cached calendar only after the download and parsing succeeded.
   void cacheCalendar(String key, Json records) => db.execute('INSERT OR REPLACE INTO preferences VALUES(?, ?)', [
     'calendar.$key',
-    jsonEncode({'updated': DateTime.now().millisecondsSinceEpoch, 'records': records}),
+    jsonEncode({'updated': clock.now().millisecondsSinceEpoch, 'records': records}),
   ]);
 
   /// School holiday zone chosen for repeated lessons, or null when holidays are ignored.

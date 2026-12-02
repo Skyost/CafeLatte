@@ -9,6 +9,7 @@ import 'package:cafe_latte/features/backup/data/notebook_archive.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:clock/clock.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -75,7 +76,7 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
           return;
         }
         await FilePicker.saveFile(
-          fileName: 'cafe-latte-${DateTime.now().toIso8601String().substring(0, 10)}.json',
+          fileName: 'cafe-latte-${clock.now().toIso8601String().substring(0, 10)}.json',
           bytes: bytes,
           mimeType: 'application/json',
         );

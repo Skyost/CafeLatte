@@ -74,7 +74,7 @@ class _WeekStrip extends StatelessWidget {
                         monday.day + i,
                       );
                       final bool selected = DateUtils.isSameDay(d, day);
-                      final bool today = DateUtils.isSameDay(d, DateTime.now());
+                      final bool today = DateUtils.isSameDay(d, clock.now());
                       final AgendaHoliday holiday = holidayFor(d);
                       final bool marked = holiday.label.isNotEmpty;
                       final Color? holidayInk = marked ? holiday.ink(LattePalette.light) : null;

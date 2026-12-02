@@ -4,6 +4,7 @@ import 'package:cafe_latte/features/board/domain/board_draw.dart';
 import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/board/presentation/board_contents.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
@@ -49,12 +50,12 @@ String activityValue(Json module) {
       return count == 0 ? rosterSize(module) : translations.board.groupTotal(count: count);
     case 'countdown':
       final DateTime? day = parseDay(module['date']);
-      final int days = day == null ? 0 : daysUntil(day, DateTime.now());
+      final int days = day == null ? 0 : daysUntil(day, clock.now());
       return day == null
           ? ''
           : days > 0
           ? translations.board.dayTotal(count: days)
-          : countdownText(module, DateTime.now())!.value;
+          : countdownText(module, clock.now())!.value;
     case 'qr':
       return module['text'] as String? ?? Uri.tryParse(module['url'] as String? ?? '')?.host ?? '';
     case 'stopwatch':

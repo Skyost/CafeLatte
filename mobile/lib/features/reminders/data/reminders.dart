@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -92,7 +93,7 @@ class Reminders {
         continue;
       }
       final DateTime time = start.subtract(Duration(minutes: minutes)).toUtc();
-      if (time.isAfter(DateTime.now())) {
+      if (time.isAfter(clock.now())) {
         future.add((time: time, entry: entry));
       }
     }

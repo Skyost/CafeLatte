@@ -2,6 +2,7 @@ import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte_shared/calendar.dart' show publicHolidayTerritories;
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
 
@@ -13,7 +14,7 @@ export 'package:cafe_latte_shared/calendar.dart' show publicHolidayTerritories;
 final FutureProviderFamily<List<SchoolHoliday>, String> schoolHolidaysProvider = FutureProvider.family<List<SchoolHoliday>, String>(
   (ref, zone) async {
     final Workspace workspace = ref.read(workspaceProvider);
-    final Json records = await fetchCalendar(workspace.api.client, workspace.store, 'school.$zone', holidayQuery(zone, DateTime.now()));
+    final Json records = await fetchCalendar(workspace.api.client, workspace.store, 'school.$zone', holidayQuery(zone, clock.now()));
     return readHolidays(records['results']);
   },
 );

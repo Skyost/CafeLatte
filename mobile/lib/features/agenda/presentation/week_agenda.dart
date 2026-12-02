@@ -7,6 +7,7 @@ import 'package:cafe_latte/design/widgets/bookmark.dart';
 import 'package:cafe_latte/features/agenda/domain/timetable_layout.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 import 'package:intl/intl.dart';
@@ -436,7 +437,7 @@ class _DayColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final LattePalette palette = context.palette;
-    final bool today = DateUtils.isSameDay(day, DateTime.now());
+    final bool today = DateUtils.isSameDay(day, clock.now());
     final Color track = holiday.vacation
         ? palette.vacationSurface
         : holiday.label.isNotEmpty

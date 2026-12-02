@@ -19,6 +19,7 @@ import 'package:cafe_latte/features/board/presentation/board_contents.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
@@ -273,7 +274,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                   builder: (module) => _ModuleChip(
                     module: module,
                     placing: free,
-                    lesson: module['type'] == 'lesson' ? lessonOfDay(ref.read(workspaceProvider).entries, DateTime.now()) : null,
+                    lesson: module['type'] == 'lesson' ? lessonOfDay(ref.read(workspaceProvider).entries, clock.now()) : null,
                     onPress: () => configure(module['type'] as String, module),
                   ),
                 ),
@@ -485,7 +486,7 @@ class _ModuleChip extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   (switch (module['type']) {
-                    'clock' => DateFormat('HH:mm', 'fr_FR').format(DateTime.now()),
+                    'clock' => DateFormat('HH:mm', 'fr_FR').format(clock.now()),
                     'timer' => '${module['minutes'] ?? 5}:00',
                     'instruction' => module['text'] ?? '',
                     'lesson' => switch (lesson?.entry) {
@@ -551,7 +552,7 @@ class _ModuleDialogState extends State<_ModuleDialog> {
   /// Number of groups, or of members per group.
   late final amount = TextEditingController(text: '${widget.current?['groupValue'] ?? 4}');
   late String groupBy = widget.current?['groupBy'] as String? ?? 'count';
-  late DateTime day = parseDay(widget.current?['date']) ?? DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 7));
+  late DateTime day = parseDay(widget.current?['date']) ?? DateUtils.dateOnly(clock.now()).add(const Duration(days: 7));
   String? error;
   @override
   void dispose() {
@@ -796,12 +797,12 @@ class _ProjectionState extends State<_Projection> {
   int seconds(Json m) {
     if (m['type'] == 'stopwatch') {
       final DateTime? since = watchSince[m['id']];
-      return (since == null ? (watchElapsed[m['id']] ?? Duration.zero) : DateTime.now().difference(since)).inSeconds;
+      return (since == null ? (watchElapsed[m['id']] ?? Duration.zero) : clock.now().difference(since)).inSeconds;
     }
     final DateTime? end = running[m['id']];
     return end == null
         ? (remaining[m['id']] ?? (m['minutes'] as int? ?? 5) * 60)
-        : (end.difference(DateTime.now()).inMilliseconds / 1000).ceil().clamp(
+        : (end.difference(clock.now()).inMilliseconds / 1000).ceil().clamp(
             0,
             86400,
           );
@@ -838,7 +839,7 @@ class _ProjectionState extends State<_Projection> {
               free: widget.free,
               builder: (module) => _ProjectedModule(
                 module: module,
-                lesson: module['type'] == 'lesson' ? lessonOfDay(widget.entries, DateTime.now()) : null,
+                lesson: module['type'] == 'lesson' ? lessonOfDay(widget.entries, clock.now()) : null,
                 seconds: seconds(module),
                 running: running.containsKey(module['id']) || watchSince.containsKey(module['id']),
                 onToggle: () => toggle(module),
@@ -866,9 +867,9 @@ class _ProjectionState extends State<_Projection> {
     final String id = m['id'] as String;
     if (m['type'] == 'stopwatch') {
       if (watchSince.remove(id) case final DateTime since) {
-        watchElapsed[id] = DateTime.now().difference(since);
+        watchElapsed[id] = clock.now().difference(since);
       } else {
-        watchSince[id] = DateTime.now().subtract(watchElapsed[id] ?? Duration.zero);
+        watchSince[id] = clock.now().subtract(watchElapsed[id] ?? Duration.zero);
       }
       return;
     }
@@ -876,7 +877,7 @@ class _ProjectionState extends State<_Projection> {
       remaining[id] = seconds(m);
       running.remove(id);
     } else {
-      running[id] = DateTime.now().add(Duration(seconds: seconds(m)));
+      running[id] = clock.now().add(Duration(seconds: seconds(m)));
     }
   });
 
@@ -964,16 +965,16 @@ class _ProjectedModule extends StatelessWidget {
                 const SizedBox(height: 10),
                 if (module['type'] == 'clock') ...[
                   Text(
-                    DateFormat('HH:mm', 'fr_FR').format(DateTime.now()),
+                    DateFormat('HH:mm', 'fr_FR').format(clock.now()),
                     style: display.copyWith(fontSize: 56, color: text),
                   ),
                   Text(
-                    DateFormat('EEEE d MMMM', 'fr_FR').format(DateTime.now()),
+                    DateFormat('EEEE d MMMM', 'fr_FR').format(clock.now()),
                     style: TextStyle(color: text),
                   ),
                 ],
                 if (['voice', 'draw', 'steps', 'groups'].contains(module['type'])) BoardActivity(module: module, onChange: onChange),
-                if (module['type'] == 'countdown') BoardCountdown(module: module, now: DateTime.now()),
+                if (module['type'] == 'countdown') BoardCountdown(module: module, now: clock.now()),
                 if (module['type'] == 'lesson') BoardLesson(lesson: lesson),
                 if (module['type'] == 'qr') BoardQr(module: module),
                 if (module['type'] == 'instruction')

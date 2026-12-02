@@ -1,6 +1,7 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/features/board/data/board_photo.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Draws the chosen background behind the class screen.
@@ -30,7 +31,7 @@ class _BoardBackgroundState extends State<BoardBackground> {
   Future<BoardPhoto>? photo;
   @override
   Widget build(BuildContext context) {
-    final DateTime today = DateUtils.dateOnly(DateTime.now());
+    final DateTime today = DateUtils.dateOnly(clock.now());
     final next = '${widget.origin}/${widget.source}/$today';
     if (key != next) {
       key = next;

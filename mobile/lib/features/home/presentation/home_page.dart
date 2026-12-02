@@ -34,6 +34,7 @@ import 'package:cafe_latte/features/reminders/data/reminders.dart';
 import 'package:cafe_latte/features/reminders/domain/reminder_scheduler.dart';
 import 'package:cafe_latte/features/search/presentation/search_page.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:clock/clock.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,7 +66,7 @@ class AgendaHome extends ConsumerStatefulWidget {
 class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObserver {
   int tab = 0;
   final bookmarks = GlobalKey<BookmarkListState>();
-  DateTime day = DateUtils.dateOnly(DateTime.now());
+  DateTime day = DateUtils.dateOnly(clock.now());
   String? school;
   String? group;
   bool history = false;
@@ -446,7 +447,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
               ? translations.home.weekOf(monday: DateFormat('d MMMM', 'fr_FR').format(monday))
               : capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)),
           count: showWeek ? null : (history ? translations.home.lessonCount : translations.home.eventCount)(n: visible.length),
-          onToday: DateUtils.isSameDay(day, DateTime.now()) ? null : () => setState(() => day = DateUtils.dateOnly(DateTime.now())),
+          onToday: DateUtils.isSameDay(day, clock.now()) ? null : () => setState(() => day = DateUtils.dateOnly(clock.now())),
         ),
         if (!showWeek && dayHoliday.label.isNotEmpty) AgendaHolidayBadge(holiday: dayHoliday),
         const SizedBox(height: 10),

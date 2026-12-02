@@ -1,5 +1,6 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:clock/clock.dart';
 
 const _plain = {
   'à': 'a',
@@ -90,7 +91,7 @@ List<SearchResult> searchNotebook(
   if (words.isEmpty) {
     return [];
   }
-  final DateTime reference = now ?? DateTime.now();
+  final DateTime reference = now ?? clock.now();
   final scored = <(double, SearchResult)>[];
   for (final entry in entries) {
     if (entry.deleted || entry.kind == 'lessonVisibility' || entry.data['sourceCalendarKind'] == 'excluded') {

@@ -1,5 +1,6 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
@@ -32,7 +33,7 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
                 ),
                 control: FGridCalendarControl(
                   initial: utc,
-                  today: DateTime.now().toUtc(),
+                  today: clock.now().toUtc(),
                 ),
                 onDayPress: (d) => Navigator.pop(context, DateTime(d.year, d.month, d.day)),
               ),
@@ -40,7 +41,7 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
               FButton(
                 variant: FButtonVariant.outline,
                 onPress: () {
-                  final now = DateTime.now();
+                  final DateTime now = clock.now();
                   Navigator.pop(
                     context,
                     DateTime(now.year, now.month, now.day),

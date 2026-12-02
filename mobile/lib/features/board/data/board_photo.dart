@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
@@ -23,7 +24,7 @@ Future<BoardPhoto> fetchBoardPhoto(String source, String origin) async {
   if (local && source == 'met') {
     final catalogue = jsonDecode(await rootBundle.loadString('packages/cafe_latte_shared/assets/artworks.json')) as List<dynamic>;
     // The artwork changes at local midnight, like the server's at midnight in France.
-    final DateTime now = DateTime.now();
+    final DateTime now = clock.now();
     final int day = DateTime.utc(now.year, now.month, now.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
     final work = catalogue[day % catalogue.length] as Map;
     return (
