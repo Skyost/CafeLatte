@@ -651,7 +651,7 @@ void main() {
     await tester.pumpAndSettle();
     await press('Atelier source');
     await press('Copier');
-    check(w.eventClipboard.value!.notes).contains('Exercice 3 · 2026-12-07');
+    check(w.eventClipboard.value!.notes).contains('Exercice 3 · lundi 7 décembre');
     check(w.eventClipboard.value!.omitted).isTrue;
     check(find.text('Coller')).findsNothing();
     await tester.tap(find.bySemanticsLabel('Retour').first);

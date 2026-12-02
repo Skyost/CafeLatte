@@ -88,6 +88,17 @@ export function assignmentDate(value?: string) {
   return Number.isFinite(+d) && d.toISOString().startsWith(iso) ? iso : undefined
 }
 
+const dueFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+/**
+ * Display a homework deadline, such as « jeudi 3 décembre ».
+ * The web editor stores YYYY-MM-DD while the mobile editor and PRONOTE store DD/MM/YYYY; free text is kept as is.
+ */
+export function assignmentDue(value?: string) {
+  const iso = assignmentDate(value)
+  return iso ? dueFormat.format(new Date(iso + 'T12:00:00Z')) : value?.trim() || undefined
+}
+
 /** Summarize lesson blocks and their attachment labels for comparison or display. */
 export function blocksSummary(blocks: JournalBlock[]) {
   return blocks

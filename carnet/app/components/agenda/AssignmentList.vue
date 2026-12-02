@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { assignmentDate } from '#shared/journal-blocks'
+import { assignmentDate, assignmentDue } from '#shared/journal-blocks'
 import type { Assignment } from '#shared/assignments'
 import { BookOpen, Plus, Trash2 } from '@lucide/vue'
 
@@ -34,7 +34,7 @@ const assignments = defineModel<(Assignment & { attachments: NonNullable<Assignm
       <span
         v-else
         class="assignment-due"
-      ><small>Échéance</small><strong>{{ task.due || 'Non précisée' }}</strong></span>
+      ><small>Échéance</small><strong>{{ assignmentDue(task.due) || 'Non précisée' }}</strong></span>
       <button
         v-if="!readOnly"
         type="button"

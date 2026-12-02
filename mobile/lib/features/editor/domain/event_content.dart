@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/editor/domain/due_date.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 
 /// A snapshot of the editable contents of an event, held only in the open notebook.
@@ -58,7 +59,7 @@ class EventContent {
       final String? due = row['due'] as String?;
       final List<Json> attachments = files(row);
       copiedWork.add({'text': text, 'due': ?due, 'attachments': attachments});
-      work.add([text + (due == null || due.isEmpty ? '' : ' · $due'), ...labels(attachments)].join('\n'));
+      work.add([text + (due == null || due.isEmpty ? '' : ' · ${dueLabel(due)}'), ...labels(attachments)].join('\n'));
     }
     if (work.isNotEmpty) {
       paragraphs.add([translations.common.homework, ...work].join('\n'));

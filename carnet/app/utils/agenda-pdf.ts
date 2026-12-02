@@ -3,7 +3,7 @@ import signature from '@cafe-latte/shared/brand/logo.svg?raw'
 import displayFont from '@fontsource/dm-serif-text/files/dm-serif-text-latin-400-normal.woff?inline'
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces'
 import { timetableNotice } from '#shared/planner'
-import { lessonBody } from '#shared/journal-blocks'
+import { assignmentDue, lessonBody } from '#shared/journal-blocks'
 import { assignmentsOf } from '#shared/assignments'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, hour, kindNames, weekDays } from './planner'
@@ -65,7 +65,7 @@ function dayContent(day: Date, items: PlannerItem[], compact: boolean): Content[
           text: [
             { text: i === 0 ? 'Travail à faire   ' : '•   ', color: crema, bold: true },
             task.text,
-            ...(task.due ? [{ text: '  ·  ' + task.due, color: muted }] : [])
+            ...(task.due ? [{ text: '  ·  ' + assignmentDue(task.due), color: muted }] : [])
           ],
           margin: [0, compact ? 1 : 3, 0, 0]
         })

@@ -1,5 +1,5 @@
 import { type Assignment, assignmentsOf } from '../../shared/assignments.ts'
-import { blocksOf, type JournalBlock } from '../../shared/journal-blocks.ts'
+import { assignmentDue, blocksOf, type JournalBlock } from '../../shared/journal-blocks.ts'
 import { documentText, type LessonAttachment, plainDocument, validAttachments } from '../../shared/lesson-document.ts'
 import type { ItemData } from '../../shared/planner.ts'
 
@@ -28,7 +28,7 @@ export function eventContent(data: Partial<ItemData>) {
   const paragraphs = blocks.map(b => [b.title, documentText(b.ops), ...labels(b.attachments)].filter(Boolean).join('\n'))
   if (assignments.length) {
     const work = assignments.map(row => [
-      row.text + (row.due ? ' · ' + row.due : ''),
+      row.text + (row.due ? ' · ' + assignmentDue(row.due) : ''),
       ...labels(row.attachments)
     ].join('\n'))
     paragraphs.push(['Travail à faire', ...work].join('\n'))

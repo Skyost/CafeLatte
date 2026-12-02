@@ -8,17 +8,6 @@ final List<String> _commonCategoryNames = [
   translations.editor.test,
 ];
 
-/// Reads a PRONOTE due date written as dd/MM/yyyy, or an ISO date.
-DateTime? _dueDate(String? raw) {
-  if (raw == null) {
-    return null;
-  }
-  final List<String> parts = raw.split('/');
-  return DateTime.tryParse(
-    parts.length == 3 ? parts.reversed.join('-') : raw,
-  );
-}
-
 /// The lesson's journal being edited, as PRONOTE keeps it: title, content types, contents, documents and homework.
 class _LessonJournalDraft {
   /// Opens the journal of the entry [old].
@@ -517,7 +506,7 @@ class _AssignmentEditorState extends State<_AssignmentEditor> {
   Future<void> chooseDue() async {
     final DateTime? picked = await pickDate(
       context,
-      _dueDate(widget.task['due'] as String?) ?? widget.start,
+      parseDueDate(widget.task['due'] as String?) ?? widget.start,
     );
     if (picked != null && mounted) {
       setState(() => widget.task['due'] = DateFormat('dd/MM/yyyy').format(picked));
@@ -545,14 +534,14 @@ class _AssignmentEditorState extends State<_AssignmentEditor> {
                   readOnly: readOnly,
                   minLines: 2,
                   label: Text(translations.editor.assignmentText),
-                  description: !readOnly || task['due'] == null ? null : Text(translations.editor.dueOn(due: task['due'] as Object)),
+                  description: !readOnly || task['due'] == null ? null : Text(translations.editor.dueOn(due: dueLabel(task['due'] as String))),
                 ),
                 if (!readOnly)
                   FButton(
                     variant: FButtonVariant.ghost,
                     onPress: chooseDue,
                     child: Text(
-                      task['due'] == null ? translations.editor.chooseDue : translations.editor.dueOn(due: task['due'] as Object),
+                      task['due'] == null ? translations.editor.chooseDue : translations.editor.dueOn(due: dueLabel(task['due'] as String)),
                     ),
                   ),
                 if (!readOnly || (task['attachments'] as List<dynamic>).isNotEmpty)
@@ -659,7 +648,7 @@ class PreviousLesson extends ConsumerWidget {
                   ),
                 for (final task in work)
                   Text(
-                    '• ${task['text']}${task['due'] == null ? '' : ' · ${task['due']}'}',
+                    '• ${task['text']}${task['due'] == null ? '' : ' · ${dueLabel(task['due'] as String)}'}',
                   ),
                 if (lessonBody(previous.data).isEmpty && work.isEmpty)
                   Text(

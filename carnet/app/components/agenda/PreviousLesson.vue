@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { lessonBody } from '#shared/journal-blocks'
+import { assignmentDue, lessonBody } from '#shared/journal-blocks'
 import { assignmentsOf } from '#shared/assignments'
 import { BookOpen } from '@lucide/vue'
 import type { PlannerItem } from '~/composables/useWorkspace'
@@ -27,7 +27,7 @@ const work = computed(() => assignmentsOf(props.lesson.data))
           v-for="(task, index) in work"
           :key="index"
         >
-          {{ task.text }}<small v-if="task.due"> · {{ task.due }}</small>
+          {{ task.text }}<small v-if="task.due"> · {{ assignmentDue(task.due) }}</small>
         </li>
       </ul>
     </template>

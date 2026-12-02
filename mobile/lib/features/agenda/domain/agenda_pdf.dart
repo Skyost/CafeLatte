@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart' as design;
+import 'package:cafe_latte/features/editor/domain/due_date.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -335,7 +336,7 @@ class _AgendaLayout {
                 pw.TextSpan(text: task['text'] as String? ?? ''),
                 if (task['due'] case final String due when due.isNotEmpty)
                   pw.TextSpan(
-                    text: '  ·  $due',
+                    text: '  ·  ${dueLabel(due)}',
                     style: pw.TextStyle(color: _muted),
                   ),
               ],

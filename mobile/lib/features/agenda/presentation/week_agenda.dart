@@ -5,6 +5,7 @@ import 'package:cafe_latte/core/utils/text.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/bookmark.dart';
 import 'package:cafe_latte/features/agenda/domain/timetable_layout.dart';
+import 'package:cafe_latte/features/editor/domain/due_date.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:clock/clock.dart';
@@ -129,7 +130,7 @@ class AgendaTile extends StatelessWidget with FTileMixin {
             Padding(
               padding: const EdgeInsets.only(top: 3),
               child: Text(
-                task['due'] == null ? translations.agenda.todo(text: task['text'] as Object) : translations.agenda.todoDue(text: task['text'] as Object, due: task['due'] as Object),
+                task['due'] == null ? translations.agenda.todo(text: task['text'] as Object) : translations.agenda.todoDue(text: task['text'] as Object, due: dueLabel(task['due'] as String)),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

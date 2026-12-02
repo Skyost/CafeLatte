@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { timetableNotice } from '#shared/planner'
-import { hasLessonContent, lessonBody } from '#shared/journal-blocks'
+import { assignmentDue, hasLessonContent, lessonBody } from '#shared/journal-blocks'
 import { assignmentsOf } from '#shared/assignments'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { schoolName } from '~/utils/planner'
@@ -26,7 +26,7 @@ const entries = computed(() => props.items.map((item) => {
     cancelled: data.sourceStatus === 'cancelled',
     summary: data.kind === 'lesson' ? lessonBody(data) : undefined,
     filled: hasLessonContent(data),
-    work: data.kind === 'lesson' && data.homework ? assignmentsOf(data) : undefined,
+    work: data.kind === 'lesson' && data.homework ? assignmentsOf(data).map(task => ({ ...task, due: assignmentDue(task.due) })) : undefined,
     item
   }
 }))
