@@ -318,8 +318,9 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
                 ),
               ),
             ],
+            const SizedBox(height: 8),
             FButton(
-              variant: FButtonVariant.ghost,
+              variant: FButtonVariant.outline,
               onPress: busy ? null : () => load(refresh: true),
               child: Text(translations.subscription.check),
             ),
@@ -353,27 +354,29 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
                 child: Text(link.key),
               ),
           ],
-          if (enabled == true && widget.apiKey != null && !active)
+          if (enabled == true && widget.apiKey != null) ...[
+            const SizedBox(height: 8),
             FButton(
-              variant: FButtonVariant.ghost,
-              onPress: busy ? null : () => subscribe(restore: true),
-              child: Text(translations.subscription.restorePurchases),
+              variant: FButtonVariant.outline,
+              onPress: busy
+                  ? null
+                  : active
+                  ? manage
+                  : () => subscribe(restore: true),
+              child: Text(active ? translations.subscription.manage : translations.subscription.restorePurchases),
             ),
-          if (enabled == true && widget.apiKey != null && active)
-            FButton(
-              variant: FButtonVariant.ghost,
-              onPress: busy ? null : manage,
-              child: Text(translations.subscription.manage),
-            ),
+          ],
           if (notice != null) ...[
             const SizedBox(height: 8),
             Text(notice!, style: TextStyle(color: context.palette.muted)),
-            if (enabled != true || widget.apiKey != null)
+            if (enabled != true || widget.apiKey != null) ...[
+              const SizedBox(height: 8),
               FButton(
-                variant: FButtonVariant.ghost,
+                variant: FButtonVariant.outline,
                 onPress: busy ? null : load,
                 child: Text(translations.subscription.refresh),
               ),
+            ],
           ],
         ],
       ),

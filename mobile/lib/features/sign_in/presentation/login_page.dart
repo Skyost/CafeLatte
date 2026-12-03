@@ -184,7 +184,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 if (sent) ...[
                   const SizedBox(height: 6),
                   FButton(
-                    variant: FButtonVariant.ghost,
+                    variant: FButtonVariant.outline,
                     onPress: waiting
                         ? null
                         : () => setState(() {

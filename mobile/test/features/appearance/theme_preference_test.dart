@@ -6,8 +6,39 @@ import 'package:forui/forui.dart';
 
 import '../../support/local_app.dart';
 
+/// Luminance contrast between two opaque colors.
+double _contrast(Color a, Color b) {
+  final double first = a.computeLuminance();
+  final double second = b.computeLuminance();
+  return first >= second ? (first + .05) / (second + .05) : (second + .05) / (first + .05);
+}
+
 void main() {
   setUpAll(prepareLocalApp);
+
+  for (final LattePalette palette in [LattePalette.light, LattePalette.dark]) {
+    test('les boutons se détachent des fonds du carnet en thème ${palette.brightness.name}', () {
+      final FButtonStyles buttons = palette.theme.buttonStyles;
+      for (final FButtonSizeStyles sizes in [buttons.outline, buttons.secondary]) {
+        for (final FButtonSizeVariant size in [FButtonSizeVariant.sm, FButtonSizeVariant.md]) {
+          final FButtonStyle style = sizes.resolve({size});
+          for (final Set<FTappableVariant> state in [
+            <FTappableVariant>{},
+            {FTappableVariant.pressed},
+            {FTappableVariant.selected},
+          ]) {
+            final ShapeDecoration surface = style.decoration.resolve(state) as ShapeDecoration;
+            final Color edge = (surface.shape as OutlinedBorder).side.color;
+            check(surface.color!.a).equals(1);
+            for (final Color background in [palette.page, palette.paper, palette.foam, palette.chrome]) {
+              check(_contrast(edge, background)).isGreaterOrEqual(3);
+            }
+            check(_contrast(style.contentStyle.textStyle.resolve(state).color!, surface.color!)).isGreaterOrEqual(4.5);
+          }
+        }
+      }
+    });
+  }
 
   Brightness shown(WidgetTester tester) => tester.element(find.byType(FScaffold).last).palette.brightness;
 

@@ -139,13 +139,44 @@ class LattePalette {
   /// ForUI theme of this palette.
   FThemeData get theme {
     final FColors colors = this.colors;
-    return FThemeData(
+    final FThemeData base = FThemeData(
       colors: colors,
       touch: true,
       typography: FTypography(
         display: FTypeface.inherit(colors: colors, touch: true, fontFamily: serif),
         body: FTypeface.inherit(colors: colors, touch: true, fontFamily: sans),
       ),
+    );
+    return base.copyWith(
+      buttonStyles: .delta([
+        .exact({.outline}, _actionButton(base, fill: foam, active: latte)),
+        .exact({.secondary}, _actionButton(base, fill: latte, active: Color.lerp(latte, muted, .22)!)),
+      ]),
+    );
+  }
+
+  /// Draws an opaque action with an edge visible against the page, cards and timetable.
+  FButtonSizeStyles _actionButton(FThemeData base, {required Color fill, required Color active}) {
+    final BorderSide edge = BorderSide(color: Color.lerp(controlBorder, muted, .55)!, width: base.style.borderWidth);
+    return FButtonSizeStyles.inherit(
+      typography: base.typography,
+      style: base.style,
+      touch: true,
+      foregroundColor: espresso,
+      disabledForegroundColor: base.colors.disable(espresso),
+      decoration: (radius) {
+        final RoundedSuperellipseBorder shape = RoundedSuperellipseBorder(borderRadius: radius, side: edge);
+        return .from(
+          ShapeDecoration(color: fill, shape: shape),
+          variants: {
+            [.hovered, .pressed, .selected]: .shapeDelta(color: active),
+            [.disabled, .selected.and(.disabled)]: .shapeDelta(
+              color: base.colors.disable(fill, paper),
+              shape: shape.copyWith(side: edge.copyWith(color: controlBorder)),
+            ),
+          },
+        );
+      },
     );
   }
 }
