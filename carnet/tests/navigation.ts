@@ -1323,7 +1323,7 @@ test('le contenu d’un cours verrouillé se colle à la suite dans un autre év
   // Replacing the clipboard with identical plain text must not revive the rich event snapshot.
   await page.evaluate(async () => navigator.clipboard.writeText(await navigator.clipboard.readText()))
   await page.waitForFunction(() => document.querySelector<HTMLButtonElement>('[aria-label="Coller le contenu"]')?.disabled)
-  assert.match(await dialog.getByLabel('Notes', { exact: true }).inputValue(), /^Ordre du jour\n\nLes triangles[\s\S]+Exercice 3 · 2026-12-07$/)
+  assert.match(await dialog.getByLabel('Notes', { exact: true }).inputValue(), /^Ordre du jour\n\nLes triangles[\s\S]+Exercice 3 · lundi 7 décembre$/)
 })
 
 test('un fichier du brouillon copié reste disponible après l’abandon de sa fiche source', async (t) => {
