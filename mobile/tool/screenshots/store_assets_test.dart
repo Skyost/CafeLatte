@@ -1,4 +1,5 @@
-/// Generates the Google Play artwork: phone and tablet screenshots, feature graphic and icon.
+/// Generates the store artwork: Google Play phone and tablet screenshots, feature graphic and icon, and the App Store
+/// iPhone and iPad screenshots.
 ///
 /// Run from `mobile/` with `flutter test tool/screenshots/store_assets_test.dart`. See README.md in this folder.
 library;
@@ -42,11 +43,18 @@ void main() {
     await loadApplicationFonts();
   });
 
-  for (final StoreScene scene in phoneScenes) {
-    testWidgets('phone ${scene.id}', (tester) async {
-      final List<ui.Image> images = await _captureScene(tester, scene, 'phone');
-      await _writeArtwork(tester, PhoneArtwork(scene: scene, images: images), phoneArtworkSize, '$outputs/store/phone/${scene.id}.png');
-    });
+  for (final (String folder, List<StoreScene> scenes, StackedLayout layout) in [
+    ('phone', phoneScenes, StackedLayout.playPhone),
+    ('iphone', iphoneScenes, StackedLayout.appStoreIphone),
+    ('ipad', ipadScenes, StackedLayout.appStoreIpad),
+  ]) {
+    for (final StoreScene scene in scenes) {
+      testWidgets('$folder ${scene.id}', (tester) async {
+        final List<ui.Image> images = await _captureScene(tester, scene, folder);
+        final artwork = StackedArtwork(layout: layout, scene: scene, images: images);
+        await _writeArtwork(tester, artwork, layout.size, '$outputs/store/$folder/${scene.id}.png');
+      });
+    }
   }
 
   for (final StoreScene scene in tabletScenes) {

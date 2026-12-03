@@ -5,16 +5,22 @@ import 'demo_notebook.dart';
 
 /// A device on which the application is rendered before being placed in a store artwork.
 enum CaptureDevice {
-  /// Recent Android phone, also close to an iPhone in proportions.
+  /// Recent Android phone.
   phone(size: Size(390, 844), pixelRatio: 3, padding: EdgeInsets.only(top: 28, bottom: 18)),
 
-  /// Tablet held in landscape, small enough for the text to stay legible once scaled down in the artwork.
+  /// Android tablet held in landscape, small enough for the text to stay legible once scaled down in the artwork.
   tablet(size: Size(1024, 640), pixelRatio: 2.5, padding: EdgeInsets.only(top: 28, bottom: 18)),
+
+  /// iPhone with a 6.9-inch display, the size App Store Connect asks for.
+  iphone(size: Size(430, 932), pixelRatio: 3, padding: EdgeInsets.only(top: 54, bottom: 34), platform: TargetPlatform.iOS),
+
+  /// iPad held in landscape, in the 4:3 proportions of the 13-inch screenshots of App Store Connect.
+  ipad(size: Size(1024, 768), pixelRatio: 2.5, padding: EdgeInsets.only(top: 24, bottom: 20), platform: TargetPlatform.iOS),
 
   /// Projector or interactive whiteboard showing a class screen, in Full HD.
   screen(size: Size(1024, 576), pixelRatio: 1.875, padding: EdgeInsets.zero);
 
-  const CaptureDevice({required this.size, required this.pixelRatio, required this.padding});
+  const CaptureDevice({required this.size, required this.pixelRatio, required this.padding, this.platform = TargetPlatform.android});
 
   /// Logical size of the application window.
   final Size size;
@@ -24,6 +30,9 @@ enum CaptureDevice {
 
   /// System bars drawn over the application by the device frame.
   final EdgeInsets padding;
+
+  /// Platform the application adapts its widgets to.
+  final TargetPlatform platform;
 }
 
 /// What the application shows in one capture.
@@ -39,6 +48,9 @@ final class AppView {
 
   /// Whether the evening theme is used.
   final bool dark;
+
+  /// The same view, held on [handheld] instead of a phone or a tablet; a projected screen stays as it is.
+  AppView on(CaptureDevice handheld) => device == CaptureDevice.screen ? this : AppView(device: handheld, open: open, dark: dark);
 }
 
 /// Background and text colors of an artwork.
@@ -81,6 +93,14 @@ final class StoreScene {
 
   /// Background of the artwork.
   final ArtworkTone tone;
+
+  /// The same scene, held on [handheld] instead of a phone or a tablet.
+  StoreScene on(CaptureDevice handheld) => StoreScene(
+    id: id,
+    caption: caption,
+    views: [for (final AppView view in views) view.on(handheld)],
+    tone: tone,
+  );
 }
 
 /// Settles animations without waiting for periodic timers, such as the projected clock, to stop.
@@ -237,3 +257,9 @@ const List<StoreScene> tabletScenes = [
     views: [AppView(device: CaptureDevice.tablet, open: _memo)],
   ),
 ];
+
+/// iPhone screenshots of the App Store, the same as the phone ones.
+final List<StoreScene> iphoneScenes = [for (final StoreScene scene in phoneScenes) scene.on(CaptureDevice.iphone)];
+
+/// iPad screenshots of the App Store, the same as the tablet ones.
+final List<StoreScene> ipadScenes = [for (final StoreScene scene in tabletScenes) scene.on(CaptureDevice.ipad)];

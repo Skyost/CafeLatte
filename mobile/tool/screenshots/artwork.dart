@@ -61,10 +61,7 @@ final class _Tone {
   final Color decor;
 }
 
-/// Logical size of the phone store screenshots, rendered at twice this size.
-const Size phoneArtworkSize = Size(540, 960);
-
-/// Logical size of the tablet store screenshots, rendered at twice this size.
+/// Logical size of the Google Play tablet screenshots, rendered at twice this size.
 const Size tabletArtworkSize = Size(1280, 720);
 
 /// Logical size of the Google Play feature graphic, rendered at twice this size.
@@ -288,16 +285,25 @@ class DeviceMockup extends StatelessWidget {
 
   /// Width of the bezel around the screen.
   double get bezel => switch (device) {
-    CaptureDevice.phone => 13,
-    CaptureDevice.tablet => 22,
+    CaptureDevice.phone || CaptureDevice.iphone => 13,
+    CaptureDevice.tablet || CaptureDevice.ipad => 22,
     CaptureDevice.screen => 16,
   };
 
   /// Radius of the outer corners of the device.
   double get radius => switch (device) {
     CaptureDevice.phone => 58,
-    CaptureDevice.tablet => 42,
+    CaptureDevice.iphone => 66,
+    CaptureDevice.tablet || CaptureDevice.ipad => 42,
     CaptureDevice.screen => 14,
+  };
+
+  /// Width of the gesture bar at the bottom of the screen.
+  double get _homeIndicator => switch (device) {
+    CaptureDevice.phone => 120,
+    CaptureDevice.iphone => 140,
+    CaptureDevice.tablet || CaptureDevice.screen => 200,
+    CaptureDevice.ipad => 300,
   };
 
   /// Logical size of the whole device.
@@ -327,14 +333,14 @@ class DeviceMockup extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 RawImage(image: image, fit: BoxFit.fill, filterQuality: FilterQuality.high),
-                if (device.padding.top > 0) _StatusBar(height: device.padding.top, color: ink),
+                if (device.padding.top > 0) _StatusBar(device: device, color: ink),
                 if (device.padding.bottom > 0)
                   Align(
                     alignment: Alignment.bottomCenter,
                     child: Padding(
                       padding: EdgeInsets.only(bottom: device.padding.bottom / 2 - 2.5),
                       child: Container(
-                        width: device == CaptureDevice.phone ? 120 : 200,
+                        width: _homeIndicator,
                         height: 5,
                         decoration: BoxDecoration(color: ink.withValues(alpha: 0.75), borderRadius: BorderRadius.circular(3)),
                       ),
@@ -349,50 +355,68 @@ class DeviceMockup extends StatelessWidget {
   }
 }
 
-/// Clock, camera and indicators drawn over the top inset of a capture.
+/// Clock, camera and indicators drawn over the top inset of a capture, in the style of the device.
 class _StatusBar extends StatelessWidget {
-  const _StatusBar({required this.height, required this.color});
+  const _StatusBar({required this.device, required this.color});
 
-  final double height;
+  final CaptureDevice device;
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: SizedBox(
-      height: height,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 26),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '8:15',
-                style: TextStyle(fontFamily: sans, fontSize: 14, fontWeight: FontWeight.w600, color: color),
-              ),
-            ),
-            Container(
-              width: 11,
-              height: 11,
-              decoration: const BoxDecoration(color: Color(0xff0c0806), shape: BoxShape.circle),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 5,
+  Widget build(BuildContext context) {
+    final bool iphone = device == CaptureDevice.iphone;
+    final double fontSize = iphone ? 17 : 14;
+    final TextStyle style = TextStyle(fontFamily: sans, fontSize: fontSize, fontWeight: iphone ? FontWeight.w700 : FontWeight.w600, color: color);
+    final indicators = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 5,
+      children: [
+        for (final IconData icon in [FLucideIcons.signalHigh, FLucideIcons.wifi, FLucideIcons.batteryFull]) Icon(icon, size: fontSize + 1, color: color),
+      ],
+    );
+    return Align(
+      alignment: .topCenter,
+      child: SizedBox(
+        height: device.padding.top,
+        child: iphone
+            // The clock and the indicators are centered in the ears on each side of the Dynamic Island.
+            ? Row(
                 children: [
-                  for (final IconData icon in [FLucideIcons.signalHigh, FLucideIcons.wifi, FLucideIcons.batteryFull]) Icon(icon, size: 15, color: color),
+                  Expanded(
+                    child: Center(child: Text('8:15', style: style)),
+                  ),
+                  Container(
+                    width: 124,
+                    height: 36,
+                    decoration: BoxDecoration(color: const Color(0xff0c0806), borderRadius: BorderRadius.circular(18)),
+                  ),
+                  Expanded(child: Center(child: indicators)),
                 ],
+              )
+            : Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 26),
+                child: Stack(
+                  alignment: .center,
+                  children: [
+                    Align(
+                      alignment: .centerLeft,
+                      // iPads show the date next to the clock.
+                      child: Text(device == CaptureDevice.ipad ? '8:15   mar. 10 mars' : '8:15', style: style),
+                    ),
+                    // Front camera of Android devices, punched through the screen.
+                    if (device.platform == TargetPlatform.android)
+                      Container(
+                        width: 11,
+                        height: 11,
+                        decoration: const BoxDecoration(color: Color(0xff0c0806), shape: BoxShape.circle),
+                      ),
+                    Align(alignment: .centerRight, child: indicators),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A capture and its device, scaled to [width].
@@ -414,13 +438,132 @@ class _Device extends StatelessWidget {
   }
 }
 
-/// A phone screenshot of the store: the caption and one or two devices.
+/// Measurements of a screenshot where the caption and the devices are stacked.
+final class StackedLayout {
+  const StackedLayout._({
+    required this.size,
+    required this.titleSize,
+    required this.captionInset,
+    required this.captionTop,
+    required this.captionBottom,
+    required this.bookmark,
+    required this.deviceWidth,
+    required this.paperDeviceTop,
+    required this.roastDeviceBottom,
+    required this.pairScreenWidth,
+    required this.pairPhoneWidth,
+    required this.pairPhoneDrop,
+    required this.paperPairTop,
+    required this.roastPairTop,
+  });
+
+  /// Google Play phone screenshots, rendered at 1080 × 1920.
+  static const StackedLayout playPhone = ._(
+    size: Size(540, 960),
+    titleSize: 40,
+    captionInset: 44,
+    captionTop: 86,
+    captionBottom: 64,
+    bookmark: Size(24, 58),
+    deviceWidth: 356,
+    paperDeviceTop: 316,
+    roastDeviceBottom: 682,
+    pairScreenWidth: 488,
+    pairPhoneWidth: 232,
+    pairPhoneDrop: 170,
+    paperPairTop: 330,
+    roastPairTop: 60,
+  );
+
+  /// App Store screenshots of 6.9-inch iPhones, rendered at 1290 × 2796.
+  static const StackedLayout appStoreIphone = ._(
+    size: Size(645, 1398),
+    titleSize: 50,
+    captionInset: 50,
+    captionTop: 112,
+    captionBottom: 92,
+    bookmark: Size(28, 70),
+    deviceWidth: 500,
+    paperDeviceTop: 385,
+    roastDeviceBottom: 990,
+    pairScreenWidth: 585,
+    pairPhoneWidth: 300,
+    pairPhoneDrop: 270,
+    paperPairTop: 405,
+    roastPairTop: 80,
+  );
+
+  /// App Store screenshots of 13-inch iPads, in landscape, rendered at 2752 × 2064.
+  static const StackedLayout appStoreIpad = ._(
+    size: Size(1376, 1032),
+    titleSize: 56,
+    captionInset: 160,
+    captionTop: 92,
+    captionBottom: 72,
+    bookmark: Size(26, 62),
+    deviceWidth: 1080,
+    paperDeviceTop: 290,
+    roastDeviceBottom: 790,
+    pairScreenWidth: 1080,
+    pairPhoneWidth: 300,
+    pairPhoneDrop: 300,
+    paperPairTop: 290,
+    roastPairTop: 40,
+  );
+
+  /// Logical size of the artwork, rendered at [artworkPixelRatio].
+  final Size size;
+
+  /// Font size of the caption title.
+  final double titleSize;
+
+  /// Horizontal margin of the caption.
+  final double captionInset;
+
+  /// Distance from the top edge to a caption written above the devices.
+  final double captionTop;
+
+  /// Distance from the bottom edge to a caption written below the devices.
+  final double captionBottom;
+
+  /// Size of the bookmark hanging above a caption.
+  final Size bookmark;
+
+  /// Width of a single device.
+  final double deviceWidth;
+
+  /// Top of a single device under the caption, which may run off the bottom edge.
+  final double paperDeviceTop;
+
+  /// Bottom of a single device above the caption, which may run off the top edge.
+  final double roastDeviceBottom;
+
+  /// Width of a projected screen shown with its phone.
+  final double pairScreenWidth;
+
+  /// Width of the phone drawn in front of a projected screen.
+  final double pairPhoneWidth;
+
+  /// Distance from the top of the projected screen to the top of the phone.
+  final double pairPhoneDrop;
+
+  /// Top of a projected screen under the caption.
+  final double paperPairTop;
+
+  /// Top of a projected screen above the caption.
+  final double roastPairTop;
+}
+
+/// A store screenshot where the caption and one or two devices are stacked: phones, and iPads in landscape.
 ///
-/// Paper scenes show the caption above the phone, which runs off the bottom edge. Roasted scenes reverse this order,
+/// Paper scenes show the caption above the device, which runs off the bottom edge. Roasted scenes reverse this order,
 /// so that consecutive screenshots alternate.
-class PhoneArtwork extends StatelessWidget {
+class StackedArtwork extends StatelessWidget {
   /// Creates the artwork of [scene] from its [images], in the order of its views.
-  const PhoneArtwork({super.key, required this.scene, required this.images});
+  const StackedArtwork({super.key, required this.layout, required this.scene, required this.images});
+
+  /// Measurements of the artwork.
+  final StackedLayout layout;
 
   /// Scene to draw.
   final StoreScene scene;
@@ -433,47 +576,59 @@ class PhoneArtwork extends StatelessWidget {
     final bool captionFirst = scene.tone == ArtworkTone.paper;
     final style = _Tone.of(scene.tone);
     final caption = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 44),
-      child: _CaptionText(caption: scene.caption, tone: scene.tone, titleSize: 40),
+      padding: EdgeInsets.symmetric(horizontal: layout.captionInset),
+      child: _CaptionText(caption: scene.caption, tone: scene.tone, titleSize: layout.titleSize),
     );
-    final List<Widget> devices = scene.views.length == 1
-        ? [
-            Positioned(
-              left: (phoneArtworkSize.width - (captionFirst ? 362 : 350)) / 2,
-              top: captionFirst ? 316 : -50,
-              child: _Device(view: scene.views.single, image: images.single, width: captionFirst ? 362 : 350),
-            ),
-          ]
-        : [
-            // A projected screen with the phone that controls it in front.
-            Positioned(
-              left: 26,
-              top: captionFirst ? 330 : 60,
-              child: _Device(view: scene.views.first, image: images.first, width: 488),
-            ),
-            Positioned(
-              right: 34,
-              top: captionFirst ? 500 : 230,
-              child: _Device(view: scene.views.last, image: images.last, width: 232),
-            ),
-          ];
     return _Canvas(
       tone: scene.tone,
       mirror: !captionFirst,
       children: [
-        ...devices,
+        ...scene.views.length == 1 ? _single(captionFirst) : _pair(captionFirst),
         if (captionFirst) ...[
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            child: Center(child: _Bookmark(color: style.decor, width: 24, height: 58)),
+            child: Center(
+              child: _Bookmark(color: style.decor, width: layout.bookmark.width, height: layout.bookmark.height),
+            ),
           ),
-          Positioned(left: 0, right: 0, top: 86, child: caption),
+          Positioned(left: 0, right: 0, top: layout.captionTop, child: caption),
         ] else
-          Positioned(left: 0, right: 0, bottom: 64, child: caption),
+          Positioned(left: 0, right: 0, bottom: layout.captionBottom, child: caption),
       ],
     );
+  }
+
+  /// The only device of the scene, centered.
+  List<Widget> _single(bool captionFirst) {
+    final AppView view = scene.views.single;
+    final double height = layout.deviceWidth / DeviceMockup(device: view.device, image: images.single).size.aspectRatio;
+    return [
+      Positioned(
+        left: (layout.size.width - layout.deviceWidth) / 2,
+        top: captionFirst ? layout.paperDeviceTop : layout.roastDeviceBottom - height,
+        child: _Device(view: view, image: images.single, width: layout.deviceWidth),
+      ),
+    ];
+  }
+
+  /// A projected screen with the phone that controls it in front.
+  List<Widget> _pair(bool captionFirst) {
+    final double top = captionFirst ? layout.paperPairTop : layout.roastPairTop;
+    final double inset = (layout.size.width - layout.pairScreenWidth) / 2;
+    return [
+      Positioned(
+        left: inset,
+        top: top,
+        child: _Device(view: scene.views.first, image: images.first, width: layout.pairScreenWidth),
+      ),
+      Positioned(
+        right: inset + 8,
+        top: top + layout.pairPhoneDrop,
+        child: _Device(view: scene.views.last, image: images.last, width: layout.pairPhoneWidth),
+      ),
+    ];
   }
 }
 

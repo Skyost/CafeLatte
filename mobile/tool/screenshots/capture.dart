@@ -9,6 +9,7 @@ import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -104,6 +105,7 @@ Future<Capture> captureView(WidgetTester tester, AppView view) => _atDemoMoment(
 Future<Capture> _captureView(WidgetTester tester, AppView view) async {
   final CaptureDevice device = view.device;
   configureView(tester, size: device.size, pixelRatio: device.pixelRatio, padding: device.padding);
+  debugDefaultTargetPlatformOverride = device.platform;
   final workspace = _DemoWorkspace(dark: view.dark);
   try {
     await tester.pumpWidget(
@@ -122,6 +124,7 @@ Future<Capture> _captureView(WidgetTester tester, AppView view) async {
     // Disposes the application, and the timers of its pages, before the notebook is closed.
     await tester.pumpWidget(const SizedBox.shrink());
     workspace.store.db.close();
+    debugDefaultTargetPlatformOverride = null;
   }
 }
 
