@@ -1180,6 +1180,107 @@ test('la première carte du compte annonce le résultat de la vérification du p
   assert.equal(await card.getByRole('button').count(), 0)
 })
 
+test('À préparer suit le lundi depuis le dimanche et garde les cases de la fiche après rechargement', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ timezoneId: 'Europe/Paris' })
+  await page.clock.setFixedTime(new Date('2026-03-29T20:00:00+02:00'))
+  await page.addInitScript(() => {
+    if (localStorage.getItem('cafe-latte.local.v1')) return
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify([
+      ['Photocopier les figures', '5e 1', '2026-03-30T00:15:00+02:00'],
+      ['Réserver la salle', '4D', '2026-03-31T14:00:00+02:00'],
+      ['Tâche masquée', '5e 1', '2026-03-30T09:00:00+02:00'],
+      ['Cours annulé', '4D', '2026-03-31T09:00:00+02:00']
+    ].map(([text, group, start], i) => ({
+      id: 'preparation-' + i, revision: 1, deleted: false, data: {
+        kind: 'lesson', title: 'Mathématiques ' + group, group, start, hidden: i === 2,
+        sourceStatus: i === 3 ? 'cancelled' : undefined,
+        todos: [{ id: 'tache', text, done: false }]
+      }
+    }))))
+  })
+  await page.goto(origin + '/carnet')
+  const panel = page.getByRole('region', { name: 'À préparer' })
+  await page.getByRole('button', { name: 'Semaine', exact: true }).click()
+  await panel.getByText('lundi 30 mars', { exact: true }).waitFor()
+  const copies = panel.getByRole('checkbox', { name: /Photocopier les figures.*5e 1/ })
+  const room = panel.getByRole('checkbox', { name: /Réserver la salle.*4D/ })
+  assert.equal(await panel.getByRole('checkbox').count(), 1)
+  await panel.getByRole('button', { name: 'Cette semaine' }).click()
+  await panel.getByText('Rien à préparer pour cette semaine.').waitFor()
+  await page.getByRole('button', { name: 'Période suivante' }).click()
+  assert.deepEqual(await panel.getByRole('heading', { level: 3 }).allTextContents(), ['lundi 30 mars', 'mardi 31 mars'])
+  await page.getByRole('combobox', { name: 'Classe' }).selectOption('5e 1')
+  assert.equal(await room.count(), 0)
+  await page.getByRole('combobox', { name: 'Classe' }).selectOption('')
+  await copies.focus()
+  await copies.press('Space')
+  await copies.waitFor({ state: 'detached' })
+  assert.equal(await room.evaluate(el => el === document.activeElement), true)
+  await room.click()
+  await panel.getByText('Tout est prêt pour cette semaine.').waitFor()
+  await panel.getByRole('button', { name: /Afficher les tâches terminées/ }).click()
+  assert.equal(await copies.isChecked(), true)
+  await room.uncheck()
+  await panel.getByRole('button', { name: 'Masquer les tâches terminées (1)' }).waitFor()
+  await page.reload()
+  await panel.waitFor()
+  await page.getByLabel('Aller à une date').fill('2026-03-30')
+  await room.waitFor()
+  assert.equal(await copies.count(), 0)
+  const grid = page.getByRole('region', { name: 'Emploi du temps hebdomadaire' })
+  await grid.getByRole('button', { name: /Mathématiques 5e 1/ }).click()
+  assert.equal(await page.getByRole('dialog').getByRole('checkbox', { name: 'Photocopier les figures' }).isChecked(), true)
+})
+
+test('À préparer conserve les modifications concurrentes du carnet lors d’une nouvelle tentative', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ timezoneId: 'Europe/Paris' })
+  await page.clock.setFixedTime(new Date('2026-03-29T20:00:00+02:00'))
+  const row = { id: 'seance', revision: 1, deleted: false, data: {
+    kind: 'lesson', title: 'Mathématiques', group: '4D', start: '2026-03-30T08:00:00+02:00',
+    content: 'Fractions', todos: [{ id: 'copies', text: 'Photocopier', done: false }]
+  } }
+  const writes: string[] = []
+  await page.route(new URL('/api/**', origin).href, (route) => {
+    const request = route.request(), path = new URL(request.url()).pathname
+    if (request.method() !== 'GET') writes.push(path)
+    if (path === '/api/items/seance') {
+      const body = request.postDataJSON()
+      assert.equal(body.baseRevision, row.revision)
+      row.revision++
+      if (row.revision === 2) {
+        row.data.content = 'Fractions et décimaux'
+        return route.fulfill({ status: 409, json: { message: 'Cette fiche a été modifiée.' } })
+      }
+      assert.deepEqual(body.data, { ...row.data, todos: [{ ...row.data.todos[0], done: true }] })
+      row.data = body.data
+      return route.fulfill({ json: { item: row } })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items: [row] },
+      '/api/integrations/teacher': { schools: [] }, '/api/integrations/pronote': { connected: false },
+      '/api/integrations/journal/sync': { conflicts: 0 }
+    }
+    return route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: 'Semaine', exact: true }).click()
+  const panel = page.getByRole('region', { name: 'À préparer' })
+  const task = panel.getByRole('checkbox', { name: /Photocopier/ })
+  await task.waitFor()
+  writes.length = 0
+  await task.click()
+  await panel.getByRole('alert').waitFor()
+  assert.equal(await task.isChecked(), false)
+  await task.click()
+  await panel.getByText('Tout est prêt pour demain.').waitFor()
+  assert.deepEqual(writes, ['/api/items/seance', '/api/items/seance'])
+})
+
 test('les repères du calendrier et le masquage annuel des week-ends restent indépendants', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

@@ -10,6 +10,7 @@ class IconAction extends StatelessWidget {
     required this.label,
     required this.onPress,
     this.color,
+    this.variant = FButtonVariant.ghost,
   });
 
   /// Icon shown in the button.
@@ -23,11 +24,14 @@ class IconAction extends StatelessWidget {
 
   /// Icon color, defaulting to the theme's.
   final Color? color;
+
+  /// Use an opaque variant for an action floating above scrollable content.
+  final FButtonVariant variant;
   @override
   Widget build(BuildContext context) => FTooltip(
     tipBuilder: (context, _) => Text(label),
     child: FButton.icon(
-      variant: FButtonVariant.ghost,
+      variant: variant,
       semanticsLabel: label,
       onPress: onPress,
       child: Icon(icon, color: color),

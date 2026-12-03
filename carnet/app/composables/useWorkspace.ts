@@ -359,6 +359,17 @@ function save(data: ItemData, id: string, base?: number) {
     return item
   })
 }
+/** Update a private checklist against the current revision, without exchanging the lesson journal. */
+function setPreparationDone(itemId: string, todoId: string, done: boolean) {
+  return action(async () => {
+    const item = records.value.find(row => row.id === itemId && !row.deleted)
+    const todos = item?.data.todos
+    const todo = todos?.find(entry => entry.id === todoId)
+    if (!item || !todos || !todo) throw new Error('Cette tâche ne figure plus dans la séance.')
+    if (todo.done === done) return
+    await mutate({ ...item.data, todos: todos.map(entry => entry === todo ? { ...entry, done } : entry) }, itemId, item.revision)
+  })
+}
 /** Sync one rule for this title and school, including future occurrences, independently of the journal. */
 async function setLessonTypeHidden(lesson: ItemData, hidden: boolean) {
   const ticket = generation
@@ -566,6 +577,7 @@ export function useWorkspace() {
     logout,
     refresh,
     save,
+    setPreparationDone,
     setLessonTypeHidden,
     saveMany,
     remove,

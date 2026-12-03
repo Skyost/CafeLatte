@@ -233,6 +233,27 @@ class AppLocalizations$agenda$fr {
   /// fr: 'Tâche'
   String get printedTask => 'Tâche';
 
+  /// fr: 'Période de préparation'
+  String get preparationPeriod => 'Période de préparation';
+
+  /// fr: 'Demain'
+  String get tomorrow => 'Demain';
+
+  /// fr: 'Cette semaine'
+  String get thisWeek => 'Cette semaine';
+
+  /// fr: 'Semaine affichée'
+  String get displayedWeek => 'Semaine affichée';
+
+  /// fr: 'Rien à préparer pour cette période.'
+  String get nothingToPrepare => 'Rien à préparer pour cette période.';
+
+  /// fr: 'Tout est prêt pour cette période.'
+  String get allPrepared => 'Tout est prêt pour cette période.';
+
+  /// fr: 'Tâches terminées ({count})'
+  String completedTasks({required Object count}) => 'Tâches terminées (${count})';
+
   /// fr: 'Voir l’agenda'
   String get showAgenda => 'Voir l’agenda';
 
@@ -2161,6 +2182,13 @@ extension on AppLocalizations {
           'agenda.noEventThisWeek' => 'Aucun événement cette semaine.',
           'agenda.noGroup' => 'Aucune classe',
           'agenda.printedTask' => 'Tâche',
+          'agenda.preparationPeriod' => 'Période de préparation',
+          'agenda.tomorrow' => 'Demain',
+          'agenda.thisWeek' => 'Cette semaine',
+          'agenda.displayedWeek' => 'Semaine affichée',
+          'agenda.nothingToPrepare' => 'Rien à préparer pour cette période.',
+          'agenda.allPrepared' => 'Tout est prêt pour cette période.',
+          'agenda.completedTasks' => ({required Object count}) => 'Tâches terminées (${count})',
           'agenda.showAgenda' => 'Voir l’agenda',
           'agenda.todo' => ({required Object text}) => 'À faire · ${text}',
           'agenda.todoDue' => ({required Object text, required Object due}) => 'À faire · ${text} · ${due}',
@@ -2638,6 +2666,9 @@ extension on AppLocalizations {
           'school.journalReadOnly' => 'Cahier en lecture seule',
           'school.journalReadOnlyHint' => 'La saisie du cahier est verrouillée dans PRONOTE pour ce créneau. Votre préparation reste dans Café Latte.',
           'school.keepMine' => 'Garder et publier ma version',
+          _ => null,
+        } ??
+        switch (path) {
           'school.keepPronote' => 'Garder la version PRONOTE',
           'school.keptInCafeLatte' => 'Conservé dans Café Latte',
           'school.lessonPublished' => 'Séance publiée dans PRONOTE.',
@@ -2645,9 +2676,6 @@ extension on AppLocalizations {
           'school.linkTeacherAccount' => 'Relier mon compte professeur',
           'school.linkTeacherAccountShort' => 'Relier le compte professeur',
           'school.linkToPublish' => 'Reliez votre compte professeur pour publier dans le cahier de cet établissement.',
-          _ => null,
-        } ??
-        switch (path) {
           'school.linked' => ({required Object changed}) => 'Compte professeur relié. ${changed} cours ajouté(s) ou actualisé(s).',
           'school.mode' => 'Mode de connexion',
           'school.noReadableQr' => 'Aucun QR lisible dans cette image.',

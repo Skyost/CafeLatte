@@ -12,6 +12,7 @@ class Segmented<T> extends StatelessWidget {
     required this.onChanged,
     this.label,
     this.expand = false,
+    this.wrapLabels = false,
   });
 
   /// Choices, each with its label.
@@ -28,6 +29,9 @@ class Segmented<T> extends StatelessWidget {
 
   /// Shares the whole width between the choices instead of fitting their labels.
   final bool expand;
+
+  /// Uses narrower insets and lets long choices wrap when space is limited.
+  final bool wrapLabels;
   @override
   Widget build(BuildContext context) => Semantics(
     label: label,
@@ -54,7 +58,7 @@ class Segmented<T> extends StatelessWidget {
                   builder: (context, states, _) => AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
                     constraints: const BoxConstraints(minHeight: 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: EdgeInsets.symmetric(horizontal: wrapLabels ? 8 : 14),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       // In the evening palette, the card tone would sink into the track; the milk tone keeps the choice visible.
@@ -72,8 +76,9 @@ class Segmented<T> extends StatelessWidget {
                     ),
                     child: Text(
                       text,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: wrapLabels ? null : 1,
+                      overflow: wrapLabels ? TextOverflow.visible : TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: key == value ? context.palette.espresso : context.palette.muted,

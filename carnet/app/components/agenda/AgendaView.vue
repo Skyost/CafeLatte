@@ -74,7 +74,16 @@ const tasks = computed(() =>
     .slice(0, 4)
 )
 const note = computed(() => props.items.find(i => i.data.kind === 'note'))
-const today = new Date()
+const today = ref(new Date())
+let midnightTimer: ReturnType<typeof setTimeout>
+/** Keep “Demain” accurate when the agenda stays open overnight. */
+function updateToday() {
+  today.value = new Date()
+  const midnight = plusDays(today.value, 1).setHours(0, 0, 0, 0)
+  midnightTimer = setTimeout(updateToday, midnight - today.value.getTime())
+}
+onMounted(updateToday)
+onUnmounted(() => clearTimeout(midnightTimer))
 const step = (n: number) => emit('select', plusDays(props.day, n * (range.value === 'day' ? 1 : 7)))
 const weekTitle = computed(() => {
   const [a, b] = [weekColumns.value[0]!, weekColumns.value.at(-1)!]
@@ -260,6 +269,12 @@ function openDay(day: Date) {
           type="checkbox"
         > Masquer les jours de week-end libres toute l’année
       </label>
+      <WeekPreparation
+        v-if="range === 'week'"
+        :week="dates"
+        :today="today"
+        :items="filtered"
+      />
       <details
         v-if="history.length"
         class="class-history"

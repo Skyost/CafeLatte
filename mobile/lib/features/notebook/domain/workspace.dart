@@ -208,6 +208,21 @@ class Workspace extends ChangeNotifier {
     _afterEdit();
   }
 
+  /// Check one private task on the latest local copy, preserving edits queued while offline.
+  void setPreparationDone(String itemId, String todoId, {required bool done}) {
+    final Entry? entry = store.get(session!.scope, itemId);
+    final List<Json> todos = (entry?.data['todos'] as List<dynamic>? ?? []).whereType<Json>().toList();
+    final int index = todos.indexWhere((todo) => todo['id'] == todoId);
+    if (entry == null || entry.deleted || index < 0) {
+      throw FormatException(translations.notebook.itemUnavailable);
+    }
+    if (todos[index]['done'] == done) {
+      return;
+    }
+    todos[index] = {...todos[index], 'done': done};
+    save(itemId, {...entry.data, 'todos': todos}, before: entry);
+  }
+
   /// Bring back an entry deleted on this device, as long as it is still known locally.
   void undoRemove(String id) {
     final Entry? entry = store.get(session!.scope, id);

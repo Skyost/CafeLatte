@@ -20,6 +20,7 @@ import 'package:cafe_latte/features/agenda/domain/agenda_range.dart';
 import 'package:cafe_latte/features/agenda/domain/week_days.dart';
 import 'package:cafe_latte/features/agenda/presentation/agenda_filters.dart';
 import 'package:cafe_latte/features/agenda/presentation/week_agenda.dart';
+import 'package:cafe_latte/features/agenda/presentation/week_preparation_sheet.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
 import 'package:cafe_latte/features/bookmarks/presentation/bookmark_list.dart';
 import 'package:cafe_latte/features/editor/presentation/entry_editor.dart';
@@ -604,23 +605,39 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           Positioned(
             right: 4,
             bottom: 16,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.palette.shadow.withValues(alpha: 0.2),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                if (showWeek)
+                  SizedBox.square(
+                    dimension: 44,
+                    child: IconAction(
+                      icon: FLucideIcons.clipboardCheck,
+                      label: translations.editor.toPrepare,
+                      variant: FButtonVariant.secondary,
+                      onPress: () => showWeekPreparation(context, monday: monday, matches: (entry) => (showHidden || !entry.hidden) && matchesAgendaFilters(entry)),
+                    ),
                   ),
-                ],
-              ),
-              child: FButton(
-                mainAxisSize: MainAxisSize.min,
-                onPress: () => tab == 3 ? bookmarks.currentState?.change() : edit(),
-                prefix: Icon(addIcon),
-                child: Text(addLabel),
-              ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: context.palette.shadow.withValues(alpha: 0.2),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: FButton(
+                    mainAxisSize: MainAxisSize.min,
+                    onPress: () => tab == 3 ? bookmarks.currentState?.change() : edit(),
+                    prefix: Icon(addIcon),
+                    child: Text(addLabel),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

@@ -74,21 +74,28 @@ class ServiceHeading extends StatelessWidget {
     header: true,
     child: Padding(
       padding: EdgeInsets.only(top: first ? 0 : 18, bottom: 8, left: 2),
-      child: Row(
-        children: [
-          Text(
-            text,
-            style: TextStyle(
-              fontFamily: serif,
-              fontSize: 17,
-              color: context.palette.crema,
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth),
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontFamily: serif,
+                  fontSize: 17,
+                  color: context.palette.crema,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: SizedBox(height: 1, child: ColoredBox(color: context.palette.line)),
-          ),
-        ],
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 12),
+                child: SizedBox(height: 1, child: ColoredBox(color: context.palette.line)),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
