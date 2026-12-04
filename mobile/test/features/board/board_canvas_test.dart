@@ -9,6 +9,7 @@ import 'package:cafe_latte/features/board/domain/board_draw.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
+import 'package:cafe_latte/features/board/presentation/board_timer_dial.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:checks/checks.dart';
 import 'package:flutter/widgets.dart';
@@ -43,6 +44,7 @@ void main() {
       {
         'id': 'h',
         'type': 'clock',
+        'showSeconds': true,
         'newRow': true,
         'frame': {'x': 250, 'y': 150, 'width': 320, 'height': 200},
       },
@@ -98,6 +100,9 @@ void main() {
       ),
     );
     check(NotebookArchive.read(archive()).items.single['data']['layout']).isA<Json>().deepEquals(layout);
+    modules.last['showSeconds'] = 'true';
+    check(() => NotebookArchive.read(archive())).throws<FormatException>();
+    modules.last['showSeconds'] = true;
     (layout['widgets'] as List)[6]['date'] = '2027-02-30';
     check(() => NotebookArchive.read(archive())).throws<FormatException>();
     (layout['widgets'] as List)[6]['date'] = '2027-02-28';
@@ -168,7 +173,8 @@ void main() {
             {
               'id': 'timer',
               'type': 'timer',
-              'minutes': 8,
+              'minutes': 0,
+              'seconds': 30,
               'frame': {'x': 555, 'y': 0, 'width': 445, 'height': 543},
             },
             {
@@ -208,6 +214,23 @@ void main() {
     await tester.pumpAndSettle();
     check(tester.takeException()).isNull;
     check(find.text('Plier les bandes').evaluate().isNotEmpty).isTrue;
+    int displayedSeconds() => tester.widget<BoardTimerDial>(find.byType(BoardTimerDial)).seconds;
+    check(displayedSeconds()).equals(30);
+    await tester.tap(find.bySemanticsLabel('Ajouter 10 secondes'));
+    await tester.pump();
+    check(displayedSeconds()).equals(40);
+    await tester.tap(find.bySemanticsLabel('Ajouter 1 minute'));
+    await tester.pump();
+    check(displayedSeconds()).equals(100);
+    await tester.tap(find.bySemanticsLabel('Retirer 1 seconde'));
+    await tester.pump();
+    check(displayedSeconds()).equals(99);
+    await tester.tap(find.bySemanticsLabel('Retirer 10 minutes'));
+    await tester.pump();
+    check(displayedSeconds()).equals(0);
+    await tester.tap(find.bySemanticsLabel('Ajouter 10 minutes'));
+    await tester.pump();
+    check(displayedSeconds()).equals(600);
     await tester.tap(find.text('Démarrer'));
     await tester.pump(const Duration(seconds: 1));
     check(find.text('Pause').evaluate().isNotEmpty).isTrue;

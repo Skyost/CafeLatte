@@ -373,6 +373,9 @@ class AppLocalizations$board$fr {
   /// fr: 'Affiche l’heure et la date du jour.'
   String get clockHint => 'Affiche l’heure et la date du jour.';
 
+  /// fr: 'Afficher les secondes'
+  String get showSeconds => 'Afficher les secondes';
+
   /// fr: '{count} colonnes'
   String columnCount({required Object count}) => '${count} colonnes';
 
@@ -652,11 +655,44 @@ class AppLocalizations$board$fr {
   /// fr: 'Minuteur'
   String get timer => 'Minuteur';
 
-  /// fr: 'Durée en minutes'
-  String get timerMinutes => 'Durée en minutes';
+  /// fr: 'Minutes'
+  String get timerMinutes => 'Minutes';
 
-  /// fr: 'Entre 1 et 240 minutes'
-  String get timerRange => 'Entre 1 et 240 minutes';
+  /// fr: 'Secondes'
+  String get timerSeconds => 'Secondes';
+
+  /// fr: 'Ajouter {amount}'
+  String timerAdd({required Object amount}) => 'Ajouter ${amount}';
+
+  /// fr: 'Retirer {amount}'
+  String timerRemove({required Object amount}) => 'Retirer ${amount}';
+
+  /// fr: 'Temps restant'
+  String get timerRemaining => 'Temps restant';
+
+  /// fr: '(one) {{n} heure} (other) {{n} heures}'
+  String timerHourStep({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+    n,
+    one: '${n} heure',
+    other: '${n} heures',
+  );
+
+  /// fr: '(one) {{n} minute} (other) {{n} minutes}'
+  String timerMinuteStep({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+    n,
+    one: '${n} minute',
+    other: '${n} minutes',
+  );
+
+  /// fr: '(one) {{n} seconde} (other) {{n} secondes}'
+  String timerSecondStep({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+    n,
+    one: '${n} seconde',
+    other: '${n} secondes',
+  );
+
+  /// fr: 'Choisissez une durée entre 1 seconde et 4 heures, avec 0 à 59 secondes.'
+  String get timerRange => 'Choisissez une durée entre 1 seconde et 4 heures, avec 0 à 59 secondes.';
 
   /// fr: 'Aujourd’hui'
   String get today => 'Aujourd’hui';
@@ -2222,6 +2258,7 @@ extension on AppLocalizations {
           'board.chalk' => 'Tableau vert',
           'board.clock' => 'Horloge',
           'board.clockHint' => 'Affiche l’heure et la date du jour.',
+          'board.showSeconds' => 'Afficher les secondes',
           'board.columnCount' => ({required Object count}) => '${count} colonnes',
           'board.columns' => 'Colonnes',
           'board.confirm' => 'Valider',
@@ -2315,8 +2352,27 @@ extension on AppLocalizations {
           'board.stopwatch' => 'Chronomètre',
           'board.stopwatchHint' => 'Mesure la durée d’une activité. Démarrez-le pendant la projection.',
           'board.timer' => 'Minuteur',
-          'board.timerMinutes' => 'Durée en minutes',
-          'board.timerRange' => 'Entre 1 et 240 minutes',
+          'board.timerMinutes' => 'Minutes',
+          'board.timerSeconds' => 'Secondes',
+          'board.timerAdd' => ({required Object amount}) => 'Ajouter ${amount}',
+          'board.timerRemove' => ({required Object amount}) => 'Retirer ${amount}',
+          'board.timerRemaining' => 'Temps restant',
+          'board.timerHourStep' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+            n,
+            one: '${n} heure',
+            other: '${n} heures',
+          ),
+          'board.timerMinuteStep' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+            n,
+            one: '${n} minute',
+            other: '${n} minutes',
+          ),
+          'board.timerSecondStep' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+            n,
+            one: '${n} seconde',
+            other: '${n} secondes',
+          ),
+          'board.timerRange' => 'Choisissez une durée entre 1 seconde et 4 heures, avec 0 à 59 secondes.',
           'board.today' => 'Aujourd’hui',
           'board.voice' => 'Niveau de voix',
           'board.whisper' => 'Chuchotement',
@@ -2658,6 +2714,9 @@ extension on AppLocalizations {
           'school.fieldUnavailable' => 'Indisponible dans PRONOTE',
           'school.frameQr' => 'Cadrez le QR d’ajout de compte PRONOTE.',
           'school.hideModes' => 'Masquer les modes',
+          _ => null,
+        } ??
+        switch (path) {
           'school.imageTooLarge' => 'Choisissez une image de moins de 12 Mo.',
           'school.imageTooLargeShort' => 'Image trop volumineuse.',
           'school.import' => 'Importer',
@@ -2666,9 +2725,6 @@ extension on AppLocalizations {
           'school.journalReadOnly' => 'Cahier en lecture seule',
           'school.journalReadOnlyHint' => 'La saisie du cahier est verrouillée dans PRONOTE pour ce créneau. Votre préparation reste dans Café Latte.',
           'school.keepMine' => 'Garder et publier ma version',
-          _ => null,
-        } ??
-        switch (path) {
           'school.keepPronote' => 'Garder la version PRONOTE',
           'school.keptInCafeLatte' => 'Conservé dans Café Latte',
           'school.lessonPublished' => 'Séance publiée dans PRONOTE.',

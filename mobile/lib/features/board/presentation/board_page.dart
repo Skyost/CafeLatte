@@ -16,10 +16,12 @@ import 'package:cafe_latte/features/board/presentation/board_activities.dart';
 import 'package:cafe_latte/features/board/presentation/board_background.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/board/presentation/board_contents.dart';
+import 'package:cafe_latte/features/board/presentation/board_timer_dial.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:clock/clock.dart';
+import 'package:flutter/services.dart' show TextInputAction;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
@@ -362,7 +364,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                           : Text(
                               switch (m['type']) {
                                 'instruction' => m['text'] as String? ?? '',
-                                'timer' => '${m['minutes']} min',
+                                'timer' => formatTimer(timerSeconds(m)),
                                 _ => activityValue(m),
                               },
                               maxLines: 2,
@@ -437,7 +439,13 @@ Color? _modulePaper(Object? type, {bool preview = false}) => switch (type) {
   _ => null,
 };
 
-class _ModuleChip extends StatelessWidget {
+/// Shares a single tick between editor clocks displaying seconds.
+final StreamProvider<int> _previewTick = StreamProvider.autoDispose<int>((ref) => Stream<int>.periodic(const Duration(seconds: 1), (tick) => tick));
+
+/// Displays the configured clock precision in the editor and in projection.
+String _clockTime(Json module) => DateFormat(module['showSeconds'] == true ? 'HH:mm:ss' : 'HH:mm', 'fr_FR').format(clock.now());
+
+class _ModuleChip extends ConsumerWidget {
   const _ModuleChip({required this.module, required this.placing, required this.lesson, required this.onPress});
   final Json module;
 
@@ -448,7 +456,10 @@ class _ModuleChip extends StatelessWidget {
   final bool placing;
   final VoidCallback onPress;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (module['type'] == 'clock' && module['showSeconds'] == true) {
+      ref.watch(_previewTick);
+    }
     final Color? paper = _modulePaper(module['type'], preview: true);
     final Color label = paper == null ? LattePalette.light.page : LattePalette.light.muted;
     return FTappable(
@@ -486,8 +497,8 @@ class _ModuleChip extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   (switch (module['type']) {
-                    'clock' => DateFormat('HH:mm', 'fr_FR').format(clock.now()),
-                    'timer' => '${module['minutes'] ?? 5}:00',
+                    'clock' => _clockTime(module),
+                    'timer' => formatTimer(timerSeconds(module)),
                     'instruction' => module['text'] ?? '',
                     'lesson' => switch (lesson?.entry) {
                       final Entry entry => (entry.data['lessonTitle'] as String? ?? '').trim().isEmpty ? entry.title : entry.data['lessonTitle'],
@@ -546,6 +557,12 @@ class _ModuleDialogState extends State<_ModuleDialog> {
   late String voice = widget.current?['voice'] as String? ?? 'silent';
   late bool newRow = widget.current?['newRow'] == true;
 
+  /// Whether this clock includes seconds in its time display.
+  late bool showSeconds = widget.current?['showSeconds'] == true;
+
+  /// Seconds to add to the whole minutes of a timer's starting duration.
+  late final timerRemainder = TextEditingController(text: '${widget.current?['seconds'] ?? 0}');
+
   /// Address of a QR code.
   late final url = TextEditingController(text: widget.current?['url'] as String? ?? '');
 
@@ -557,17 +574,19 @@ class _ModuleDialogState extends State<_ModuleDialog> {
   @override
   void dispose() {
     field.dispose();
+    timerRemainder.dispose();
     url.dispose();
     amount.dispose();
     super.dispose();
   }
 
   void submit() {
-    final int? minutes = int.tryParse(field.text.trim());
+    final int? minutes = field.text.trim().isEmpty ? 0 : int.tryParse(field.text.trim());
+    final int? seconds = timerRemainder.text.trim().isEmpty ? 0 : int.tryParse(timerRemainder.text.trim());
     final int? groupValue = int.tryParse(amount.text.trim());
     final Uri? address = Uri.tryParse(url.text.trim());
     final String? problem = switch (widget.type) {
-      'timer' when minutes == null || minutes < 1 || minutes > 240 => translations.board.timerRange,
+      'timer' when !validTimerDuration(minutes, seconds) => translations.board.timerRange,
       'instruction' when field.text.trim().isEmpty => translations.board.instructionRequired,
       'groups' when groupValue == null || groupValue < 2 || groupValue > 30 => translations.board.groupValueRange,
       'qr' when address == null || !['http', 'https'].contains(address.scheme) || address.host.isEmpty || url.text.trim().length > 2000 => translations.board.qrInvalid,
@@ -587,7 +606,8 @@ class _ModuleDialogState extends State<_ModuleDialog> {
       if (widget.type == 'voice') 'voice': voice,
       if (widget.type == 'draw') 'drawn': drawRound(field.text, (widget.current?['drawn'] as List? ?? []).cast<String>()).selected,
       if (['instruction', 'draw', 'steps', 'groups', 'countdown', 'qr'].contains(widget.type)) 'text': text,
-      if (widget.type == 'timer') 'minutes': minutes,
+      if (widget.type == 'clock') 'showSeconds': showSeconds,
+      if (widget.type == 'timer') ...{'minutes': minutes, 'seconds': seconds},
       if (widget.type == 'countdown') 'date': formatDay(day),
       if (widget.type == 'qr') 'url': url.text.trim(),
       if (widget.type == 'groups') ...{'groupBy': groupBy, 'groupValue': groupValue},
@@ -609,19 +629,36 @@ class _ModuleDialogState extends State<_ModuleDialog> {
             style: display.copyWith(fontSize: 24),
           ),
           if (widget.type == 'clock')
-            Text(
-              translations.board.clockHint,
-              style: TextStyle(color: LattePalette.light.muted),
+            FCheckbox(
+              label: Text(translations.board.showSeconds),
+              description: Text(translations.board.clockHint),
+              value: showSeconds,
+              onChange: (value) => setState(() => showSeconds = value),
             )
-          else if (widget.type == 'timer')
-            FTextField(
-              control: FTextFieldControl.managed(controller: field),
-              label: Text(translations.board.timerMinutes),
-              keyboardType: TextInputType.number,
-              error: error == null ? null : Text(error!),
-              onSubmit: (_) => submit(),
-            )
-          else if (widget.type == 'voice')
+          else if (widget.type == 'timer') ...[
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: FTextField(
+                    control: FTextFieldControl.managed(controller: field),
+                    label: Text(translations.board.timerMinutes),
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                  ),
+                ),
+                Expanded(
+                  child: FTextField(
+                    control: FTextFieldControl.managed(controller: timerRemainder),
+                    label: Text(translations.board.timerSeconds),
+                    keyboardType: TextInputType.number,
+                    onSubmit: (_) => submit(),
+                  ),
+                ),
+              ],
+            ),
+            if (error != null) Text(error!, style: TextStyle(color: context.theme.colors.destructive)),
+          ] else if (widget.type == 'voice')
             FSelect<String>(
               label: Text(translations.board.voice),
               items: {for (final level in voiceLabels.entries) level.value: level.key},
@@ -800,12 +837,11 @@ class _ProjectionState extends State<_Projection> {
       return (since == null ? (watchElapsed[m['id']] ?? Duration.zero) : clock.now().difference(since)).inSeconds;
     }
     final DateTime? end = running[m['id']];
-    return end == null
-        ? (remaining[m['id']] ?? (m['minutes'] as int? ?? 5) * 60)
-        : (end.difference(clock.now()).inMilliseconds / 1000).ceil().clamp(
-            0,
-            86400,
-          );
+    if (end == null) {
+      return remaining[m['id']] ?? timerSeconds(m);
+    }
+    final Duration left = end.difference(clock.now());
+    return left.isNegative ? 0 : (left.inMilliseconds / 1000).ceil();
   }
 
   @override
@@ -841,8 +877,9 @@ class _ProjectionState extends State<_Projection> {
                 module: module,
                 lesson: module['type'] == 'lesson' ? lessonOfDay(widget.entries, clock.now()) : null,
                 seconds: seconds(module),
-                running: running.containsKey(module['id']) || watchSince.containsKey(module['id']),
+                running: (running[module['id']]?.isAfter(clock.now()) ?? false) || watchSince.containsKey(module['id']),
                 onToggle: () => toggle(module),
+                onAdjust: (delta) => adjust(module, delta),
                 onReset: () => reset(module),
                 onChange: (patch) => setState(() => module.addAll(patch)),
               ),
@@ -881,6 +918,23 @@ class _ProjectionState extends State<_Projection> {
     }
   });
 
+  /// Shifts the live deadline or paused balance, stopping cleanly at zero.
+  void adjust(Json module, int delta) => setState(() {
+    final String id = module['id'] as String;
+    final DateTime? end = running[id];
+    final DateTime now = clock.now();
+    if (end != null && end.isAfter(now)) {
+      final DateTime adjusted = end.add(Duration(seconds: delta));
+      if (adjusted.isAfter(now)) {
+        running[id] = adjusted;
+        return;
+      }
+    }
+    final int balance = seconds(module) + delta;
+    remaining[id] = balance > 0 ? balance : 0;
+    running.remove(id);
+  });
+
   /// Puts the timer of module [m] back to its full duration.
   void reset(Json m) => setState(() {
     running.remove(m['id']);
@@ -899,6 +953,7 @@ class _ProjectedModule extends StatelessWidget {
     required this.seconds,
     required this.running,
     required this.onToggle,
+    required this.onAdjust,
     required this.onReset,
     required this.onChange,
   });
@@ -917,6 +972,9 @@ class _ProjectedModule extends StatelessWidget {
 
   /// Starts or pauses the timer.
   final VoidCallback onToggle;
+
+  /// Adds or removes time from this run independently of the configured duration.
+  final ValueChanged<int> onAdjust;
 
   /// Puts the timer back to its full duration.
   final VoidCallback onReset;
@@ -964,9 +1022,12 @@ class _ProjectedModule extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 if (module['type'] == 'clock') ...[
-                  Text(
-                    DateFormat('HH:mm', 'fr_FR').format(clock.now()),
-                    style: display.copyWith(fontSize: 56, color: text),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _clockTime(module),
+                      style: display.copyWith(fontSize: 56, color: text, fontFeatures: const [FontFeature.tabularFigures()]),
+                    ),
                   ),
                   Text(
                     DateFormat('EEEE d MMMM', 'fr_FR').format(clock.now()),
@@ -984,12 +1045,7 @@ class _ProjectedModule extends StatelessWidget {
                     style: display.copyWith(fontSize: 28, color: text),
                   ),
                 if (timer) ...[
-                  Text(
-                    seconds < 3600
-                        ? '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}'
-                        : '${seconds ~/ 3600}:${(seconds ~/ 60 % 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
-                    style: display.copyWith(fontSize: 56, color: text),
-                  ),
+                  if (module['type'] == 'timer') BoardTimerDial(seconds: seconds, onAdjust: onAdjust) else Text(formatTimer(seconds), style: display.copyWith(fontSize: 56, color: text)),
                   const SizedBox(height: 8),
                   Wrap(
                     alignment: WrapAlignment.center,

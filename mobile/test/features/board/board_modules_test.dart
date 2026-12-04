@@ -10,12 +10,24 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp;
 
 /// Builds a notebook entry for the tests.
 Entry entry(String id, Json data) => Entry(id: id, data: data, revision: 1, dirty: false, deleted: false, generation: 1, conflict: null);
 
 void main() {
+  test('les durées de départ acceptent les secondes et conservent les anciens minuteurs', () {
+    check(timerSeconds({})).equals(300);
+    check(timerSeconds({'minutes': 6})).equals(360);
+    check(formatTimer(timerSeconds({'minutes': 0, 'seconds': 7}))).equals('0:07');
+    check(validTimerDuration(0, 0)).isFalse;
+    check(validTimerDuration(0, 1)).isTrue;
+    check(validTimerDuration(0, 60)).isFalse;
+    check(validTimerDuration(240, 0)).isTrue;
+    check(validTimerDuration(240, 1)).isFalse;
+  });
+
   test('les groupes sont équilibrés et suivent la liste comme sur le web', () {
     const roster = 'Ada\nBen\nCléo\nDan\nEva\nFlo\nGus';
     final List<List<String>> byCount = formGroups({'text': roster, 'groupBy': 'count', 'groupValue': 3}, Random(1));
@@ -63,6 +75,7 @@ void main() {
   });
 
   testWidgets('les nouveaux modules se projettent et réagissent pendant la séance', (tester) async {
+    await initializeDateFormatting('fr_FR');
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 2400);
     addTearDown(tester.view.reset);
@@ -72,6 +85,8 @@ void main() {
       'layout': {
         'columns': 2,
         'widgets': [
+          {'id': 'h', 'type': 'clock'},
+          {'id': 'hs', 'type': 'clock', 'showSeconds': true},
           {'id': 'w', 'type': 'stopwatch'},
           {'id': 'c', 'type': 'countdown', 'date': formatDay(DateTime.now().add(const Duration(days: 3))), 'text': 'le contrôle'},
           {'id': 's', 'type': 'steps', 'text': 'Lire\nChercher\nComparer'},
@@ -93,9 +108,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    check(find.textContaining(RegExp(r'^\d{2}:\d{2}:\d{2}$')).evaluate().length).equals(1);
     await tester.tap(find.text('Projeter'));
     await tester.pumpAndSettle();
     check(tester.takeException()).isNull;
+    check(find.textContaining(RegExp(r'^\d{2}:\d{2}:\d{2}$')).evaluate().length).equals(1);
     check(find.text('3').evaluate().isNotEmpty).isTrue;
     check(find.text('jours avant le contrôle').evaluate().isNotEmpty).isTrue;
     check(find.text('Aucune autre séance aujourd’hui.').evaluate().isNotEmpty).isTrue;

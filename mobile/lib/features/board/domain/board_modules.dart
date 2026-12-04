@@ -6,6 +6,20 @@ import 'package:cafe_latte/features/notebook/data/entry.dart';
 /// Modules of a class screen, in the order the editor offers them.
 const List<String> boardModuleTypes = ['clock', 'timer', 'stopwatch', 'countdown', 'instruction', 'steps', 'lesson', 'qr', 'voice', 'draw', 'groups'];
 
+/// Reads the starting duration of a timer, including older minute-only layouts.
+int timerSeconds(Json module) => (module['minutes'] as int? ?? 5) * 60 + (module['seconds'] as int? ?? 0);
+
+/// Checks the two components of a starting duration between one second and four hours.
+bool validTimerDuration(Object? minutes, Object? seconds) =>
+    minutes is int && seconds is int && minutes >= 0 && seconds >= 0 && seconds < 60 && minutes * 60 + seconds >= 1 && minutes * 60 + seconds <= 14400;
+
+/// Formats a timer or stopwatch as m:ss, or h:mm:ss from the first hour.
+String formatTimer(int total) {
+  final String seconds = (total % 60).toString().padLeft(2, '0');
+  final int minutes = total ~/ 60;
+  return minutes < 60 ? '$minutes:$seconds' : '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')}:$seconds';
+}
+
 /// Distinct non-empty lines of a roster, keyed by their lower case spelling.
 Map<String, String> rosterEntries(String roster) {
   final entries = <String, String>{};

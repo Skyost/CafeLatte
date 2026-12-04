@@ -46,6 +46,19 @@ test('les petits écrans existants restent valides et les poignées ne peuvent p
   }
 })
 
+test('un minuteur accepte les secondes seules et conserve la limite de quatre heures', () => {
+  const validate = (minutes: number, seconds: number) => validateItem({
+    kind: 'board',
+    title: 'Temps',
+    layout: { columns: 1, widgets: [{ id: 'm', type: 'timer', minutes, seconds }] }
+  })
+  assert.equal(validate(0, 1), undefined)
+  assert.equal(validate(240, 0), undefined)
+  for (const [minutes, seconds] of [[0, 0], [1, 60], [240, 1], [1, -1]] as const) {
+    assert.ok(validate(minutes, seconds))
+  }
+})
+
 test('un tirage épuise les entrées distinctes et conserve le tour lorsque la liste change', () => {
   const widget: BoardWidget = { id: 'tirage', type: 'draw', text: ' Ocre\nIndigo\nOCRE\n\nSauge' }
   for (let i = 0; i < 4; i++) widget.drawn = drawNext(widget)

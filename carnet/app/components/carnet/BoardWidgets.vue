@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Pause, Play, RotateCcw } from '@lucide/vue'
 import { icons, labels } from '~/utils/board-widgets'
-import { formatDate, hour } from '~/utils/planner'
+import { formatDate } from '~/utils/planner'
 import { type BoardFrame, type BoardMode, type BoardPlay, type BoardWidget, gridCells } from '#shared/board-layout'
 import type { PlannerItem } from '~/composables/useWorkspace'
 
@@ -18,8 +18,10 @@ const props = defineProps<{
   duration: (widget: BoardWidget) => string
   running: (widget: BoardWidget) => boolean
 }>()
-const emit = defineEmits<{ update: [BoardWidget, BoardPlay], toggle: [BoardWidget], reset: [string], place: [BoardWidget, BoardFrame] }>()
+const emit = defineEmits<{ update: [BoardWidget, BoardPlay], toggle: [BoardWidget], reset: [string], adjust: [BoardWidget, number], place: [BoardWidget, BoardFrame] }>()
 const heading = computed(() => props.projected ? 'h2' : 'h3')
+const minutesFormat = new Intl.DateTimeFormat('fr-FR', { timeStyle: 'short' })
+const secondsFormat = new Intl.DateTimeFormat('fr-FR', { timeStyle: 'medium' })
 const canvas = useTemplateRef('canvas')
 const cells = computed(() => gridCells(props.widgets, props.columns))
 /** Module whose handles stay visible after a tap, since touch screens have no hover. */
@@ -68,14 +70,24 @@ function placement(widget: BoardWidget, index: number) {
         />{{ labels[w.type] }}
       </component>
       <template v-if="w.type === 'clock'">
-        <strong>{{ hour(now) }}</strong><small>{{
+        <strong :class="{ 'with-seconds': w.showSeconds }">{{ (w.showSeconds ? secondsFormat : minutesFormat).format(now) }}</strong><small>{{
           projected ? formatDate(now, { dateStyle: 'full' }) : formatDate(now, { weekday: 'long', day: 'numeric', month: 'long' })
         }}</small>
       </template>
-      <template v-else-if="w.type === 'timer' || w.type === 'stopwatch'">
-        <strong>{{ duration(w) }}</strong>
+      <div
+        v-else-if="w.type === 'timer' || w.type === 'stopwatch'"
+        :class="w.type === 'timer' ? 'timer-console' : 'stopwatch-console'"
+      >
+        <BoardTimerDial
+          v-if="w.type === 'timer'"
+          :time="duration(w)"
+          :projected="projected"
+          @adjust="emit('adjust', w, $event)"
+        />
+        <strong v-else>{{ duration(w) }}</strong>
         <div class="timer-actions">
           <button
+            :disabled="w.type === 'timer' && duration(w) === '0:00'"
             :aria-label="running(w) ? 'Mettre en pause' : w.type === 'timer' ? 'Démarrer le minuteur' : 'Démarrer le chronomètre'"
             @click="emit('toggle', w)"
           >
@@ -93,7 +105,7 @@ function placement(widget: BoardWidget, index: number) {
             <RotateCcw :size="projected ? 20 : 15" />
           </button>
         </div>
-      </template>
+      </div>
       <BoardCountdown
         v-else-if="w.type === 'countdown'"
         :widget="w"
@@ -150,7 +162,7 @@ function placement(widget: BoardWidget, index: number) {
   --module-text: 1rem;
   --module-caption: .9rem;
 
-  &:not(.module-clock, .module-timer, .module-stopwatch, .module-instruction) {
+  &:not(.module-stopwatch, .module-instruction) {
     container-type: inline-size;
   }
 
@@ -163,10 +175,16 @@ function placement(widget: BoardWidget, index: number) {
     color: var(--module-label);
   }
 
-  > strong {
+  > strong,
+  .stopwatch-console > strong {
     font: 400 var(--module-display) / 1 var(--serif);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.06em;
+
+    &.with-seconds {
+      font-size: min(var(--module-display), 23cqw);
+      white-space: nowrap;
+    }
   }
 
   small {
@@ -179,8 +197,34 @@ function placement(widget: BoardWidget, index: number) {
   }
 }
 
+.stopwatch-console {
+  display: contents;
+}
+
+.timer-console {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  max-width: 100%;
+}
+
+@container (min-width: 14rem) {
+  .timer-console {
+    flex-direction: row;
+    gap: clamp(.65rem, 3cqw, 1.75rem);
+
+    .timer-actions {
+      flex-direction: column;
+    }
+  }
+}
+
 .timer-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 5px;
 
   button {

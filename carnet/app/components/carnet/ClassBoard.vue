@@ -11,7 +11,8 @@ import {
   type BoardPlay,
   type BoardWidget,
   drawRound,
-  placeWidgets
+  placeWidgets,
+  timerSeconds
 } from '#shared/board-layout'
 
 type WidgetType = BoardWidget['type']
@@ -243,7 +244,7 @@ function elapsedMs(w: Widget, time: number) {
 }
 function remainingMs(w: Widget, time: number) {
   const state = timerStates.get(w.id)
-  if (!state) return (w.minutes || 5) * 60_000
+  if (!state) return timerSeconds(w) * 1000
   return 'until' in state ? Math.max(0, state.until - time) : state.pausedMs
 }
 function running(w: Widget) {
@@ -276,10 +277,21 @@ function toggleTimer(w: Widget) {
     return
   }
   const ms = remainingMs(w, time)
+  if (ms <= 0) return
   const state = timerStates.get(w.id)
   timerStates.set(w.id, state && 'until' in state && ms > 0
     ? { pausedMs: ms }
-    : { until: time + (ms || (w.minutes || 5) * 60_000) })
+    : { until: time + ms })
+  updateClock(time)
+}
+/** Adjust the live deadline or paused balance, stopping at zero and retaining the saved duration. */
+function adjustTimer(widget: Widget, seconds: number) {
+  const time = Date.now()
+  const state = timerStates.get(widget.id)
+  const remaining = Math.max(0, remainingMs(widget, time) + seconds * 1000)
+  timerStates.set(widget.id, remaining > 0 && state && 'until' in state && state.until > time
+    ? { until: time + remaining }
+    : { pausedMs: remaining })
   updateClock(time)
 }
 async function project() {
@@ -316,8 +328,9 @@ function setUrl(widget: Widget, value: string) {
   else delete widget.url
   edit()
 }
-function setDuration(id: string) {
-  timerStates.delete(id)
+function setDuration(widget: Widget, unit: 'minutes' | 'seconds', event: Event) {
+  widget[unit] = Number((event.target as HTMLInputElement).value)
+  timerStates.delete(widget.id)
   edit()
 }
 async function chooseScreen(event: Event) {
@@ -404,6 +417,7 @@ async function chooseScreen(event: Event) {
         @place="place"
         @update="play"
         @toggle="toggleTimer"
+        @adjust="adjustTimer"
         @reset="resetTimer"
       />
       <p
@@ -519,6 +533,14 @@ async function chooseScreen(event: Event) {
                   <X :size="16" />
                 </button>
               </div>
+              <label
+                v-if="w.type === 'clock'"
+                class="check-label"
+              ><input
+                v-model="w.showSeconds"
+                type="checkbox"
+                @change="edit"
+              > Afficher les secondes</label>
               <label v-if="w.type === 'instruction'">Consigne à projeter<textarea
                 v-model="w.text"
                 rows="2"
@@ -620,14 +642,26 @@ async function chooseScreen(event: Event) {
                   ></label>
                 </div>
               </template>
-              <label v-if="w.type === 'timer'">Durée en minutes<input
-                v-model.number="w.minutes"
-                type="number"
-                min="1"
-                max="240"
-                required
-                @input="setDuration(w.id)"
-              ></label>
+              <fieldset
+                v-if="w.type === 'timer'"
+                class="timer-duration"
+              >
+                <legend>Durée de départ</legend>
+                <label>Minutes<input
+                  type="number"
+                  min="0"
+                  max="240"
+                  :value="w.minutes ?? 5"
+                  @input="setDuration(w, 'minutes', $event)"
+                ></label>
+                <label>Secondes<input
+                  type="number"
+                  min="0"
+                  max="59"
+                  :value="w.seconds ?? 0"
+                  @input="setDuration(w, 'seconds', $event)"
+                ></label>
+              </fieldset>
               <div
                 v-if="mode === 'grid' && columns > 1"
                 class="module-grid-options"
@@ -748,6 +782,7 @@ async function chooseScreen(event: Event) {
             :running="running"
             @update="play"
             @toggle="toggleTimer"
+            @adjust="adjustTimer"
             @reset="resetTimer"
           />
         </div>
@@ -804,6 +839,21 @@ async function chooseScreen(event: Event) {
 
   .check-label {
     min-height: 42px;
+  }
+}
+
+.timer-duration {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 7rem));
+  gap: .65rem;
+  margin: 0;
+  border: 0;
+  padding: 0;
+
+  legend {
+    margin-block-end: .4rem;
+    padding: 0;
+    font-weight: 600;
   }
 }
 

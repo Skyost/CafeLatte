@@ -1,4 +1,4 @@
-import { type BoardLayout, validDay, validFrame, widgetTypes } from './board-layout.ts'
+import { type BoardLayout, timerSeconds, validDay, validFrame, widgetTypes } from './board-layout.ts'
 import { type JournalBlock, validBlock } from './journal-blocks.ts'
 import {
   type LessonCategory,
@@ -191,6 +191,7 @@ export function validateItem(value: unknown): string | undefined {
       if (w.text != null && (typeof w.text !== 'string' || w.text.length > 3000))
         return 'Le texte du module dépasse 3 000 caractères.'
       if (w.voice !== undefined && !['silent', 'whisper', 'discussion'].includes(w.voice)) return 'Niveau de voix inconnu.'
+      if (w.showSeconds !== undefined && typeof w.showSeconds !== 'boolean') return 'Affichage des secondes invalide.'
       if (w.drawn !== undefined && (
         !Array.isArray(w.drawn)
         || w.drawn.length > 1500
@@ -208,8 +209,10 @@ export function validateItem(value: unknown): string | undefined {
           || w.groups.flat().join('\n').length > 3000
         ))) return 'Groupes invalides.'
       if (w.step !== undefined && (!Number.isInteger(w.step) || w.step < 0 || w.step > 300)) return 'Étape invalide.'
-      if (w.minutes != null && (!Number.isInteger(w.minutes) || w.minutes < 1 || w.minutes > 240))
-        return 'Le minuteur doit durer entre 1 et 240 minutes.'
+      if ((w.minutes != null && (!Number.isInteger(w.minutes) || w.minutes < 0 || w.minutes > 240))
+        || (w.seconds !== undefined && (!Number.isInteger(w.seconds) || w.seconds < 0 || w.seconds > 59))
+        || timerSeconds(w) < 1 || timerSeconds(w) > 14_400)
+        return 'Choisissez une durée entre 1 seconde et 4 heures, avec 0 à 59 secondes.'
       if ((w.span !== undefined && ![1, 2, 3].includes(w.span))
         || (w.newRow !== undefined && typeof w.newRow !== 'boolean')
         || (w.frame !== undefined && !validFrame(w.frame))) return 'Placement du module invalide.'

@@ -15,6 +15,8 @@ export const widgetTypes = [
 export interface BoardWidget {
   id: string
   type: typeof widgetTypes[number]
+  /** Display seconds on this clock. Older layouts display hours and minutes. */
+  showSeconds?: boolean
   /** Expected voice level shown to the class. */
   voice?: 'silent' | 'whisper' | 'discussion'
   /** Entries already selected in the current round, in draw order. */
@@ -33,10 +35,18 @@ export interface BoardWidget {
   groups?: string[][]
   /** Zero-based index of the step in progress. */
   step?: number
+  /** Whole minutes of a timer's starting duration (five by default). */
   minutes?: number
+  /** Additional seconds of a timer's starting duration (zero by default). */
+  seconds?: number
   span?: number
   newRow?: boolean
   frame?: BoardFrame
+}
+
+/** Initial duration in seconds, including timers saved with only whole minutes. */
+export function timerSeconds(widget: BoardWidget) {
+  return (widget.minutes ?? 5) * 60 + (widget.seconds ?? 0)
 }
 
 /** Changes a module makes during class, which are not edits of the screen. */

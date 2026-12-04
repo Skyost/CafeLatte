@@ -262,6 +262,7 @@ void _validate(Json data) {
         widget['text'] == null || (widget['text'] is String && (widget['text'].length <= 3000) as bool),
       );
       _require(!widget.containsKey('voice') || ['silent', 'whisper', 'discussion'].contains(widget['voice']));
+      _require(!widget.containsKey('showSeconds') || widget['showSeconds'] is bool);
       final dynamic drawn = widget['drawn'];
       _require(!widget.containsKey('drawn') || (drawn is List && drawn.length <= 1500 && drawn.every((entry) => entry is String) && drawn.join('\n').length <= 3000));
       final dynamic url = widget['url'];
@@ -283,10 +284,8 @@ void _validate(Json data) {
       _require(!widget.containsKey('span') || (widget['span'] is int && [1, 2, 3].contains(widget['span'])));
       _require(!widget.containsKey('newRow') || widget['newRow'] is bool);
       _require(!widget.containsKey('frame') || validBoardFrame(widget['frame']));
-      final dynamic duration = widget['minutes'];
-      _require(
-        duration == null || (duration is int && duration > 0 && duration <= 240),
-      );
+      _require(!widget.containsKey('seconds') || widget['seconds'] is int);
+      _require(validTimerDuration(widget['minutes'] ?? 5, widget['seconds'] ?? 0));
     }
   }
   _require(jsonEncode(data).length <= 65000);
