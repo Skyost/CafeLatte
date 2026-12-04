@@ -25,6 +25,8 @@ const props = defineProps<{
   template?: ItemData
   notice?: string
   reconnectPortal?: string
+  /** Open the homework section with a fresh assignment ready to type. */
+  addHomework?: boolean
 }>()
 const emit = defineEmits<{ close: [], saved: [string], exchange: [string], deleted: [string], duplicate: [ItemData] }>()
 const { notebookSession, save, saveMany, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
@@ -153,7 +155,12 @@ const creationSlot = (props.kind === 'note' || props.kind === 'task' ? props.kin
 const draftKey = entryDraftPrefix(owner) + (props.item?.id || creationSlot)
 const draft = useEntryDraft(draftKey, reactive({
   kind, title, group, location, start, end, reminder, content, contentOps, lessonTitle,
-  primaryId, attachments, assignments, todos, todoInput, hidden,
+  primaryId, attachments, todos, todoInput, hidden,
+  // Focusing a new, empty homework row is not an edit to the saved lesson.
+  assignments: computed({
+    get: () => assignments.value.filter(row => row.id || row.text.trim() || row.due || row.attachments.length),
+    set: (rows: typeof assignments.value) => { assignments.value = rows }
+  }),
   categories: computed({
     get: () => Object.fromEntries(categoryDrafts),
     set: (values: Record<string, string>) => {
@@ -773,6 +780,7 @@ async function persist(deleting = false, exchange = false) {
       <AssignmentList
         v-if="kind === 'lesson'"
         v-model="assignments"
+        :add-on-open="addHomework && !draft.conflicting.value"
         :read-only="readOnlyJournal"
         :item-id="item?.id"
         :draft-prefix="filePrefix"

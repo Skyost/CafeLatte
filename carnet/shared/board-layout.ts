@@ -178,27 +178,3 @@ export function daysUntil(day: string, now: Date) {
   const [year, month, date] = day.split('-').map(Number) as [number, number, number]
   return Math.round((Date.UTC(year, month - 1, date) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000)
 }
-
-/** A lesson as the classroom screen needs it, independently of how the notebook stores it. */
-interface ScheduledItem {
-  deleted?: boolean
-  hiddenByRule?: boolean
-  data: { kind: string, start?: string, end?: string, hidden?: boolean, sourceStatus?: string }
-}
-
-/** The lesson in progress, otherwise the next one of the day, skipping hidden and cancelled lessons. */
-export function lessonOfDay<T extends ScheduledItem>(items: T[], now: Date) {
-  const time = now.getTime()
-  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime()
-  let best: { item: T, current: boolean, start: number } | undefined
-  for (const item of items) {
-    const { kind, start, end, hidden, sourceStatus } = item.data
-    if (kind !== 'lesson' || item.deleted || item.hiddenByRule || hidden || sourceStatus === 'cancelled' || !start) continue
-    const from = Date.parse(start), to = end ? Date.parse(end) : from + 3_600_000
-    const current = from <= time && time < to
-    if (!current && (from < time || from >= midnight)) continue
-    if (!best || (current && !best.current) || (current === best.current && from < best.start))
-      best = { item, current, start: from }
-  }
-  return best && { item: best.item, current: best.current }
-}

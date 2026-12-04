@@ -490,8 +490,8 @@ class AppLocalizations$board$fr {
   /// fr: 'Texte de la consigne'
   String get instructionText => 'Texte de la consigne';
 
-  /// fr: 'Séance du jour'
-  String get lesson => 'Séance du jour';
+  /// fr: 'Prochaine séance'
+  String get lesson => 'Prochaine séance';
 
   /// fr: 'Affiche la séance en cours, ou la suivante de la journée, avec son contenu et le travail à faire.'
   String get lessonHint => 'Affiche la séance en cours, ou la suivante de la journée, avec son contenu et le travail à faire.';
@@ -2261,7 +2261,7 @@ extension on AppLocalizations {
           'board.instruction' => 'Consigne',
           'board.instructionRequired' => 'Saisissez une consigne',
           'board.instructionText' => 'Texte de la consigne',
-          'board.lesson' => 'Séance du jour',
+          'board.lesson' => 'Prochaine séance',
           'board.lessonHint' => 'Affiche la séance en cours, ou la suivante de la journée, avec son contenu et le travail à faire.',
           'board.lessonNext' => 'Ensuite',
           'board.lessonNow' => 'En cours',

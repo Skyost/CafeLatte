@@ -3,7 +3,7 @@ import { Check, Download, ExternalLink, Eye, FileText, Link2, Paperclip, Pencil,
 import { isJournalBusy } from '~/utils/api-response'
 import { openDocumentTab } from '~/utils/document-tab'
 import { webUrl, type LessonAttachment } from '#shared/lesson-document'
-import { addLessonFile, downloadLessonFile, pronoteDocument } from '~/utils/lesson-files'
+import { addLessonFile, downloadLessonFile, readPronoteDocument } from '~/utils/lesson-files'
 
 const props = defineProps<{ itemId?: string, draftPrefix?: string, readOnly?: boolean }>()
 const rows = defineModel<LessonAttachment[]>({ required: true })
@@ -68,14 +68,7 @@ async function fileChanged(e: Event) {
 }
 async function readDocument(a: LessonAttachment) {
   if (preview.value?.attachment === a) return preview.value.document
-  const file = await accountRequest<{ bytes?: string, name?: string, url?: string }>(
-    'integrations/teacher',
-    'POST',
-    { action: 'resource', itemId: props.itemId, name: a.providerName }
-  )
-  if (webUrl(file.url)) return file.url
-  if (file.bytes) return pronoteDocument(file.bytes, file.name || a.label)
-  throw new Error('PRONOTE n’a pas transmis ce document.')
+  return readPronoteDocument(a, props.itemId, accountRequest)
 }
 
 async function open(a: LessonAttachment, inline = false) {

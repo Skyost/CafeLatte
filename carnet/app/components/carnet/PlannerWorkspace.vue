@@ -69,6 +69,7 @@ const editor = ref<{
   kind: ItemData['kind']
   day: Date
   template?: ItemData
+  addHomework?: boolean
   loading?: boolean
   reconnectPortal?: string
   notice?: string
@@ -161,10 +162,11 @@ function add(kind: ItemData['kind'], when?: Date) {
   dismiss()
   editor.value = { kind, day: when ?? day.value }
 }
-async function edit(item: PlannerItem) {
+async function edit(item: PlannerItem, addHomework = false) {
   const read = mode.value === 'account' && item.data.kind === 'lesson' && !!item.data.schoolId
   const model = {
     kind: item.data.kind,
+    addHomework,
     item: JSON.parse(JSON.stringify(item)),
     day: day.value
   }
@@ -208,6 +210,15 @@ async function edit(item: PlannerItem) {
   }
   if (editor.value === opening)
     editor.value = { ...model, item: items.value.find(i => i.id === item.id) || item, notice, reconnectPortal }
+}
+/** Recover any unsaved edits before publishing the stored lesson from the agenda. */
+function publishFromAgenda(item: PlannerItem) {
+  if (mode.value !== 'account' || !item.data.schoolId || journalIsReadOnly(item.data.journalAccess)) return
+  if (localStorage.getItem(entryDraftPrefix(email.value) + item.id)) {
+    void edit(item)
+    return
+  }
+  journalItemId.value = item.id
 }
 async function toggle(i: PlannerItem) {
   try {
@@ -390,6 +401,7 @@ useHead({
         :items="visibleItems"
         @select="day = $event"
         @edit="edit"
+        @publish="publishFromAgenda"
         @prepare="prepare"
         @add="add"
         @notes="go('notes')"
@@ -438,6 +450,7 @@ useHead({
       :kind="editor.kind"
       :day="editor.day"
       :template="editor.template"
+      :add-homework="editor.addHomework"
       @close="editor = undefined"
       @exchange="journalItemId = $event"
       @saved="tell"

@@ -47,6 +47,8 @@ interface CalendarJournal {
   attachments: LessonAttachment[]
   legacyContent: string
   assignments: Assignment[]
+  /** Homework explicitly marked as due at this occurrence, never published as new work. */
+  received: { given: string, text: string, attachments: LessonAttachment[] }[]
 }
 
 const metadataLine = /^\s*(?:accompagnants?|professeurs?|salles?|classes?|matières?|groupes?|parties? de classe)\s*:/i
@@ -94,12 +96,13 @@ function parseCalendarJournal(description: string, extractFileNames: boolean, cl
   const legacy: string[] = [],
     ops: TextOp[] = [],
     attachments: LessonAttachment[] = [],
-    assignments: Assignment[] = []
+    assignments: Assignment[] = [],
+    received: CalendarJournal['received'] = []
   let lessonTitle = '',
     blocks = 0
   for (const [index, heading] of headings.entries()) {
     const title = plain(heading[1]!).replace(/\s*:\s*$/, '')
-    if (/^donn[ée]e? le\s+\d/i.test(title)) continue
+    const given = /^donn[ée]e? le\s+(\d.+)$/i.exec(title)
     const fragment = cleanFragment(text.slice(heading.index! + heading[0].length, headings[index + 1]?.index))
     // PRONOTE appends file names outside the rich-text HTML, one per line.
     // The teacher's own mentions of files inside a paragraph stay in the text.
@@ -112,6 +115,11 @@ function parseCalendarJournal(description: string, extractFileNames: boolean, cl
     const bodyHtml = fileTail ? fragment.slice(0, endOfMarkup) : fragment
     const { ops: body, attachments: links } = readFragment(bodyHtml)
     if (fileTail) links.push(...names.map(label => ({ label, providerName: label })))
+    if (given) {
+      const work = plain(bodyHtml)
+      if (work || links.length) received.push({ given: given[1]!.trim(), text: work, attachments: links })
+      continue
+    }
     for (const link of links)
       if (!attachments.some(a => a.label === link.label && a.url === link.url)) attachments.push(link)
     const due = /^pour le\s+(.+)$/i.exec(title)
@@ -141,7 +149,8 @@ function parseCalendarJournal(description: string, extractFileNames: boolean, cl
     ops,
     attachments,
     legacyContent: legacy.join('\n\n'),
-    assignments
+    assignments,
+    received
   }
 }
 

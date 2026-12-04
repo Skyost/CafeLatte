@@ -25,7 +25,7 @@ export const labels = {
   countdown: 'Compte à rebours',
   instruction: 'Consigne',
   steps: 'Étapes',
-  lesson: 'Séance du jour',
+  lesson: 'Prochaine séance',
   qr: 'QR code',
   voice: 'Niveau de voix',
   draw: 'Tirage au sort',

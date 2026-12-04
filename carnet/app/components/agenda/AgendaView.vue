@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextLesson } from '#shared/next-lesson'
 import { agendaHolidayLabel } from '@cafe-latte/web/notebook'
 import { CalendarDays, Eye, EyeOff, File as FileIcon, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
 import { openDocumentTab } from '~/utils/document-tab'
@@ -8,7 +9,8 @@ import { dateKey, eventsForDate, formatDate, occupiedWeekendDay, plusDays, schoo
 const props = defineProps<{ day: Date, items: PlannerItem[] }>()
 const emit = defineEmits<{
   select: [Date]
-  edit: [PlannerItem]
+  edit: [PlannerItem, addHomework?: boolean]
+  publish: [PlannerItem]
   prepare: [PlannerItem]
   add: [ItemData['kind'], Date?]
   notes: []
@@ -75,15 +77,24 @@ const tasks = computed(() =>
 )
 const note = computed(() => props.items.find(i => i.data.kind === 'note'))
 const today = ref(new Date())
-let midnightTimer: ReturnType<typeof setTimeout>
-/** Keep “Demain” accurate when the agenda stays open overnight. */
-function updateToday() {
+const upcoming = computed(() => range.value === 'week'
+  ? nextLesson(filtered.value, today.value, dates.value[0], dates.value.at(-1))
+  : nextLesson(filtered.value, today.value, props.day))
+let clockTimer: ReturnType<typeof setTimeout>
+/** Follow timetable boundaries and refresh the clock immediately after the tab regains visibility. */
+function updateClock() {
+  clearTimeout(clockTimer)
   today.value = new Date()
-  const midnight = plusDays(today.value, 1).setHours(0, 0, 0, 0)
-  midnightTimer = setTimeout(updateToday, midnight - today.value.getTime())
+  if (!document.hidden) clockTimer = setTimeout(updateClock, 60_000 - today.value.getTime() % 60_000)
 }
-onMounted(updateToday)
-onUnmounted(() => clearTimeout(midnightTimer))
+onMounted(() => {
+  updateClock()
+  document.addEventListener('visibilitychange', updateClock)
+})
+onUnmounted(() => {
+  clearTimeout(clockTimer)
+  document.removeEventListener('visibilitychange', updateClock)
+})
 const step = (n: number) => emit('select', plusDays(props.day, n * (range.value === 'day' ? 1 : 7)))
 const weekTitle = computed(() => {
   const [a, b] = [weekColumns.value[0]!, weekColumns.value.at(-1)!]
@@ -301,55 +312,66 @@ function openDay(day: Date) {
         :items="agendaItems"
         @select="emit('select', $event)"
       />
-      <section class="memo-card">
-        <div class="memo-head">
-          <StickyNote :size="19" />
-          <h3>Pense-bête</h3>
-          <button
-            class="icon-button small"
-            aria-label="Ajouter une tâche"
-            @click="emit('add', 'task')"
-          >
-            <Plus :size="17" />
-          </button>
-        </div>
-        <div
-          v-if="tasks.length"
-          class="quick-tasks"
-        >
-          <div
-            v-for="task in tasks"
-            :key="task.id"
-          >
+      <div class="agenda-tools">
+        <section class="memo-card">
+          <div class="memo-head">
+            <StickyNote :size="19" />
+            <h3>Pense-bête</h3>
             <button
-              class="check-toggle"
-              :aria-label="'Terminer ' + task.data.title"
-              @click="emit('toggle', task)"
-            /><button
-              class="note-link"
-              @click="emit('edit', task)"
+              class="icon-button small"
+              aria-label="Ajouter une tâche"
+              @click="emit('add', 'task')"
             >
-              {{ task.data.title }}
+              <Plus :size="17" />
             </button>
           </div>
-        </div>
-        <button
-          v-if="note"
-          class="note-link note-excerpt"
-          @click="emit('edit', note)"
-        >
-          {{ note.data.title }}
-        </button>
-        <p v-if="!tasks.length && !note">
-          Gardez vos tâches et vos notes à portée de main.
-        </p>
-        <button
-          class="text-button"
-          @click="emit('notes')"
-        >
-          Ouvrir le pense-bête<Next :size="15" />
-        </button>
-      </section>
+          <div
+            v-if="tasks.length"
+            class="quick-tasks"
+          >
+            <div
+              v-for="task in tasks"
+              :key="task.id"
+            >
+              <button
+                class="check-toggle"
+                :aria-label="'Terminer ' + task.data.title"
+                @click="emit('toggle', task)"
+              /><button
+                class="note-link"
+                @click="emit('edit', task)"
+              >
+                {{ task.data.title }}
+              </button>
+            </div>
+          </div>
+          <button
+            v-if="note"
+            class="note-link note-excerpt"
+            @click="emit('edit', note)"
+          >
+            {{ note.data.title }}
+          </button>
+          <p v-if="!tasks.length && !note">
+            Gardez vos tâches et vos notes à portée de main.
+          </p>
+          <button
+            class="text-button"
+            @click="emit('notes')"
+          >
+            Ouvrir le pense-bête<Next :size="15" />
+          </button>
+        </section>
+        <NextLessonCard
+          v-if="upcoming"
+          :key="upcoming.item.id"
+          :item="upcoming.item"
+          :current="upcoming.current"
+          :today="today"
+          @edit="emit('edit', upcoming.item, $event)"
+          @publish="emit('publish', upcoming.item)"
+        />
+      </div>
     </aside>
   </div>
 </template>
@@ -367,7 +389,9 @@ function openDay(day: Date) {
   min-width: 0;
 }
 
-.agenda-aside {
+.agenda-aside,
+.agenda-tools {
+  min-width: 0;
   display: grid;
   gap: 20px;
 }
@@ -466,7 +490,8 @@ function openDay(day: Date) {
     gap: 17px;
   }
 
-  .agenda-aside {
+  .agenda-aside,
+  .agenda-tools {
     gap: 15px;
   }
 }

@@ -4,9 +4,25 @@ import type { Assignment } from '#shared/assignments'
 import { BookOpen, Plus, Trash2 } from '@lucide/vue'
 
 // The homework of a lesson, each with its due date and its documents.
-defineProps<{ readOnly: boolean, itemId?: string, draftPrefix?: string, fileBusy: boolean }>()
+const props = defineProps<{ addOnOpen?: boolean, readOnly: boolean, itemId?: string, draftPrefix?: string, fileBusy: boolean }>()
 const emit = defineEmits<{ busy: [boolean] }>()
 const assignments = defineModel<(Assignment & { attachments: NonNullable<Assignment['attachments']> })[]>({ required: true })
+const fields = useTemplateRef<HTMLTextAreaElement[]>('instructions')
+const initialRow = ref<number>()
+
+/** Focus the new instructions even when several existing homework rows precede them. */
+async function addAssignment() {
+  const index = assignments.value.length
+  assignments.value.push({ text: '', attachments: [] })
+  await nextTick()
+  fields.value?.find(field => Number(field.dataset.index) === index)?.focus()
+}
+onMounted(() => {
+  if (props.addOnOpen && !props.readOnly) {
+    initialRow.value = assignments.value.length
+    void addAssignment()
+  }
+})
 </script>
 
 <template>
@@ -18,7 +34,10 @@ const assignments = defineModel<(Assignment & { attachments: NonNullable<Assignm
       class="assignment-row"
     >
       <label>Devoir {{ index + 1 }}<textarea
+        ref="instructions"
         v-model="task.text"
+        :data-index="index"
+        :autofocus="index === initialRow"
         :readonly="readOnly"
         rows="2"
         maxlength="10000"
@@ -64,7 +83,7 @@ const assignments = defineModel<(Assignment & { attachments: NonNullable<Assignm
       v-if="!readOnly"
       type="button"
       class="button"
-      @click="assignments.push({ text: '', attachments: [] })"
+      @click="addAssignment"
     >
       <Plus :size="16" />Ajouter un devoir
     </button>

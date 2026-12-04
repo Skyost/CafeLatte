@@ -1,4 +1,4 @@
-import type { LessonAttachment } from '../../shared/lesson-document'
+import { webUrl, type LessonAttachment } from '../../shared/lesson-document'
 
 function localFiles() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -95,6 +95,17 @@ export async function downloadLessonFile(a: LessonAttachment, local: boolean, re
   if (!a.fileId) return
   const staged = draftPrefix && await localFile(draftPrefix + a.fileId)
   saveBlob(staged || await readLessonFile(a.fileId, local, request), a.label)
+}
+/** Read a document through the teacher journal that owns it. */
+export async function readPronoteDocument(a: LessonAttachment, itemId: string | undefined, request: ReturnType<typeof useWorkspace>['accountRequest']) {
+  const file = await request<{ bytes?: string, name?: string, url?: string }>(
+    'integrations/teacher',
+    'POST',
+    { action: 'resource', itemId, name: a.providerName }
+  )
+  if (webUrl(file.url)) return file.url
+  if (file.bytes) return pronoteDocument(file.bytes, file.name || a.label)
+  throw new Error('PRONOTE n’a pas transmis ce document.')
 }
 /** Identify previewable PRONOTE files from their bytes, even when the label has no extension. */
 export function pronoteDocument(base64: string, name: string) {

@@ -43,7 +43,7 @@
   "instruction": "Consigne",
   "instructionRequired": "Saisissez une consigne",
   "instructionText": "Texte de la consigne",
-  "lesson": "Séance du jour",
+  "lesson": "Prochaine séance",
   "lessonHint": "Affiche la séance en cours, ou la suivante de la journée, avec son contenu et le travail à faire.",
   "lessonNext": "Ensuite",
   "lessonNow": "En cours",

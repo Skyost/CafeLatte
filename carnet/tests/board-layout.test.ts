@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { nextLesson } from '../shared/next-lesson.ts'
 import {
   adjustFrame,
   type BoardWidget,
@@ -9,7 +10,6 @@ import {
   drawRound,
   formGroups,
   gridCells,
-  lessonOfDay,
   placeWidgets,
   stepList,
   validDay,
@@ -89,7 +89,7 @@ test('le compte à rebours compte les jours du calendrier et la séance du jour 
     lesson('ensuite', at(14), at(15)),
     lesson('demain', new Date(2026, 11, 1, 8).toISOString(), new Date(2026, 11, 1, 9).toISOString())
   ]
-  assert.equal(lessonOfDay(items, now)?.item.id, 'en-cours')
-  assert.deepEqual(lessonOfDay(items, new Date(2026, 10, 30, 12)), { item: items[3], current: false })
-  assert.equal(lessonOfDay(items, new Date(2026, 10, 30, 16)), undefined)
+  assert.equal(nextLesson(items, now)?.item.id, 'en-cours')
+  assert.deepEqual(nextLesson(items, new Date(2026, 10, 30, 12)), { item: items[3], current: false })
+  assert.equal(nextLesson(items, new Date(2026, 10, 30, 16)), undefined)
 })

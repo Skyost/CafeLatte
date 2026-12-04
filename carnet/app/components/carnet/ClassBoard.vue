@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextLesson } from '#shared/next-lesson'
 import { ArrowDown, ArrowUp, CalendarClock, Check, Grid2X2, Landmark, Maximize2, Mountain, Move, Orbit, Plus, Save, SlidersHorizontal, Trash2, X } from '@lucide/vue'
 import { families, icons, labels, voices } from '~/utils/board-widgets'
 import type { PlannerItem } from '~/composables/useWorkspace'
@@ -10,7 +11,6 @@ import {
   type BoardPlay,
   type BoardWidget,
   drawRound,
-  lessonOfDay,
   placeWidgets
 } from '#shared/board-layout'
 
@@ -76,7 +76,7 @@ const projection = ref<HTMLDialogElement>()
 const projecting = ref(false)
 const timerStates = reactive(new Map<string, { until: number } | { pausedMs: number }>())
 const watchStates = reactive(new Map<string, { since: number } | { elapsedMs: number }>())
-const lesson = computed(() => widgets.value.some(w => w.type === 'lesson') ? lessonOfDay(items.value, now.value) : undefined)
+const lesson = computed(() => widgets.value.some(w => w.type === 'lesson') ? nextLesson(items.value, now.value) : undefined)
 let tick: ReturnType<typeof setTimeout> | undefined
 function updateClock(time = Date.now()) {
   now.value = new Date(time)
