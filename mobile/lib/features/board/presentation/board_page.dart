@@ -92,6 +92,9 @@ class _BoardPageState extends ConsumerState<BoardPage> {
   /// Common opacity of all module surfaces on this screen.
   late int cardOpacity = old['layout']?['cardOpacity'] as int? ?? 100;
 
+  /// Shows the type and icon above each module in the preview and projection.
+  late bool showModuleTitles = old['layout']?['showModuleTitles'] as bool? ?? true;
+
   /// Enables snap guides during touch placement.
   late bool snap = old['layout']?['snap'] as bool? ?? true;
 
@@ -170,6 +173,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
           'mode': free ? 'free' : 'grid',
           'background': background,
           'cardOpacity': cardOpacity,
+          'showModuleTitles': showModuleTitles,
           'snap': snap,
           'widgets': modules,
         },
@@ -216,6 +220,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
           free: free,
           background: background,
           cardOpacity: cardOpacity,
+          showModuleTitles: showModuleTitles,
           origin: ref.read(workspaceProvider).session?.origin ?? '',
         ),
       ),
@@ -303,6 +308,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                       module: module,
                       placing: free,
                       cardOpacity: cardOpacity,
+                      showModuleTitles: showModuleTitles,
                       lesson: module['type'] == 'lesson' ? lessonOfDay(ref.read(workspaceProvider).entries, clock.now()) : null,
                       onPress: () => configure(module['type'] as String, module),
                     ),
@@ -378,6 +384,12 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                 initial: FSliderValue(max: (cardOpacity - 40) / 60),
                 onChange: (value) => setState(() => cardOpacity = (40 + value.max * 60).round()),
               ),
+            ),
+            const SizedBox(height: 12),
+            FCheckbox(
+              label: Text(translations.board.showModuleTitles),
+              value: showModuleTitles,
+              onChange: (value) => setState(() => showModuleTitles = value),
             ),
           ],
         ),
@@ -488,7 +500,7 @@ final StreamProvider<int> _previewTick = StreamProvider.autoDispose<int>((ref) =
 String _clockTime(Json module) => DateFormat(module['showSeconds'] == true ? 'HH:mm:ss' : 'HH:mm', 'fr_FR').format(clock.now());
 
 class _ModuleChip extends ConsumerWidget {
-  const _ModuleChip({required this.module, required this.placing, required this.cardOpacity, required this.lesson, required this.onPress});
+  const _ModuleChip({required this.module, required this.placing, required this.cardOpacity, required this.showModuleTitles, required this.lesson, required this.onPress});
   final Json module;
 
   /// Lesson shown by a lesson module.
@@ -497,6 +509,9 @@ class _ModuleChip extends ConsumerWidget {
   /// Keeps the content clear of the placement handles in the corners.
   final bool placing;
   final int cardOpacity;
+
+  /// Includes the visual heading above each module.
+  final bool showModuleTitles;
   final VoidCallback onPress;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -520,23 +535,25 @@ class _ModuleChip extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
-                      size: 14,
-                      color: label,
-                    ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        moduleNames[module['type']] ?? translations.board.module,
-                        style: TextStyle(fontSize: 12, color: label),
+                if (showModuleTitles) ...[
+                  Row(
+                    children: [
+                      Icon(
+                        moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
+                        size: 14,
+                        color: label,
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          moduleNames[module['type']] ?? translations.board.module,
+                          style: TextStyle(fontSize: 12, color: label),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                ],
                 if (module['type'] == 'analog')
                   Center(
                     child: BoardAnalogClock(now: clock.now(), seconds: module['showSeconds'] == true, diameter: 65),
@@ -836,6 +853,7 @@ class _Projection extends StatefulWidget {
     required this.free,
     required this.background,
     required this.cardOpacity,
+    required this.showModuleTitles,
     required this.origin,
   });
   final String title;
@@ -849,6 +867,9 @@ class _Projection extends StatefulWidget {
   final bool free;
   final String background;
   final int cardOpacity;
+
+  /// Includes the visual heading above each module.
+  final bool showModuleTitles;
   final String origin;
   @override
   State<_Projection> createState() => _ProjectionState();
@@ -925,6 +946,7 @@ class _ProjectionState extends State<_Projection> {
               free: widget.free,
               builder: (module) => _ProjectedModule(
                 cardOpacity: widget.cardOpacity,
+                showModuleTitles: widget.showModuleTitles,
                 module: module,
                 lesson: module['type'] == 'lesson' ? lessonOfDay(widget.entries, clock.now()) : null,
                 seconds: seconds(module),
@@ -943,7 +965,10 @@ class _ProjectionState extends State<_Projection> {
                       child: AspectRatio(aspectRatio: 16 / 9, child: canvas),
                     ),
                   )
-                : SingleChildScrollView(padding: const EdgeInsets.all(14), child: canvas);
+                : ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+                    child: SingleChildScrollView(padding: const EdgeInsets.all(14), child: canvas),
+                  );
           },
         ),
       ),
@@ -1003,6 +1028,7 @@ class _ProjectedModule extends StatelessWidget {
     required this.lesson,
     required this.seconds,
     required this.cardOpacity,
+    required this.showModuleTitles,
     required this.running,
     required this.onToggle,
     required this.onAdjust,
@@ -1021,6 +1047,9 @@ class _ProjectedModule extends StatelessWidget {
 
   /// Percentage of the card surface that covers the background.
   final int cardOpacity;
+
+  /// Includes the visual heading above each module.
+  final bool showModuleTitles;
 
   /// Whether the timer is running.
   final bool running;
@@ -1041,7 +1070,7 @@ class _ProjectedModule extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool timer = module['type'] == 'timer' || module['type'] == 'stopwatch';
     final Color text = LattePalette.light.ink;
-    return Container(
+    final Widget card = Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: _modulePaper(module['type'], cardOpacity),
@@ -1055,25 +1084,27 @@ class _ProjectedModule extends StatelessWidget {
             width: box.maxWidth.clamp(220.0, double.infinity),
             child: Column(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
-                      size: 16,
-                      color: chalkAccent,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        moduleNames[module['type']] ?? translations.board.module,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: LattePalette.light.muted),
+                if (showModuleTitles) ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
+                        size: 16,
+                        color: chalkAccent,
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          moduleNames[module['type']] ?? translations.board.module,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: LattePalette.light.muted),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 if (module['type'] == 'clock') ...[
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -1125,6 +1156,14 @@ class _ProjectedModule extends StatelessWidget {
         ),
       ),
     );
+    return showModuleTitles
+        ? card
+        : Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: moduleNames[module['type']] ?? translations.board.module,
+            child: card,
+          );
   }
 }
 

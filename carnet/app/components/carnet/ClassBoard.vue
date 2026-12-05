@@ -31,6 +31,7 @@ const title = ref('Mon écran')
 const columns = ref(2)
 const mode = ref<BoardMode>('grid')
 const cardOpacity = ref(100)
+const showModuleTitles = ref(true)
 const snap = ref(true)
 const background = ref<Background>('chalk')
 const photo = ref<{ url: string, credit: string, page: string }>()
@@ -110,6 +111,7 @@ function load(item?: PlannerItem) {
   revision.value = item?.revision ?? 0
   title.value = item?.data.title ?? 'Mon écran'
   cardOpacity.value = layout?.cardOpacity ?? 100
+  showModuleTitles.value = layout?.showModuleTitles ?? true
   snap.value = layout?.snap ?? true
   background.value = layout?.background || 'chalk'
   columns.value = [1, 2, 3].includes(layout?.columns ?? 0) ? layout!.columns : 2
@@ -203,6 +205,7 @@ async function persist() {
           mode: mode.value,
           background: background.value,
           cardOpacity: cardOpacity.value,
+          showModuleTitles: showModuleTitles.value,
           snap: snap.value,
           columns: columns.value,
           widgets: widgets.value
@@ -422,6 +425,7 @@ async function chooseScreen(event: Event) {
         :widgets="widgets"
         :columns="columns"
         :card-opacity="cardOpacity"
+        :show-module-titles="showModuleTitles"
         :snap="snap"
         :mode="mode"
         :now="now"
@@ -530,6 +534,11 @@ async function chooseScreen(event: Event) {
               @input="edit"
             >
           </label>
+          <label class="check-label"><input
+            v-model="showModuleTitles"
+            type="checkbox"
+            @change="edit"
+          > Afficher les titres des modules</label>
         </section>
         <section class="board-modules">
           <h3>Modules à projeter</h3>
@@ -803,6 +812,7 @@ async function chooseScreen(event: Event) {
             :widgets="widgets"
             :columns="columns"
             :card-opacity="cardOpacity"
+            :show-module-titles="showModuleTitles"
             :mode="mode"
             :now="now"
             :lesson="lesson"
@@ -1209,6 +1219,21 @@ async function chooseScreen(event: Event) {
 @container (max-width: 45rem) {
   .board-settings-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+// Lock the notebook behind the dialog even when fullscreen is unavailable.
+:global(html:has(dialog.projection[open])) {
+  overflow: hidden;
+}
+
+.projection,
+.projection :deep(.widget-grid),
+.projection :deep(.widget) {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    width: 0;
   }
 }
 

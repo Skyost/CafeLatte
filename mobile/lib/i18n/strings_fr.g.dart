@@ -376,6 +376,9 @@ class AppLocalizations$board$fr {
   /// fr: 'Affiche l’heure sur un cadran à aiguilles.'
   String get analogHint => 'Affiche l’heure sur un cadran à aiguilles.';
 
+  /// fr: 'Afficher les titres des modules'
+  String get showModuleTitles => 'Afficher les titres des modules';
+
   /// fr: 'Opacité des cartes'
   String get cardOpacity => 'Opacité des cartes';
 
@@ -2277,6 +2280,7 @@ extension on AppLocalizations {
           'board.clock' => 'Horloge numérique',
           'board.analog' => 'Horloge analogique',
           'board.analogHint' => 'Affiche l’heure sur un cadran à aiguilles.',
+          'board.showModuleTitles' => 'Afficher les titres des modules',
           'board.cardOpacity' => 'Opacité des cartes',
           'board.snap' => 'Aligner sur les repères',
           'board.cleveland' => 'Œuvre de Cleveland',
@@ -2731,10 +2735,10 @@ extension on AppLocalizations {
           'school.conflictTitle' => 'Deux versions différentes',
           'school.coursesChanged' => ({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).',
           'school.credentialsRequired' => 'Indiquez vos identifiants PRONOTE.',
-          'school.credentialsWarning' => 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.',
           _ => null,
         } ??
         switch (path) {
+          'school.credentialsWarning' => 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.',
           'school.declined' => 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été publiés.',
           'school.empty' => 'Vide',
           'school.entPortal' => 'Portail de l’établissement',

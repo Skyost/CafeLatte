@@ -9,6 +9,7 @@ const props = defineProps<{
   widgets: BoardWidget[]
   columns: number
   cardOpacity: number
+  showModuleTitles: boolean
   snap?: boolean
   mode: BoardMode
   now: Date
@@ -53,6 +54,7 @@ function placement(widget: BoardWidget, index: number) {
       class="widget"
       :class="['module-' + w.type, { selected: selected === w.id }]"
       :style="placement(w, index)"
+      :aria-label="showModuleTitles ? undefined : labels[w.type]"
       @pointerdown="selected = w.id"
     >
       <template v-if="mode === 'free' && !projected && w.frame">
@@ -70,7 +72,10 @@ function placement(widget: BoardWidget, index: number) {
           @change="emit('place', w, $event)"
         />
       </template>
-      <component :is="heading">
+      <component
+        :is="heading"
+        v-if="showModuleTitles"
+      >
         <component
           :is="icons[w.type]"
           :size="projected ? 24 : 17"

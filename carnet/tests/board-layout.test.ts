@@ -65,8 +65,8 @@ test('les repères rapprochent les bords et les centres dans une tolérance en p
 test('les réglages de surface et de placement restent facultatifs sur les écrans enregistrés', () => {
   const layout = { columns: 1, widgets: [{ id: 'm', type: 'analog', showSeconds: true }], background: 'cleveland' }
   const validate = (extra: object) => validateItem({ kind: 'board', title: 'Temps', layout: { ...layout, ...extra } })
-  for (const extra of [{}, { cardOpacity: 40, snap: false }, { cardOpacity: 100 }]) assert.equal(validate(extra), undefined)
-  for (const extra of [{ cardOpacity: 101 }, { cardOpacity: 39 }, { cardOpacity: 80.5 }, { snap: 1 }]) assert.ok(validate(extra))
+  for (const extra of [{}, { cardOpacity: 40, snap: false, showModuleTitles: false }, { cardOpacity: 100 }]) assert.equal(validate(extra), undefined)
+  for (const extra of [{ cardOpacity: 101 }, { cardOpacity: 39 }, { cardOpacity: 80.5 }, { snap: 1 }, { showModuleTitles: 'false' }]) assert.ok(validate(extra))
 })
 
 test('un minuteur accepte les secondes seules et conserve la limite de quatre heures', () => {

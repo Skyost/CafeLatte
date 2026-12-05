@@ -5,6 +5,7 @@
   "clock": "Horloge numérique",
   "analog": "Horloge analogique",
   "analogHint": "Affiche l’heure sur un cadran à aiguilles.",
+  "showModuleTitles": "Afficher les titres des modules",
   "cardOpacity": "Opacité des cartes",
   "snap": "Aligner sur les repères",
   "cleveland": "Œuvre de Cleveland",

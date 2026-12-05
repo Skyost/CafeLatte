@@ -180,6 +180,7 @@ export function validateItem(value: unknown): string | undefined {
       return 'Fond d’écran inconnu.'
     if (board.cardOpacity !== undefined && (!Number.isInteger(board.cardOpacity) || board.cardOpacity < 40 || board.cardOpacity > 100))
       return 'Opacité des cartes invalide.'
+    if (board.showModuleTitles !== undefined && typeof board.showModuleTitles !== 'boolean') return 'Affichage des titres de modules invalide.'
     if (board.snap !== undefined && typeof board.snap !== 'boolean') return 'Réglage du magnétisme invalide.'
     const ids = new Set<string>()
     for (const w of board.widgets) {

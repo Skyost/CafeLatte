@@ -60,6 +60,8 @@ export interface BoardLayout {
   background?: 'chalk' | 'slate' | 'bing' | 'nasa' | 'met' | 'cleveland'
   /** Opacity of card surfaces as a percentage, fully opaque by default. */
   cardOpacity?: number
+  /** Show module headings in the editor preview and in projection by default. */
+  showModuleTitles?: boolean
   /** Align dragged handles to nearby guides in the free editor by default. */
   snap?: boolean
   columns: number

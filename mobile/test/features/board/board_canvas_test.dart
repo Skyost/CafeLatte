@@ -77,6 +77,7 @@ void main() {
       'columns': 3,
       'background': 'cleveland',
       'cardOpacity': 65,
+      'showModuleTitles': false,
       'snap': false,
       'widgets': [
         ...modules,
@@ -121,6 +122,9 @@ void main() {
       ),
     );
     check(NotebookArchive.read(archive()).items.single['data']['layout']).isA<Json>().deepEquals(layout);
+    layout['showModuleTitles'] = 'false';
+    check(() => NotebookArchive.read(archive())).throws<FormatException>();
+    layout['showModuleTitles'] = false;
     layout['cardOpacity'] = 101;
     check(() => NotebookArchive.read(archive())).throws<FormatException>();
     layout['cardOpacity'] = 65;
