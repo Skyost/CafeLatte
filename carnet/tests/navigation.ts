@@ -349,6 +349,51 @@ test('une projection haute peut défiler sans afficher de barre verticale', asyn
   assert.notEqual(await page.locator('html').evaluate(el => getComputedStyle(el).overflowY), 'hidden')
 })
 
+test('l’aperçu reproduit la composition projetée en grille et en placement libre', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, screen: { width: 1600, height: 1000 } })
+  await page.addInitScript(() => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify([{ id: 'board', revision: 1, deleted: false, data: {
+      kind: 'board', title: 'Mathématiques', layout: { columns: 3, background: 'bing', widgets: [
+        { id: 'clock', type: 'clock', span: 2, frame: { x: 0, y: 270, width: 657, height: 495 } },
+        { id: 'timer', type: 'timer', minutes: 3, frame: { x: 677, y: 270, width: 322, height: 495 } }
+      ] }
+    } }]))
+  })
+  await page.route('**/api/backgrounds/bing', route => route.fulfill({ json: {
+    url: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
+    page: 'https://example.org/', credit: 'Photo de classe'
+  } }))
+  await page.goto(origin + '/carnet/ecran')
+  await page.locator('.board-credit').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  const geometry = (selector: string) => page.locator(selector).evaluate((el) => {
+    const board = el.getBoundingClientRect()
+    const boxes = ['.widget-grid', '.module-clock', '.module-timer', '.timer-actions button:first-child', '.timer-actions button:last-child', '.board-credit']
+      .map((selector) => {
+        const rect = el.querySelector(selector)!.getBoundingClientRect()
+        return [(rect.x - board.x) / board.width, (rect.y - board.y) / board.height, rect.width / board.width, rect.height / board.height]
+      })
+    return { boxes, date: el.querySelector('.module-clock small')!.textContent }
+  })
+  for (const mode of ['Grille', 'Placement libre']) {
+    await page.getByRole('button', { name: mode, exact: true }).click()
+    const preview = await geometry('.board-shell')
+    await page.getByRole('button', { name: 'Projeter', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Quitter la projection' }).waitFor()
+    const projection = await geometry('.projection')
+    assert.equal(projection.date, preview.date)
+    const projectedCoordinates = projection.boxes.flat()
+    for (const [index, coordinate] of preview.boxes.flat().entries()) {
+      const expected = projectedCoordinates[index]!
+      assert.ok(Math.abs(coordinate - expected) < 0.002, mode + ' · ' + coordinate + ' ≉ ' + expected)
+    }
+    await page.getByRole('button', { name: 'Quitter la projection' }).click()
+  }
+})
+
 test('les cadrans restent lisibles avec des colonnes inégales et des cadres libres peu hauts', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

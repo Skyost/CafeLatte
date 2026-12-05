@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextLesson } from '#shared/next-lesson'
-import { ArrowDown, ArrowUp, CalendarClock, Check, Grid2X2, Image as ImageIcon, Landmark, Maximize2, Mountain, Move, Orbit, Plus, Save, SlidersHorizontal, Trash2, X } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Check, Grid2X2, Image as ImageIcon, Landmark, Mountain, Move, Orbit, Plus, Save, SlidersHorizontal, Trash2, X } from '@lucide/vue'
 import { families, icons, labels, voices } from '~/utils/board-widgets'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { errorText } from '~/utils/planner'
@@ -77,7 +77,9 @@ const widgets = ref<Widget[]>([])
 const dirty = ref(false)
 const notice = ref(''), failed = ref(false)
 const busy = ref(false)
+const boardView = useTemplateRef('boardView')
 const projection = ref<HTMLDialogElement>()
+let ownsFullscreen = false
 const projecting = ref(false)
 const timerStates = reactive(new Map<string, { until: number } | { pausedMs: number }>())
 const watchStates = reactive(new Map<string, { since: number } | { elapsedMs: number }>())
@@ -308,18 +310,36 @@ async function project() {
   projecting.value = true
   await nextTick()
   projection.value?.showModal()
+  boardView.value?.focusAction()
+  if (document.fullscreenElement) return
   try {
-    await projection.value?.requestFullscreen?.()
+    // Fullscreen accepts the document root, while the modal stays in the top layer.
+    await document.documentElement.requestFullscreen()
+    ownsFullscreen = true
+    if (!projecting.value) exitBoardFullscreen()
   }
   catch {
     /* The dialog also supports projection when fullscreen is unavailable. */
   }
 }
+function exitBoardFullscreen() {
+  if (ownsFullscreen && document.fullscreenElement === document.documentElement) void document.exitFullscreen().catch(() => {})
+  ownsFullscreen = false
+}
 function leave() {
-  if (document.fullscreenElement === projection.value) void document.exitFullscreen().catch(() => {})
+  exitBoardFullscreen()
   projection.value?.close()
   projecting.value = false
+  void nextTick(() => boardView.value?.focusAction())
 }
+function fullscreenChanged() {
+  if (ownsFullscreen && !document.fullscreenElement && projecting.value) leave()
+}
+onMounted(() => document.addEventListener('fullscreenchange', fullscreenChanged))
+onUnmounted(() => {
+  document.removeEventListener('fullscreenchange', fullscreenChanged)
+  exitBoardFullscreen()
+})
 /** Return to the notebook before opening a projected lesson, keeping the board editor mounted. */
 function openLesson(item: PlannerItem) {
   if (projecting.value) leave()
@@ -399,53 +419,46 @@ async function chooseScreen(event: Event) {
         </button>
       </div>
     </div>
-    <div
-      class="board-shell light-surface"
-      :style="boardStyle"
+    <Teleport
+      :to="projection ?? 'body'"
+      :disabled="!projecting || !projection"
     >
-      <div class="board-title">
-        <CalendarClock :size="23" />
-        <h2>{{ title || 'Écran de classe' }}</h2>
-        <button
-          class="button project-btn"
-          :disabled="!widgets.length"
-          @click="project"
-        >
-          <Maximize2 :size="16" />Projeter
-        </button>
-      </div>
-      <a
-        v-if="photo"
-        class="board-credit"
-        :href="photo.page"
-        target="_blank"
-        rel="noopener noreferrer"
-      >{{ photo.credit }}</a>
-      <BoardWidgets
-        :widgets="widgets"
-        :columns="columns"
-        :card-opacity="cardOpacity"
-        :show-module-titles="showModuleTitles"
-        :snap="snap"
-        :mode="mode"
-        :now="now"
-        :lesson="lesson"
-        :duration="duration"
-        :running="running"
-        @place="place"
-        @open-lesson="openLesson"
-        @update="play"
-        @toggle="toggleTimer"
-        @adjust="adjustTimer"
-        @reset="resetTimer"
-      />
-      <p
-        v-if="mode === 'free' && widgets.length"
-        class="placement-hint"
+      <BoardViewport
+        ref="boardView"
+        :title="title"
+        :projected="projecting"
+        :empty="!widgets.length"
+        :background="boardStyle"
+        :photo="photo"
+        @toggle="projecting ? leave() : project()"
       >
-        Déplacez ou redimensionnez les modules avec les poignées. Pour ajuster finement, utilisez Alt et les flèches.
-      </p>
-    </div>
+        <BoardWidgets
+          :widgets="widgets"
+          :projected="projecting"
+          :columns="columns"
+          :card-opacity="cardOpacity"
+          :show-module-titles="showModuleTitles"
+          :snap="snap"
+          :mode="mode"
+          :now="now"
+          :lesson="lesson"
+          :duration="duration"
+          :running="running"
+          @place="place"
+          @open-lesson="openLesson"
+          @update="play"
+          @toggle="toggleTimer"
+          @adjust="adjustTimer"
+          @reset="resetTimer"
+        />
+      </BoardViewport>
+    </Teleport>
+    <p
+      v-if="mode === 'free' && widgets.length"
+      class="placement-hint"
+    >
+      Déplacez ou redimensionnez les modules avec les poignées. Pour ajuster finement, utilisez Alt et les flèches.
+    </p>
     <form
       class="board-editor"
       @submit.prevent="persist"
@@ -794,46 +807,9 @@ async function chooseScreen(event: Event) {
         v-if="projecting"
         ref="projection"
         class="projection light-surface"
-        :style="boardStyle"
+        :aria-label="title || 'Écran de classe'"
         @cancel.prevent="leave"
-      >
-        <div class="projection-head">
-          <h1>{{ title }}</h1>
-          <button
-            class="button"
-            autofocus
-            @click="leave"
-          >
-            <X :size="18" />Quitter la projection
-          </button>
-        </div>
-        <div class="projection-stage">
-          <BoardWidgets
-            :widgets="widgets"
-            :columns="columns"
-            :card-opacity="cardOpacity"
-            :show-module-titles="showModuleTitles"
-            :mode="mode"
-            :now="now"
-            :lesson="lesson"
-            projected
-            :duration="duration"
-            :running="running"
-            @open-lesson="openLesson"
-            @update="play"
-            @toggle="toggleTimer"
-            @adjust="adjustTimer"
-            @reset="resetTimer"
-          />
-        </div>
-        <a
-          v-if="photo"
-          class="board-credit"
-          :href="photo.page"
-          target="_blank"
-          rel="noopener noreferrer"
-        >{{ photo.credit }}</a>
-      </dialog>
+      />
     </Teleport>
   </div>
 </template>
@@ -869,7 +845,7 @@ async function chooseScreen(event: Event) {
 }
 
 .placement-hint {
-  margin-top: .8rem;
+  margin: -.5rem 0 0;
   font-size: .85rem;
   color: var(--board-caption-ink);
   width: fit-content;
@@ -908,40 +884,11 @@ async function chooseScreen(event: Event) {
   width: min(310px, 100%);
 }
 
-.board-shell,
-.projection {
-  --photo-shade: color-mix(in srgb, var(--shadow) 65%, transparent);
-  --artwork-shade: color-mix(in srgb, var(--shadow) 22%, transparent);
-
-  background: var(--board-green);
-  color: var(--page);
-  background-image: radial-gradient(color-mix(in srgb, var(--page) 9%, transparent) 0.75px, transparent 0.75px);
-  background-size: 14px 14px;
-}
-
-.board-shell {
-  border: 1px solid var(--board-green);
-  border-radius: 12px;
-  padding: 22px;
-}
-
-.board-title h2 {
-  font-size: 1.65rem;
-}
-
 // Settings rows use the same tint as the module they configure on the board.
 .widget-rows article {
   color: var(--ink);
   border: 1px solid var(--line);
   background: var(--module-surface);
-}
-
-.project-btn {
-  margin-left: auto;
-  background: var(--foam);
-  border: 0;
-  min-height: 36px;
-  padding: 8px 12px;
 }
 
 .board-editor {
@@ -1246,59 +1193,12 @@ async function chooseScreen(event: Event) {
   max-height: none;
   margin: 0;
   border: 0;
-  padding: clamp(.75rem, 1.8vmin, 1.75rem);
-  overflow: auto;
-
-  &[open] {
-    display: flex;
-    flex-direction: column;
-  }
+  padding: 0;
+  overflow: hidden;
 
   &::backdrop {
     background: var(--espresso);
   }
-}
-
-.projection-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: center;
-  padding-inline: max(.5rem, env(safe-area-inset-left)) max(.5rem, env(safe-area-inset-right));
-
-  .button {
-    margin-inline-start: auto;
-    flex-shrink: 0;
-    padding-inline: 1rem;
-  }
-
-  h1 {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    font-size: clamp(1.5rem, 3.2vmin, 2.4rem);
-  }
-}
-
-.board-credit {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-  margin-block: .6rem;
-  padding: .25rem .55rem;
-  background: var(--board-caption);
-  color: var(--board-caption-ink);
-  border-radius: 5px;
-  font-size: .8rem;
-}
-
-// Keeps the free composition at the proportions of the editor, with bands around it on other screens.
-.projection-stage {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  margin-top: clamp(.5rem, 1.4vmin, 1rem);
-  container-type: size;
 }
 
 @media (width <= 465px) {
@@ -1315,7 +1215,6 @@ async function chooseScreen(event: Event) {
     }
   }
 
-  .board-shell,
   .board-editor {
     padding: 14px;
   }
@@ -1329,21 +1228,6 @@ async function chooseScreen(event: Event) {
 
     .button {
       padding-inline: 8px;
-    }
-  }
-
-  .projection-head {
-    align-items: start;
-    flex-wrap: wrap;
-  }
-
-  .board-title {
-    h2 {
-      font-size: 1.3rem;
-    }
-
-    > svg {
-      display: none;
     }
   }
 }

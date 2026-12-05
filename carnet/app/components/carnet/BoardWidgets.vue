@@ -78,12 +78,12 @@ function placement(widget: BoardWidget, index: number) {
       >
         <component
           :is="icons[w.type]"
-          :size="projected ? 24 : 17"
+          :size="24"
         />{{ labels[w.type] }}
       </component>
       <template v-if="w.type === 'clock'">
         <strong :class="{ 'with-seconds': w.showSeconds }">{{ (w.showSeconds ? secondsFormat : minutesFormat).format(now) }}</strong><small>{{
-          projected ? formatDate(now, { dateStyle: 'full' }) : formatDate(now, { weekday: 'long', day: 'numeric', month: 'long' })
+          formatDate(now, { dateStyle: 'full' })
         }}</small>
       </template>
       <BoardAnalogClock
@@ -110,16 +110,16 @@ function placement(widget: BoardWidget, index: number) {
           >
             <Pause
               v-if="running(w)"
-              :size="projected ? 22 : 16"
+              :size="22"
             /><Play
               v-else
-              :size="projected ? 22 : 16"
+              :size="22"
             />
           </button><button
             :aria-label="w.type === 'timer' ? 'Réinitialiser le minuteur' : 'Remettre le chronomètre à zéro'"
             @click="emit('reset', w.id)"
           >
-            <RotateCcw :size="projected ? 20 : 15" />
+            <RotateCcw :size="20" />
           </button>
         </div>
       </div>
@@ -171,7 +171,6 @@ function placement(widget: BoardWidget, index: number) {
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
   gap: 14px;
-  margin-top: 17px;
 }
 
 .widget {
@@ -190,7 +189,7 @@ function placement(widget: BoardWidget, index: number) {
   background: color-mix(in srgb, var(--module-surface) var(--card-opacity), transparent);
 
   // Sizes shared with the modules drawn by child components.
-  --module-display: clamp(2.4rem, 4.6vw, 4.6rem);
+  --module-display: clamp(2.4rem, calc(4.6 * var(--board-vw)), 4.6rem);
   --module-text: 1rem;
   --module-caption: .9rem;
 
@@ -273,31 +272,30 @@ function placement(widget: BoardWidget, index: number) {
   }
 }
 
-.projected:not(.free) {
+.widget-grid:not(.free) {
   --activity-size: clamp(1.25rem, 13cqw, 6rem);
-  --activity-controls: clamp(1rem, 1.7vw, 2rem);
+  --activity-controls: clamp(1rem, calc(1.7 * var(--board-vw)), 2rem);
 
   flex: 1;
   min-height: 0;
   grid-auto-rows: max-content;
   align-content: safe center;
   overflow: auto;
-  margin-top: 0;
-  gap: clamp(.5rem, 1.25vmin, 1.5rem);
+  gap: clamp(.5rem, calc(1.25 * var(--board-vmin)), 1.5rem);
 
   .widget {
-    --module-display: clamp(2rem, 5.4vw, 8rem);
-    --module-text: clamp(1.15rem, 2.25vw, 3rem);
-    --module-caption: clamp(1rem, 1.6vw, 2rem);
-    --qr-size: min(70cqw, 42vh);
-    --clock-diameter: clamp(8rem, 24vmin, 18rem);
+    --module-display: clamp(2rem, calc(5.4 * var(--board-vw)), 8rem);
+    --module-text: clamp(1.15rem, calc(2.25 * var(--board-vw)), 3rem);
+    --module-caption: clamp(1rem, calc(1.6 * var(--board-vw)), 2rem);
+    --qr-size: min(70cqw, calc(42 * var(--board-vh)));
+    --clock-diameter: clamp(8rem, calc(24 * var(--board-vmin)), 18rem);
 
     min-height: clamp(8.75rem, min(38cqh, 88cqh / var(--rows)), 26rem);
-    padding: clamp(.5rem, 1.25vmin, 1.5rem);
+    padding: clamp(.5rem, calc(1.25 * var(--board-vmin)), 1.5rem);
   }
 
-  .widget h2 {
-    font-size: clamp(1rem, 1.7vw, 2rem);
+  .widget :is(h2, h3) {
+    font-size: clamp(1rem, calc(1.7 * var(--board-vw)), 2rem);
   }
 
   .widget small {
@@ -321,7 +319,7 @@ function placement(widget: BoardWidget, index: number) {
   display: block;
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 100%;
 
   .widget {
     --module-display: clamp(.9rem, min(26cqw, 43cqh), 9rem);
@@ -429,18 +427,21 @@ function placement(widget: BoardWidget, index: number) {
   }
 }
 
-.widget-grid.free.projected {
-  flex: none;
-  width: min(100cqw, 100cqh * 16 / 9);
-  margin: auto;
+// Keep a landscape editing surface on portrait screens.
+@container board-stage (orientation: portrait) {
+  .widget-grid.free {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    margin: auto;
+  }
 }
 
-@media (width <= 720px) {
+@container board-scene (max-width: 720px) {
   .widget-grid:not(.free) {
     gap: 6px;
 
     .widget {
-      --module-display: clamp(1.1rem, 5vw, 2.8rem);
+      --module-display: clamp(1.1rem, calc(5 * var(--board-vw)), 2.8rem);
       --module-text: .9rem;
       --module-caption: .8rem;
 

@@ -89,8 +89,10 @@ function keyboard(event: KeyboardEvent) {
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+
+  // Keep the grab target usable when the preview is scaled down.
+  width: calc(28px / var(--board-scale));
+  height: calc(28px / var(--board-scale));
   background: var(--page);
   color: var(--roast);
   border: 1px solid var(--control-border);
