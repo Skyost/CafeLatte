@@ -1,4 +1,5 @@
 import artworks from '@cafe-latte/shared/artworks.json'
+import cleveland from '@cafe-latte/shared/cleveland.json'
 import { DomUtils, parseDocument } from 'htmlparser2'
 
 /** The artwork changes at midnight in France, like the other photos of the day. */
@@ -7,10 +8,13 @@ const artworkDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Pa
 export default defineCachedEventHandler(
   async (event) => {
     const source = getRouterParam(event, 'source')
-    if (source === 'met') {
+    if (source === 'met' || source === 'cleveland') {
       const day = Date.parse(artworkDay() + 'T00:00:00Z') / 86_400_000
-      const work = artworks[day % artworks.length]!
-      return { url: work.image, credit: 'The Met · ' + work.title + ' · ' + work.artist, page: 'https://www.metmuseum.org/art/collection/search/' + work.id }
+      const collection = source === 'met' ? artworks : cleveland
+      const work = collection[day % collection.length]!
+      const museum = source === 'met' ? 'The Met' : 'Cleveland Museum of Art'
+      const base = source === 'met' ? 'https://www.metmuseum.org/art/collection/search/' : 'https://www.clevelandart.org/art/'
+      return { url: work.image, credit: [museum, work.title, work.artist].join(' · '), page: base + work.id }
     }
     if (source !== 'bing' && source !== 'nasa') throw createError({ statusCode: 404 })
     const bing = 'https://www.bing.com'
@@ -53,7 +57,7 @@ export default defineCachedEventHandler(
     maxAge: 3600,
     getKey(event) {
       const source = getRouterParam(event, 'source') || ''
-      return source === 'met' ? source + '-' + artworkDay() : source
+      return source === 'met' || source === 'cleveland' ? source + '-' + artworkDay() : source
     }
   }
 )

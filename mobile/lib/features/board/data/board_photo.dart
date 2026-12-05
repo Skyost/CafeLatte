@@ -13,6 +13,7 @@ final Map<String, String> boardBackgrounds = {
   'bing': translations.board.bing,
   'nasa': translations.board.nasa,
   'met': translations.board.met,
+  'cleveland': translations.board.cleveland,
 };
 
 /// A background photo and the credit shown with it.
@@ -21,15 +22,16 @@ typedef BoardPhoto = ({String url, String credit});
 /// Fetches the photo of the day for [source], through the server unless the notebook is local.
 Future<BoardPhoto> fetchBoardPhoto(String source, String origin) async {
   final bool local = origin.isEmpty;
-  if (local && source == 'met') {
-    final catalogue = jsonDecode(await rootBundle.loadString('packages/cafe_latte_shared/assets/artworks.json')) as List<dynamic>;
+  if (local && (source == 'met' || source == 'cleveland')) {
+    final String asset = source == 'met' ? 'artworks' : 'cleveland';
+    final catalogue = jsonDecode(await rootBundle.loadString('packages/cafe_latte_shared/assets/$asset.json')) as List<dynamic>;
     // The artwork changes at local midnight, like the server's at midnight in France.
     final DateTime now = clock.now();
     final int day = DateTime.utc(now.year, now.month, now.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
     final work = catalogue[day % catalogue.length] as Map;
     return (
       url: work['image'] as String,
-      credit: translations.board.metCredit(title: work['title'] as String, artist: work['artist'] as String),
+      credit: translations.board.artCredit(museum: source == 'met' ? 'The Met' : 'Cleveland Museum of Art', title: work['title'] as String, artist: work['artist'] as String),
     );
   }
   final Uri uri = Uri.parse(

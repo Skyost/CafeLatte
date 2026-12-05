@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./artworks.json": "./assets/artworks.json",
+    "./cleveland.json": "./assets/cleveland.json",
     "./brand/*": "./assets/brand/*",
     "./calendar": "./calendar.ts",
     "./palette": "./palette.ts"

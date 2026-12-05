@@ -12,6 +12,7 @@ class BoardBackground extends StatefulWidget {
     required this.source,
     required this.origin,
     required this.child,
+    this.expand = true,
   });
 
   /// Background identifier.
@@ -19,6 +20,9 @@ class BoardBackground extends StatefulWidget {
 
   /// Server address used to fetch photos, empty for the local notebook.
   final String origin;
+
+  /// Fill the projection, or fit the preview to its contents.
+  final bool expand;
 
   /// Screen content.
   final Widget child;
@@ -35,7 +39,7 @@ class _BoardBackgroundState extends State<BoardBackground> {
     final next = '${widget.origin}/${widget.source}/$today';
     if (key != next) {
       key = next;
-      photo = ['bing', 'nasa', 'met'].contains(widget.source) ? fetchBoardPhoto(widget.source, widget.origin) : null;
+      photo = ['bing', 'nasa', 'met', 'cleveland'].contains(widget.source) ? fetchBoardPhoto(widget.source, widget.origin) : null;
     }
     return ColoredBox(
       color: widget.source == 'slate' ? boardSlate : boardGreen,
@@ -43,21 +47,25 @@ class _BoardBackgroundState extends State<BoardBackground> {
         key: ValueKey(key),
         future: photo,
         builder: (context, snapshot) => Stack(
-          fit: StackFit.expand,
+          fit: StackFit.passthrough,
           children: [
             if (snapshot.hasData)
-              Image.network(
-                snapshot.data!.url,
-                fit: BoxFit.cover,
-                // Artworks get a lighter veil than photos.
-                color: widget.source == 'met' ? const Color(0x2e203930) : const Color(0x66203930),
-                colorBlendMode: BlendMode.darken,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              Positioned.fill(
+                child: Image.network(
+                  snapshot.data!.url,
+                  fit: BoxFit.cover,
+                  // Artworks get a lighter veil than photos.
+                  color: ['met', 'cleveland'].contains(widget.source) ? const Color(0x2e203930) : const Color(0x66203930),
+                  colorBlendMode: BlendMode.darken,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
               ),
             Column(
+              mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: widget.child),
-                if (snapshot.hasData || snapshot.hasError) BoardCaption(snapshot.data?.credit ?? translations.board.photoFallback),
+                if (widget.expand) Expanded(child: widget.child) else widget.child,
+                if (snapshot.hasData || snapshot.hasError) Center(child: BoardCaption(snapshot.data?.credit ?? translations.board.photoFallback)),
               ],
             ),
           ],

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
@@ -13,6 +14,7 @@ import 'package:cafe_latte/features/board/domain/board_draw.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
 import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/board/presentation/board_activities.dart';
+import 'package:cafe_latte/features/board/presentation/board_analog_clock.dart';
 import 'package:cafe_latte/features/board/presentation/board_background.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/board/presentation/board_contents.dart';
@@ -32,6 +34,7 @@ import 'package:uuid/uuid.dart';
 /// Names of the modules a class screen can show.
 final Map<String, String> moduleNames = {
   'clock': translations.board.clock,
+  'analog': translations.board.analog,
   'timer': translations.board.timer,
   'stopwatch': translations.board.stopwatch,
   'countdown': translations.board.countdown,
@@ -46,7 +49,8 @@ final Map<String, String> moduleNames = {
 
 /// Icons of the modules a class screen can show.
 const Map<String, IconData> moduleIcons = {
-  'clock': FLucideIcons.clock,
+  'clock': FLucideIcons.rectangleEllipsis,
+  'analog': FLucideIcons.clock,
   'timer': FLucideIcons.timer,
   'stopwatch': FLucideIcons.watch,
   'countdown': FLucideIcons.hourglass,
@@ -61,7 +65,7 @@ const Map<String, IconData> moduleIcons = {
 
 /// Families of modules, as the editor offers them.
 Map<String, List<String>> get moduleFamilies => {
-  translations.board.familyTime: ['clock', 'timer', 'stopwatch', 'countdown'],
+  translations.board.familyTime: ['clock', 'analog', 'timer', 'stopwatch', 'countdown'],
   translations.board.familyContent: ['instruction', 'steps', 'lesson', 'qr'],
   translations.board.familyClass: ['voice', 'draw', 'groups'],
 };
@@ -84,6 +88,13 @@ class _BoardPageState extends ConsumerState<BoardPage> {
   Json get old => widget.entry?.data ?? {};
   late final name = TextEditingController(text: old['title'] as String? ?? '');
   late String background = old['layout']?['background'] as String? ?? 'chalk';
+
+  /// Common opacity of all module surfaces on this screen.
+  late int cardOpacity = old['layout']?['cardOpacity'] as int? ?? 100;
+
+  /// Enables snap guides during touch placement.
+  late bool snap = old['layout']?['snap'] as bool? ?? true;
+
   late int columns = old['layout']?['columns'] as int? ?? 2;
 
   /// Whether modules use their saved rectangles.
@@ -158,6 +169,8 @@ class _BoardPageState extends ConsumerState<BoardPage> {
           'columns': columns,
           'mode': free ? 'free' : 'grid',
           'background': background,
+          'cardOpacity': cardOpacity,
+          'snap': snap,
           'widgets': modules,
         },
       }, before: widget.entry);
@@ -202,6 +215,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
           columns: columns,
           free: free,
           background: background,
+          cardOpacity: cardOpacity,
           origin: ref.read(workspaceProvider).session?.origin ?? '',
         ),
       ),
@@ -239,63 +253,67 @@ class _BoardPageState extends ConsumerState<BoardPage> {
     ],
     children: [
       // A small preview of the board, like the green board heading the web page.
-      DecoratedBox(
-        decoration: BoxDecoration(
-          color: background == 'slate' ? boardSlate : boardGreen,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
+      ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: BoardBackground(
+          source: background,
+          origin: ref.read(workspaceProvider).session?.origin ?? '',
+          expand: false,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name.text.trim().isEmpty ? translations.common.board : name.text.trim(),
+                        style: display.copyWith(fontSize: 22, color: LattePalette.light.page),
+                      ),
+                    ),
+                    FButton(
+                      variant: FButtonVariant.secondary,
+                      size: FButtonSizeVariant.sm,
+                      mainAxisSize: MainAxisSize.min,
+                      onPress: modules.isEmpty ? null : project,
+                      prefix: const Icon(FLucideIcons.maximize2),
+                      child: Text(translations.board.project),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (modules.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18),
                     child: Text(
-                      name.text.trim().isEmpty ? translations.common.board : name.text.trim(),
-                      style: display.copyWith(fontSize: 22, color: LattePalette.light.page),
+                      translations.board.emptyHint,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Color(0xffdbe5d5)),
+                    ),
+                  )
+                else
+                  BoardCanvas(
+                    modules: modules,
+                    columns: columns,
+                    free: free,
+                    snap: snap,
+                    onPlace: (module, frame) => setState(() => module['frame'] = frame),
+                    builder: (module) => _ModuleChip(
+                      module: module,
+                      placing: free,
+                      cardOpacity: cardOpacity,
+                      lesson: module['type'] == 'lesson' ? lessonOfDay(ref.read(workspaceProvider).entries, clock.now()) : null,
+                      onPress: () => configure(module['type'] as String, module),
                     ),
                   ),
-                  FButton(
-                    variant: FButtonVariant.secondary,
-                    size: FButtonSizeVariant.sm,
-                    mainAxisSize: MainAxisSize.min,
-                    onPress: modules.isEmpty ? null : project,
-                    prefix: const Icon(FLucideIcons.maximize2),
-                    child: Text(translations.board.project),
+                if (free && modules.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: BoardCaption(translations.board.freeHint),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (modules.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  child: Text(
-                    translations.board.emptyHint,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Color(0xffdbe5d5)),
-                  ),
-                )
-              else
-                BoardCanvas(
-                  modules: modules,
-                  columns: columns,
-                  free: free,
-                  onPlace: (module, frame) => setState(() => module['frame'] = frame),
-                  builder: (module) => _ModuleChip(
-                    module: module,
-                    placing: free,
-                    lesson: module['type'] == 'lesson' ? lessonOfDay(ref.read(workspaceProvider).entries, clock.now()) : null,
-                    onPress: () => configure(module['type'] as String, module),
-                  ),
-                ),
-              if (free && modules.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: BoardCaption(translations.board.freeHint),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -319,6 +337,10 @@ class _BoardPageState extends ConsumerState<BoardPage> {
             const SizedBox(height: 16),
             Segmented<bool>(label: translations.board.placement, values: {false: translations.board.grid, true: translations.board.free}, value: free, expand: true, onChanged: setFree),
             const SizedBox(height: 16),
+            if (free) ...[
+              FCheckbox(label: Text(translations.board.snap), value: snap, onChange: (value) => setState(() => snap = value)),
+              const SizedBox(height: 16),
+            ],
             if (!free) ...[
               Text(
                 translations.board.columns,
@@ -336,6 +358,8 @@ class _BoardPageState extends ConsumerState<BoardPage> {
               ),
               const SizedBox(height: 16),
             ],
+            Text(translations.appearance.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
             FSelect<String>(
               label: Text(translations.board.background),
               items: {
@@ -344,6 +368,15 @@ class _BoardPageState extends ConsumerState<BoardPage> {
               control: FSelectControl.managed(
                 initial: background,
                 onChange: (value) => setState(() => background = value ?? background),
+              ),
+            ),
+            const SizedBox(height: 16),
+            FSlider(
+              label: Text('${translations.board.cardOpacity} · $cardOpacity %'),
+              semanticValueFormatterCallback: (value) => '${(40 + value * 60).round()} %',
+              control: .managedContinuous(
+                initial: FSliderValue(max: (cardOpacity - 40) / 60),
+                onChange: (value) => setState(() => cardOpacity = (40 + value.max * 60).round()),
               ),
             ),
           ],
@@ -369,7 +402,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                         moduleIcons[m['type']] ?? FLucideIcons.layoutGrid,
                       ),
                       title: Text(moduleNames[m['type']] ?? translations.board.module),
-                      subtitle: m['type'] == 'clock'
+                      subtitle: ['clock', 'analog'].contains(m['type'])
                           ? null
                           : Text(
                               switch (m['type']) {
@@ -437,17 +470,16 @@ class _BoardPageState extends ConsumerState<BoardPage> {
 }
 
 /// Opaque paper colours distinguish activities in the editor and in projection.
-Color? _modulePaper(Object? type, {bool preview = false}) => switch (type) {
+Color _modulePaper(Object? type, int opacity) => (switch (type) {
+  'clock' || 'analog' => const Color(0xffe3eae2),
   'timer' || 'stopwatch' => const Color(0xffefe3bf),
   'countdown' => const Color(0xffe8efe0),
   'steps' => const Color(0xfff4ece2),
   'lesson' => const Color(0xfff6ede5),
-  'qr' => LattePalette.light.page,
   'voice' => const Color(0xffe3eaf0),
   'draw' || 'groups' => const Color(0xfff3e5d4),
-  'instruction' when !preview => LattePalette.light.page,
-  _ => null,
-};
+  _ => LattePalette.light.page,
+}).withValues(alpha: opacity / 100);
 
 /// Shares a single tick between editor clocks displaying seconds.
 final StreamProvider<int> _previewTick = StreamProvider.autoDispose<int>((ref) => Stream<int>.periodic(const Duration(seconds: 1), (tick) => tick));
@@ -456,7 +488,7 @@ final StreamProvider<int> _previewTick = StreamProvider.autoDispose<int>((ref) =
 String _clockTime(Json module) => DateFormat(module['showSeconds'] == true ? 'HH:mm:ss' : 'HH:mm', 'fr_FR').format(clock.now());
 
 class _ModuleChip extends ConsumerWidget {
-  const _ModuleChip({required this.module, required this.placing, required this.lesson, required this.onPress});
+  const _ModuleChip({required this.module, required this.placing, required this.cardOpacity, required this.lesson, required this.onPress});
   final Json module;
 
   /// Lesson shown by a lesson module.
@@ -464,21 +496,21 @@ class _ModuleChip extends ConsumerWidget {
 
   /// Keeps the content clear of the placement handles in the corners.
   final bool placing;
+  final int cardOpacity;
   final VoidCallback onPress;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (module['type'] == 'clock' && module['showSeconds'] == true) {
+    if (['clock', 'analog'].contains(module['type'])) {
       ref.watch(_previewTick);
     }
-    final Color? paper = _modulePaper(module['type'], preview: true);
-    final Color label = paper == null ? LattePalette.light.page : LattePalette.light.muted;
+    final Color label = LattePalette.light.muted;
     return FTappable(
       onPress: onPress,
       semanticsLabel: moduleNames[module['type']],
       child: Container(
         padding: placing ? const EdgeInsets.symmetric(horizontal: 36, vertical: 6) : const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: paper ?? const Color(0x33ffffff),
+          color: _modulePaper(module['type'], cardOpacity),
           borderRadius: BorderRadius.circular(8),
         ),
         child: FittedBox(
@@ -505,24 +537,30 @@ class _ModuleChip extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  (switch (module['type']) {
-                    'clock' => _clockTime(module),
-                    'timer' => formatTimer(timerSeconds(module)),
-                    'instruction' => module['text'] ?? '',
-                    'lesson' => switch (lesson?.entry) {
-                      final Entry entry => (entry.data['lessonTitle'] as String? ?? '').trim().isEmpty ? entry.title : entry.data['lessonTitle'],
-                      null => translations.board.noLessonShort,
-                    },
-                    _ => activityValue(module),
-                  }) as String,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: display.copyWith(
-                    fontSize: module['type'] == 'instruction' ? 16 : 26,
-                    color: paper == null ? LattePalette.light.page : LattePalette.light.ink,
+                if (module['type'] == 'analog')
+                  Center(
+                    child: BoardAnalogClock(now: clock.now(), seconds: module['showSeconds'] == true, diameter: 65),
+                  )
+                else
+                  Text(
+                    (switch (module['type']) {
+                      'clock' => _clockTime(module),
+                      'timer' => formatTimer(timerSeconds(module)),
+                      'stopwatch' => formatTimer(0),
+                      'instruction' => module['text'] ?? '',
+                      'lesson' => switch (lesson?.entry) {
+                        final Entry entry => (entry.data['lessonTitle'] as String? ?? '').trim().isEmpty ? entry.title : entry.data['lessonTitle'],
+                        null => translations.board.noLessonShort,
+                      },
+                      _ => activityValue(module),
+                    }) as String,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: display.copyWith(
+                      fontSize: module['type'] == 'instruction' ? 16 : 26,
+                      color: LattePalette.light.ink,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -616,7 +654,7 @@ class _ModuleDialogState extends State<_ModuleDialog> {
       if (widget.type == 'voice') 'voice': voice,
       if (widget.type == 'draw') 'drawn': drawRound(field.text, (widget.current?['drawn'] as List? ?? []).cast<String>()).selected,
       if (['instruction', 'draw', 'steps', 'groups', 'countdown', 'qr'].contains(widget.type)) 'text': text,
-      if (widget.type == 'clock') 'showSeconds': showSeconds,
+      if (widget.type == 'clock' || widget.type == 'analog') 'showSeconds': showSeconds,
       if (widget.type == 'timer') ...{'minutes': minutes, 'seconds': seconds},
       if (widget.type == 'countdown') 'date': formatDay(day),
       if (widget.type == 'qr') 'url': url.text.trim(),
@@ -638,10 +676,10 @@ class _ModuleDialogState extends State<_ModuleDialog> {
             moduleNames[widget.type]!,
             style: display.copyWith(fontSize: 24),
           ),
-          if (widget.type == 'clock')
+          if (widget.type == 'clock' || widget.type == 'analog')
             FCheckbox(
               label: Text(translations.board.showSeconds),
-              description: Text(translations.board.clockHint),
+              description: Text(widget.type == 'clock' ? translations.board.clockHint : translations.board.analogHint),
               value: showSeconds,
               onChange: (value) => setState(() => showSeconds = value),
             )
@@ -797,6 +835,7 @@ class _Projection extends StatefulWidget {
     required this.columns,
     required this.free,
     required this.background,
+    required this.cardOpacity,
     required this.origin,
   });
   final String title;
@@ -809,6 +848,7 @@ class _Projection extends StatefulWidget {
   /// Uses saved free placement in projection.
   final bool free;
   final String background;
+  final int cardOpacity;
   final String origin;
   @override
   State<_Projection> createState() => _ProjectionState();
@@ -884,6 +924,7 @@ class _ProjectionState extends State<_Projection> {
               modules: widget.modules,
               free: widget.free,
               builder: (module) => _ProjectedModule(
+                cardOpacity: widget.cardOpacity,
                 module: module,
                 lesson: module['type'] == 'lesson' ? lessonOfDay(widget.entries, clock.now()) : null,
                 seconds: seconds(module),
@@ -954,13 +995,14 @@ class _ProjectionState extends State<_Projection> {
   });
 }
 
-/// One projected module, with the same cards as the web projection: glassy green for the clock, warm paper for the timer.
+/// One projected module with a tinted surface shared with the editor.
 class _ProjectedModule extends StatelessWidget {
   /// Creates the card of [module].
   const _ProjectedModule({
     required this.module,
     required this.lesson,
     required this.seconds,
+    required this.cardOpacity,
     required this.running,
     required this.onToggle,
     required this.onAdjust,
@@ -976,6 +1018,9 @@ class _ProjectedModule extends StatelessWidget {
 
   /// Seconds left on a timer, or measured by a stopwatch.
   final int seconds;
+
+  /// Percentage of the card surface that covers the background.
+  final int cardOpacity;
 
   /// Whether the timer is running.
   final bool running;
@@ -995,13 +1040,11 @@ class _ProjectedModule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool timer = module['type'] == 'timer' || module['type'] == 'stopwatch';
-    final Color? paper = _modulePaper(module['type']);
-    final bool light = paper != null;
-    final Color text = light ? LattePalette.light.ink : LattePalette.light.page;
+    final Color text = LattePalette.light.ink;
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: paper ?? const Color(0x33ffffff),
+        color: _modulePaper(module['type'], cardOpacity),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0x22ffffff)),
       ),
@@ -1018,14 +1061,14 @@ class _ProjectedModule extends StatelessWidget {
                     Icon(
                       moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
                       size: 16,
-                      color: light ? chalkAccent : LattePalette.light.page,
+                      color: chalkAccent,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         moduleNames[module['type']] ?? translations.board.module,
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: light ? LattePalette.light.muted : LattePalette.light.page),
+                        style: TextStyle(color: LattePalette.light.muted),
                       ),
                     ),
                   ],
@@ -1044,6 +1087,8 @@ class _ProjectedModule extends StatelessWidget {
                     style: TextStyle(color: text),
                   ),
                 ],
+                if (module['type'] == 'analog')
+                  BoardAnalogClock(now: clock.now(), seconds: module['showSeconds'] == true, diameter: math.min(box.maxWidth, box.hasBoundedHeight ? box.maxHeight * .74 : 180)),
                 if (['voice', 'draw', 'steps', 'groups'].contains(module['type'])) BoardActivity(module: module, onChange: onChange),
                 if (module['type'] == 'countdown') BoardCountdown(module: module, now: clock.now()),
                 if (module['type'] == 'lesson') BoardLesson(lesson: lesson),
@@ -1054,30 +1099,26 @@ class _ProjectedModule extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: display.copyWith(fontSize: 28, color: text),
                   ),
-                if (timer) ...[
-                  if (module['type'] == 'timer') BoardTimerDial(seconds: seconds, onAdjust: onAdjust) else Text(formatTimer(seconds), style: display.copyWith(fontSize: 56, color: text)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      FButton(
-                        size: FButtonSizeVariant.sm,
-                        mainAxisSize: MainAxisSize.min,
-                        onPress: seconds == 0 && module['type'] == 'timer' ? null : onToggle,
-                        prefix: Icon(running ? FLucideIcons.pause : FLucideIcons.play),
-                        child: Text(running ? translations.board.pause : translations.board.start),
-                      ),
-                      IconAction(
-                        icon: FLucideIcons.rotateCcw,
-                        label: translations.common.reset,
-                        onPress: onReset,
-                      ),
-                    ],
+                if (timer)
+                  _TimerConsole(
+                    horizontal: box.maxWidth >= 280 || (box.hasBoundedHeight && box.maxWidth >= 150 && box.maxWidth >= box.maxHeight * 1.8),
+                    display: module['type'] == 'timer' ? BoardTimerDial(seconds: seconds, onAdjust: onAdjust) : Text(formatTimer(seconds), style: display.copyWith(fontSize: 56, color: text)),
+                    actions: Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      children: [
+                        FButton(
+                          size: FButtonSizeVariant.sm,
+                          mainAxisSize: MainAxisSize.min,
+                          onPress: seconds == 0 && module['type'] == 'timer' ? null : onToggle,
+                          prefix: Icon(running ? FLucideIcons.pause : FLucideIcons.play),
+                          child: Text(running ? translations.board.pause : translations.board.start),
+                        ),
+                        IconAction(icon: FLucideIcons.rotateCcw, label: translations.common.reset, onPress: onReset),
+                      ],
+                    ),
                   ),
-                ],
               ],
             ),
           ),
@@ -1085,4 +1126,26 @@ class _ProjectedModule extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Reflows playback controls beside the digits in a wide or shallow card.
+class _TimerConsole extends StatelessWidget {
+  const _TimerConsole({required this.horizontal, required this.display, required this.actions});
+  final bool horizontal;
+  final Widget display;
+  final Widget actions;
+
+  @override
+  Widget build(BuildContext context) => horizontal
+      ? Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 12,
+          children: [
+            Flexible(
+              child: FittedBox(fit: BoxFit.scaleDown, child: display),
+            ),
+            Flexible(child: actions),
+          ],
+        )
+      : Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [display, actions]);
 }

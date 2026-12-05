@@ -8,7 +8,7 @@ export interface BoardFrame {
 
 /** Modules of a classroom screen, in the order the editor offers them. */
 export const widgetTypes = [
-  'clock', 'timer', 'stopwatch', 'countdown', 'instruction', 'steps', 'lesson', 'voice', 'draw', 'groups', 'qr'
+  'clock', 'analog', 'timer', 'stopwatch', 'countdown', 'instruction', 'steps', 'lesson', 'voice', 'draw', 'groups', 'qr'
 ] as const
 
 /** Each module keeps its grid and free settings when the teacher switches modes. */
@@ -57,7 +57,11 @@ export type BoardMode = 'grid' | 'free'
 /** Stored layouts predate placement modes and default to the regular grid. */
 export interface BoardLayout {
   mode?: BoardMode
-  background?: 'chalk' | 'slate' | 'bing' | 'nasa' | 'met'
+  background?: 'chalk' | 'slate' | 'bing' | 'nasa' | 'met' | 'cleveland'
+  /** Opacity of card surfaces as a percentage, fully opaque by default. */
+  cardOpacity?: number
+  /** Align dragged handles to nearby guides in the free editor by default. */
+  snap?: boolean
   columns: number
   widgets: BoardWidget[]
 }
@@ -113,6 +117,51 @@ export function adjustFrame(start: BoardFrame, dx: number, dy: number, resize: b
     x: bound(start.x + dx, 0, 1000 - start.width),
     y: bound(start.y + dy, 0, 1000 - start.height)
   }
+}
+
+export interface BoardGuides {
+  x?: number
+  y?: number
+}
+
+/** Edges and centers that stay fixed for the duration of a drag. */
+export function alignmentTargets(neighbors: BoardFrame[]) {
+  const x = [500, 0, 1000], y = [500, 0, 1000]
+  for (const { x: left, y: top, width, height } of neighbors) {
+    x.push(left, left + width / 2, left + width)
+    y.push(top, top + height / 2, top + height)
+  }
+  return { x, y }
+}
+
+/** Snap only reachable edges (and centers when moving), within six screen pixels. */
+export function snapFrame(start: BoardFrame, dx: number, dy: number, resize: boolean, targets: ReturnType<typeof alignmentTargets>, area: { width: number, height: number }) {
+  const frame = adjustFrame(start, dx, dy, resize)
+  const guides: BoardGuides = {}
+  function align(axis: 'x' | 'y', size: 'width' | 'height', delta: number, minimum: number) {
+    const field = resize ? size : axis
+    const leading = frame[axis], length = frame[size]
+    const anchors = resize ? [leading + length] : [leading + length / 2, leading, leading + length]
+    const lower = resize ? Math.min(start[size], minimum) : 0
+    const upper = 1000 - (resize ? leading : length)
+    let nearest = Infinity, best = frame[field]
+    const tolerance = delta === 0 ? 0 : 6000 / area[size]
+    for (const guide of targets[axis]) {
+      for (const anchor of anchors) {
+        const distance = Math.abs(guide - anchor)
+        const candidate = Math.round(frame[field] + guide - anchor)
+        if (distance <= tolerance && distance < nearest && candidate >= lower && candidate <= upper) {
+          nearest = distance
+          guides[axis] = guide
+          best = candidate
+        }
+      }
+    }
+    frame[field] = best
+  }
+  align('x', 'width', dx, 160)
+  align('y', 'height', dy, 120)
+  return { frame, guides }
 }
 
 /** Distinct non-empty lines of a roster, keyed by their lower case spelling. */

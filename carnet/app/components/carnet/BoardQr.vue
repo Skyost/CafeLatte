@@ -68,6 +68,14 @@ const host = computed(() => {
   max-width: 100%;
 }
 
+@container module-frame (min-width: 14rem) and (min-aspect-ratio: 2 / 1) {
+  .qr:has(.code) {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: .75rem;
+  }
+}
+
 .code {
   display: block;
   width: var(--qr-size, min(100%, 9rem));

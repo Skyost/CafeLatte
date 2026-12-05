@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Clock3,
+  RectangleEllipsis,
   Hourglass,
   ListOrdered,
   MessageCircle,
@@ -19,7 +20,8 @@ import type { BoardWidget } from '#shared/board-layout'
 type WidgetType = BoardWidget['type']
 
 export const labels = {
-  clock: 'Horloge',
+  clock: 'Horloge numérique',
+  analog: 'Horloge analogique',
   timer: 'Minuteur',
   stopwatch: 'Chronomètre',
   countdown: 'Compte à rebours',
@@ -33,7 +35,8 @@ export const labels = {
 } as const satisfies Record<WidgetType, string>
 
 export const icons = {
-  clock: Clock3,
+  clock: RectangleEllipsis,
+  analog: Clock3,
   timer: Timer,
   stopwatch: Watch,
   countdown: Hourglass,
@@ -48,7 +51,7 @@ export const icons = {
 
 /** Families of modules, as the editor offers them. */
 export const families: { name: string, types: WidgetType[] }[] = [
-  { name: 'Temps', types: ['clock', 'timer', 'stopwatch', 'countdown'] },
+  { name: 'Temps', types: ['clock', 'analog', 'timer', 'stopwatch', 'countdown'] },
   { name: 'Contenu', types: ['instruction', 'steps', 'lesson', 'qr'] },
   { name: 'Vie de classe', types: ['voice', 'draw', 'groups'] }
 ]

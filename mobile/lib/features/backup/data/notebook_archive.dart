@@ -248,7 +248,15 @@ void _validate(Json data) {
       layout['columns'] is int && [1, 2, 3].contains(layout['columns']) && layout['widgets'] is List && (layout['widgets'].length <= 64) as bool,
     );
     _require(
-      layout['background'] == null || ['bing', 'nasa', 'met', 'chalk', 'slate'].contains(layout['background']),
+      layout['background'] == null || ['bing', 'nasa', 'met', 'cleveland', 'chalk', 'slate'].contains(layout['background']),
+    );
+    _require(!layout.containsKey('snap') || layout['snap'] is bool);
+    _require(
+      !layout.containsKey('cardOpacity') ||
+          switch (layout['cardOpacity']) {
+            int value => value >= 40 && value <= 100,
+            _ => false,
+          },
     );
     _require(!layout.containsKey('mode') || ['grid', 'free'].contains(layout['mode']));
     final ids = <String>{};

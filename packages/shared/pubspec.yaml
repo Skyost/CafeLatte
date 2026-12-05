@@ -11,3 +11,4 @@ flutter:
     # Keep the original XML for PDF export.
     - assets/brand/logo.svg
     - assets/artworks.json
+    - assets/cleveland.json

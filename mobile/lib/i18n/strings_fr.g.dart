@@ -367,8 +367,23 @@ class AppLocalizations$board$fr {
   /// fr: 'Tableau vert'
   String get chalk => 'Tableau vert';
 
-  /// fr: 'Horloge'
-  String get clock => 'Horloge';
+  /// fr: 'Horloge numérique'
+  String get clock => 'Horloge numérique';
+
+  /// fr: 'Horloge analogique'
+  String get analog => 'Horloge analogique';
+
+  /// fr: 'Affiche l’heure sur un cadran à aiguilles.'
+  String get analogHint => 'Affiche l’heure sur un cadran à aiguilles.';
+
+  /// fr: 'Opacité des cartes'
+  String get cardOpacity => 'Opacité des cartes';
+
+  /// fr: 'Aligner sur les repères'
+  String get snap => 'Aligner sur les repères';
+
+  /// fr: 'Œuvre de Cleveland'
+  String get cleveland => 'Œuvre de Cleveland';
 
   /// fr: 'Affiche l’heure et la date du jour.'
   String get clockHint => 'Affiche l’heure et la date du jour.';
@@ -508,8 +523,8 @@ class AppLocalizations$board$fr {
   /// fr: 'Œuvre du Met'
   String get met => 'Œuvre du Met';
 
-  /// fr: 'The Met · {title} · {artist}'
-  String metCredit({required Object title, required Object artist}) => 'The Met · ${title} · ${artist}';
+  /// fr: '{museum} · {title} · {artist}'
+  String artCredit({required Object museum, required Object title, required Object artist}) => '${museum} · ${title} · ${artist}';
 
   /// fr: 'Module'
   String get module => 'Module';
@@ -2259,7 +2274,12 @@ extension on AppLocalizations {
           'board.background' => 'Fond de l’écran',
           'board.bing' => 'Photo Bing',
           'board.chalk' => 'Tableau vert',
-          'board.clock' => 'Horloge',
+          'board.clock' => 'Horloge numérique',
+          'board.analog' => 'Horloge analogique',
+          'board.analogHint' => 'Affiche l’heure sur un cadran à aiguilles.',
+          'board.cardOpacity' => 'Opacité des cartes',
+          'board.snap' => 'Aligner sur les repères',
+          'board.cleveland' => 'Œuvre de Cleveland',
           'board.clockHint' => 'Affiche l’heure et la date du jour.',
           'board.showSeconds' => 'Afficher les secondes',
           'board.columnCount' => ({required Object count}) => '${count} colonnes',
@@ -2306,7 +2326,7 @@ extension on AppLocalizations {
           'board.lessonNext' => 'Ensuite',
           'board.lessonNow' => 'En cours',
           'board.met' => 'Œuvre du Met',
-          'board.metCredit' => ({required Object title, required Object artist}) => 'The Met · ${title} · ${artist}',
+          'board.artCredit' => ({required Object museum, required Object title, required Object artist}) => '${museum} · ${title} · ${artist}',
           'board.module' => 'Module',
           'board.modules' => 'Modules à projeter',
           'board.move' => 'Déplacer le module',
@@ -2712,14 +2732,14 @@ extension on AppLocalizations {
           'school.coursesChanged' => ({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).',
           'school.credentialsRequired' => 'Indiquez vos identifiants PRONOTE.',
           'school.credentialsWarning' => 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.',
+          _ => null,
+        } ??
+        switch (path) {
           'school.declined' => 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été publiés.',
           'school.empty' => 'Vide',
           'school.entPortal' => 'Portail de l’établissement',
           'school.fieldUnavailable' => 'Indisponible dans PRONOTE',
           'school.frameQr' => 'Cadrez le QR d’ajout de compte PRONOTE.',
-          _ => null,
-        } ??
-        switch (path) {
           'school.hideModes' => 'Masquer les modes',
           'school.imageTooLarge' => 'Choisissez une image de moins de 12 Mo.',
           'school.imageTooLargeShort' => 'Image trop volumineuse.',

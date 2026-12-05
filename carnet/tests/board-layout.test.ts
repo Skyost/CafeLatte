@@ -3,6 +3,7 @@ import test from 'node:test'
 import { nextLesson } from '../shared/next-lesson.ts'
 import {
   adjustFrame,
+  alignmentTargets,
   type BoardWidget,
   currentGroups,
   daysUntil,
@@ -11,6 +12,7 @@ import {
   formGroups,
   gridCells,
   placeWidgets,
+  snapFrame,
   stepList,
   validDay,
   validFrame
@@ -44,6 +46,27 @@ test('les petits écrans existants restent valides et les poignées ne peuvent p
   for (const invalid of [{ frame: { ...frame, y: 900 } }, { frame: null }, { span: 4 }, { newRow: 'oui' }]) {
     assert.ok(validateItem({ ...board, layout: { ...layout, widgets: [{ ...layout.widgets[0], ...invalid }] } }))
   }
+})
+
+test('les repères rapprochent les bords et les centres dans une tolérance en pixels', () => {
+  const start = { x: 100, y: 120, width: 200, height: 240 }
+  const area = { width: 1000, height: 500 }
+  const targets = alignmentTargets([{ x: 620, y: 700, width: 120, height: 160 }])
+  const move = snapFrame(start, 296, 251, false, targets, area)
+  assert.deepEqual(move.frame, { ...start, x: 400, y: 380 })
+  assert.deepEqual(move.guides, { x: 500, y: 500 })
+  const resize = snapFrame(start, 315, 338, true, targets, area)
+  assert.deepEqual(resize.frame, { ...start, width: 520, height: 580 })
+  assert.deepEqual(resize.guides, { x: 620, y: 700 })
+  assert.deepEqual(snapFrame(start, 290, 240, false, targets, area).guides, {})
+  assert.ok(validFrame(snapFrame(start, -999, -999, true, targets, area).frame))
+})
+
+test('les réglages de surface et de placement restent facultatifs sur les écrans enregistrés', () => {
+  const layout = { columns: 1, widgets: [{ id: 'm', type: 'analog', showSeconds: true }], background: 'cleveland' }
+  const validate = (extra: object) => validateItem({ kind: 'board', title: 'Temps', layout: { ...layout, ...extra } })
+  for (const extra of [{}, { cardOpacity: 40, snap: false }, { cardOpacity: 100 }]) assert.equal(validate(extra), undefined)
+  for (const extra of [{ cardOpacity: 101 }, { cardOpacity: 39 }, { cardOpacity: 80.5 }, { snap: 1 }]) assert.ok(validate(extra))
 })
 
 test('un minuteur accepte les secondes seules et conserve la limite de quatre heures', () => {

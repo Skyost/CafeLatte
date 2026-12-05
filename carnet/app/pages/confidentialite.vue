@@ -189,7 +189,7 @@ usePublicPageSeo({
               Le serveur conserve l’identifiant et met en cache l’état de votre abonnement pendant cinq minutes.
             </li>
             <li>
-              Si vous choisissez un fond illustré de Bing, de la NASA ou du Metropolitan Museum of Art pour l’écran de classe, votre appareil
+              Si vous choisissez un fond illustré de Bing, de la NASA, du Metropolitan Museum of Art ou du Cleveland Museum of Art pour l’écran de classe, votre appareil
               télécharge l’image auprès du fournisseur, qui reçoit alors votre adresse IP.
             </li>
             <li>

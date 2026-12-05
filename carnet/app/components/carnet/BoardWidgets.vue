@@ -2,12 +2,14 @@
 import { Pause, Play, RotateCcw } from '@lucide/vue'
 import { icons, labels } from '~/utils/board-widgets'
 import { formatDate } from '~/utils/planner'
-import { type BoardFrame, type BoardMode, type BoardPlay, type BoardWidget, gridCells } from '#shared/board-layout'
+import { type BoardFrame, type BoardGuides, type BoardMode, type BoardPlay, type BoardWidget, gridCells } from '#shared/board-layout'
 import type { PlannerItem } from '~/composables/useWorkspace'
 
 const props = defineProps<{
   widgets: BoardWidget[]
   columns: number
+  cardOpacity: number
+  snap?: boolean
   mode: BoardMode
   now: Date
   /** Full-screen presentation hides the editing handles and empty-state hints. */
@@ -26,6 +28,7 @@ const canvas = useTemplateRef('canvas')
 const cells = computed(() => gridCells(props.widgets, props.columns))
 /** Module whose handles stay visible after a tap, since touch screens have no hover. */
 const selected = ref<string>()
+const guides = ref<BoardGuides>({})
 function placement(widget: BoardWidget, index: number) {
   if (props.mode === 'free' && widget.frame) {
     const { x, y, width, height } = widget.frame
@@ -41,7 +44,7 @@ function placement(widget: BoardWidget, index: number) {
     ref="canvas"
     class="widget-grid"
     :class="{ projected, free: mode === 'free' }"
-    :style="{ '--cols': columns, '--rows': (cells.at(-1)?.row ?? 0) + 1 }"
+    :style="{ '--card-opacity': cardOpacity + '%', '--cols': columns, '--rows': (cells.at(-1)?.row ?? 0) + 1 }"
     @pointerdown.self="selected = undefined"
   >
     <section
@@ -59,7 +62,11 @@ function placement(widget: BoardWidget, index: number) {
           :resize="action === 'resize'"
           :canvas="canvas ?? undefined"
           :frame="w.frame"
+          :widget="w"
+          :widgets="widgets"
+          :snap="!!snap"
           :label="labels[w.type] + ' (' + (index + 1) + ')'"
+          @guides="guides = $event"
           @change="emit('place', w, $event)"
         />
       </template>
@@ -74,6 +81,12 @@ function placement(widget: BoardWidget, index: number) {
           projected ? formatDate(now, { dateStyle: 'full' }) : formatDate(now, { weekday: 'long', day: 'numeric', month: 'long' })
         }}</small>
       </template>
+      <BoardAnalogClock
+        v-else-if="w.type === 'analog'"
+        :now="now"
+        :seconds="w.showSeconds"
+        :label="(w.showSeconds ? secondsFormat : minutesFormat).format(now)"
+      />
       <div
         v-else-if="w.type === 'timer' || w.type === 'stopwatch'"
         :class="w.type === 'timer' ? 'timer-console' : 'stopwatch-console'"
@@ -131,6 +144,20 @@ function placement(widget: BoardWidget, index: number) {
         {{ w.text || (projected ? '' : 'Rédigez votre consigne ci-dessous.') }}
       </p>
     </section>
+    <template v-if="mode === 'free' && !projected && snap">
+      <i
+        v-if="guides.x !== undefined"
+        class="guide vertical"
+        aria-hidden="true"
+        :style="{ left: guides.x / 10 + '%' }"
+      />
+      <i
+        v-if="guides.y !== undefined"
+        class="guide horizontal"
+        aria-hidden="true"
+        :style="{ top: guides.y / 10 + '%' }"
+      />
+    </template>
   </div>
 </template>
 
@@ -155,14 +182,14 @@ function placement(widget: BoardWidget, index: number) {
   padding: 15px;
   color: var(--ink);
   border: 1px solid var(--line);
-  background: var(--module-surface);
+  background: color-mix(in srgb, var(--module-surface) var(--card-opacity), transparent);
 
   // Sizes shared with the modules drawn by child components.
   --module-display: clamp(2.4rem, 4.6vw, 4.6rem);
   --module-text: 1rem;
   --module-caption: .9rem;
 
-  &:not(.module-stopwatch, .module-instruction) {
+  &:not(.module-instruction) {
     container-type: inline-size;
   }
 
@@ -197,10 +224,7 @@ function placement(widget: BoardWidget, index: number) {
   }
 }
 
-.stopwatch-console {
-  display: contents;
-}
-
+.stopwatch-console,
 .timer-console {
   display: flex;
   flex-direction: column;
@@ -211,6 +235,7 @@ function placement(widget: BoardWidget, index: number) {
 }
 
 @container (min-width: 14rem) {
+  .stopwatch-console,
   .timer-console {
     flex-direction: row;
     gap: clamp(.65rem, 3cqw, 1.75rem);
@@ -260,6 +285,7 @@ function placement(widget: BoardWidget, index: number) {
     --module-text: clamp(1.15rem, 2.25vw, 3rem);
     --module-caption: clamp(1rem, 1.6vw, 2rem);
     --qr-size: min(70cqw, 42vh);
+    --clock-diameter: clamp(8rem, 24vmin, 18rem);
 
     min-height: clamp(8.75rem, min(38cqh, 88cqh / var(--rows)), 26rem);
     padding: clamp(.5rem, 1.25vmin, 1.5rem);
@@ -297,10 +323,11 @@ function placement(widget: BoardWidget, index: number) {
     --module-text: clamp(.75rem, min(7.5cqw, 14cqh), 2.5rem);
     --module-caption: clamp(.7rem, min(6.5cqw, 12cqh), 1.8rem);
     --qr-size: min(78cqw, 66cqh);
+    --clock-diameter: min(90cqw, 76cqh);
     --dial-button: clamp(24px, min(10cqw, 15cqh), 42px);
 
     position: absolute;
-    container-type: size;
+    container: module-frame / size;
     min-height: 0;
     padding: 4px;
     overflow: auto;
@@ -315,6 +342,7 @@ function placement(widget: BoardWidget, index: number) {
   }
 
   @container (min-width: 9.5rem) {
+    .stopwatch-console,
     .timer-console {
       flex-direction: row;
       gap: clamp(.25rem, 2.5cqw, 1rem);
@@ -349,10 +377,50 @@ function placement(widget: BoardWidget, index: number) {
     height: clamp(24px, 18cqh, 38px);
   }
 
+  @container module-frame (min-aspect-ratio: 2 / 1) and (min-width: 13rem) {
+    .stopwatch-console .timer-actions {
+      flex-flow: row nowrap;
+    }
+  }
+
+  .stopwatch-console > strong {
+    font-size: min(var(--module-display), 18cqw);
+  }
+
+  &:not(.projected) .widget:focus-within {
+    z-index: 1;
+  }
+
   // Handles only show on the module being placed, so that they never hide the content of the others.
   .widget:not(:hover, :focus-within, .selected) :deep(.placement-handle) {
     opacity: 0;
     pointer-events: none;
+  }
+}
+
+// Full-width grid cells have room for both playback controls alongside the digits.
+@container (min-width: 22rem) {
+  .widget .stopwatch-console .timer-actions,
+  .widget .timer-console .timer-actions {
+    flex-flow: row nowrap;
+  }
+}
+
+.guide {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--page);
+  box-shadow: 0 0 0 1px var(--roast);
+
+  &.vertical {
+    inset-block: 0;
+    width: 1px;
+  }
+
+  &.horizontal {
+    inset-inline: 0;
+    height: 1px;
   }
 }
 

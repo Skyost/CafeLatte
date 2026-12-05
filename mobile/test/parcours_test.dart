@@ -782,7 +782,14 @@ void main() {
         find.widgetWithText(FTextField, 'Nom de l’écran'),
         'Entrée en classe',
       );
-      await tester.tap(find.text('Horloge'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Horloge numérique').hitTestable(),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Horloge numérique'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Valider'));
       await tester.pumpAndSettle();

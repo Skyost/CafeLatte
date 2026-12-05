@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextLesson } from '#shared/next-lesson'
-import { ArrowDown, ArrowUp, CalendarClock, Check, Grid2X2, Landmark, Maximize2, Mountain, Move, Orbit, Plus, Save, SlidersHorizontal, Trash2, X } from '@lucide/vue'
+import { ArrowDown, ArrowUp, CalendarClock, Check, Grid2X2, Image as ImageIcon, Landmark, Maximize2, Mountain, Move, Orbit, Plus, Save, SlidersHorizontal, Trash2, X } from '@lucide/vue'
 import { families, icons, labels, voices } from '~/utils/board-widgets'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { errorText } from '~/utils/planner'
@@ -30,6 +30,8 @@ const revision = ref(0)
 const title = ref('Mon écran')
 const columns = ref(2)
 const mode = ref<BoardMode>('grid')
+const cardOpacity = ref(100)
+const snap = ref(true)
 const background = ref<Background>('chalk')
 const photo = ref<{ url: string, credit: string, page: string }>()
 const photoStatus = ref('')
@@ -59,7 +61,7 @@ watch([background, photoDay], async ([source], _, onCleanup) => {
 const boardStyle = computed(() => photo.value
   ? {
       // Artworks get a lighter veil, kept dark behind the title only.
-      backgroundImage: (background.value === 'met'
+      backgroundImage: (['met', 'cleveland'].includes(background.value)
         ? 'linear-gradient(var(--photo-shade), var(--artwork-shade) 9rem)'
         : 'linear-gradient(var(--photo-shade), var(--photo-shade))') + ', url(' + JSON.stringify(photo.value.url) + ')',
       backgroundSize: 'cover', backgroundPosition: 'center'
@@ -68,7 +70,7 @@ const boardStyle = computed(() => photo.value
 const backgrounds = [
   { value: 'chalk', label: 'Tableau vert', icon: null }, { value: 'slate', label: 'Ardoise bleue', icon: null },
   { value: 'bing', label: 'Photo Bing', icon: Mountain }, { value: 'nasa', label: 'Image de la NASA', icon: Orbit },
-  { value: 'met', label: 'Œuvre du Met', icon: Landmark }
+  { value: 'met', label: 'Œuvre du Met', icon: Landmark }, { value: 'cleveland', label: 'Œuvre de Cleveland', icon: ImageIcon }
 ] as const satisfies ReadonlyArray<{ value: Background, label: string, icon: typeof Mountain | null }>
 const widgets = ref<Widget[]>([])
 const dirty = ref(false)
@@ -107,6 +109,8 @@ function load(item?: PlannerItem) {
   if (!item) newId = crypto.randomUUID()
   revision.value = item?.revision ?? 0
   title.value = item?.data.title ?? 'Mon écran'
+  cardOpacity.value = layout?.cardOpacity ?? 100
+  snap.value = layout?.snap ?? true
   background.value = layout?.background || 'chalk'
   columns.value = [1, 2, 3].includes(layout?.columns ?? 0) ? layout!.columns : 2
   widgets.value = Array.isArray(layout?.widgets)
@@ -198,6 +202,8 @@ async function persist() {
         layout: {
           mode: mode.value,
           background: background.value,
+          cardOpacity: cardOpacity.value,
+          snap: snap.value,
           columns: columns.value,
           widgets: widgets.value
         }
@@ -415,6 +421,8 @@ async function chooseScreen(event: Event) {
       <BoardWidgets
         :widgets="widgets"
         :columns="columns"
+        :card-opacity="cardOpacity"
+        :snap="snap"
         :mode="mode"
         :now="now"
         :lesson="lesson"
@@ -431,7 +439,7 @@ async function chooseScreen(event: Event) {
         v-if="mode === 'free' && widgets.length"
         class="placement-hint"
       >
-        Survolez ou touchez un module pour afficher ses poignées, puis déplacez-le ou redimensionnez-le. Les flèches du clavier fonctionnent aussi.
+        Déplacez ou redimensionnez les modules avec les poignées. Pour ajuster finement, utilisez Alt et les flèches.
       </p>
     </div>
     <form
@@ -475,6 +483,14 @@ async function chooseScreen(event: Event) {
               /></span>
             </label>
           </fieldset>
+          <label
+            v-if="mode === 'free'"
+            class="check-label"
+          ><input
+            v-model="snap"
+            type="checkbox"
+            @change="edit"
+          > Aligner sur les repères</label>
           <fieldset class="board-backgrounds">
             <legend>Fond de l’écran</legend>
             <label
@@ -502,6 +518,18 @@ async function chooseScreen(event: Event) {
             v-if="photoStatus"
             role="status"
           >{{ photoStatus }}</small>
+          <label class="opacity-control">
+            <span>Opacité des cartes <output for="board-opacity">{{ cardOpacity }} %</output></span>
+            <input
+              id="board-opacity"
+              v-model.number="cardOpacity"
+              type="range"
+              min="40"
+              max="100"
+              :aria-valuetext="cardOpacity + ' %'"
+              @input="edit"
+            >
+          </label>
         </section>
         <section class="board-modules">
           <h3>Modules à projeter</h3>
@@ -541,7 +569,7 @@ async function chooseScreen(event: Event) {
                 </button>
               </div>
               <label
-                v-if="w.type === 'clock'"
+                v-if="w.type === 'clock' || w.type === 'analog'"
                 class="check-label"
               ><input
                 v-model="w.showSeconds"
@@ -774,6 +802,7 @@ async function chooseScreen(event: Event) {
           <BoardWidgets
             :widgets="widgets"
             :columns="columns"
+            :card-opacity="cardOpacity"
             :mode="mode"
             :now="now"
             :lesson="lesson"
@@ -1001,6 +1030,30 @@ async function chooseScreen(event: Event) {
   }
 }
 
+.opacity-control {
+  display: grid;
+  gap: .3rem;
+
+  span {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  output {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type='range'] {
+    width: 100%;
+    padding: 0;
+    min-height: 1.5rem;
+    accent-color: var(--roast);
+    cursor: pointer;
+  }
+}
+
 .board-columns {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 
@@ -1060,6 +1113,10 @@ async function chooseScreen(event: Event) {
 
   label:last-of-type:nth-of-type(odd) {
     grid-column: 1 / -1;
+  }
+
+  .cleveland {
+    background: var(--board-green);
   }
 
   .met {
@@ -1182,8 +1239,17 @@ async function chooseScreen(event: Event) {
   justify-content: space-between;
   gap: 12px;
   align-items: center;
+  padding-inline: max(.5rem, env(safe-area-inset-left)) max(.5rem, env(safe-area-inset-right));
+
+  .button {
+    margin-inline-start: auto;
+    flex-shrink: 0;
+    padding-inline: 1rem;
+  }
 
   h1 {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: clamp(1.5rem, 3.2vmin, 2.4rem);
   }
 }

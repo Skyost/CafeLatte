@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/widgets/latte_frame.dart';
 import 'package:cafe_latte/features/board/domain/board_modules.dart';
+import 'package:cafe_latte/features/board/presentation/board_analog_clock.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
 import 'package:cafe_latte/features/editor/presentation/entry_editor.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -120,6 +121,7 @@ void main() {
           {'id': 'h', 'type': 'clock'},
           {'id': 'hs', 'type': 'clock', 'showSeconds': true},
           {'id': 'w', 'type': 'stopwatch'},
+          {'id': 'a', 'type': 'analog', 'showSeconds': true},
           {'id': 'c', 'type': 'countdown', 'date': formatDay(DateTime.now().add(const Duration(days: 3))), 'text': 'le contrôle'},
           {'id': 's', 'type': 'steps', 'text': 'Lire\nChercher\nComparer'},
           {'id': 'l', 'type': 'lesson'},
@@ -145,6 +147,8 @@ void main() {
     await tester.pumpAndSettle();
     check(tester.takeException()).isNull;
     check(find.textContaining(RegExp(r'^\d{2}:\d{2}:\d{2}$')).evaluate().length).equals(1);
+    check(tester.widget<BoardAnalogClock>(find.byType(BoardAnalogClock)).seconds).isTrue;
+    check(tester.getRect(find.text('Démarrer')).left).isGreaterThan(tester.getRect(find.text('0:00')).right);
     check(find.text('3').evaluate().isNotEmpty).isTrue;
     check(find.text('jours avant le contrôle').evaluate().isNotEmpty).isTrue;
     check(find.text('Aucune autre séance aujourd’hui.').evaluate().isNotEmpty).isTrue;

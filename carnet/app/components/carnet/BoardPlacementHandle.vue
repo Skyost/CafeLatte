@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Move, Scaling } from '@lucide/vue'
-import { adjustFrame, type BoardFrame } from '#shared/board-layout'
+import { adjustFrame, alignmentTargets, type BoardFrame, type BoardGuides, type BoardWidget, snapFrame } from '#shared/board-layout'
 
-const props = defineProps<{ frame: BoardFrame, canvas?: HTMLElement, resize?: boolean, label: string }>()
-const emit = defineEmits<{ change: [BoardFrame] }>()
+const props = defineProps<{ widget: BoardWidget, widgets: BoardWidget[], snap: boolean, frame: BoardFrame, canvas?: HTMLElement, resize?: boolean, label: string }>()
+const emit = defineEmits<{ change: [BoardFrame], guides: [BoardGuides] }>()
 const title = computed(() => (props.resize ? 'Redimensionner ' : 'Déplacer ') + props.label)
-let drag: { pointer: number, frame: BoardFrame, x: number, y: number, area: DOMRect } | undefined
+let drag: { pointer: number, frame: BoardFrame, x: number, y: number, area: DOMRect, targets: ReturnType<typeof alignmentTargets> } | undefined
 const active = ref(false)
 
 function start(event: PointerEvent) {
@@ -18,29 +18,37 @@ function start(event: PointerEvent) {
     frame: props.frame,
     x: event.clientX,
     y: event.clientY,
+    targets: alignmentTargets(props.widgets.flatMap(other => other.id !== props.widget.id && other.frame ? [other.frame] : [])),
     area: props.canvas.getBoundingClientRect()
   }
   active.value = true
 }
 function move(event: PointerEvent) {
   if (!drag || drag.pointer !== event.pointerId) return
-  emit('change', adjustFrame(drag.frame, (event.clientX - drag.x) * 1000 / drag.area.width,
-    (event.clientY - drag.y) * 1000 / drag.area.height, !!props.resize))
+  const dx = (event.clientX - drag.x) * 1000 / drag.area.width
+  const dy = (event.clientY - drag.y) * 1000 / drag.area.height
+  const result = props.snap && !event.altKey
+    ? snapFrame(drag.frame, dx, dy, !!props.resize, drag.targets, drag.area)
+    : { frame: adjustFrame(drag.frame, dx, dy, !!props.resize), guides: {} }
+  emit('change', result.frame)
+  emit('guides', result.guides)
 }
 function end(event: PointerEvent, cancel = false) {
   if (!drag || event.pointerId !== drag.pointer) return
   if (cancel) emit('change', drag.frame)
+  emit('guides', {})
   drag = undefined
   active.value = false
 }
 function keyboard(event: KeyboardEvent) {
   if (event.key === 'Escape' && drag) {
     emit('change', drag.frame)
+    emit('guides', {})
     drag = undefined
     active.value = false
     return
   }
-  const step = event.shiftKey ? 50 : 10
+  const step = event.altKey ? 1 : event.shiftKey ? 50 : 10
   const delta: Record<string, [number, number]> = {
     ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]
   }

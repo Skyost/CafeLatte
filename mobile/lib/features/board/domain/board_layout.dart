@@ -66,3 +66,54 @@ Json adjustFrame(Rect start, Offset delta, {required bool resize}) {
     'height': height.round(),
   };
 }
+
+/// Magnetic destinations, in normalized board coordinates.
+typedef BoardTargets = ({List<double> x, List<double> y});
+
+/// Coordinates of the guides visible during a drag.
+typedef BoardGuides = ({double? x, double? y});
+
+/// Adjusted bounds and matching guides for one pointer update.
+typedef BoardPlacement = ({Json frame, BoardGuides guides});
+
+/// Freezes canvas and neighbor edges and centers at the start of a gesture.
+BoardTargets alignmentTargets(Iterable<Rect> neighbors) {
+  final List<double> x = [500, 0, 1000];
+  final List<double> y = [500, 0, 1000];
+  for (final Rect frame in neighbors) {
+    x.addAll([frame.left, frame.center.dx, frame.right]);
+    y.addAll([frame.top, frame.center.dy, frame.bottom]);
+  }
+  return (x: x, y: y);
+}
+
+/// Snaps to the nearest reachable alignment within six logical pixels on each axis.
+BoardPlacement snapFrame(Rect start, Offset delta, Size canvas, BoardTargets targets, {required bool resize}) {
+  final Json frame = adjustFrame(start, delta, resize: resize);
+  double? align(String axis, String size, double movement, double pixels, List<double> targets, double minimum) {
+    final String field = resize ? size : axis;
+    final int leading = frame[axis] as int;
+    final int length = frame[size] as int;
+    final int origin = frame[field] as int;
+    final List<double> anchors = resize ? [(leading + length).toDouble()] : [leading + length / 2, leading.toDouble(), (leading + length).toDouble()];
+    final double tolerance = movement == 0 ? 0 : 6000 / pixels;
+    double nearest = double.infinity;
+    double? guide;
+    for (final double target in targets) {
+      for (final double anchor in anchors) {
+        final double distance = (target - anchor).abs();
+        final int candidate = (origin + target - anchor).round();
+        if (distance <= tolerance && distance < nearest && candidate >= (resize ? minimum : 0) && candidate <= 1000 - (resize ? leading : length)) {
+          nearest = distance;
+          guide = target;
+          frame[field] = candidate;
+        }
+      }
+    }
+    return guide;
+  }
+
+  final double? x = align('x', 'width', delta.dx, canvas.width, targets.x, math.min(start.width, 160));
+  final double? y = align('y', 'height', delta.dy, canvas.height, targets.y, math.min(start.height, 120));
+  return (frame: frame, guides: (x: x, y: y));
+}

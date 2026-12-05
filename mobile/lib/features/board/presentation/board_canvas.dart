@@ -8,7 +8,7 @@ import 'package:forui/forui.dart';
 /// Displays the same grid or free composition in the editor and on the projector.
 class BoardCanvas extends StatelessWidget {
   /// Allows dragging and resizing when [onPlace] is supplied.
-  const BoardCanvas({super.key, required this.modules, required this.columns, required this.free, required this.builder, this.onPlace});
+  const BoardCanvas({super.key, required this.modules, required this.columns, required this.free, required this.builder, this.onPlace, this.snap = true});
 
   /// Modules in reading and stacking order.
   final List<Json> modules;
@@ -18,6 +18,9 @@ class BoardCanvas extends StatelessWidget {
 
   /// Uses the saved rectangles when true.
   final bool free;
+
+  /// Enables magnetic guides during pointer gestures.
+  final bool snap;
 
   /// Supplies the interactive preview or projected content.
   final Widget Function(Json) builder;
@@ -31,14 +34,7 @@ class BoardCanvas extends StatelessWidget {
       if (free) {
         // The editor shows the 16:9 proportions of the projection.
         final Size size = Size(box.maxWidth, box.hasBoundedHeight ? box.maxHeight : box.maxWidth * 9 / 16);
-        return SizedBox.fromSize(
-          size: size,
-          child: Stack(
-            children: [
-              for (final Json module in modules) _placed(module, size),
-            ],
-          ),
-        );
+        return _FreeCanvas(size: size, modules: modules, builder: builder, onPlace: onPlace, snap: snap);
       }
       final List<BoardCell> cells = gridCells(modules, columns);
       final double unit = (box.maxWidth - 8 * (columns - 1)) / columns;
@@ -65,6 +61,47 @@ class BoardCanvas extends StatelessWidget {
       );
     },
   );
+}
+
+/// Draws transient guides above all modules while the teacher arranges the board.
+class _FreeCanvas extends StatefulWidget {
+  const _FreeCanvas({required this.size, required this.modules, required this.builder, required this.snap, this.onPlace});
+  final Size size;
+  final List<Json> modules;
+  final Widget Function(Json) builder;
+  final void Function(Json, Json)? onPlace;
+  final bool snap;
+
+  @override
+  State<_FreeCanvas> createState() => _FreeCanvasState();
+}
+
+class _FreeCanvasState extends State<_FreeCanvas> {
+  /// Only the currently dragged module contributes visible guides.
+  BoardGuides guides = (x: null, y: null);
+
+  void showGuides(BoardGuides next) {
+    if (guides != next) {
+      setState(() => guides = next);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Size size = widget.size;
+    return SizedBox.fromSize(
+      size: size,
+      child: Stack(
+        children: [
+          for (final Json module in widget.modules) _placed(module, size),
+          if (widget.snap && widget.onPlace != null) ...[
+            if (guides.x case final double x) Positioned(left: x * size.width / 1000, top: 0, bottom: 0, width: 1, child: const _Guide()),
+            if (guides.y case final double y) Positioned(top: y * size.height / 1000, left: 0, right: 0, height: 1, child: const _Guide()),
+          ],
+        ],
+      ),
+    );
+  }
 
   /// Scales a saved rectangle to the current board size.
   Widget _placed(Json module, Size size) {
@@ -78,12 +115,20 @@ class BoardCanvas extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          builder(module),
-          if (onPlace case final place?)
+          widget.builder(module),
+          if (widget.onPlace case final place?)
             for (final bool resize in [false, true])
               Align(
                 alignment: resize ? Alignment.bottomRight : Alignment.topLeft,
-                child: _Handle(frame: frame, canvas: size, resize: resize, onChange: (value) => place(module, value)),
+                child: _Handle(
+                  frame: frame,
+                  canvas: size,
+                  resize: resize,
+                  snap: widget.snap,
+                  targets: () => alignmentTargets(widget.modules.where((other) => other['id'] != module['id']).map(boardFrame)),
+                  onGuides: showGuides,
+                  onChange: (value) => place(module, value),
+                ),
               ),
         ],
       ),
@@ -91,9 +136,27 @@ class BoardCanvas extends StatelessWidget {
   }
 }
 
+/// High-contrast guide over both photographs and solid backgrounds.
+class _Guide extends StatelessWidget {
+  const _Guide();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: LattePalette.light.page,
+        boxShadow: [BoxShadow(color: LattePalette.light.roast, spreadRadius: 1)],
+      ),
+    ),
+  );
+}
+
 /// Touch handle that measures the gesture from its origin, independently of rebuilds.
 class _Handle extends StatefulWidget {
-  const _Handle({required this.frame, required this.canvas, required this.resize, required this.onChange});
+  const _Handle({required this.frame, required this.canvas, required this.resize, required this.snap, required this.targets, required this.onGuides, required this.onChange});
+  final bool snap;
+  final BoardTargets Function() targets;
+  final ValueChanged<BoardGuides> onGuides;
   final Rect frame;
   final Size canvas;
   final bool resize;
@@ -107,6 +170,13 @@ class _HandleState extends State<_Handle> {
   /// Geometry and pointer location at the start of the gesture.
   Rect? start;
   Offset origin = Offset.zero;
+  late BoardTargets targets;
+
+  /// Clears the guides when the pointer leaves the board or the gesture is cancelled.
+  void end() {
+    start = null;
+    widget.onGuides((x: null, y: null));
+  }
 
   /// Offers directional adjustments to assistive technologies without dragging.
   void nudge(Offset delta) => widget.onChange(adjustFrame(widget.frame, delta, resize: widget.resize));
@@ -123,19 +193,27 @@ class _HandleState extends State<_Handle> {
       onPanStart: (event) {
         start = widget.frame;
         origin = event.globalPosition;
+        targets = widget.targets();
       },
       onPanUpdate: (event) {
         if (start case final frame?) {
           final Offset delta = event.globalPosition - origin;
-          widget.onChange(adjustFrame(frame, Offset(delta.dx * 1000 / widget.canvas.width, delta.dy * 1000 / widget.canvas.height), resize: widget.resize));
+          final Offset movement = Offset(delta.dx * 1000 / widget.canvas.width, delta.dy * 1000 / widget.canvas.height);
+          if (widget.snap) {
+            final BoardPlacement result = snapFrame(frame, movement, widget.canvas, targets, resize: widget.resize);
+            widget.onChange(result.frame);
+            widget.onGuides(result.guides);
+          } else {
+            widget.onChange(adjustFrame(frame, movement, resize: widget.resize));
+          }
         }
       },
-      onPanEnd: (_) => start = null,
+      onPanEnd: (_) => end(),
       onPanCancel: () {
         if (start case final frame?) {
           widget.onChange(adjustFrame(frame, Offset.zero, resize: false));
         }
-        start = null;
+        end();
       },
       child: Padding(
         padding: const EdgeInsets.all(3),

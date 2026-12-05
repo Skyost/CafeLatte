@@ -38,6 +38,24 @@ void main() {
     check(photo.credit.startsWith('The Met · ')).isTrue;
   });
 
+  testWidgets('la collection de Cleveland est disponible dans le carnet local', (tester) async {
+    final BoardPhoto photo = await fetchBoardPhoto('cleveland', '');
+    check(Uri.parse(photo.url).host).equals('openaccess-cdn.clevelandart.org');
+    check(photo.credit.startsWith('Cleveland Museum of Art · ')).isTrue;
+  });
+
+  test('les bords et centres sont magnétiques à six pixels pendant le placement', () {
+    const Rect start = Rect.fromLTWH(100, 120, 200, 240);
+    const Size area = Size(1000, 500);
+    final BoardTargets targets = alignmentTargets([const Rect.fromLTWH(620, 700, 120, 160)]);
+    final BoardPlacement move = snapFrame(start, const Offset(296, 251), area, targets, resize: false);
+    check(move.guides).equals((x: 500.0, y: 500.0));
+    check(move.frame).deepEquals({'x': 400, 'y': 380, 'width': 200, 'height': 240});
+    final BoardPlacement resize = snapFrame(start, const Offset(315, 338), area, targets, resize: true);
+    check(resize.guides).equals((x: 620.0, y: 700.0));
+    check(resize.frame).deepEquals({'x': 100, 'y': 120, 'width': 520, 'height': 580});
+  });
+
   test('les rectangles du web survivent à la sauvegarde et restent dans les limites de l’écran', () {
     final List<Json> modules = [
       {'id': 'c', 'type': 'instruction', 'span': 2},
@@ -57,7 +75,9 @@ void main() {
     final Json layout = {
       'mode': 'free',
       'columns': 3,
-      'background': 'met',
+      'background': 'cleveland',
+      'cardOpacity': 65,
+      'snap': false,
       'widgets': [
         ...modules,
         {'id': 'v', 'type': 'voice', 'voice': 'whisper'},
@@ -81,6 +101,7 @@ void main() {
           ],
         },
         {'id': 'w', 'type': 'stopwatch'},
+        {'id': 'a', 'type': 'analog', 'showSeconds': true},
         {'id': 'l', 'type': 'lesson'},
       ],
     };
@@ -100,6 +121,9 @@ void main() {
       ),
     );
     check(NotebookArchive.read(archive()).items.single['data']['layout']).isA<Json>().deepEquals(layout);
+    layout['cardOpacity'] = 101;
+    check(() => NotebookArchive.read(archive())).throws<FormatException>();
+    layout['cardOpacity'] = 65;
     modules.last['showSeconds'] = 'true';
     check(() => NotebookArchive.read(archive())).throws<FormatException>();
     modules.last['showSeconds'] = true;

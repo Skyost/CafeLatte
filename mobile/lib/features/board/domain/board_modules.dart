@@ -4,7 +4,7 @@ import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 
 /// Modules of a class screen, in the order the editor offers them.
-const List<String> boardModuleTypes = ['clock', 'timer', 'stopwatch', 'countdown', 'instruction', 'steps', 'lesson', 'qr', 'voice', 'draw', 'groups'];
+const List<String> boardModuleTypes = ['clock', 'analog', 'timer', 'stopwatch', 'countdown', 'instruction', 'steps', 'lesson', 'qr', 'voice', 'draw', 'groups'];
 
 /// Reads the starting duration of a timer, including older minute-only layouts.
 int timerSeconds(Json module) => (module['minutes'] as int? ?? 5) * 60 + (module['seconds'] as int? ?? 0);

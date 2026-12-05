@@ -320,6 +320,16 @@ const plan = computed(() => stepList(props.widget))
   }
 }
 
+// Read the voice level and its controls side by side on a low, wide card.
+@container module-frame (min-width: 16rem) and (min-aspect-ratio: 5 / 2) {
+  .activity:has(.levels) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+
 // Short modules of a free layout only show the step in progress, and the groups as a compact list.
 @container (max-height: 14rem) {
   .steps li:not(.current) {
