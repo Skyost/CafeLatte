@@ -11,7 +11,7 @@
 
 Le carnet s’utilise dans un navigateur. Avec un compte, vous retrouvez vos fiches sur vos appareils. Si votre établissement le permet, vous pouvez aussi importer votre emploi du temps et synchroniser le cahier de textes avec l’Espace Professeurs PRONOTE.
 
-<img src="screenshot.webp" width="600" alt="Emploi du temps du 14 au 18 septembre, du lundi au vendredi. Les cours et les réunions sont répartis par horaire, avec le jeudi 17 en surbrillance.">
+<a href="screenshot.webp"><img src="screenshot.webp" width="960" alt="Agenda du 14 au 18 septembre. À droite de l’emploi du temps, le pense-bête, la prochaine séance et deux préparatifs pour vendredi."></a>
 
 ## Héberger son carnet
 
