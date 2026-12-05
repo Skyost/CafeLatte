@@ -3,8 +3,20 @@ import 'package:cafe_latte/features/notebook/data/entry.dart';
 /// Days to show in the timetable starting on [monday]. Each weekend day uses its own school year.
 List<DateTime> weekDays(DateTime monday, Iterable<Entry> entries, {required bool hideEmptyWeekends}) {
   final List<DateTime> days = List.generate(7, (i) => DateTime(monday.year, monday.month, monday.day + i));
-  return hideEmptyWeekends ? days.where((day) => day.weekday <= DateTime.friday || _occupiedWeekendDay(day, entries)).toList() : days;
+  return hideEmptyWeekends ? days.where((day) => _visibleDay(day, entries)).toList() : days;
 }
+
+/// Returns tomorrow, advancing past any weekend columns hidden in the agenda.
+DateTime nextAgendaDay(DateTime today, Iterable<Entry> entries, {required bool hideEmptyWeekends}) {
+  DateTime day = DateTime(today.year, today.month, today.day + 1);
+  while (hideEmptyWeekends && !_visibleDay(day, entries)) {
+    day = DateTime(day.year, day.month, day.day + 1);
+  }
+  return day;
+}
+
+/// Weekdays are always visible in the timetable.
+bool _visibleDay(DateTime day, Iterable<Entry> entries) => day.weekday <= DateTime.friday || _occupiedWeekendDay(day, entries);
 
 /// Whether a dated entry overlaps this weekday between September and the following September.
 bool _occupiedWeekendDay(DateTime day, Iterable<Entry> entries) {

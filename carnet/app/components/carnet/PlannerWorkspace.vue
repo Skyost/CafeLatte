@@ -414,7 +414,11 @@ useHead({
         @add="add"
         @toggle="toggle"
       />
-      <ClassBoard v-else-if="section === 'board'" /><SavedLinks
+      <ClassBoard
+        v-else-if="section === 'board'"
+        @open-lesson="edit"
+      />
+      <SavedLinks
         v-else-if="section === 'links'"
         ref="savedLinks"
       />

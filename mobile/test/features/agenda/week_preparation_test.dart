@@ -1,5 +1,6 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/agenda/domain/preparation.dart';
+import 'package:cafe_latte/features/agenda/domain/week_days.dart';
 import 'package:checks/checks.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
@@ -42,6 +43,16 @@ void main() {
     check(tasks[1].done).isTrue;
   });
 
+  test('la préparation du vendredi suit les colonnes visibles, y compris si seul le dimanche est occupé', () {
+    final LocalTestWorkspace workspace = LocalTestWorkspace();
+    addTearDown(workspace.store.db.close);
+    final DateTime friday = DateTime(2026, 12, 4);
+    check(nextAgendaDay(friday, workspace.entries, hideEmptyWeekends: false)).equals(DateTime(2026, 12, 5));
+    check(nextAgendaDay(friday, workspace.entries, hideEmptyWeekends: true)).equals(DateTime(2026, 12, 7));
+    workspace.store.edit(workspace.session!.scope, 'sunday', _lesson(DateTime(2027, 3, 7), 'Sortie'), expectedGeneration: null);
+    check(nextAgendaDay(friday, workspace.entries, hideEmptyWeekends: true)).equals(DateTime(2026, 12, 6));
+  });
+
   testWidgets('la préparation reste accessible au pouce et se coche dans le carnet hors ligne', (tester) async {
     final LocalTestWorkspace workspace = LocalTestWorkspace();
     final String scope = workspace.session!.scope;
@@ -50,6 +61,7 @@ void main() {
     workspace.store
       ..setWeeklyAgenda(true)
       ..setHolidayTerritory('off')
+      ..edit(scope, 'today', _lesson(DateTime(now.year, now.month, now.day, 14), 'Sortir les compas'), expectedGeneration: null)
       ..edit(scope, 'figures', _lesson(tomorrow, 'Photocopier les figures'), expectedGeneration: null)
       ..edit(scope, 'room', _lesson(tomorrow.add(const Duration(hours: 2)), 'Réserver la salle informatique', group: '4D'), expectedGeneration: null)
       ..edit(scope, 'hidden', {..._lesson(tomorrow, 'Cours masqué'), 'hidden': true}, expectedGeneration: null);
@@ -60,6 +72,13 @@ void main() {
     check(open.hitTestable()).findsOne();
     await tester.tap(open);
     await tester.pumpAndSettle();
+    check(find.text('Sortir les compas')).findsNothing();
+    await tester.tap(find.text('Cette semaine'));
+    await tester.pumpAndSettle();
+    check(find.text('Sortir les compas').hitTestable()).findsOne();
+    await tester.tap(find.text('Demain'));
+    await tester.pumpAndSettle();
+    check(find.text('Sortir les compas')).findsNothing();
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpAndSettle();

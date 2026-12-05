@@ -221,7 +221,9 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     if (entry?.kind == 'board' || (entry == null && tab == 2)) {
       await Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => BoardPage(entry: entry)),
+        MaterialPageRoute(
+          builder: (_) => BoardPage(entry: entry, onOpenLesson: edit),
+        ),
       );
       return;
     }
@@ -616,7 +618,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
                       icon: FLucideIcons.clipboardCheck,
                       label: translations.editor.toPrepare,
                       variant: FButtonVariant.secondary,
-                      onPress: () => showWeekPreparation(context, monday: monday, matches: (entry) => (showHidden || !entry.hidden) && matchesAgendaFilters(entry)),
+                      onPress: () => showWeekPreparation(context, monday: monday, showHidden: showHidden, matches: matchesAgendaFilters),
                     ),
                   ),
                 DecoratedBox(

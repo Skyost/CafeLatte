@@ -10,7 +10,7 @@ const props = defineProps<{
   columns: number
   mode: BoardMode
   now: Date
-  /** Full-screen projection uses larger type and short control labels. */
+  /** Full-screen presentation hides the editing handles and empty-state hints. */
   projected?: boolean
   /** The lesson in progress, otherwise the next one of the day. */
   lesson?: { item: PlannerItem, current: boolean }
@@ -18,7 +18,7 @@ const props = defineProps<{
   duration: (widget: BoardWidget) => string
   running: (widget: BoardWidget) => boolean
 }>()
-const emit = defineEmits<{ update: [BoardWidget, BoardPlay], toggle: [BoardWidget], reset: [string], adjust: [BoardWidget, number], place: [BoardWidget, BoardFrame] }>()
+const emit = defineEmits<{ openLesson: [PlannerItem], update: [BoardWidget, BoardPlay], toggle: [BoardWidget], reset: [string], adjust: [BoardWidget, number], place: [BoardWidget, BoardFrame] }>()
 const heading = computed(() => props.projected ? 'h2' : 'h3')
 const minutesFormat = new Intl.DateTimeFormat('fr-FR', { timeStyle: 'short' })
 const secondsFormat = new Intl.DateTimeFormat('fr-FR', { timeStyle: 'medium' })
@@ -41,7 +41,7 @@ function placement(widget: BoardWidget, index: number) {
     ref="canvas"
     class="widget-grid"
     :class="{ projected, free: mode === 'free' }"
-    :style="{ '--cols': columns }"
+    :style="{ '--cols': columns, '--rows': (cells.at(-1)?.row ?? 0) + 1 }"
     @pointerdown.self="selected = undefined"
   >
     <section
@@ -81,7 +81,6 @@ function placement(widget: BoardWidget, index: number) {
         <BoardTimerDial
           v-if="w.type === 'timer'"
           :time="duration(w)"
-          :projected="projected"
           @adjust="emit('adjust', w, $event)"
         />
         <strong v-else>{{ duration(w) }}</strong>
@@ -116,6 +115,7 @@ function placement(widget: BoardWidget, index: number) {
         v-else-if="w.type === 'lesson'"
         :lesson="lesson"
         :projected="projected"
+        @open="emit('openLesson', $event)"
       />
       <BoardQr
         v-else-if="w.type === 'qr'"
@@ -243,33 +243,38 @@ function placement(widget: BoardWidget, index: number) {
   }
 }
 
-.projected {
+.projected:not(.free) {
   --activity-size: clamp(1.25rem, 13cqw, 6rem);
   --activity-controls: clamp(1rem, 1.7vw, 2rem);
 
   flex: 1;
   min-height: 0;
-  grid-auto-rows: minmax(min-content, 1fr);
+  grid-auto-rows: max-content;
+  align-content: safe center;
+  overflow: auto;
   margin-top: 0;
-  gap: 2vw;
+  gap: clamp(.5rem, 1.25vmin, 1.5rem);
 
   .widget {
-    --module-display: clamp(3rem, 8.5vw, 12rem);
+    --module-display: clamp(2rem, 5.4vw, 8rem);
     --module-text: clamp(1.15rem, 2.25vw, 3rem);
     --module-caption: clamp(1rem, 1.6vw, 2rem);
     --qr-size: min(70cqw, 42vh);
 
-    min-height: 140px;
-    padding: 2vw;
+    min-height: clamp(8.75rem, min(38cqh, 88cqh / var(--rows)), 26rem);
+    padding: clamp(.5rem, 1.25vmin, 1.5rem);
   }
 
   .widget h2 {
     font-size: clamp(1rem, 1.7vw, 2rem);
   }
 
-  .widget small,
-  .widget p {
-    font-size: clamp(1.15rem, 2.25vw, 3rem);
+  .widget small {
+    font-size: var(--module-caption);
+  }
+
+  .module-instruction p {
+    font-size: var(--module-text);
   }
 
   .timer-actions button {
@@ -280,7 +285,7 @@ function placement(widget: BoardWidget, index: number) {
 
 .widget-grid.free {
   --activity-size: clamp(1rem, min(13cqw, 24cqh), 5rem);
-  --activity-controls: clamp(.72rem, min(6cqw, 10cqh), var(--controls-max, 1rem));
+  --activity-controls: clamp(.72rem, min(6cqw, 10cqh), 1.5rem);
 
   display: block;
   position: relative;
@@ -288,10 +293,11 @@ function placement(widget: BoardWidget, index: number) {
   aspect-ratio: 16 / 9;
 
   .widget {
-    --module-display: clamp(.9rem, min(26cqw, 43cqh), var(--clock-max, 5rem));
-    --module-text: clamp(.75rem, min(7.5cqw, 14cqh), var(--instruction-max, 1.35rem));
-    --module-caption: clamp(.7rem, min(6.5cqw, 12cqh), var(--caption-max, 1rem));
+    --module-display: clamp(.9rem, min(26cqw, 43cqh), 9rem);
+    --module-text: clamp(.75rem, min(7.5cqw, 14cqh), 2.5rem);
+    --module-caption: clamp(.7rem, min(6.5cqw, 12cqh), 1.8rem);
     --qr-size: min(78cqw, 66cqh);
+    --dial-button: clamp(24px, min(10cqw, 15cqh), 42px);
 
     position: absolute;
     container-type: size;
@@ -303,18 +309,39 @@ function placement(widget: BoardWidget, index: number) {
     gap: 4px;
   }
 
+  // Reserve space for the heading and both rows of dial controls in shallow frames.
+  .module-timer {
+    --module-display: clamp(1rem, min(24cqw, 82cqh - 2 * var(--dial-button) - .45rem), 9rem);
+  }
+
+  @container (min-width: 9.5rem) {
+    .timer-console {
+      flex-direction: row;
+      gap: clamp(.25rem, 2.5cqw, 1rem);
+    }
+
+    .timer-actions {
+      flex-direction: column;
+    }
+  }
+
   .widget p {
     max-width: 36ch;
     padding-inline: 3%;
-    font-size: clamp(.75rem, min(7.5cqw, 14cqh), var(--instruction-max, 1.35rem));
+    font-size: var(--module-text);
   }
 
   .widget small {
-    font-size: clamp(.7rem, min(6.5cqw, 12cqh), var(--caption-max, 1rem));
+    font-size: var(--module-caption);
   }
 
   .widget :is(h2, h3) {
-    font-size: clamp(.72rem, min(7cqw, 12cqh), var(--label-max, 1rem));
+    font-size: clamp(.72rem, min(7cqw, 12cqh), 1.5rem);
+  }
+
+  .widget :is(h2, h3) svg {
+    width: 1.15em;
+    height: 1.15em;
   }
 
   .timer-actions button {
@@ -330,12 +357,6 @@ function placement(widget: BoardWidget, index: number) {
 }
 
 .widget-grid.free.projected {
-  --clock-max: 9rem;
-  --instruction-max: 2.5rem;
-  --caption-max: 1.8rem;
-  --label-max: 1.5rem;
-  --controls-max: 1.8rem;
-
   flex: none;
   width: min(100cqw, 100cqh * 16 / 9);
   margin: auto;

@@ -169,7 +169,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
   --hour: 4.25rem;
 
   display: grid;
-  grid-template-columns: 3rem repeat(var(--days), minmax(6.5rem, 1fr));
+  grid-template-columns: 3rem repeat(var(--days), minmax(var(--week-day-width, 6.5rem), 1fr));
 
   &.annotated .day-head {
     height: 4.25rem;

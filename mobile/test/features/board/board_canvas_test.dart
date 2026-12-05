@@ -204,7 +204,7 @@ void main() {
           localizationsDelegates: FLocalizations.localizationsDelegates,
           supportedLocales: FLocalizations.supportedLocales,
           builder: (context, child) => LatteFrame(child: child),
-          home: BoardPage(entry: entry),
+          home: BoardPage(entry: entry, onOpenLesson: (_) async {}),
         ),
       ),
     );

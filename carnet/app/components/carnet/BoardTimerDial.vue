@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Minus, Plus } from '@lucide/vue'
 
-const props = defineProps<{ time: string, projected?: boolean }>()
+const props = defineProps<{ time: string }>()
 const emit = defineEmits<{ adjust: [seconds: number] }>()
 const units = [
   { name: 'heure', seconds: 3600 },
@@ -26,7 +26,10 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <div class="timer-dial">
+  <div
+    class="timer-dial"
+    :style="{ '--dial-fit': groups.length > 2 ? '16cqw' : '24cqw' }"
+  >
     <span
       role="timer"
       aria-label="Temps restant"
@@ -49,13 +52,12 @@ const groups = computed(() => {
         <button
           type="button"
           class="icon-button"
-          :class="{ small: !projected }"
           :aria-label="'Ajouter ' + place.label"
           :title="'Ajouter ' + place.label"
           @click="emit('adjust', place.step)"
         >
           <Plus
-            :size="projected ? 22 : 16"
+            :size="16"
             aria-hidden="true"
           />
         </button>
@@ -63,14 +65,13 @@ const groups = computed(() => {
         <button
           type="button"
           class="icon-button"
-          :class="{ small: !projected }"
           :aria-label="'Retirer ' + place.label"
           :title="'Retirer ' + place.label"
           :disabled="time === '0:00'"
           @click="emit('adjust', -place.step)"
         >
           <Minus
-            :size="projected ? 22 : 16"
+            :size="16"
             aria-hidden="true"
           />
         </button>
@@ -86,7 +87,7 @@ const groups = computed(() => {
   justify-content: center;
   min-width: 0;
   max-width: 100%;
-  font: 400 min(var(--module-display), 18cqw) / 1 var(--serif);
+  font: 400 min(var(--module-display), var(--dial-fit)) / 1 var(--serif);
   font-variant-numeric: tabular-nums;
 }
 
@@ -98,8 +99,15 @@ const groups = computed(() => {
   width: max(.62em, 24px);
 
   button {
+    width: var(--dial-button, clamp(24px, 7cqw, 42px));
+    height: var(--dial-button, clamp(24px, 7cqw, 42px));
     max-width: 100%;
     color: var(--module-label);
+
+    svg {
+      width: 55%;
+      height: 55%;
+    }
   }
 }
 

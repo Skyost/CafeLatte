@@ -69,7 +69,10 @@ Map<String, List<String>> get moduleFamilies => {
 /// Editor of a class screen, from which it is projected.
 class BoardPage extends ConsumerStatefulWidget {
   /// Creates the editor for [entry], or for a new screen.
-  const BoardPage({super.key, this.entry});
+  const BoardPage({super.key, this.entry, required this.onOpenLesson});
+
+  /// Opens a lesson in the notebook while retaining this screen's unsaved settings.
+  final Future<void> Function(Entry) onOpenLesson;
 
   /// Screen being edited, or null for a new one.
   final Entry? entry;
@@ -189,7 +192,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
   }
 
   Future<void> project() async {
-    await Navigator.push<void>(
+    final Entry? selected = await Navigator.push<Entry>(
       context,
       MaterialPageRoute(
         builder: (_) => _Projection(
@@ -205,6 +208,13 @@ class _BoardPageState extends ConsumerState<BoardPage> {
     );
     if (mounted) {
       setState(() {});
+      if (selected != null) {
+        final Workspace workspace = ref.read(workspaceProvider);
+        final Entry? entry = workspace.entries.where((entry) => entry.id == selected.id && !entry.deleted).firstOrNull;
+        if (entry != null) {
+          await widget.onOpenLesson(entry);
+        }
+      }
     }
   }
 

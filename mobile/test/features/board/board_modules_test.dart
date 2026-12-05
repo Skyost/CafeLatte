@@ -4,19 +4,23 @@ import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/widgets/latte_frame.dart';
 import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
+import 'package:cafe_latte/features/editor/presentation/entry_editor.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:checks/checks.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp;
+
+import '../../support/local_app.dart';
 
 /// Builds a notebook entry for the tests.
 Entry entry(String id, Json data) => Entry(id: id, data: data, revision: 1, dirty: false, deleted: false, generation: 1, conflict: null);
 
 void main() {
+  setUpAll(prepareLocalApp);
+
   test('les durées de départ acceptent les secondes et conservent les anciens minuteurs', () {
     check(timerSeconds({})).equals(300);
     check(timerSeconds({'minutes': 6})).equals(360);
@@ -74,8 +78,36 @@ void main() {
     check(lessonOfDay(entries, DateTime(2026, 11, 30, 16))).isNull;
   });
 
+  testWidgets('ouvrir la prochaine séance depuis la projection affiche sa fiche du carnet', (tester) async {
+    final LocalTestWorkspace workspace = LocalTestWorkspace();
+    final String scope = workspace.session!.scope;
+    final DateTime start = DateTime.now().subtract(const Duration(minutes: 5));
+    workspace.store
+      ..edit(scope, 'lesson', {'kind': 'lesson', 'title': 'Triangles', 'lessonTitle': 'Construction au compas', 'start': start.toIso8601String()}, expectedGeneration: null)
+      ..edit(scope, 'board', {
+        'kind': 'board',
+        'title': 'Atelier géométrie',
+        'layout': {
+          'columns': 1,
+          'widgets': [
+            {'id': 'next', 'type': 'lesson'},
+          ],
+        },
+      }, expectedGeneration: null);
+    await pumpLocalApp(tester, workspace);
+    await tester.tap(find.text('Écran'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Atelier géométrie'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Projeter'));
+    await tester.pumpAndSettle();
+    check(find.text('Construction au compas').evaluate().length).equals(1);
+    await tester.tap(find.text('Ouvrir'));
+    await tester.pumpAndSettle();
+    check(tester.widget<EntryEditor>(find.byType(EntryEditor)).entry?.id).equals('lesson');
+  });
+
   testWidgets('les nouveaux modules se projettent et réagissent pendant la séance', (tester) async {
-    await initializeDateFormatting('fr_FR');
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 2400);
     addTearDown(tester.view.reset);
@@ -103,7 +135,7 @@ void main() {
           localizationsDelegates: FLocalizations.localizationsDelegates,
           supportedLocales: FLocalizations.supportedLocales,
           builder: (context, child) => LatteFrame(child: child),
-          home: BoardPage(entry: board),
+          home: BoardPage(entry: board, onOpenLesson: (_) async {}),
         ),
       ),
     );

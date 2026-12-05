@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { FolderOpen } from '@lucide/vue'
 import { assignmentsOf } from '#shared/assignments'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { hour } from '~/utils/planner'
 
 const props = defineProps<{ lesson?: { item: PlannerItem, current: boolean }, projected?: boolean }>()
+const emit = defineEmits<{ open: [PlannerItem] }>()
 const data = computed(() => props.lesson?.item.data)
 const when = computed(() => {
   if (!data.value?.start) return ''
@@ -53,6 +55,17 @@ const homework = computed(() => data.value ? assignmentsOf(data.value).map(row =
         </li>
       </ul>
     </section>
+    <button
+      v-if="lesson"
+      class="button open-lesson"
+      type="button"
+      @click="emit('open', lesson.item)"
+    >
+      <FolderOpen
+        :size="15"
+        aria-hidden="true"
+      />Ouvrir
+    </button>
   </article>
 </template>
 
@@ -68,7 +81,7 @@ const homework = computed(() => data.value ? assignmentsOf(data.value).map(row =
   overflow-wrap: anywhere;
 
   strong {
-    font: 400 calc(var(--module-text) * 1.75) / 1.1 var(--serif);
+    font: 700 calc(var(--module-text) * 1.45) / 1.1 var(--display);
     text-wrap: balance;
   }
 
@@ -80,6 +93,12 @@ const homework = computed(() => data.value ? assignmentsOf(data.value).map(row =
     font-size: var(--module-caption);
     color: var(--module-label);
   }
+}
+
+.open-lesson {
+  min-height: 2rem;
+  padding: .25em .75em;
+  font-size: var(--module-caption);
 }
 
 .when {

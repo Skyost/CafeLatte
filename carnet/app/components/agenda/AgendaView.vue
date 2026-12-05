@@ -29,9 +29,11 @@ onMounted(() => {
   hideEmptyWeekends.value = localStorage.getItem(weekendPreference) === 'true'
 })
 watch(hideEmptyWeekends, value => localStorage.setItem(weekendPreference, String(value)), { flush: 'sync' })
-const weekColumns = computed(() => hideEmptyWeekends.value
-  ? dates.value.filter((day, index) => index < 5 || occupiedWeekendDay(day, agendaItems.value))
-  : dates.value)
+/** Use each date's own school year, including when preparing the Monday of the following week. */
+function visibleDay(day: Date) {
+  return !hideEmptyWeekends.value || (day.getDay() !== 0 && day.getDay() !== 6) || occupiedWeekendDay(day, agendaItems.value)
+}
+const weekColumns = computed(() => dates.value.filter(visibleDay))
 const hasClasses = computed(() => props.items.some(i => i.data.kind === 'lesson' && i.data.group))
 const group = ref('')
 const school = ref('')
@@ -77,6 +79,11 @@ const tasks = computed(() =>
 )
 const note = computed(() => props.items.find(i => i.data.kind === 'note'))
 const today = ref(new Date())
+const nextPreparationDay = computed(() => {
+  let day = plusDays(today.value, 1)
+  while (!visibleDay(day)) day = plusDays(day, 1)
+  return day
+})
 const upcoming = computed(() => range.value === 'week'
   ? nextLesson(filtered.value, today.value, dates.value[0], dates.value.at(-1))
   : nextLesson(filtered.value, today.value, props.day))
@@ -135,6 +142,7 @@ function openDay(day: Date) {
   <div
     class="agenda-layout"
     :class="{ weekly: range === 'week' }"
+    :style="range === 'week' ? { '--week-days': weekColumns.length } : undefined"
   >
     <div class="agenda-main">
       <AgendaPeriodControls
@@ -280,12 +288,6 @@ function openDay(day: Date) {
           type="checkbox"
         > Masquer les jours de week-end libres toute l’année
       </label>
-      <WeekPreparation
-        v-if="range === 'week'"
-        :week="dates"
-        :today="today"
-        :items="filtered"
-      />
       <details
         v-if="history.length"
         class="class-history"
@@ -362,15 +364,27 @@ function openDay(day: Date) {
             Ouvrir le pense-bête<Next :size="15" />
           </button>
         </section>
-        <NextLessonCard
-          v-if="upcoming"
-          :key="upcoming.item.id"
-          :item="upcoming.item"
-          :current="upcoming.current"
-          :today="today"
-          @edit="emit('edit', upcoming.item, $event)"
-          @publish="emit('publish', upcoming.item)"
-        />
+        <div
+          v-if="range === 'week' || upcoming"
+          class="agenda-brief"
+        >
+          <NextLessonCard
+            v-if="upcoming"
+            :key="upcoming.item.id"
+            :item="upcoming.item"
+            :current="upcoming.current"
+            :today="today"
+            @edit="emit('edit', upcoming.item, $event)"
+            @publish="emit('publish', upcoming.item)"
+          />
+          <WeekPreparation
+            v-if="range === 'week'"
+            :week="weekColumns"
+            :next-day="nextPreparationDay"
+            :today="today"
+            :items="filtered"
+          />
+        </div>
       </div>
     </aside>
   </div>
@@ -382,6 +396,22 @@ function openDay(day: Date) {
   grid-template-columns: minmax(0, 1fr) clamp(218px, 22vw, 290px);
   gap: clamp(16px, 2vw, 30px);
   align-items: start;
+
+  // Keep the side column whenever the visible teaching days fit alongside it.
+  &.weekly {
+    --week-day-width: 5.65rem;
+
+    display: flex;
+    flex-wrap: wrap;
+
+    .agenda-main {
+      flex: 999 1 calc(3.2rem + var(--week-days) * var(--week-day-width));
+    }
+
+    .agenda-aside {
+      flex: 1 1 clamp(14rem, 18vw, 18.125rem);
+    }
+  }
 }
 
 .agenda-main,
@@ -396,10 +426,25 @@ function openDay(day: Date) {
   gap: 20px;
 }
 
+.agenda-aside {
+  --card-inset: 1rem;
+
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+}
+
+.agenda-brief {
+  container-type: inline-size;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--page);
+}
+
 .memo-card {
   background: var(--accent-tint);
   border-color: var(--latte);
-  padding: 17px;
+  padding: var(--card-inset);
   color: var(--roast);
 
   p {
@@ -429,23 +474,6 @@ function openDay(day: Date) {
 
 .note-excerpt {
   display: block;
-}
-
-@media (width <= 1180px) {
-  .memo-card {
-    padding: 13px;
-  }
-}
-
-@media (width >= 951px) and (width <= 1490px) {
-  .agenda-layout.weekly {
-    grid-template-columns: minmax(0, 1fr);
-
-    .agenda-aside {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
-    }
-  }
 }
 
 .sheet-actions {
@@ -492,18 +520,17 @@ function openDay(day: Date) {
 
   .agenda-aside,
   .agenda-tools {
+    --card-inset: .8rem;
+
     gap: 15px;
   }
 }
 
 @media (width <= 960px) {
-  .agenda-layout {
+  .agenda-layout,
+  .agenda-layout.weekly {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .agenda-aside {
-    grid-template-columns: minmax(190px, 240px) minmax(0, 1fr);
-    align-items: start;
   }
 }
 
@@ -511,11 +538,6 @@ function openDay(day: Date) {
   .agenda-layout {
     gap: 16px;
   }
-
-  .agenda-aside {
-    grid-template-columns: 1fr 1fr;
-  }
-
 }
 
 @media (width <= 465px) {

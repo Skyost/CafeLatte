@@ -832,6 +832,9 @@ class AppLocalizations$common$fr {
   /// fr: 'Notes'
   String get notes => 'Notes';
 
+  /// fr: 'Ouvrir'
+  String get open => 'Ouvrir';
+
   /// fr: 'Ouvrir PRONOTE'
   String get openPronote => 'Ouvrir PRONOTE';
 
@@ -2413,6 +2416,7 @@ extension on AppLocalizations {
           'common.notProvided' => 'Non renseigné',
           'common.notebookChanged' => 'Le carnet ouvert a changé.',
           'common.notes' => 'Notes',
+          'common.open' => 'Ouvrir',
           'common.openPronote' => 'Ouvrir PRONOTE',
           'common.pronoteReconnect' => 'Connexion PRONOTE à renouveler',
           'common.reconnected' => 'Connexion rétablie.',
@@ -2713,10 +2717,10 @@ extension on AppLocalizations {
           'school.entPortal' => 'Portail de l’établissement',
           'school.fieldUnavailable' => 'Indisponible dans PRONOTE',
           'school.frameQr' => 'Cadrez le QR d’ajout de compte PRONOTE.',
-          'school.hideModes' => 'Masquer les modes',
           _ => null,
         } ??
         switch (path) {
+          'school.hideModes' => 'Masquer les modes',
           'school.imageTooLarge' => 'Choisissez une image de moins de 12 Mo.',
           'school.imageTooLargeShort' => 'Image trop volumineuse.',
           'school.import' => 'Importer',

@@ -5,6 +5,7 @@ import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/features/agenda/domain/preparation.dart';
+import 'package:cafe_latte/features/agenda/domain/week_days.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -15,22 +16,25 @@ import 'package:forui/forui.dart';
 import 'package:intl/intl.dart';
 
 /// Opens the weekly checklist above the timetable, keeping the agenda's active filters.
-Future<void> showWeekPreparation(BuildContext context, {required DateTime monday, required bool Function(Entry) matches}) => showFSheet<void>(
+Future<void> showWeekPreparation(BuildContext context, {required DateTime monday, required bool showHidden, required bool Function(Entry) matches}) => showFSheet<void>(
   context: context,
   side: FLayout.btt,
   mainAxisMaxRatio: .9,
-  builder: (_) => _PreparationSheet(monday: monday, matches: matches),
+  builder: (_) => _PreparationSheet(monday: monday, showHidden: showHidden, matches: matches),
 );
 
 /// The live notebook checklist, including changes synchronized while the sheet is open.
 class _PreparationSheet extends ConsumerStatefulWidget {
   /// Creates the checklist for the visible week and filters.
-  const _PreparationSheet({required this.monday, required this.matches});
+  const _PreparationSheet({required this.monday, required this.showHidden, required this.matches});
 
   /// First local day of the week displayed in the agenda.
   final DateTime monday;
 
-  /// School, class and visibility filters selected before opening the sheet.
+  /// Whether hidden entries count towards occupation of a weekend day.
+  final bool showHidden;
+
+  /// School and class filters selected before opening the sheet.
   final bool Function(Entry) matches;
 
   @override
@@ -44,7 +48,7 @@ class _PreparationSheetState extends ConsumerState<_PreparationSheet> {
     return widget.monday == DateTime(now.year, now.month, now.day + 1 - now.weekday);
   }
 
-  /// Open on tomorrow in the current week and on the whole week when browsing elsewhere.
+  /// Start on the next visible day in the current week, or on the week being browsed.
   late bool _tomorrow = _currentWeek;
 
   /// Completed tasks stay out of the way until the teacher requests them.
@@ -62,9 +66,16 @@ class _PreparationSheetState extends ConsumerState<_PreparationSheet> {
   @override
   Widget build(BuildContext context) {
     final DateTime now = clock.now();
-    final DateTime from = _tomorrow ? DateTime(now.year, now.month, now.day + 1) : widget.monday;
-    final DateTime until = DateTime(from.year, from.month, from.day + (_tomorrow ? 1 : 7));
-    final List<PreparationTask> tasks = preparationsBetween(ref.watch(workspaceProvider).entries.where(widget.matches), from, until);
+    final Workspace workspace = ref.watch(workspaceProvider);
+    final Iterable<Entry> entries = workspace.entries.where((entry) => widget.showHidden || !entry.hidden);
+    final bool hideEmptyWeekends = workspace.store.hideEmptyWeekends;
+    final DateTime next = nextAgendaDay(now, entries, hideEmptyWeekends: hideEmptyWeekends);
+    final List<DateTime> days = _tomorrow ? [next] : weekDays(widget.monday, entries, hideEmptyWeekends: hideEmptyWeekends);
+    final DateTime from = days.first;
+    final DateTime last = days.last;
+    final DateTime until = DateTime(last.year, last.month, last.day + 1);
+    final Set<int> weekdays = days.map((day) => day.weekday).toSet();
+    final List<PreparationTask> tasks = preparationsBetween(entries.where(widget.matches), from, until).where((task) => weekdays.contains(task.start.weekday)).toList();
     final int completed = tasks.where((task) => task.done).length;
     final List<PreparationTask> visible = _showDone ? tasks : tasks.where((task) => !task.done).toList();
     final DateFormat date = DateFormat('EEEE d MMMM', 'fr_FR');
@@ -92,7 +103,10 @@ class _PreparationSheetState extends ConsumerState<_PreparationSheet> {
                 expand: true,
                 wrapLabels: true,
                 label: translations.agenda.preparationPeriod,
-                values: {true: translations.agenda.tomorrow, false: _currentWeek ? translations.agenda.thisWeek : translations.agenda.displayedWeek},
+                values: {
+                  true: next == DateTime(now.year, now.month, now.day + 1) ? translations.agenda.tomorrow : capitalized(DateFormat.EEEE('fr_FR').format(next)),
+                  false: _currentWeek ? translations.agenda.thisWeek : translations.agenda.displayedWeek,
+                },
                 value: _tomorrow,
                 onChanged: (value) => setState(() {
                   _tomorrow = value;

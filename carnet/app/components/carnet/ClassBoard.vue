@@ -18,6 +18,7 @@ import {
 type WidgetType = BoardWidget['type']
 type Widget = BoardWidget
 type Background = NonNullable<BoardLayout['background']>
+const emit = defineEmits<{ openLesson: [PlannerItem] }>()
 const { items, save, remove, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const { deleted } = useNotice()
@@ -310,6 +311,11 @@ function leave() {
   projection.value?.close()
   projecting.value = false
 }
+/** Return to the notebook before opening a projected lesson, keeping the board editor mounted. */
+function openLesson(item: PlannerItem) {
+  if (projecting.value) leave()
+  emit('openLesson', item)
+}
 function removeWidget(index: number) {
   widgets.value.splice(index, 1)
   edit()
@@ -415,6 +421,7 @@ async function chooseScreen(event: Event) {
         :duration="duration"
         :running="running"
         @place="place"
+        @open-lesson="openLesson"
         @update="play"
         @toggle="toggleTimer"
         @adjust="adjustTimer"
@@ -763,13 +770,6 @@ async function chooseScreen(event: Event) {
             <X :size="18" />Quitter la projection
           </button>
         </div>
-        <a
-          v-if="photo"
-          class="board-credit"
-          :href="photo.page"
-          target="_blank"
-          rel="noopener noreferrer"
-        >{{ photo.credit }}</a>
         <div class="projection-stage">
           <BoardWidgets
             :widgets="widgets"
@@ -780,12 +780,20 @@ async function chooseScreen(event: Event) {
             projected
             :duration="duration"
             :running="running"
+            @open-lesson="openLesson"
             @update="play"
             @toggle="toggleTimer"
             @adjust="adjustTimer"
             @reset="resetTimer"
           />
         </div>
+        <a
+          v-if="photo"
+          class="board-credit"
+          :href="photo.page"
+          target="_blank"
+          rel="noopener noreferrer"
+        >{{ photo.credit }}</a>
       </dialog>
     </Teleport>
   </div>
@@ -1156,7 +1164,7 @@ async function chooseScreen(event: Event) {
   max-height: none;
   margin: 0;
   border: 0;
-  padding: clamp(16px, 3.5vw, 60px);
+  padding: clamp(.75rem, 1.8vmin, 1.75rem);
   overflow: auto;
 
   &[open] {
@@ -1176,7 +1184,7 @@ async function chooseScreen(event: Event) {
   align-items: center;
 
   h1 {
-    font-size: clamp(1.7rem, 3.5vw, 3.2rem);
+    font-size: clamp(1.5rem, 3.2vmin, 2.4rem);
   }
 }
 
@@ -1198,7 +1206,7 @@ async function chooseScreen(event: Event) {
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  margin-top: 3vh;
+  margin-top: clamp(.5rem, 1.4vmin, 1rem);
   container-type: size;
 }
 

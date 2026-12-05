@@ -4,6 +4,7 @@ import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
+import 'package:forui/forui.dart';
 import 'package:intl/intl.dart';
 import 'package:qr/qr.dart';
 
@@ -102,7 +103,7 @@ class BoardLesson extends StatelessWidget {
           Text(
             lessonTitle.isEmpty ? lesson.entry.title : lessonTitle,
             textAlign: TextAlign.center,
-            style: display.copyWith(fontSize: 26, color: LattePalette.light.ink),
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: LattePalette.light.ink),
           ),
           if (lessonTitle.isNotEmpty) Text(lesson.entry.title, style: TextStyle(color: label)),
           if (content.isNotEmpty)
@@ -134,6 +135,14 @@ class BoardLesson extends StatelessWidget {
                 ],
               ),
             ),
+          FButton(
+            variant: FButtonVariant.outline,
+            size: FButtonSizeVariant.sm,
+            mainAxisSize: MainAxisSize.min,
+            prefix: const Icon(FLucideIcons.folderOpen),
+            onPress: () => Navigator.pop(context, lesson.entry),
+            child: Text(translations.common.open),
+          ),
         ],
       );
     }
