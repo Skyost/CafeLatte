@@ -47,7 +47,7 @@ defineProps<{ icon: LucideIcon, title: string }>()
   width: 46px;
   height: 46px;
   color: var(--muted);
-  background: var(--page);
+  background: var(--empty-icon-background, var(--page));
   border: 1px solid var(--latte);
   border-radius: 10px 10px 10px 2px;
   rotate: -4deg;

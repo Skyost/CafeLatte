@@ -155,6 +155,8 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 }
 
 .notes-sheet {
+  --empty-icon-background: color-mix(in srgb, var(--caramel) 24%, var(--accent-tint));
+
   background: var(--accent-tint);
   border-color: var(--latte);
 }
