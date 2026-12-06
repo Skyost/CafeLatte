@@ -4,9 +4,9 @@ import { lessonCategoryKey } from '../../shared/lesson-categories.ts'
 import { documentText } from '../../shared/lesson-document.ts'
 import { calendarJournal } from '../../shared/pronote-calendar.ts'
 import { validateItem, type ItemData } from '../../shared/planner.ts'
-import type { JournalField } from '../../shared/journal.ts'
-import type { Database } from './platform-types.ts'
-import { sameSection, type Section } from '../pronote/journal-parts.ts'
+import { journalFields, type JournalField } from '../../shared/journal.ts'
+import type { Database, Val } from './platform-types.ts'
+import { normalizedSection, sameSection, type Section } from '../pronote/journal-parts.ts'
 
 type Parts = JournalBlock[] | Assignment[]
 /** Build the human-readable version of a native journal section. */
@@ -37,6 +37,45 @@ function identified(parts: Parts, reference: Parts): Parts {
     )
     return matches.length === 1 ? { ...part, id: matches[0]!.id } : part
   }) as Parts
+}
+
+/** Match renewed provider IDs only when every value and position agrees and each changed block is unambiguous. */
+function withRenewedReferences(data: ItemData, field: JournalField, local: Parts, remote: Parts) {
+  if (local.length !== remote.length || !local.some((part, i) => part.id !== remote[i]!.id)) return
+  const oldIds = new Set(local.map(part => part.id)), newIds = new Set(remote.map(part => part.id))
+  if (oldIds.has(undefined) || newIds.has(undefined) || oldIds.has('') || newIds.has('')
+    || oldIds.size !== local.length || newIds.size !== remote.length) return
+
+  const values = normalizedSection(field, local, false).map(value => JSON.stringify(value))
+  const observed = normalizedSection(field, remote, false)
+  const keys = new Map<string, string>()
+  for (const [i, part] of local.entries()) {
+    if (values[i] !== JSON.stringify(observed[i])) return
+    const before = part.id!, after = remote[i]!.id!
+    if (before === after) continue
+    if (newIds.has(before) || oldIds.has(after) || values.indexOf(values[i]!) !== values.lastIndexOf(values[i]!)) return
+    if (field === 'content') keys.set(lessonCategoryKey(before), lessonCategoryKey(after))
+  }
+  const updated = { ...data }
+  if (keys.size && (data.lessonCategories?.length || data.categoryDrafts)) {
+    const ids = new Set([...oldIds, ...newIds])
+    if (new Set(Array.from(ids, id => lessonCategoryKey(id!))).size !== ids.size) return
+    const drafts = new Map(Object.entries(data.categoryDrafts ?? {}))
+    for (const [before, after] of keys) {
+      const draft = drafts.get(before)
+      if (!draft) continue
+      if (drafts.has(after) && drafts.get(after) !== draft) return
+      drafts.set(after, draft)
+      drafts.delete(before)
+    }
+    const categories = data.lessonCategories?.map(block => ({ ...block, key: keys.get(block.key) ?? block.key }))
+    if (categories && new Set(categories.map(block => block.key)).size !== categories.length) return
+    if (categories) updated.lessonCategories = categories
+    if (data.categoryDrafts) updated.categoryDrafts = Object.fromEntries(drafts)
+  }
+  const parts = local.map((part, i) => ({ ...part, id: remote[i]!.id })) as Parts
+  installParts(updated, field, parts)
+  if (!validateItem(updated)) return updated
 }
 
 // A previously imported calendar uses a single rich document even for several native blocks.
@@ -99,6 +138,8 @@ export function reconcileNativeParts(
       base = remote
   }
   if (alreadyPublished) base = remote
+  const renewed = withRenewedReferences(data, field, local, remote)
+  if (renewed) return { data: renewed, common: remote, conflict: false, state: 'equal' }
   const equal = sameSection(field, local, remote)
   const pull = adoptPublication || equal || sameSection(field, local, base)
   const conflict = !pull && !sameSection(field, remote, base)
@@ -170,34 +211,54 @@ export async function observeNativeParts(
   }
 }
 
-/** Recheck edited sections. An edit that already matches the last PRONOTE observation resolves that section. */
+interface StoredSection {
+  item_id: string
+  field: JournalField
+  native_base: string
+  native_observed: string | null
+  conflict: number
+  revision: number
+  data: string
+}
+
+/** Recheck a cached section without consulting the provider. Both writes use the same observation and item revision. */
+function refreshStatements(email: string, row: StoredSection) {
+  const data: ItemData = JSON.parse(row.data)
+  const local = localParts(data, row.field)
+  const observed: Parts | undefined = row.conflict && row.native_observed ? JSON.parse(row.native_observed) : undefined
+  const renewed = observed && withRenewedReferences(data, row.field, local, observed)
+  const equal = renewed || (observed && sameSection(row.field, local, observed))
+  const pending = !row.conflict && !sameSection(row.field, local, JSON.parse(row.native_base))
+  const revision = renewed ? row.revision + 1 : row.revision
+  const link = 'email=? AND item_id=? AND field=? AND native_base=? AND native_observed IS ? AND checked_revision<? AND conflict=?'
+  const args = [email, row.item_id, row.field, row.native_base, row.native_observed, row.revision, row.conflict]
+  const writes: { sql: string, args: Val[] }[] = []
+  const updated = renewed && JSON.stringify(renewed)
+  if (updated) {
+    writes.push({
+      sql: `UPDATE items SET data=?,revision=revision+1 WHERE email=? AND id=? AND revision=? AND deleted=0
+        AND EXISTS (SELECT 1 FROM journal_links WHERE ${link})`,
+      args: [updated, email, row.item_id, row.revision, ...args]
+    })
+  }
+  writes.push({
+    sql: `UPDATE journal_links SET checked_revision=?,native_pending=?${equal ? ',base=observed,native_base=native_observed,conflict=0' : ''}
+      WHERE ${link} AND EXISTS (SELECT 1 FROM items WHERE email=journal_links.email AND id=journal_links.item_id
+      AND deleted=0 AND revision=?${updated ? ' AND data=?' : ''})`,
+    args: [revision, Number(pending), ...args, revision, ...(updated ? [updated] : [])]
+  })
+  return writes
+}
+
+/** Process the sections in sequence so a renewed content reference cannot invalidate a homework update on the same item. */
 export async function refreshNativePending(db: Database, email: string) {
-  const changed = await db.rows<{
-    item_id: string
-    field: JournalField
-    native_base: string
-    native_observed: string | null
-    conflict: number
-    revision: number
-    data: string
-  }>(
-    `SELECT l.item_id,l.field,l.native_base,l.native_observed,l.conflict,i.revision,i.data FROM journal_links l JOIN items i ON i.id=l.item_id AND i.email=l.email
-     WHERE l.email=? AND i.deleted=0 AND l.native_base IS NOT NULL AND i.revision<>l.checked_revision`,
-    email
-  )
-  for (let index = 0; index < changed.length; index += 50) {
-    await db.batch(
-      changed.slice(index, index + 50).map((row) => {
-        const local = localParts(JSON.parse(row.data), row.field)
-        const converged = row.conflict && row.native_observed && sameSection(row.field, local, JSON.parse(row.native_observed))
-        const pending = !row.conflict && !sameSection(row.field, local, JSON.parse(row.native_base))
-        return {
-          sql: `UPDATE journal_links SET checked_revision=?,native_pending=?${converged ? ',base=observed,native_base=native_observed,conflict=0' : ''}
-            WHERE email=? AND item_id=? AND field=? AND native_base=? AND native_observed IS ? AND checked_revision<? AND conflict=?
-            AND EXISTS (SELECT 1 FROM items WHERE email=journal_links.email AND id=journal_links.item_id AND revision=?)`,
-          args: [row.revision, Number(pending), email, row.item_id, row.field, row.native_base, row.native_observed, row.revision, row.conflict, row.revision]
-        }
-      })
+  for (const field of journalFields) {
+    const changed = await db.rows<StoredSection>(
+      `SELECT l.item_id,l.field,l.native_base,l.native_observed,l.conflict,i.revision,i.data FROM journal_links l JOIN items i ON i.id=l.item_id AND i.email=l.email
+       WHERE l.email=? AND l.field=? AND i.deleted=0 AND l.native_base IS NOT NULL AND i.revision<>l.checked_revision`,
+      email, field
     )
+    for (let index = 0; index < changed.length; index += 25)
+      await db.batch(changed.slice(index, index + 25).flatMap(row => refreshStatements(email, row)))
   }
 }

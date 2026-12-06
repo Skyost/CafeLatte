@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { once } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
 import { SMTPServer } from 'smtp-server'
+import { revisions } from '../server/database/schema.ts'
 
 for (const paid of [false, true])
   test(
@@ -435,6 +436,36 @@ for (const paid of [false, true])
           assert.equal(state.conflicts, 0)
           assert.ok(!state.pendingItems.includes(id))
           assert.deepEqual(await conflicts(), [])
+        }
+        finally { db.close() }
+      })
+      if (!paid) await t.test('les anciens conflits de référence convergent au prochain passage, une seule fois', async () => {
+        const id = randomUUID()
+        const data = {
+          kind: 'lesson', title: 'Géométrie', start: '2026-12-01T13:06:00Z', contentId: 'contenu-avant', content: 'Triangles',
+          homework: 'Exercice 2', assignments: [{ id: 'devoir-avant', text: 'Exercice 2' }],
+          todos: [{ id: 'papier', text: 'Photocopier', done: false }]
+        }
+        assert.equal((await api('items/' + id, 'PUT', { ...create, data }, teacher)).status, 200)
+        const db = new DatabaseSync(join(dir, 'db'))
+        try {
+          const block = (id: string, text: string) => [{ id, title: '', ops: [{ insert: text + '\n' }], attachments: [] }]
+          const track = db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,native_base,native_observed,conflict,checked_revision)
+            SELECT email,id,?,'Avant',?,?,?,1,revision FROM items WHERE id=?`)
+          track.run('content', 'Triangles', JSON.stringify(block('contenu-avant', 'Avant')), JSON.stringify(block('contenu-après', 'Triangles')), id)
+          track.run('homework', 'Exercice 2', JSON.stringify([{ id: 'devoir-avant', text: 'Avant' }]), JSON.stringify([{ id: 'devoir-après', text: 'Exercice 2' }]), id)
+          db.exec(revisions.find(revision => revision.name === '0017_journal_references.sql')!.sql)
+          const sync = async () => (await (await api('integrations/journal/sync', 'POST', {}, teacher)).json())
+          assert.equal((await sync()).conflicts, 0)
+          const item = () => db.prepare('SELECT revision,data FROM items WHERE id=?').get(id)!
+          const saved = item()
+          const stored = JSON.parse(String(saved.data))
+          assert.equal(stored.contentId, 'contenu-après')
+          assert.deepEqual(stored.assignments, [{ id: 'devoir-après', text: 'Exercice 2' }])
+          assert.deepEqual(stored.todos, data.todos)
+          assert.equal(db.prepare('SELECT count(*) AS n FROM journal_links WHERE item_id=? AND native_base=native_observed AND conflict=0').get(id)!.n, 2)
+          assert.ok(!(await sync()).pendingItems.includes(id))
+          assert.equal(item().revision, saved.revision)
         }
         finally { db.close() }
       })

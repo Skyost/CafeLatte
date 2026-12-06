@@ -184,5 +184,8 @@ ALTER TABLE journal_links ADD COLUMN native_pending INTEGER NOT NULL DEFAULT 0;
   email TEXT PRIMARY KEY, account_key TEXT NOT NULL UNIQUE, checked INTEGER NOT NULL DEFAULT 0,
   valid_until INTEGER NOT NULL DEFAULT 0, cache_scope TEXT NOT NULL DEFAULT ''
 );
+` },
+  { name: '0017_journal_references.sql', sql: `-- Recheck existing conflicts once against their cached provider observation.
+UPDATE journal_links SET checked_revision=0 WHERE conflict=1 AND native_base IS NOT NULL AND native_observed IS NOT NULL;
 ` }
 ] as const

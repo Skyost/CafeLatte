@@ -114,20 +114,22 @@ export function normalizedOps(ops: JournalBlock['ops']) {
   return documentHtml(ops)
 }
 /** Normalize one journal section before deciding whether an edit is pending. */
-export function normalizedSection(field: keyof Section, parts: JournalBlock[] | Assignment[]) {
+export function normalizedSection(field: keyof Section, parts: JournalBlock[] | Assignment[], includeIds = true) {
+  const files = (attachments: LessonAttachment[]) =>
+    attachments.map(a => [a.label, a.url, a.fileId, a.providerName])
   return field === 'content'
     ? (parts as JournalBlock[]).map(b => [
-        b.id || '',
+        includeIds ? b.id || '' : '',
         b.title,
         b.plannedCategory || '',
         normalizedOps(b.ops),
-        b.attachments.map(a => [a.label, a.url || a.fileId || a.providerName])
+        files(b.attachments)
       ])
     : (parts as Assignment[]).map(w => [
-        w.id || '',
+        includeIds ? w.id || '' : '',
         w.text,
         assignmentDate(w.due) || w.due || '',
-        (w.attachments || []).map(a => [a.label, a.url || a.fileId || a.providerName])
+        files(w.attachments || [])
       ])
 }
 /** Compare equivalent teacher-visible content across different provider representations. */

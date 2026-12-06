@@ -337,6 +337,46 @@ test('un type choisi avant la première lecture est rattaché au contenu identif
   assert.equal(empty.data.plannedCategory, 'Cours')
 })
 
+test('des références renouvelées rejoignent les blocs identiques et préservent les types en préparation', () => {
+  const first = { id: 'ancien', title: 'Cours', ops: plainDocument('Lire.'), attachments: [] }
+  const last = { ...first, id: 'stable', ops: plainDocument('Tracer.') }
+  const remote = [{ ...first, id: 'nouveau' }, last]
+  const previous = lessonCategoryKey(first.id), next = lessonCategoryKey(remote[0]!.id)
+  const data = {
+    kind: 'lesson' as const, title: 'Mathématiques', start: '2026-12-01T13:06:00Z', contentId: first.id, lessonTitle: first.title, content: 'Lire.',
+    lessonCategories: [{ key: previous, title: 'Cours', name: 'Cours' }], categoryDrafts: { [previous]: 'TP' },
+    additionalContents: [last]
+  }
+  const link = { native_base: JSON.stringify([{ ...first, ops: plainDocument('Avant') }, last]), base: '' }
+  const result = reconcileNativeParts(data, 'content', remote, link)
+  assert.equal(result.state, 'equal')
+  assert.equal(result.data.contentId, 'nouveau')
+  assert.deepEqual(result.common, remote)
+  assert.deepEqual(result.data.categoryDrafts, { [next]: 'TP' })
+  assert.deepEqual(result.data.lessonCategories, [{ key: next, title: 'Cours', name: 'Cours' }])
+  assert.deepEqual(data.categoryDrafts, { [previous]: 'TP' })
+
+  const conflict = (blocks: JournalBlock[], item = data) => assert.equal(reconcileNativeParts(item, 'content', blocks, link).state, 'conflict')
+  conflict([{ ...remote[0]!, ops: readFragment('<b>Lire.</b>').ops }, last])
+  conflict([{ ...remote[0]!, attachments: [{ label: 'Fiche', providerName: 'Fiche' }] }, last])
+  conflict([last, remote[0]!])
+  conflict([{ ...first, id: 'nouveau' }, { ...first, id: 'autre' }], { ...data, additionalContents: [{ ...first, id: 'stable' }] })
+  conflict(remote, { ...data, categoryDrafts: { [previous]: 'TP', [next]: 'Devoir' } })
+})
+
+test('une nouvelle référence de devoir exige la même consigne, la même échéance et les mêmes documents', () => {
+  const prior = { id: 'ancien', text: 'Lire', due: '2026-12-10', attachments: [{ label: 'Fiche', url: 'https://exemple.fr/a' }] }
+  const data = { kind: 'lesson' as const, title: 'Français', start: '2026-12-01T13:06:00Z', assignments: [prior] }
+  const link = { native_base: JSON.stringify([{ ...prior, text: 'Avant' }]), base: '' }
+  const remote = { ...prior, id: 'nouveau', due: '10/12/2026' }
+  const result = reconcileNativeParts(data, 'homework', [remote], link)
+  assert.equal(result.state, 'equal')
+  assert.deepEqual(result.data.assignments, [{ ...prior, id: remote.id }])
+  for (const change of [{ due: '11/12/2026' }, { text: 'Écrire' }, { attachments: [{ label: 'Fiche', url: 'https://exemple.fr/b' }] }]) {
+    assert.equal(reconcileNativeParts(data, 'homework', [{ ...remote, ...change }], link).state, 'conflict')
+  }
+})
+
 test('plusieurs blocs, titres, liens, fichiers et échéances se comparent avec leurs identités', () => {
   const page = read(fixture([original, { ...original, N: 'b2' }], [homework]))
   const desired = readSection(page).content
