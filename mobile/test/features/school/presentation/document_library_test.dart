@@ -40,21 +40,42 @@ void main() {
     messenger.setMockMethodCallHandler(channel, (_) async => 'marque');
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     const file = {'label': 'Géométrie.pdf', 'providerName': 'Géométrie.pdf', 'libraryId': 'recent'};
+    String currentName = 'Géométrie.pdf';
+    bool removed = false;
+    final edits = <String>[];
     final requests = <String>[];
     final client = MockClient((r) async {
       final Json payload = r.body.isEmpty ? {} : jsonDecode(r.body) as Json;
       if (payload['action'] == 'library') {
-        requests.add(payload['itemId'] as String);
+        if (payload['edit'] case final Json edit) {
+          edits.add(edit['operation'] as String);
+          if (edit['operation'] == 'rename') {
+            expect(edit['file']['libraryId'], 'recent');
+            currentName = edit['name'] as String;
+          } else {
+            expect(edit['file']['libraryId'], 'old');
+            removed = true;
+          }
+        } else {
+          requests.add(payload['itemId'] as String);
+        }
         return http.Response(
           jsonEncode({
             'attached': [],
             'resources': [
-              {'attachment': file, 'date': '2026-12-05', 'sameClass': true},
               {
-                'attachment': {...file, 'libraryId': 'old'},
-                'date': '2026-09-10',
-                'sameClass': false,
+                'attachment': {...file, 'label': currentName, 'providerName': currentName},
+                'manageable': true,
+                'date': '2026-12-05',
+                'sameClass': true,
               },
+              if (!removed)
+                {
+                  'manageable': true,
+                  'attachment': {...file, 'libraryId': 'old'},
+                  'date': '2026-09-10',
+                  'sameClass': false,
+                },
               {
                 'attachment': {'label': 'Tracer', 'url': 'https://example.org/tracer', 'libraryId': 'link'},
                 'sameClass': true,
@@ -99,11 +120,26 @@ void main() {
     await press('Filtres');
     expect(find.text('Géométrie.pdf'), findsOneWidget);
     await press('Géométrie.pdf');
+    await press('Joindre un fichier');
+    await tap(find.bySemanticsLabel('Gérer Géométrie.pdf').first);
+    await tester.enterText(find.byType(EditableText), 'Construction');
+    await tester.pumpAndSettle();
+    await press('Renommer');
+    expect(find.text('Construction.pdf'), findsOneWidget);
+    await tap(find.bySemanticsLabel('Gérer Géométrie.pdf'));
+    await press('Supprimer de la bibliothèque');
+    await press('Annuler');
+    expect(edits, ['rename']);
+    await press('Supprimer de la bibliothèque');
+    await press('Supprimer');
+    expect(edits, ['rename', 'delete']);
+    await back();
     await press('Ajouter un lien');
     await press('Tracer');
     await press('Copier');
     final attachments = workspace.eventClipboard.value!.blocks.first['attachments'] as List<Json>;
     expect(attachments.map((r) => r['libraryId']), ['recent', 'link']);
+    expect(attachments.first['label'], 'Construction.pdf');
     await back();
     await press('Autre collège');
     await press('Coller');

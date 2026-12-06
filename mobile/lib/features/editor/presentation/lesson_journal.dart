@@ -118,16 +118,30 @@ class _LessonJournalDraft {
   Session? _catalogueSession;
 
   /// Provides a catalogue only for a lesson connected to the active teacher account.
-  Future<Json> Function()? libraryFor(Workspace workspace, String? itemId) {
+  LibraryAccess? libraryFor(Workspace workspace, String? itemId) {
     final Session? session = workspace.session;
     if (itemId == null || session == null || session.local || old['schoolId'] == null) {
       return null;
     }
-    return () async {
-      if (_catalogueSession == session && _catalogue != null && workspace.session == session) {
+    return ([LibraryEdit? edit]) async {
+      if (workspace.session != session) {
+        throw FormatException(translations.common.notebookChanged);
+      }
+      if (edit == null && _catalogueSession == session && _catalogue != null && workspace.session == session) {
         return _catalogue!;
       }
-      final Json result = await readDocumentLibrary(workspace, itemId);
+      final List<Json> attached = (_catalogue?['attached'] as List? ?? []).cast<Json>();
+      _catalogue = null;
+      final Json result = await readDocumentLibrary(workspace, itemId, edit);
+      if (result['confirmation'] != null) {
+        _catalogue = {...result}..remove('confirmation');
+        return result;
+      }
+      if (edit != null) {
+        for (final List<Json> files in [attachments, ...extraContents.map((b) => b.attachments), ...assignments.map((a) => a['attachments'] as List<Json>)]) {
+          edit.updateDraft(files, attached);
+        }
+      }
       _catalogue = result;
       _catalogueSession = session;
       return result;
@@ -153,7 +167,7 @@ class _LessonJournalDraft {
     final List<Json> work = (jsonDecode(jsonEncode(assignments)) as List).cast<Json>();
     EventContent snapshotWith(List<Json> attached) => EventContent.snapshot(source: source, blocks: blocks, assignments: work, schoolId: schoolId, attached: attached, mixedTypes: mixedTypes);
     final EventContent snapshot = snapshotWith([]);
-    final Future<Json> Function()? load = libraryFor(workspace, itemId);
+    final LibraryAccess? load = libraryFor(workspace, itemId);
     if (snapshot.omitted && load != null) {
       try {
         final Json library = await load();
@@ -618,7 +632,7 @@ class _AssignmentEditor extends StatefulWidget {
   });
 
   /// Reads the catalogue shared by the open lesson.
-  final Future<Json> Function()? loadLibrary;
+  final LibraryAccess? loadLibrary;
 
   /// Homework, edited in place.
   final Json task;

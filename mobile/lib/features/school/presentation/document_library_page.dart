@@ -1,14 +1,18 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/date_sheet.dart';
+import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
+import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
+import 'package:cafe_latte/features/school/data/document_library.dart';
 import 'package:cafe_latte/features/search/domain/notebook_search.dart' show fold;
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
 
 /// Selects an existing PRONOTE resource or returns an empty map for a new file or link.
 class DocumentLibraryPage extends StatefulWidget {
@@ -19,7 +23,7 @@ class DocumentLibraryPage extends StatefulWidget {
   final bool links;
 
   /// Reads the catalogue within the scope of the lesson's account.
-  final Future<Json> Function() load;
+  final LibraryAccess load;
 
   /// Resources already attached to this content or assignment.
   final List<Json> selected;
@@ -67,6 +71,44 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
     final Iterable<Json> matches = original.cast<Json>().where((row) => row['providerName'] == selected['providerName']);
     return matches.length == 1 && matches.single['libraryId'] == file['libraryId'];
   });
+
+  /// Keep an already-attached resource identifiable and its management action accessible.
+  FTile resourceTile(Json row, List<dynamic> original) {
+    final Json file = row['attachment'] as Json;
+    final bool selected = isAttached(file, original);
+    final List<String> details = [
+      if (row['date'] case final String date) DateFormat.yMMMd('fr_FR').format(DateTime.parse(date)),
+      if (widget.links) file['url'] as String,
+    ];
+    return FTile(
+      prefix: selected ? Icon(FLucideIcons.check, semanticLabel: translations.editor.libraryAttached) : Icon(widget.links ? FLucideIcons.link : FLucideIcons.fileText),
+      title: Text(file['label'] as String),
+      subtitle: details.isEmpty ? null : Text(details.join(' · ')),
+      suffix: row['manageable'] == true
+          ? IconAction(
+              icon: FLucideIcons.ellipsis,
+              label: translations.editor.libraryManageNamed(name: file['label'] as String),
+              onPress: () => manage(file),
+            )
+          : null,
+      onPress: selected ? null : () => Navigator.pop(context, Map<String, dynamic>.from(file)),
+    );
+  }
+
+  /// Opens management separately so browsing filters survive renames and deletions.
+  Future<void> manage(Json file) async {
+    final Json? result = await Navigator.push<Json>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _LibraryResourcePage(file: file, access: widget.load),
+      ),
+    );
+    if (mounted && result != null) {
+      setState(() {
+        library = Future.value(result);
+      });
+    }
+  }
 
   /// Pick the first day to include in the results.
   Future<void> chooseSince() async {
@@ -125,7 +167,13 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
             const FProgress()
           else if (result.hasError) ...[
             Text(message(result.error!)),
-            FButton(variant: .outline, onPress: () => setState(() => library = widget.load()), child: Text(translations.common.retry)),
+            FButton(
+              variant: .outline,
+              onPress: () => setState(() {
+                library = widget.load();
+              }),
+              child: Text(translations.common.retry),
+            ),
           ] else if (found.isEmpty)
             FAlert(icon: const Icon(FLucideIcons.search), title: Text(translations.editor.libraryEmpty))
           else ...[
@@ -138,21 +186,119 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
             ),
             FTileGroup(
               children: [
-                for (final row in visible)
-                  FTile(
-                    prefix: Icon(widget.links ? FLucideIcons.link : FLucideIcons.fileText),
-                    title: Text(row['attachment']['label'] as String),
-                    subtitle: row['date'] == null && !widget.links
-                        ? null
-                        : Text([if (row['date'] case final String date) DateFormat.yMMMd('fr_FR').format(DateTime.parse(date)), if (widget.links) row['attachment']['url']].join(' · ')),
-                    enabled: !isAttached(row['attachment'] as Json, result.requireData['attached'] as List),
-                    onPress: () => Navigator.pop(context, Map<String, dynamic>.from(row['attachment'] as Json)),
-                  ),
+                for (final row in visible) resourceTile(row, result.requireData['attached'] as List),
               ],
             ),
           ],
         ],
       );
     },
+  );
+}
+
+/// Management of one resource, leaving the lesson editor and its filters intact.
+class _LibraryResourcePage extends StatefulWidget {
+  const _LibraryResourcePage({required this.file, required this.access});
+  final Json file;
+  final LibraryAccess access;
+  @override
+  State<_LibraryResourcePage> createState() => _LibraryResourcePageState();
+}
+
+class _LibraryResourcePageState extends State<_LibraryResourcePage> {
+  late final String original = widget.file['label'] as String;
+  late final int dot = original.lastIndexOf('.');
+  late final String extension = widget.file['providerName'] != null && dot > 0 && dot < original.length - 1 ? original.substring(dot) : '';
+  late String name = original.substring(0, original.length - extension.length);
+  bool busy = false;
+  String? error;
+
+  /// Confirms global deletion and forwards a provider-specific warning only after acceptance.
+  Future<void> apply({required bool delete}) async {
+    if (busy) {
+      return;
+    }
+    if (delete &&
+        !await confirmAction(
+          context,
+          title: translations.editor.libraryDeleteTitle,
+          text: translations.editor.libraryDeleteImpact(name: original),
+          confirm: translations.editor.libraryDelete,
+        )) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final LibraryEdit edit = LibraryEdit(widget.file, name: delete ? null : name.trim() + extension);
+      Json result = await widget.access(edit);
+      if (result['confirmation'] case final String warning) {
+        if (!mounted || !await confirmAction(context, title: translations.editor.libraryConfirm, text: warning, confirm: translations.editor.libraryConfirmDelete)) {
+          return;
+        }
+        result = await widget.access(LibraryEdit(widget.file, confirmation: warning));
+        if (result['confirmation'] != null) {
+          throw FormatException(translations.editor.libraryWarningChanged);
+        }
+      }
+      if (mounted) {
+        Navigator.pop(context, result);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => error = message(e));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !busy,
+    child: SubPage(
+      title: translations.editor.libraryManage,
+      children: [
+        CardTitle(text: original, icon: widget.file['url'] == null ? FLucideIcons.fileText : FLucideIcons.link),
+        const SizedBox(height: 8),
+        Text(translations.editor.libraryRenameImpact, style: TextStyle(color: context.palette.muted)),
+        const SizedBox(height: 18),
+        FTextField(
+          label: Text(translations.editor.libraryName),
+          enabled: !busy,
+          maxLength: 500 - extension.length,
+          control: FTextFieldControl.managed(
+            initial: TextEditingValue(text: original.substring(0, original.length - extension.length)),
+            onChange: (v) => setState(() => name = v.text),
+          ),
+          suffixBuilder: extension.isEmpty ? null : (_, _, _) => Padding(padding: const EdgeInsets.only(right: 12), child: Text(extension)),
+        ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: FAlert(icon: const Icon(FLucideIcons.info), title: Text(error!)),
+          ),
+        const SizedBox(height: 16),
+        FButton(
+          prefix: const Icon(FLucideIcons.pencil),
+          onPress: busy || name.trim().isEmpty || name.trim() + extension == original ? null : () => apply(delete: false),
+          child: Text(translations.editor.libraryRename),
+        ),
+        const SizedBox(height: 12),
+        FButton(
+          variant: .ghost,
+          prefix: Icon(FLucideIcons.trash2, color: context.palette.danger),
+          onPress: busy ? null : () => apply(delete: true),
+          child: Text(translations.editor.libraryRemove, style: TextStyle(color: context.palette.danger)),
+        ),
+      ],
+    ),
   );
 }

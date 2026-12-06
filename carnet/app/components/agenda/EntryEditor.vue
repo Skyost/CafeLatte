@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LessonLibrary } from '#shared/document-library'
+import { type LessonLibrary, type LibraryEdit, updateDraftReferences } from '#shared/document-library'
 import type { JournalBlock } from '#shared/journal-blocks'
 import { documentFor, documentText, type LessonAttachment, plainDocument, type TextOp } from '#shared/lesson-document'
 import { archiveFiles } from '#shared/notebook-archive'
@@ -234,13 +234,35 @@ const clipboardDisabled = computed(() => working.value || fileBusy.value || draf
 // Keep the catalogue within the open lesson. Content and homework pickers share a single on-demand read.
 let libraryRequest: Promise<LessonLibrary> | undefined
 const loadLibrary = mode.value === 'account' && props.item?.data.schoolId ? readLibrary : undefined
-function readLibrary() {
+function readLibrary(edit?: LibraryEdit): Promise<LessonLibrary> {
+  if (edit) return changeLibrary(edit)
   libraryRequest ??= accountRequest<LessonLibrary>('integrations/teacher', 'POST', { action: 'library', itemId: props.item!.id })
     .catch((error: unknown) => {
       libraryRequest = undefined
       throw error
     })
   return libraryRequest
+}
+async function changeLibrary(edit: LibraryEdit) {
+  trackTransfer(true)
+  try {
+    const { check } = notebookSession()
+    const before = await readLibrary()
+    check()
+    const library = await accountRequest<LessonLibrary>('integrations/teacher', 'POST', { action: 'library', itemId: props.item!.id, edit })
+    check()
+    if (!library.confirmation) {
+      for (const files of [attachments.value, ...extraBlocks.value.map(b => b.block.attachments), ...assignments.value.map(a => a.attachments)])
+        updateDraftReferences(files, edit, before.attached)
+      libraryRequest = Promise.resolve(library)
+    }
+    return library
+  }
+  catch (error) {
+    libraryRequest = undefined
+    throw error
+  }
+  finally { trackTransfer(false) }
 }
 /** Copy the visible draft, including formatted blocks and homework, independently of the event's schedule. */
 async function copyContent() {

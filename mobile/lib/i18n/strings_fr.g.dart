@@ -1197,11 +1197,30 @@ class AppLocalizations$editor$fr {
   /// fr: 'Tous les résultats'
   String get libraryAll => 'Tous les résultats';
 
+  /// fr: 'Déjà joint'
+  String get libraryAttached => 'Déjà joint';
+
   /// fr: 'Même classe ou groupe'
   String get libraryClass => 'Même classe ou groupe';
 
+  /// fr: 'Confirmation de PRONOTE'
+  String get libraryConfirm => 'Confirmation de PRONOTE';
+
+  /// fr: 'Confirmer la suppression'
+  String get libraryConfirmDelete => 'Confirmer la suppression';
+
   /// fr: '{shown} sur {total}'
   String libraryCount({required Object shown, required Object total}) => '${shown} sur ${total}';
+
+  /// fr: 'Supprimer'
+  String get libraryDelete => 'Supprimer';
+
+  /// fr: 'La ressource « {name} » sera supprimée de PRONOTE. Les séances et les devoirs qui utilisent cette ressource peuvent perdre leur pièce jointe.'
+  String libraryDeleteImpact({required Object name}) =>
+      'La ressource « ${name} » sera supprimée de PRONOTE. Les séances et les devoirs qui utilisent cette ressource peuvent perdre leur pièce jointe.';
+
+  /// fr: 'Supprimer de la bibliothèque ?'
+  String get libraryDeleteTitle => 'Supprimer de la bibliothèque ?';
 
   /// fr: 'Aucun résultat pour cette recherche.'
   String get libraryEmpty => 'Aucun résultat pour cette recherche.';
@@ -1215,8 +1234,26 @@ class AppLocalizations$editor$fr {
   /// fr: 'Saisir une adresse web'
   String get libraryLink => 'Saisir une adresse web';
 
+  /// fr: 'Gérer la ressource'
+  String get libraryManage => 'Gérer la ressource';
+
+  /// fr: 'Gérer {name}'
+  String libraryManageNamed({required Object name}) => 'Gérer ${name}';
+
+  /// fr: 'Nom dans PRONOTE'
+  String get libraryName => 'Nom dans PRONOTE';
+
   /// fr: 'Inclure les progressions'
   String get libraryProgressions => 'Inclure les progressions';
+
+  /// fr: 'Supprimer de la bibliothèque'
+  String get libraryRemove => 'Supprimer de la bibliothèque';
+
+  /// fr: 'Renommer'
+  String get libraryRename => 'Renommer';
+
+  /// fr: 'Le nom est partagé par les séances et les devoirs qui utilisent cette ressource.'
+  String get libraryRenameImpact => 'Le nom est partagé par les séances et les devoirs qui utilisent cette ressource.';
 
   /// fr: 'Collez ces documents PRONOTE dans une séance du même établissement.'
   String get librarySameSchool => 'Collez ces documents PRONOTE dans une séance du même établissement.';
@@ -1229,6 +1266,9 @@ class AppLocalizations$editor$fr {
 
   /// fr: 'Ma bibliothèque PRONOTE'
   String get libraryTitle => 'Ma bibliothèque PRONOTE';
+
+  /// fr: 'Les conditions de suppression ont changé. Vérifiez à nouveau la ressource.'
+  String get libraryWarningChanged => 'Les conditions de suppression ont changé. Vérifiez à nouveau la ressource.';
 
   /// fr: 'Lien'
   String get link => 'Lien';
@@ -2617,17 +2657,32 @@ extension on AppLocalizations {
           'editor.lessonPlaceholder' => 'Déroulé, notions, exercices…',
           'editor.lessonTitle' => 'Titre de la séance',
           'editor.libraryAll' => 'Tous les résultats',
+          'editor.libraryAttached' => 'Déjà joint',
           'editor.libraryClass' => 'Même classe ou groupe',
+          'editor.libraryConfirm' => 'Confirmation de PRONOTE',
+          'editor.libraryConfirmDelete' => 'Confirmer la suppression',
           'editor.libraryCount' => ({required Object shown, required Object total}) => '${shown} sur ${total}',
+          'editor.libraryDelete' => 'Supprimer',
+          'editor.libraryDeleteImpact' => ({
+            required Object name,
+          }) => 'La ressource « ${name} » sera supprimée de PRONOTE. Les séances et les devoirs qui utilisent cette ressource peuvent perdre leur pièce jointe.',
+          'editor.libraryDeleteTitle' => 'Supprimer de la bibliothèque ?',
           'editor.libraryEmpty' => 'Aucun résultat pour cette recherche.',
           'editor.libraryFiles' => 'Choisir sur mon appareil',
           'editor.libraryLast' => ({required Object count}) => 'Les ${count} derniers',
           'editor.libraryLink' => 'Saisir une adresse web',
+          'editor.libraryManage' => 'Gérer la ressource',
+          'editor.libraryManageNamed' => ({required Object name}) => 'Gérer ${name}',
+          'editor.libraryName' => 'Nom dans PRONOTE',
           'editor.libraryProgressions' => 'Inclure les progressions',
+          'editor.libraryRemove' => 'Supprimer de la bibliothèque',
+          'editor.libraryRename' => 'Renommer',
+          'editor.libraryRenameImpact' => 'Le nom est partagé par les séances et les devoirs qui utilisent cette ressource.',
           'editor.librarySameSchool' => 'Collez ces documents PRONOTE dans une séance du même établissement.',
           'editor.librarySince' => 'Utilisés depuis le',
           'editor.librarySubject' => 'Même matière',
           'editor.libraryTitle' => 'Ma bibliothèque PRONOTE',
+          'editor.libraryWarningChanged' => 'Les conditions de suppression ont changé. Vérifiez à nouveau la ressource.',
           'editor.link' => 'Lien',
           'editor.linkAddress' => 'Adresse du lien',
           'editor.minutes' => 'Minutes',
@@ -2788,6 +2843,9 @@ extension on AppLocalizations {
           'notebook.lessonChanged' => 'La séance a changé. Comparez les nouvelles versions.',
           'notebook.localFailed' => 'Le carnet local n’a pas pu être ouvert.',
           'notebook.note' => 'Note',
+          _ => null,
+        } ??
+        switch (path) {
           'notebook.planned' => ({required Object draft}) => 'Prévu · ${draft}',
           'notebook.pronoteUnavailable' => 'Agenda synchronisé avec Café Latte. PRONOTE est indisponible, réessayez plus tard.',
           'notebook.rejectedEntries' => ({required Object rejected}) => 'Le serveur a refusé ces fiches : ${rejected}. Elles restent sur le téléphone.',
@@ -2801,9 +2859,6 @@ extension on AppLocalizations {
           'notebook.titleTooLong' => 'Le titre est limité à 300 caractères.',
           'notebook.toCheck' => 'À vérifier',
           'notebook.tooManyAttempts' => 'Trop de tentatives. Patientez avant de réessayer.',
-          _ => null,
-        } ??
-        switch (path) {
           'notebook.tooManyTasks' => 'Une séance peut contenir 300 tâches au maximum.',
           'notebook.unknownPronoteState' => 'État de PRONOTE inconnu.',
           'notebook.unreadableResponse' => 'La réponse du serveur est illisible. Réessayez dans un instant.',

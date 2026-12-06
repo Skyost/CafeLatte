@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { BookOpen, Check, FileText, Link2, Search, SlidersHorizontal, Upload } from '@lucide/vue'
-import type { LessonLibrary, LibraryResource } from '#shared/document-library'
+import { ArrowLeft, BookOpen, Check, Ellipsis, FileText, Link2, Pencil, Search, SlidersHorizontal, Trash2, Upload } from '@lucide/vue'
+import { libraryExtension, type LibraryAccess, type LibraryEdit, type LibraryResource } from '#shared/document-library'
 import type { LessonAttachment } from '#shared/lesson-document'
 
 const props = defineProps<{
   kind: 'link' | 'file'
-  load: () => Promise<LessonLibrary>
+  load: LibraryAccess
   selected: LessonAttachment[]
 }>()
 const emit = defineEmits<{ close: [], direct: [], select: [LessonAttachment] }>()
@@ -35,6 +35,41 @@ function attached(file: LessonAttachment) {
     return original.length === 1 && original[0]!.libraryId === file.libraryId
   })
 }
+const { ask } = useAsk()
+const managing = shallowRef<LibraryResource>()
+const name = ref(''), saving = ref(false), notice = ref(''), editError = ref('')
+const nameInput = useTemplateRef('nameInput')
+const extension = computed(() => managing.value ? libraryExtension(managing.value.attachment) : '')
+const targetName = computed(() => name.value.trim() + extension.value)
+async function manage(row: LibraryResource) {
+  managing.value = row
+  editError.value = notice.value = ''
+  name.value = row.attachment.label.slice(0, row.attachment.label.length - extension.value.length)
+  await nextTick()
+  nameInput.value?.focus()
+}
+async function apply(operation: LibraryEdit['operation']) {
+  if (!managing.value || saving.value) return
+  const file = managing.value.attachment
+  const edit: LibraryEdit = { operation, file, ...(operation === 'rename' && { name: targetName.value }) }
+  editError.value = ''
+  saving.value = true
+  try {
+    if (operation === 'delete' && !await ask({ title: 'Supprimer de la bibliothèque ?', message: 'La ressource « ' + file.label + ' » sera supprimée de PRONOTE. Les séances et les devoirs qui utilisent cette ressource peuvent perdre leur pièce jointe.', confirm: 'Supprimer', danger: true })) return
+    let result = await props.load(edit)
+    if (result.confirmation) {
+      if (!await ask({ title: 'Confirmation de PRONOTE', message: result.confirmation, confirm: 'Confirmer la suppression', danger: true })) return
+      result = await props.load({ ...edit, confirmation: result.confirmation })
+      if (result.confirmation) throw new Error('Les conditions de suppression ont changé. Vérifiez à nouveau la ressource.')
+    }
+    resources.value = result.resources
+    sourceFiles.value = result.attached
+    notice.value = operation === 'rename' ? 'Ressource renommée dans PRONOTE.' : 'Ressource supprimée de PRONOTE.'
+    managing.value = undefined
+  }
+  catch (e) { editError.value = e instanceof Error ? e.message : 'La modification a échoué.' }
+  finally { saving.value = false }
+}
 async function refresh() {
   error.value = ''
   loading.value = true
@@ -51,11 +86,67 @@ onMounted(refresh)
 
 <template>
   <LatteDialog
-    :title="link ? 'Ajouter un lien' : 'Joindre un fichier'"
+    :title="managing ? 'Gérer la ressource' : link ? 'Ajouter un lien' : 'Joindre un fichier'"
     visible
-    @update:visible="emit('close')"
+    @update:visible="!saving && emit('close')"
   >
-    <div class="library">
+    <div
+      v-if="managing"
+      class="manage-resource"
+    >
+      <button
+        type="button"
+        class="text-button"
+        :disabled="saving"
+        @click="managing = undefined"
+      >
+        <ArrowLeft :size="16" /> Bibliothèque
+      </button>
+      <strong class="resource-title"><component
+        :is="link ? Link2 : FileText"
+        :size="19"
+      />{{ managing.attachment.label }}</strong>
+      <p>Le nom est partagé par les séances et les devoirs qui utilisent cette ressource.</p>
+      <label>Nom dans PRONOTE
+        <span class="filename"><input
+          ref="nameInput"
+          v-model="name"
+          :maxlength="500 - extension.length"
+          :disabled="saving"
+          @keydown.enter.prevent="name.trim() && targetName !== managing.attachment.label && apply('rename')"
+        ><span v-if="extension">{{ extension }}</span></span>
+      </label>
+      <ActionFeedback
+        :message="editError"
+        :failed="true"
+      />
+      <div class="edit-actions">
+        <button
+          type="button"
+          class="button"
+          :disabled="saving || !name.trim() || targetName === managing.attachment.label"
+          @click="apply('rename')"
+        >
+          <Pencil :size="15" /> Renommer
+        </button>
+        <button
+          type="button"
+          class="text-button danger-icon"
+          :disabled="saving"
+          @click="apply('delete')"
+        >
+          <Trash2 :size="15" /> Supprimer
+        </button>
+      </div>
+    </div>
+    <div
+      v-else
+      class="library"
+    >
+      <ActionFeedback
+        v-if="notice"
+        :message="notice"
+      />
       <button
         type="button"
         class="button direct"
@@ -141,6 +232,7 @@ onMounted(refresh)
             >
               <button
                 type="button"
+                class="pick-resource"
                 :disabled="attached(row.attachment)"
                 @click="emit('select', { ...row.attachment })"
               >
@@ -156,6 +248,16 @@ onMounted(refresh)
                   :size="16"
                   aria-label="Déjà joint"
                 />
+              </button>
+              <button
+                v-if="row.manageable"
+                type="button"
+                class="icon-button"
+                :aria-label="'Gérer ' + row.attachment.label"
+                title="Gérer la ressource"
+                @click="manage(row)"
+              >
+                <Ellipsis :size="18" />
               </button>
             </li>
           </ul>
@@ -235,7 +337,15 @@ ul {
     border-top: 1px solid var(--line);
   }
 
-  button {
+  li {
+    display: flex;
+    align-items: center;
+    padding-inline-end: .25rem;
+  }
+
+  .pick-resource {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     width: 100%;
@@ -264,5 +374,48 @@ ul {
 
 small {
   color: var(--muted);
+}
+
+.manage-resource {
+  display: grid;
+  gap: .85rem;
+
+  > button {
+    justify-self: start;
+  }
+
+  label {
+    display: grid;
+    gap: .35rem;
+  }
+
+  .resource-title, .filename, .edit-actions {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+  }
+
+  .resource-title {
+    overflow-wrap: anywhere;
+  }
+
+  .resource-title svg {
+    flex: none;
+  }
+
+  .filename input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .filename span, p {
+    color: var(--muted);
+  }
+
+  .edit-actions {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
 }
 </style>

@@ -10,6 +10,8 @@ export interface LibraryResource {
   sameClass: boolean
   /** Used for the current subject. */
   sameSubject: boolean
+  /** Whether the linked account may manage this resource from the current lesson. */
+  manageable?: boolean
   /** Originates from a teaching progression. */
   progression: boolean
 }
@@ -18,6 +20,40 @@ export interface LibraryResource {
 export interface LessonLibrary {
   /** All reusable files and links returned for this lesson. */
   resources: LibraryResource[]
+  /** Additional warning returned by PRONOTE before deleting a resource in use. */
+  confirmation?: string
   /** Subset already referenced by this lesson, for resolving older imports. */
   attached: LessonAttachment[]
+}
+
+/** Compare the resource the teacher saw with the one currently on the server. */
+export interface LibraryEdit {
+  operation: 'rename' | 'delete'
+  file: LibraryResource['attachment']
+  name?: string
+  confirmation?: string
+}
+
+/** Read or edit the catalogue shared by the pickers of one open lesson. */
+export type LibraryAccess = (edit?: LibraryEdit) => Promise<LessonLibrary>
+
+/** Preserve an existing filename extension when editing its display name. */
+export function libraryExtension(file: LessonAttachment) {
+  const dot = file.label.lastIndexOf('.')
+  return file.providerName && dot > 0 && dot < file.label.length - 1 ? file.label.slice(dot) : ''
+}
+
+/** Update only references to this identity, including unambiguous older imports. */
+export function updateDraftReferences(files: LessonAttachment[], edit: LibraryEdit, previouslyAttached: LessonAttachment[]) {
+  const legacy = previouslyAttached.filter(a => a.providerName === edit.file.providerName && a.url === edit.file.url && a.label === edit.file.label)
+  const legacyIdentified = legacy.length === 1 && legacy[0]?.libraryId === edit.file.libraryId
+  for (let i = files.length - 1; i >= 0; i--) {
+    const file = files[i]!
+    const matches = file.libraryId
+      ? file.libraryId === edit.file.libraryId
+      : legacyIdentified && file.label === edit.file.label && file.providerName === edit.file.providerName && file.url === edit.file.url
+    if (!matches) continue
+    if (edit.operation === 'delete') files.splice(i, 1)
+    else files[i] = { ...edit.file, label: edit.name!, ...(edit.file.providerName && { providerName: edit.name! }) }
+  }
 }

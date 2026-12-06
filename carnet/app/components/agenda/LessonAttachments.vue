@@ -2,11 +2,11 @@
 import { Check, Download, ExternalLink, Eye, FileText, Link2, Paperclip, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { isJournalBusy } from '~/utils/api-response'
 import { openDocumentTab } from '~/utils/document-tab'
-import type { LessonLibrary } from '#shared/document-library'
+import type { LibraryAccess } from '#shared/document-library'
 import { webUrl, type LessonAttachment } from '#shared/lesson-document'
 import { addLessonFile, downloadLessonFile, readPronoteDocument } from '~/utils/lesson-files'
 
-const props = defineProps<{ itemId?: string, draftPrefix?: string, readOnly?: boolean, loadLibrary?: () => Promise<LessonLibrary> }>()
+const props = defineProps<{ itemId?: string, draftPrefix?: string, readOnly?: boolean, loadLibrary?: LibraryAccess }>()
 const rows = defineModel<LessonAttachment[]>({ required: true })
 const emit = defineEmits<{ busy: [boolean] }>()
 const { mode, accountRequest } = useWorkspace()

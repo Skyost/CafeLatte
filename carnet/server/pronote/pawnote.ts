@@ -38,7 +38,7 @@ type AccountPage = {
   }
 }
 
-async function requestPage<T>(session: SessionHandle, name: string, tab: number, data?: Record<string, unknown>) {
+async function requestEnvelope(session: SessionHandle, name: string, tab: number, data?: Record<string, unknown>) {
   const fields = apiProperties(session)
   const request = new RequestFN(session, name, {
     [fields.signature]: {
@@ -46,8 +46,12 @@ async function requestPage<T>(session: SessionHandle, name: string, tab: number,
     },
     ...(data && { [fields.data]: data })
   })
-  const response = await request.send()
-  return response.data[fields.data] as T
+  return (await request.send()).data
+}
+
+async function requestPage<T>(session: SessionHandle, name: string, tab: number, data?: Record<string, unknown>) {
+  const response = await requestEnvelope(session, name, tab, data)
+  return response[apiProperties(session).data] as T
 }
 
 /** The student timetable decoder recognises groups (2) but omits whole classes (1). */
@@ -152,11 +156,22 @@ export function saveTeacherLessonJournal(
   })
 }
 
+/** Submit only the single global resource edit. No lesson or publication state is sent. */
+export async function saveTeacherLibraryResource(session: SessionHandle, course: Pick<Course, 'id'>, week: number, change: Record<string, unknown>, confirmed: boolean) {
+  const response = await requestEnvelope(session, 'SaisieCahierDeTextes', journalTab, {
+    ...(confirmed ? {} : { cours: { N: course.id }, numeroSemaine: week }),
+    ListeFichiers: [change],
+    forcerSaisie: confirmed
+  })
+  return response.RapportSaisie
+}
+
 /** Read the attachments available for the selected course and week. */
 export async function teacherLessonAttachments(session: SessionHandle, course: Course, week: number, libraryId?: string) {
   const page = await teacherLessonJournal(session, course, week)
   const matches = page.listeCahiersDeTexte?.V?.filter(j => j.cours?.V?.N === course.id)
-  if (libraryId && matches?.length === 1) {
+  if (libraryId) {
+    if (matches?.length !== 1) return []
     const rows = libraryRows(page) || []
     if (!libraryResources(rows).some(r => r.attachment.libraryId === libraryId)) return []
     return rows.filter(r => r.N === libraryId).map(r => decodeAttachment(r, session))

@@ -1,3 +1,4 @@
+import { validLibraryEdit } from '../pronote/document-library'
 import { validLibraryId } from '../../shared/lesson-document'
 import { categoryReadState, journalIsReadOnly } from '../../shared/teacher-journal'
 import { entPortals, entPortal } from '../../shared/ent-portals'
@@ -180,7 +181,10 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
       if (!link.device) requireDevice(link.portal)
       const source = (item.data.sourceSnapshot as typeof item.data | undefined) || item.data
       if (!source.start) problem(409, 'Cette séance doit avoir une date.')
-      if (input.action === 'library') return teacherDocumentLibrary(event, db, email, link, source)
+      if (input.action === 'library') {
+        if (input.edit !== undefined && !validLibraryEdit(input.edit)) problem(400, 'Modification de bibliothèque invalide.')
+        return teacherDocumentLibrary(event, db, email, link, source, input.edit)
+      }
       return teacherDeviceResource(event, db, email, link, source.start, source.group || '', input.name, source.sourceId, input.libraryId)
     }
     if (input.action === 'read') {

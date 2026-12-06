@@ -2170,9 +2170,10 @@ test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conser
     id: 'library-' + i, deleted: false, revision: 1, data: { kind: 'lesson', title, schoolId: 'college', start: start.toISOString() }
   }))
   const file = { label: 'Géométrie.pdf', providerName: 'Géométrie.pdf', libraryId: 'recent' }
+  const edits: string[] = []
   const resources = [
-    { attachment: file, date: '2026-12-05', sameClass: true, sameSubject: true },
-    { attachment: { ...file, libraryId: 'old' }, date: '2026-10-01', sameClass: false, sameSubject: true },
+    { attachment: file, date: '2026-12-05', manageable: true, sameClass: true, sameSubject: true },
+    { attachment: { ...file, libraryId: 'old' }, date: '2026-10-01', manageable: true, sameClass: false, sameSubject: true },
     { attachment: { label: 'Simulation', libraryId: 'link', url: 'https://example.org/tracer' }, sameClass: true, sameSubject: true }
   ]
   const previews: unknown[] = []
@@ -2185,7 +2186,20 @@ test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conser
     if (path.endsWith('/integrations/teacher') && route.request().method() === 'POST') {
       const input = route.request().postDataJSON()
       if (input.action === 'library') {
-        requests++
+        if (input.edit) {
+          const edit = input.edit
+          edits.push(edit.operation)
+          if (edit.operation === 'rename') {
+            assert.equal(edit.file.libraryId, 'recent')
+            assert.equal(edit.name, 'Construction.pdf')
+            file.label = file.providerName = edit.name
+          }
+          else {
+            assert.equal(edit.file.libraryId, 'old')
+            resources.splice(1, 1)
+          }
+        }
+        else requests++
         body = { resources, attached: [] }
       }
       if (input.action === 'resource') {
@@ -2204,8 +2218,24 @@ test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conser
   await picker.getByRole('searchbox').fill('geometrie')
   await picker.getByText('Filtres', { exact: true }).click()
   await picker.getByLabel('Même classe ou groupe').check()
-  assert.equal(await picker.getByRole('button', { name: /Géométrie.pdf/ }).count(), 1)
-  await picker.getByRole('button', { name: /Géométrie.pdf/ }).click()
+  assert.equal(await picker.getByRole('button', { name: /^Géométrie.pdf/ }).count(), 1)
+  await picker.getByRole('button', { name: /^Géométrie.pdf/ }).click()
+  await editor.getByRole('button', { name: 'Joindre un fichier' }).click()
+  const manage = page.getByRole('dialog', { name: 'Gérer la ressource' })
+  await picker.getByRole('button', { name: 'Gérer Géométrie.pdf' }).first().click()
+  await manage.getByLabel(/Nom dans PRONOTE/).fill('Construction')
+  await manage.getByRole('button', { name: 'Renommer' }).click()
+  await picker.getByText('Ressource renommée dans PRONOTE.').waitFor()
+  await picker.getByRole('button', { name: 'Gérer Géométrie.pdf' }).click()
+  await manage.getByRole('button', { name: 'Supprimer', exact: true }).click()
+  const confirm = page.getByRole('dialog', { name: 'Supprimer de la bibliothèque ?' })
+  await confirm.getByRole('button', { name: 'Annuler' }).click()
+  assert.deepEqual(edits, ['rename'])
+  await manage.getByRole('button', { name: 'Supprimer', exact: true }).click()
+  await confirm.getByRole('button', { name: 'Supprimer', exact: true }).click()
+  await picker.getByText('Ressource supprimée de PRONOTE.').waitFor()
+  assert.deepEqual(edits, ['rename', 'delete'])
+  await picker.getByRole('button', { name: 'Fermer' }).click()
   await editor.getByRole('button', { name: 'Ajouter un lien', exact: true }).click()
   await page.getByRole('dialog', { name: 'Ajouter un lien' }).getByRole('button', { name: /Simulation/ }).click()
   assert.equal(requests, 1)

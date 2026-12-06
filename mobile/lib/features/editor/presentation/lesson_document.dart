@@ -10,6 +10,7 @@ import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/school/data/document_library.dart';
 import 'package:cafe_latte/features/school/presentation/document_library_page.dart';
 import 'package:cafe_latte/features/school/presentation/teacher_reconnect.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -138,7 +139,7 @@ class LessonFiles extends StatefulWidget {
   });
 
   /// Reads the shared provider catalogue when this lesson is linked.
-  final Future<Json> Function()? loadLibrary;
+  final LibraryAccess? loadLibrary;
 
   /// Attachments, edited in place.
   final List<Json> rows;
@@ -191,7 +192,7 @@ class _LessonFilesState extends State<LessonFiles> {
     if (session == null) {
       return;
     }
-    final Future<Json> Function()? load = widget.loadLibrary;
+    final LibraryAccess? load = widget.loadLibrary;
     if (load != null) {
       final Json? selection = await Navigator.push<Json>(
         context,

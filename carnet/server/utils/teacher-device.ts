@@ -1,4 +1,5 @@
-import { libraryResources, libraryRows } from '../pronote/document-library'
+import type { LibraryEdit } from '../../shared/document-library'
+import { editLibraryResource, libraryResources, libraryRows } from '../pronote/document-library'
 import { alreadyVisible, draftSection, publishesOtherDrafts, publishSection, readSection, sectionChange } from '../pronote/journal-parts'
 import {
   changeDeviceCategory,
@@ -381,19 +382,25 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
 }
 
 /** Read the catalogue supplied for this teacher, school and lesson. */
-export async function teacherDocumentLibrary(event: H3Event, db: Database, email: string, school: DeviceSchool, source: ItemData) {
+export async function teacherDocumentLibrary(event: H3Event, db: Database, email: string, school: DeviceSchool, source: ItemData, edit?: LibraryEdit) {
   return withTeacherSession(event, db, email, school, async (sdk, session) => {
     const { course, week } = await deviceCourse(event, sdk, session, source.start!, source.group || '', source.sourceId)
-    const page = await sdk.teacherLessonJournal(session, course, week)
-    const library = libraryRows(page)
-    const journal = deviceJournalPage(page, course.id, true)
-    if (!library || !journal)
-      problem(409, 'PRONOTE ne propose pas de bibliothèque pour cette séance.')
-    const resources = libraryResources(library)
-    const attachedIds = new Set([...journal.contents, ...journal.work].flatMap(block =>
+    async function read() {
+      const raw = await sdk.teacherLessonJournal(session, course, week)
+      const rows = libraryRows(raw), journal = deviceJournalPage(raw, course.id, true)
+      if (!rows || !journal) problem(409, 'PRONOTE ne propose pas de bibliothèque pour cette séance.')
+      return { rows, journal, writable: journal.journal.verrouille === false }
+    }
+    const first = await read()
+    const { page, confirmation } = edit
+      ? await editLibraryResource(first, edit, read, (row, confirmed) => sdk.saveTeacherLibraryResource(session, course, week, row, confirmed), problem)
+      : { page: first, confirmation: undefined }
+    const resources = libraryResources(page.rows)
+    if (!page.writable) for (const resource of resources) resource.manageable = false
+    const attachedIds = new Set([...page.journal.contents, ...page.journal.work].flatMap(block =>
       ((block.ListePieceJointe as { V?: { N?: unknown }[] } | undefined)?.V || []).map(file => file.N)
     ))
-    return { resources, attached: resources.filter(r => attachedIds.has(r.attachment.libraryId)).map(r => r.attachment) }
+    return { resources, attached: resources.filter(r => attachedIds.has(r.attachment.libraryId)).map(r => r.attachment), ...(confirmation && { confirmation }) }
   })
 }
 
@@ -404,7 +411,7 @@ export async function teacherDeviceResource(event: H3Event, db: Database, email:
     const { course, week } = await deviceCourse(event, sdk, session, start, group, sourceId)
     return { sdk, files: await sdk.teacherLessonAttachments(session, course, week, libraryId) }
   })
-  const matches = files.filter(file => file.name === name)
+  const matches = libraryId ? files : files.filter(file => file.name === name)
   const file = matches[0]
   if (!file) problem(404, 'Ce document ne figure plus dans la séance PRONOTE.')
   if (matches.some(other => other.id !== file.id || other.url !== file.url))
