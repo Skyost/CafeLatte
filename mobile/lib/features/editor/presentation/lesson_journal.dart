@@ -272,7 +272,7 @@ class _LessonJournalDraft {
         for (final b in extraContents) b.toJson(),
       ];
     }
-    data['assignments'] = assignments.where((r) => r['text'].toString().trim().isNotEmpty).toList();
+    data['assignments'] = assignments.where((r) => r['text'].toString().trim().isNotEmpty || (r['attachments'] as List).isNotEmpty).toList();
     data['homework'] = (data['assignments'] as List<dynamic>).map((r) => r['text']).join('\n\n');
   }
 
@@ -704,6 +704,7 @@ class _AssignmentEditorState extends State<_AssignmentEditor> {
                   ),
                 if (!readOnly || (task['attachments'] as List<dynamic>).isNotEmpty)
                   LessonFiles(
+                    heading: translations.editor.homeworkDocuments,
                     rows: task['attachments'] as List<Json>,
                     loadLibrary: widget.loadLibrary,
                     workspace: widget.workspace,

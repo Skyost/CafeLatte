@@ -26,19 +26,19 @@ export function eventContent(data: Partial<ItemData>, attached: LessonAttachment
       })).filter(block => block.plannedCategory || block.title.trim() || documentText(block.ops).trim() || block.attachments.length)
     : data.content?.trim() ? [{ title: '', ops: plainDocument(data.content), attachments: [] }] : []
   const assignments: Assignment[] = data.kind === 'lesson'
-    ? assignmentsOf(data).filter(row => row.text.trim()).map(row => ({
+    ? assignmentsOf(data).map(row => ({
         text: row.text,
         due: row.due,
         attachments: portable(row.attachments)
-      }))
+      })).filter(row => row.text.trim() || row.attachments.length)
     : []
   const labels = (rows: LessonAttachment[] = []) => rows.map(row => row.url ? row.label + ' — ' + row.url : row.label)
   const paragraphs = blocks.map(b => [b.title, documentText(b.ops), ...labels(b.attachments)].filter(text => text.trim()).join('\n') || b.plannedCategory || '')
   if (assignments.length) {
     const work = assignments.map(row => [
-      row.text + (row.due ? ' · ' + assignmentDue(row.due) : ''),
+      [row.text, assignmentDue(row.due)].filter(Boolean).join(' · '),
       ...labels(row.attachments)
-    ].join('\n'))
+    ].filter(Boolean).join('\n'))
     paragraphs.push(['Travail à faire', ...work].join('\n'))
   }
   // Vue proxies and editor operations must not be shared with the source or a later paste.

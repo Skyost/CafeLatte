@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, BookOpen, Check, Ellipsis, FileText, Link2, Pencil, Search, SlidersHorizontal, Trash2, Upload } from '@lucide/vue'
+import { ArrowLeft, BookOpen, Check, Ellipsis, FileText, Link2, ListChecks, Paperclip, Pencil, Search, SlidersHorizontal, Trash2, Upload } from '@lucide/vue'
 import { libraryExtension, type LibraryAccess, type LibraryEdit, type LibraryResource } from '#shared/document-library'
 import type { LessonAttachment } from '#shared/lesson-document'
 
@@ -8,7 +8,7 @@ const props = defineProps<{
   load: LibraryAccess
   selected: LessonAttachment[]
 }>()
-const emit = defineEmits<{ close: [], direct: [], select: [LessonAttachment] }>()
+const emit = defineEmits<{ close: [], direct: [], select: [LessonAttachment[]] }>()
 const resources = shallowRef<LibraryResource[]>([])
 const sourceFiles = shallowRef<LessonAttachment[]>([])
 const loading = ref(false), error = ref('')
@@ -34,6 +34,18 @@ function attached(file: LessonAttachment) {
     const original = sourceFiles.value.filter(row => row.providerName === a.providerName)
     return original.length === 1 && original[0]!.libraryId === file.libraryId
   })
+}
+const multiple = ref(false)
+const chosen = ref(new Set<string>())
+const selection = computed(() => resources.value.map(row => row.attachment).filter(file => chosen.value.has(file.libraryId) && !attached(file)))
+function toggleMultiple() {
+  multiple.value = !multiple.value
+  chosen.value.clear()
+}
+function chooseResource(file: LibraryResource['attachment']) {
+  if (!multiple.value) emit('select', [{ ...file }])
+  else if (chosen.value.has(file.libraryId)) chosen.value.delete(file.libraryId)
+  else chosen.value.add(file.libraryId)
 }
 const { ask } = useAsk()
 const managing = shallowRef<LibraryResource>()
@@ -196,6 +208,20 @@ onMounted(refresh)
             > Inclure les progressions</label>
           </div>
         </details>
+        <div
+          v-if="!loading && !error && (multiple || matches.length)"
+          class="selection-tools"
+        >
+          <small role="status">{{ visible.length }} sur {{ matches.length }}</small>
+          <button
+            type="button"
+            class="text-button"
+            :aria-pressed="multiple"
+            @click="toggleMultiple"
+          >
+            <ListChecks :size="16" />{{ multiple ? 'Annuler la sélection' : 'Sélection multiple' }}
+          </button>
+        </div>
         <p
           v-if="loading"
           role="status"
@@ -224,7 +250,6 @@ onMounted(refresh)
           pour cette recherche.
         </SheetEmptyMessage>
         <template v-else>
-          <small role="status">{{ visible.length }} sur {{ matches.length }}</small>
           <ul>
             <li
               v-for="row in visible"
@@ -233,8 +258,9 @@ onMounted(refresh)
               <button
                 type="button"
                 class="pick-resource"
-                :disabled="attached(row.attachment)"
-                @click="emit('select', { ...row.attachment })"
+                :disabled="attached(row.attachment) || (multiple && !chosen.has(row.attachment.libraryId) && selected.length + selection.length >= 100)"
+                :aria-pressed="multiple ? chosen.has(row.attachment.libraryId) : undefined"
+                @click="chooseResource(row.attachment)"
               >
                 <component
                   :is="link ? Link2 : FileText"
@@ -244,9 +270,9 @@ onMounted(refresh)
                   <small v-if="row.date || row.attachment.url">{{ [row.date && dateLabel.format(new Date(row.date)), row.attachment.url].filter(Boolean).join(' · ') }}</small>
                 </span>
                 <Check
-                  v-if="attached(row.attachment)"
+                  v-if="attached(row.attachment) || chosen.has(row.attachment.libraryId)"
                   :size="16"
-                  aria-label="Déjà joint"
+                  :aria-label="attached(row.attachment) ? 'Déjà joint' : 'Sélectionné'"
                 />
               </button>
               <button
@@ -262,6 +288,15 @@ onMounted(refresh)
             </li>
           </ul>
         </template>
+        <button
+          v-if="multiple"
+          type="button"
+          class="button primary confirm-selection"
+          :disabled="!selection.length"
+          @click="emit('select', selection.map(file => ({ ...file })))"
+        >
+          <Paperclip :size="16" />Joindre la sélection ({{ selection.length }})
+        </button>
       </section>
     </div>
   </LatteDialog>
@@ -370,6 +405,22 @@ ul {
     flex: 1;
     overflow-wrap: anywhere;
   }
+}
+
+.selection-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.pick-resource[aria-pressed="true"] {
+  background: var(--panel-tint);
+}
+
+.confirm-selection {
+  justify-self: end;
 }
 
 small {

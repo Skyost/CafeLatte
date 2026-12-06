@@ -1173,6 +1173,9 @@ class AppLocalizations$editor$fr {
   /// fr: 'Le calendrier des vacances est indisponible. Vérifiez les semaines de vacances après l’ajout. '
   String get holidaysUnavailable => 'Le calendrier des vacances est indisponible. Vérifiez les semaines de vacances après l’ajout. ';
 
+  /// fr: 'Documents du devoir'
+  String get homeworkDocuments => 'Documents du devoir';
+
   /// fr: 'Heures'
   String get hours => 'Heures';
 
@@ -1228,6 +1231,9 @@ class AppLocalizations$editor$fr {
   /// fr: 'Choisir sur mon appareil'
   String get libraryFiles => 'Choisir sur mon appareil';
 
+  /// fr: 'Joindre la sélection ({count})'
+  String libraryJoin({required Object count}) => 'Joindre la sélection (${count})';
+
   /// fr: 'Les {count} derniers'
   String libraryLast({required Object count}) => 'Les ${count} derniers';
 
@@ -1239,6 +1245,9 @@ class AppLocalizations$editor$fr {
 
   /// fr: 'Gérer {name}'
   String libraryManageNamed({required Object name}) => 'Gérer ${name}';
+
+  /// fr: 'Sélection multiple'
+  String get libraryMultiple => 'Sélection multiple';
 
   /// fr: 'Nom dans PRONOTE'
   String get libraryName => 'Nom dans PRONOTE';
@@ -1492,6 +1501,9 @@ class AppLocalizations$editor$fr {
 
   /// fr: 'À préparer'
   String get toPrepare => 'À préparer';
+
+  /// fr: 'Vous pouvez joindre jusqu’à 100 documents et liens par contenu ou devoir.'
+  String get tooManyDocuments => 'Vous pouvez joindre jusqu’à 100 documents et liens par contenu ou devoir.';
 
   /// fr: 'Travaux dirigés'
   String get tutorial => 'Travaux dirigés';
@@ -2649,6 +2661,7 @@ extension on AppLocalizations {
           'editor.holidayZoneHint' => 'Indiquez votre zone pour sauter les semaines de vacances scolaires. ',
           'editor.holidays' => 'Vacances scolaires',
           'editor.holidaysUnavailable' => 'Le calendrier des vacances est indisponible. Vérifiez les semaines de vacances après l’ajout. ',
+          'editor.homeworkDocuments' => 'Documents du devoir',
           'editor.hours' => 'Heures',
           'editor.ignoreHolidays' => 'Ne pas en tenir compte',
           'editor.italic' => 'Italique',
@@ -2669,10 +2682,12 @@ extension on AppLocalizations {
           'editor.libraryDeleteTitle' => 'Supprimer de la bibliothèque ?',
           'editor.libraryEmpty' => 'Aucun résultat pour cette recherche.',
           'editor.libraryFiles' => 'Choisir sur mon appareil',
+          'editor.libraryJoin' => ({required Object count}) => 'Joindre la sélection (${count})',
           'editor.libraryLast' => ({required Object count}) => 'Les ${count} derniers',
           'editor.libraryLink' => 'Saisir une adresse web',
           'editor.libraryManage' => 'Gérer la ressource',
           'editor.libraryManageNamed' => ({required Object name}) => 'Gérer ${name}',
+          'editor.libraryMultiple' => 'Sélection multiple',
           'editor.libraryName' => 'Nom dans PRONOTE',
           'editor.libraryProgressions' => 'Inclure les progressions',
           'editor.libraryRemove' => 'Supprimer de la bibliothèque',
@@ -2760,6 +2775,7 @@ extension on AppLocalizations {
           'editor.titleHint' => 'Ex. Mathématiques',
           'editor.titleRequired' => 'Donnez un titre à la fiche.',
           'editor.toPrepare' => 'À préparer',
+          'editor.tooManyDocuments' => 'Vous pouvez joindre jusqu’à 100 documents et liens par contenu ou devoir.',
           'editor.tutorial' => 'Travaux dirigés',
           'editor.type' => 'Type',
           'editor.underline' => 'Souligné',
@@ -2839,13 +2855,13 @@ extension on AppLocalizations {
           'notebook.fieldTooLong' => 'Un champ dépasse 32 000 caractères.',
           'notebook.incompleteTransfer' => 'Le transfert du fichier est incomplet.',
           'notebook.invalidOrigin' => 'Indiquez l’adresse HTTP ou HTTPS de votre serveur, sans chemin.',
+          _ => null,
+        } ??
+        switch (path) {
           'notebook.itemUnavailable' => 'Cet élément n’est plus disponible.',
           'notebook.lessonChanged' => 'La séance a changé. Comparez les nouvelles versions.',
           'notebook.localFailed' => 'Le carnet local n’a pas pu être ouvert.',
           'notebook.note' => 'Note',
-          _ => null,
-        } ??
-        switch (path) {
           'notebook.planned' => ({required Object draft}) => 'Prévu · ${draft}',
           'notebook.pronoteUnavailable' => 'Agenda synchronisé avec Café Latte. PRONOTE est indisponible, réessayez plus tard.',
           'notebook.rejectedEntries' => ({required Object rejected}) => 'Le serveur a refusé ces fiches : ${rejected}. Elles restent sur le téléphone.',

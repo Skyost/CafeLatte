@@ -32,10 +32,7 @@ const canExpand = computed(() => content.value.length > 1 || excerpt.value !== (
 const expanded = ref(false)
 const expected = computed(() => homeworkForLesson(props.item, items.value))
 const homework = computed(() => assignmentsOf(data.value))
-const documents = computed(() => [
-  ...blocks.value.flatMap(block => block.attachments),
-  ...homework.value.flatMap(row => row.attachments || [])
-])
+const documents = computed(() => blocks.value.flatMap(block => block.attachments))
 const busy = ref(false), error = ref('')
 
 /** Change only the selected preparation on the saved lesson, preserving edits from other devices. */
@@ -176,6 +173,11 @@ async function checkTodo(event: Event, id: string) {
             >
               {{ row.text }}
               <small v-if="row.due">Pour le {{ assignmentDue(row.due) }}</small>
+              <LessonFileLinks
+                v-if="row.attachments?.length"
+                :files="row.attachments"
+                :item-id="item.id"
+              />
             </li>
           </ul>
           <button

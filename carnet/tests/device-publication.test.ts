@@ -551,6 +551,23 @@ test('la bibliothèque rattache le fichier choisi sans nouvel upload, même avec
   assert.deepEqual(workPlan.documents, [])
 })
 
+test('un devoir composé de deux documents garde les deux associations lors de la publication et de la copie', () => {
+  const files = ['Figures.pdf', 'Consigne.pdf'].map((L, i) => ({ N: 'pdf-' + i, L, G: 1 }))
+  const attachments = libraryResources(files).map(row => row.attachment)
+  const before = { ...read(fixture([original])), library: files }
+  const desired = [{ text: '', due: '2026-11-23', attachments }]
+  const plan = sectionChange(before, 'homework', desired)
+  assert.deepEqual(plan.documents, [])
+  assert.deepEqual(plan.edits[0]!.Descriptif, typed('', 21))
+  assert.deepEqual((plan.edits[0]!.ListeDocumentsJoints as { N: string }[]).map(row => row.N), attachments.map(file => file.libraryId))
+  const reread = (rows: typeof files) => ({
+    ...read(fixture([original], [{ ...homework, descriptif: undefined, ListePieceJointe: typed(rows) }])), library: files
+  })
+  assert.equal(publicationMatches('homework', desired, reread(files), before), true)
+  assert.equal(publicationMatches('homework', desired, reread(files.slice(1)), before), false)
+  assert.deepEqual(eventContent({ kind: 'lesson', schoolId: 'college', assignments: desired }).assignments[0]?.attachments, attachments)
+})
+
 test('le catalogue écarte les références ambiguës et conserve les fichiers dont la date est inconnue', () => {
   const pdf = { G: 1, L: 'Fiche.pdf' }
   const input = [

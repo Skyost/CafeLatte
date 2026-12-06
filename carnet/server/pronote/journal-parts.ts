@@ -262,7 +262,7 @@ export function sectionChange(
     else {
       const work = part as Assignment
       if (
-        !work.text.trim()
+        (!work.text.trim() && !work.attachments?.length)
         || (before && (before.estPourTous !== true || before.estProfDuCours !== true || before.ressource))
       )
         throw Error('Ce devoir ne permet pas cette modification.')
@@ -283,9 +283,12 @@ export function sectionChange(
           || readFragment(String(value(before.descriptif) || '')).ops.some(op => op.attributes))
       )
         throw Error('La mise en forme de ce devoir nécessite PRONOTE.')
+      const description = textChanged
+        ? htmlValue(work.text ? documentHtml([{ insert: work.text + '\n' }]) : '')
+        : before?.descriptif ?? htmlValue('')
       Object.assign(edit, {
         Date: dateValue(date),
-        Descriptif: textChanged ? htmlValue(documentHtml([{ insert: work.text + '\n' }])) : before!.descriptif,
+        Descriptif: description,
         estPourTous: true,
         avecMiseEnForme: before?.avecMiseEnForme ?? false,
         genreRendu: before?.genreRendu ?? 0,

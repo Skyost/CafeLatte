@@ -6,7 +6,7 @@ import type { LibraryAccess } from '#shared/document-library'
 import { webUrl, type LessonAttachment } from '#shared/lesson-document'
 import { addLessonFile, downloadLessonFile, readPronoteDocument } from '~/utils/lesson-files'
 
-const props = defineProps<{ itemId?: string, draftPrefix?: string, readOnly?: boolean, loadLibrary?: LibraryAccess }>()
+const props = defineProps<{ heading?: string, itemId?: string, draftPrefix?: string, readOnly?: boolean, loadLibrary?: LibraryAccess }>()
 const rows = defineModel<LessonAttachment[]>({ required: true })
 const emit = defineEmits<{ busy: [boolean] }>()
 const { mode, accountRequest } = useWorkspace()
@@ -43,8 +43,8 @@ function direct(kind: 'file' | 'link') {
   if (kind === 'file') pick()
   else addLink()
 }
-function selectResource(file: LessonAttachment) {
-  rows.value = [...rows.value, file]
+function selectResources(files: LessonAttachment[]) {
+  rows.value = [...rows.value, ...files]
   libraryKind.value = undefined
 }
 function addLink() {
@@ -59,19 +59,25 @@ function removeRow(i: number) {
 }
 function pick(index?: number) {
   replaceAt.value = index
-  chooser.value?.click()
+  if (chooser.value) {
+    chooser.value.multiple = index === undefined
+    chooser.value.click()
+  }
 }
 async function fileChanged(e: Event) {
   const el = e.target as HTMLInputElement,
-    file = el.files?.[0]
-  if (!file) return
+    files = Array.from(el.files || [])
+  if (!files.length) return
   busy.value = true
   emit('busy', true)
   error.value = ''
   try {
-    const result = await addLessonFile(file, mode.value === 'local', accountRequest, props.draftPrefix)
-    if (replaceAt.value === undefined) rows.value = [...rows.value, result]
-    else rows.value.splice(replaceAt.value, 1, result)
+    if (replaceAt.value === undefined && rows.value.length + files.length > 100)
+      throw Error('Vous pouvez joindre jusqu’à 100 documents et liens par contenu ou devoir.')
+    const selected: LessonAttachment[] = []
+    for (const file of files) selected.push(await addLessonFile(file, mode.value === 'local', accountRequest, props.draftPrefix))
+    if (replaceAt.value === undefined) rows.value = [...rows.value, ...selected]
+    else rows.value.splice(replaceAt.value, 1, selected[0]!)
   }
   catch (e) {
     error.value = e instanceof Error ? e.message : 'Le fichier n’a pas pu être ajouté.'
@@ -112,7 +118,7 @@ async function open(a: LessonAttachment, inline = false) {
 
 <template>
   <section class="files lesson-panel">
-    <h3><Paperclip :size="16" /> Documents et liens</h3>
+    <h3><Paperclip :size="16" /> {{ heading || 'Documents et liens' }}</h3>
     <article
       v-for="(a, i) in rows"
       :key="i"
@@ -247,6 +253,7 @@ async function open(a: LessonAttachment, inline = false) {
     </article>
     <input
       ref="chooser"
+      multiple
       hidden
       type="file"
       @change="fileChanged"
@@ -258,7 +265,7 @@ async function open(a: LessonAttachment, inline = false) {
       <button
         type="button"
         class="button"
-        :disabled="busy"
+        :disabled="busy || rows.length >= 100"
         @click="choose('file')"
       >
         <Plus
@@ -269,7 +276,7 @@ async function open(a: LessonAttachment, inline = false) {
       <button
         type="button"
         class="button"
-        :disabled="busy"
+        :disabled="busy || rows.length >= 100"
         @click="choose('link')"
       >
         <Plus
@@ -284,7 +291,7 @@ async function open(a: LessonAttachment, inline = false) {
       :load="loadLibrary"
       :selected="rows"
       @direct="direct(libraryKind)"
-      @select="selectResource"
+      @select="selectResources"
       @close="libraryKind = undefined"
     />
     <p

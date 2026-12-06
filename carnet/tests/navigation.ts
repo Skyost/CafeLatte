@@ -2176,6 +2176,8 @@ test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conser
     { attachment: { ...file, libraryId: 'old' }, date: '2026-10-01', manageable: true, sameClass: false, sameSubject: true },
     { attachment: { label: 'Simulation', libraryId: 'link', url: 'https://example.org/tracer' }, sameClass: true, sameSubject: true }
   ]
+  resources.push({ attachment: { label: 'Consigne.pdf', providerName: 'Consigne.pdf', libraryId: 'consigne' }, date: '2026-12-01', manageable: true, sameClass: true, sameSubject: true })
+  let saved: { assignments: { text: string, attachments: { label: string }[] }[], attachments: { label: string }[] } | undefined
   const previews: unknown[] = []
   let requests = 0
   await page.route(new URL('/api/**', origin).href, (route) => {
@@ -2183,6 +2185,12 @@ test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conser
     let body: unknown = {}
     if (path.endsWith('/auth/me')) body = { email: 'prof@example.invalid' }
     if (path.endsWith('/items')) body = { items: records }
+    if (path === '/api/items/library-1' && route.request().method() !== 'GET') {
+      saved = route.request().postDataJSON().data
+      body = { item: { ...records[1], revision: 2, data: saved } }
+    }
+    if (path === '/api/files' && route.request().method() === 'POST')
+      body = { id: createHash('sha256').update(route.request().postDataBuffer()!).digest('hex') }
     if (path.endsWith('/integrations/teacher') && route.request().method() === 'POST') {
       const input = route.request().postDataJSON()
       if (input.action === 'library') {
@@ -2260,4 +2268,20 @@ test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conser
     editor.getByRole('button', { name: /Aperçu/ }).click()
   ])
   assert.deepEqual(previews, [{ action: 'resource', itemId: 'library-1', name: file.label, libraryId: 'recent' }])
+  await editor.getByRole('button', { name: 'Ajouter un devoir' }).click()
+  const work = editor.locator('.assignment-row')
+  await work.getByRole('button', { name: 'Joindre un fichier' }).click()
+  await picker.getByRole('button', { name: 'Sélection multiple' }).click()
+  await picker.getByRole('button', { name: /^Construction.pdf/ }).click()
+  await picker.getByRole('searchbox').fill('consigne')
+  await picker.getByRole('button', { name: /^Consigne.pdf/ }).click()
+  await picker.getByRole('button', { name: 'Joindre la sélection (2)' }).click()
+  const localFiles = ['Énoncé.txt', 'Annexe.txt'].map(name => ({ name, mimeType: 'text/plain', buffer: Buffer.from(name) }))
+  await work.locator('input[type=file]').setInputFiles(localFiles)
+  await work.getByText('Annexe.txt', { exact: true }).waitFor()
+  await editor.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await editor.waitFor({ state: 'hidden' })
+  assert.deepEqual(saved?.assignments[0]?.attachments.map(f => f.label), [file.label, 'Consigne.pdf', ...localFiles.map(f => f.name)])
+  assert.equal(saved?.assignments[0]?.text, '')
+  assert.deepEqual(saved?.attachments.map(f => f.label), [file.label, 'Simulation'])
 })

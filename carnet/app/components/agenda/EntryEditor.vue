@@ -484,7 +484,7 @@ async function persist(deleting = false, exchange = false) {
         if (original.additionalContents || extraBlocks.value.length) data.additionalContents = extraBlocks.value.map(b => b.block)
         data.assignments = assignments.value
           .map(row => ({ ...row, text: row.text.trim() }))
-          .filter(row => row.text)
+          .filter(row => row.text || row.attachments.length)
         data.homework = homeworkText(data.assignments)
       }
       if (filePrefix) {

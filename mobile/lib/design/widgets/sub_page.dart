@@ -11,6 +11,7 @@ class SubPage extends StatelessWidget {
     required this.title,
     required this.children,
     this.actions = const [],
+    this.footer,
   });
 
   /// Title shown in the header.
@@ -18,6 +19,9 @@ class SubPage extends StatelessWidget {
 
   /// Content of the scrolling body.
   final List<Widget> children;
+
+  /// Persistent action below the scrolling body, when needed.
+  final Widget? footer;
 
   /// Header actions shown after the title.
   final List<Widget> actions;
@@ -34,6 +38,7 @@ class SubPage extends StatelessWidget {
       ],
       suffixes: actions,
     ),
+    footer: footer,
     child: ListView(
       padding: const EdgeInsets.fromLTRB(4, 8, 4, 32),
       children: children,

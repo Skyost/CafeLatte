@@ -18,6 +18,7 @@ function dateText(value: unknown) {
 
 function blockText(block: Row) {
   const html = unwrap(block.descriptif)
+  if (block.descriptif == null && list(block.ListePieceJointe)?.length) return ''
   if (typeof html !== 'string') return
   return documentText(readFragment(html).ops)
 }

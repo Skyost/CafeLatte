@@ -75,13 +75,14 @@ class EventContent {
     final work = <String>[];
     for (final row in assignments) {
       final String text = row['text'] as String? ?? '';
-      if (text.trim().isEmpty) {
+      final List<Json> attachments = files(row);
+      if (text.trim().isEmpty && attachments.isEmpty) {
         continue;
       }
       final String? due = row['due'] as String?;
-      final List<Json> attachments = files(row);
       copiedWork.add({'text': text, 'due': ?due, 'attachments': attachments});
-      work.add([text + (due == null || due.isEmpty ? '' : ' · ${dueLabel(due)}'), ...labels(attachments)].join('\n'));
+      final String instructions = [if (text.isNotEmpty) text, if (due != null && due.isNotEmpty) dueLabel(due)].join(' · ');
+      work.add([if (instructions.isNotEmpty) instructions, ...labels(attachments)].join('\n'));
     }
     if (work.isNotEmpty) {
       paragraphs.add([translations.common.homework, ...work].join('\n'));

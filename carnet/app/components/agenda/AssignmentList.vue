@@ -65,21 +65,17 @@ onMounted(() => {
       >
         <Trash2 :size="16" />
       </button>
-      <details
+      <LessonAttachments
         v-if="!readOnly || task.attachments.length"
-        class="work-files"
-      >
-        <summary>Documents du devoir ({{ task.attachments.length }})</summary>
-        <LessonAttachments
-          v-model="task.attachments"
-          class="work-attachments"
-          :item-id="itemId"
-          :draft-prefix="draftPrefix"
-          :load-library="loadLibrary"
-          :read-only="readOnly"
-          @busy="emit('busy', $event)"
-        />
-      </details>
+        v-model="task.attachments"
+        class="work-attachments"
+        heading="Documents du devoir"
+        :item-id="itemId"
+        :draft-prefix="draftPrefix"
+        :load-library="loadLibrary"
+        :read-only="readOnly"
+        @busy="emit('busy', $event)"
+      />
     </div>
     <button
       v-if="!readOnly"
@@ -103,10 +99,6 @@ onMounted(() => {
 }
 
 .assignment-row {
-  .work-files {
-    grid-column: 1 / -1;
-  }
-
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem) auto;
   align-items: start;
@@ -118,8 +110,11 @@ onMounted(() => {
 }
 
 .work-attachments {
-  padding: .65rem 0 0;
+  grid-column: 1 / -1;
+  padding: .75rem 0 0;
   border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
   background: transparent;
 }
 

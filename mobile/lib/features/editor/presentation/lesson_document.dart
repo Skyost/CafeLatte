@@ -134,9 +134,13 @@ class LessonFiles extends StatefulWidget {
     required this.loadLibrary,
     required this.workspace,
     this.itemId,
+    this.heading,
     this.readOnly = false,
     required this.onBusy,
   });
+
+  /// Section title when these documents belong to a homework assignment.
+  final String? heading;
 
   /// Reads the shared provider catalogue when this lesson is linked.
   final LibraryAccess? loadLibrary;
@@ -194,7 +198,7 @@ class _LessonFilesState extends State<LessonFiles> {
     }
     final LibraryAccess? load = widget.loadLibrary;
     if (load != null) {
-      final Json? selection = await Navigator.push<Json>(
+      final List<Json>? selection = await Navigator.push<List<Json>>(
         context,
         MaterialPageRoute(
           builder: (_) => DocumentLibraryPage(links: links, load: load, selected: widget.rows),
@@ -204,7 +208,7 @@ class _LessonFilesState extends State<LessonFiles> {
         return;
       }
       if (selection.isNotEmpty) {
-        setState(() => widget.rows.add(selection));
+        setState(() => widget.rows.addAll(selection));
         return;
       }
     }
@@ -218,31 +222,36 @@ class _LessonFilesState extends State<LessonFiles> {
   Future<void> pick([int? i]) async {
     final Workspace w = widget.workspace;
     final Session session = w.session!;
-    final List<PlatformFile> files = await FilePicker.pickFiles();
-    if (files.isEmpty || !mounted) {
+    final List<PlatformFile> files = i == null ? await FilePicker.pickFiles() : [?await FilePicker.pickFile()];
+    if (files.isEmpty || !mounted || w.session != session) {
       return;
     }
-    final PlatformFile file = files.first;
-    if ((await file.length() ?? 0) > 8 * 1024 * 1024) {
-      throw FormatException(translations.editor.fileTooLarge);
+    if (i == null && widget.rows.length + files.length > 100) {
+      throw FormatException(translations.editor.tooManyDocuments);
     }
-    final Uint8List bytes = await file.xFile.readAsBytes();
-    if (bytes.length > 8 * 1024 * 1024) {
-      throw FormatException(translations.editor.fileTooLarge);
+    final List<Json> selected = [];
+    for (final PlatformFile file in files) {
+      if ((await file.length() ?? 0) > 8 * 1024 * 1024) {
+        throw FormatException(translations.editor.fileTooLarge);
+      }
+      final Uint8List bytes = await file.readAsBytes();
+      if (bytes.length > 8 * 1024 * 1024) {
+        throw FormatException(translations.editor.fileTooLarge);
+      }
+      if (bytes.isEmpty) {
+        throw FormatException(translations.editor.emptyFile);
+      }
+      if (!mounted || w.session != session) {
+        return;
+      }
+      final String id = sha256.convert(bytes).toString();
+      w.store.cacheFile(session.scope, id, bytes);
+      selected.add({'label': file.name, 'fileId': id});
     }
-    if (bytes.isEmpty) {
-      throw FormatException(translations.editor.emptyFile);
-    }
-    if (!mounted || w.session != session) {
-      return;
-    }
-    final id = sha256.convert(bytes).toString();
-    w.store.cacheFile(session.scope, id, bytes);
-    final Map<String, String> row = {'label': file.name, 'fileId': id};
     if (i == null) {
-      widget.rows.add(row);
+      widget.rows.addAll(selected);
     } else {
-      widget.rows[i] = row;
+      widget.rows[i] = selected.single;
     }
   }
 
@@ -343,7 +352,7 @@ class _LessonFilesState extends State<LessonFiles> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SectionLabel(text: translations.editor.documents),
+      SectionLabel(text: widget.heading ?? translations.editor.documents),
       if (reconnectPortal case final String school) ...[
         FAlert(
           icon: const Icon(FLucideIcons.triangleAlert),
@@ -403,14 +412,14 @@ class _LessonFilesState extends State<LessonFiles> {
             FButton(
               variant: FButtonVariant.outline,
               mainAxisSize: MainAxisSize.min,
-              onPress: busy ? null : () => run(() => choose(links: false)),
+              onPress: busy || widget.rows.length >= 100 ? null : () => run(() => choose(links: false)),
               prefix: const Icon(FLucideIcons.plus),
               child: Text(translations.editor.attachFile),
             ),
             FButton(
               variant: FButtonVariant.outline,
               mainAxisSize: MainAxisSize.min,
-              onPress: busy ? null : () => run(() => choose(links: true)),
+              onPress: busy || widget.rows.length >= 100 ? null : () => run(() => choose(links: true)),
               prefix: const Icon(FLucideIcons.plus),
               child: Text(translations.common.addLink),
             ),

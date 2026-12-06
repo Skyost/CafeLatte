@@ -14,7 +14,7 @@ import 'package:forui/forui.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
 
-/// Selects an existing PRONOTE resource or returns an empty map for a new file or link.
+/// Selects an existing PRONOTE resource or returns an empty selection for a new file or link.
 class DocumentLibraryPage extends StatefulWidget {
   /// Creates the picker for the open lesson.
   const DocumentLibraryPage({super.key, required this.links, required this.load, required this.selected});
@@ -42,6 +42,24 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
   bool sameSubject = false;
   bool includeProgressions = true;
   int limit = 20;
+
+  /// Multiple selection stays active while the teacher filters the catalogue.
+  bool multiple = false;
+  final Set<String> chosen = {};
+
+  /// Keep the one-tap path for a single file or collect several library IDs.
+  void choose(Json file) {
+    final String id = file['libraryId'] as String;
+    if (!multiple) {
+      Navigator.pop(context, [Map<String, dynamic>.from(file)]);
+    } else {
+      setState(() {
+        if (!chosen.remove(id)) {
+          chosen.add(id);
+        }
+      });
+    }
+  }
 
   /// Applies the lesson-relative filters to the catalogue, already sorted by recency.
   Iterable<Json> matches(Json data) {
@@ -75,13 +93,18 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
   /// Keep an already-attached resource identifiable and its management action accessible.
   FTile resourceTile(Json row, List<dynamic> original) {
     final Json file = row['attachment'] as Json;
-    final bool selected = isAttached(file, original);
+    final bool attached = isAttached(file, original);
+    final bool selected = chosen.contains(file['libraryId']);
     final List<String> details = [
       if (row['date'] case final String date) DateFormat.yMMMd('fr_FR').format(DateTime.parse(date)),
       if (widget.links) file['url'] as String,
     ];
     return FTile(
-      prefix: selected ? Icon(FLucideIcons.check, semanticLabel: translations.editor.libraryAttached) : Icon(widget.links ? FLucideIcons.link : FLucideIcons.fileText),
+      prefix: attached
+          ? Icon(FLucideIcons.check, semanticLabel: translations.editor.libraryAttached)
+          : multiple
+          ? Semantics(checked: selected, child: Icon(selected ? FLucideIcons.squareCheck : FLucideIcons.square))
+          : Icon(widget.links ? FLucideIcons.link : FLucideIcons.fileText),
       title: Text(file['label'] as String),
       subtitle: details.isEmpty ? null : Text(details.join(' · ')),
       suffix: row['manageable'] == true
@@ -91,7 +114,7 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
               onPress: () => manage(file),
             )
           : null,
-      onPress: selected ? null : () => Navigator.pop(context, Map<String, dynamic>.from(file)),
+      onPress: attached || (multiple && !selected && widget.selected.length + chosen.length >= 100) ? null : () => choose(file),
     );
   }
 
@@ -105,6 +128,8 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
     );
     if (mounted && result != null) {
       setState(() {
+        final Set<dynamic> available = (result['resources'] as List).map((r) => r['attachment']['libraryId']).toSet();
+        chosen.retainAll(available);
         library = Future.value(result);
       });
     }
@@ -126,11 +151,29 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
       final Iterable<Json> visible = limit == 0 ? found : found.take(limit);
       return SubPage(
         title: widget.links ? translations.common.addLink : translations.editor.attachFile,
+        footer: multiple
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: FButton(
+                  prefix: const Icon(FLucideIcons.paperclip),
+                  onPress: chosen.isEmpty || !result.hasData
+                      ? null
+                      : () {
+                          final List<Json> selected = [
+                            for (final Json row in (result.requireData['resources'] as List).cast<Json>())
+                              if (chosen.contains(row['attachment']['libraryId'])) Map<String, dynamic>.from(row['attachment'] as Json),
+                          ];
+                          Navigator.pop(context, selected);
+                        },
+                  child: Text(translations.editor.libraryJoin(count: chosen.length)),
+                ),
+              )
+            : null,
         children: [
           FButton(
             variant: .outline,
             prefix: Icon(widget.links ? FLucideIcons.link : FLucideIcons.upload),
-            onPress: () => Navigator.pop(context, <String, dynamic>{}),
+            onPress: () => Navigator.pop(context, <Json>[]),
             child: Text(widget.links ? translations.editor.libraryLink : translations.editor.libraryFiles),
           ),
           SectionLabel(text: translations.editor.libraryTitle),
@@ -138,15 +181,29 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
             hint: translations.common.search,
             control: FTextFieldControl.managed(onChange: (v) => setState(() => query = v.text)),
           ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FButton(
-              variant: .ghost,
-              mainAxisSize: MainAxisSize.min,
-              prefix: const Icon(FLucideIcons.slidersHorizontal),
-              onPress: () => setState(() => filters = !filters),
-              child: Text(translations.agenda.filters),
-            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              FButton(
+                variant: .ghost,
+                mainAxisSize: MainAxisSize.min,
+                prefix: const Icon(FLucideIcons.slidersHorizontal),
+                onPress: () => setState(() => filters = !filters),
+                child: Text(translations.agenda.filters),
+              ),
+              if (result.hasData && (multiple || found.isNotEmpty))
+                FButton(
+                  variant: .ghost,
+                  mainAxisSize: MainAxisSize.min,
+                  prefix: const Icon(FLucideIcons.listChecks),
+                  onPress: () => setState(() {
+                    multiple = !multiple;
+                    chosen.clear();
+                  }),
+                  child: Text(multiple ? translations.common.cancel : translations.editor.libraryMultiple),
+                ),
+            ],
           ),
           if (filters) ...[
             FCheckbox(label: Text(translations.editor.libraryClass), value: sameClass, onChange: (v) => setState(() => sameClass = v)),
