@@ -26,6 +26,22 @@ test('les catégories du cahier correspondent au cours et à chacun de ses conte
   assert.deepEqual(nativeJournal({}, 'seance'), {})
   assert.deepEqual(nativeJournal({ listeCahiersDeTexte: wrap([]) }, 'seance'), {})
 })
+
+test('un bloc sans catégorie explicite garde son identité et les types des autres blocs', () => {
+  for (const N of ['0', 0]) {
+    const result = read(journal([
+      { N: 'a', categorie: { _T: 24, V: { N, G: 0, libelleIcone: '' } } },
+      row('b', 'Construction', 'TP')
+    ]))
+    assert.deepEqual(result.categories, read(journal([
+      { N: 'a' }, row('b', 'Construction', 'TP')
+    ])).categories)
+    assert.deepEqual(result.categories?.map(b => b.name), ['Aucune', 'TP'])
+    assert.equal(categoryReadState(result, result.access, true), undefined)
+  }
+  const unidentified = read(journal([{ N: 'a', categorie: wrap({ N: '42', G: 0 }) }]))
+  assert.equal(categoryReadState(unidentified, unidentified.access, true), 'unknown')
+})
 test('un cahier introuvable laisse la préparation ouverte et conserve un verrou explicite', () => {
   const missing = read()
   assert.equal(journalIsReadOnly('unavailable'), false)
