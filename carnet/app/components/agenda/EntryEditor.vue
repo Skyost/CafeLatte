@@ -11,7 +11,7 @@ import { commonLessonCategories, lessonCategoryKey, type LessonCategory } from '
 import { assignmentsOf, homeworkText } from '#shared/assignments'
 import Button from 'openvue/button'
 import InputText from 'openvue/inputtext'
-import { CalendarClock, Check, Copy, NotebookPen, NotepadText, Plus, Repeat, Send, Trash2 } from '@lucide/vue'
+import { CalendarClock, Check, Copy, NotebookPen, Plus, Repeat, Send, Trash2 } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { errorText, formatDate, kindNames, localInput } from '~/utils/planner'
 import { copyOfEntry, defaultRepeatEnd, repeatedEntries } from '~/utils/repeat'
@@ -788,12 +788,7 @@ async function persist(deleting = false, exchange = false) {
           @copy="copyContent"
           @paste="pasteContent"
         >
-          <h3 class="form-section">
-            <NotepadText
-              :size="18"
-              aria-hidden="true"
-            /><label for="event-notes">Notes</label>
-          </h3>
+          <label for="event-notes">Notes</label>
         </EventContentActions>
         <textarea
           id="event-notes"
