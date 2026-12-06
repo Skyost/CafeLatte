@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { BookOpen, CalendarDays, FileUp, Link2, RefreshCw, Unlink } from '@lucide/vue'
+import type { PlannerItem } from '#shared/planner'
 import { isJournalBusy } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
 
+defineEmits<{ open: [item: PlannerItem] }>()
 const { signIn } = useCarnetLinks()
 const { mode, feedConnected, schoolCalendar, connectFeed, refreshFeed, disconnectFeed, importCalendar, acknowledgeError } = useWorkspace()
 const feedUrl = ref(''),
@@ -40,7 +42,10 @@ function upload(event: Event) {
 
 <template>
   <div class="pronote-settings">
-    <JournalConnection v-if="mode === 'account'" />
+    <JournalConnection
+      v-if="mode === 'account'"
+      @open="$emit('open', $event)"
+    />
     <div
       v-else
       class="connection-card"

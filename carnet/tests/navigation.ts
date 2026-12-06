@@ -1972,3 +1972,121 @@ test('Prochaine séance suit la vue, montre le travail attendu et ouvre le nouve
   await page.getByRole('button', { name: 'Période suivante' }).click()
   await card.waitFor({ state: 'detached' })
 })
+
+test('la fenêtre de publication compare les versions puis actualise le cahier dès la confirmation', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, timezoneId: 'Europe/Paris' })
+  await page.clock.setFixedTime(new Date('2026-12-08T14:10:00+01:00'))
+  const item = { id: 'seance', revision: 1, deleted: false, data: {
+    kind: 'lesson', title: 'Mathématiques', group: '5e 1', schoolId: 'college', fromFeed: true,
+    journalAccess: 'editable', start: '2026-12-08T14:06:00+01:00', end: '2026-12-08T14:59:00+01:00',
+    content: 'Construire deux triangles de même aire.', homework: ''
+  } }
+  const remote = 'Construire un triangle de 12 cm².'
+  let state = 'conflict'
+  const calls: string[] = []
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const req = route.request(), path = new URL(req.url()).pathname
+    const response = (json: unknown) => route.fulfill({ json })
+    if (path === '/api/items/seance') {
+      item.revision++
+      item.data = req.postDataJSON().data
+      return response({ item })
+    }
+    if (path === '/api/integrations/teacher' && req.method() === 'POST') {
+      const { action, preferCalendar } = req.postDataJSON()
+      if (action === 'warm') return response({})
+      if (!preferCalendar) calls.push(action)
+      if (action === 'write') state = 'equal'
+      return response({ provider: 'device', key: 'lecture', published: action === 'write', fields: {
+        content: { state, value: item.data.content }, homework: { state: 'equal' }
+      }, local: { content: item.data.content }, remote: { content: remote }, item })
+    }
+    if (path.startsWith('/api/integrations/journal/')) {
+      const action = path.split('/').at(-1)!
+      calls.push(action)
+      if (action === 'resolve') {
+        assert.deepEqual(req.postDataJSON(), { itemId: 'seance', revision: item.revision, remoteVersion: 'version-lue', choice: 'local' })
+        state = 'write'
+      }
+      if (action === 'seance') return response({ itemId: 'seance', revision: item.revision, remoteVersion: 'version-lue',
+        sections: [{ field: 'content', conflict: true, differences: [{ label: 'Texte', local: item.data.content, remote }] }]
+      })
+      return response(action === 'conflicts' ? { conflicts: [{ itemId: 'seance' }] } : { conflicts: Number(state === 'conflict') })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items: [item] },
+      '/api/integrations/teacher': { schools: [] }, '/api/integrations/pronote': { connected: false }
+    }
+    return response(responses[path] ?? {})
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: /Mathématiques/ }).first().click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Publier dans PRONOTE' }).click()
+  const modal = page.getByRole('dialog', { name: 'Publier dans PRONOTE' })
+  await modal.getByRole('table').waitFor()
+  assert.equal(await modal.getByRole('columnheader', { name: 'PRONOTE' }).count(), 1)
+  assert.ok(await modal.locator('mark').count() > 0)
+  assert.ok(!calls.includes('write'))
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.equal(await modal.locator('.mobile-source').first().isVisible(), true)
+  assert.ok(await modal.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await modal.getByRole('button', { name: 'Garder et publier ma version' }).click()
+  await modal.getByText('Séance publiée dans PRONOTE.', { exact: true }).waitFor()
+  assert.deepEqual(calls.slice(calls.indexOf('write')), ['write', 'sync'])
+})
+
+test('les deux actualisations relisent uniquement les séances signalées et conservent les vrais brouillons', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const lessons = ['Triangles', 'Fractions', 'Angles', 'Géométrie']
+  const portal = 'https://college.example.invalid/pronote/professeur.html'
+  const items = lessons.map(id => ({ id, revision: 1, deleted: false, data: {
+    kind: 'lesson', title: id, schoolId: 'college', schoolPortal: portal, start: new Date().toISOString()
+  } }))
+  const reads: string[] = []
+  const pending = new Set(lessons.slice(0, 3))
+  let calendars = 0, remoteMatches = false, reject = false
+  await page.route(new URL('/api/**', origin).href, (route) => {
+    const req = route.request(), path = new URL(req.url()).pathname
+    if (path === '/api/integrations/teacher' && req.method() === 'POST') {
+      const body = req.postDataJSON()
+      assert.equal(body.action, 'read')
+      assert.equal(body.nativeOnly, true)
+      reads.push(body.itemId)
+      if (reject) return route.fulfill({ status: 429, json: { data: { message: 'PRONOTE limite les lectures.' } } })
+      if (body.itemId !== 'Angles' || remoteMatches) pending.delete(body.itemId)
+      return route.fulfill({ json: { provider: 'device', fields: { content: { state: pending.has(body.itemId) ? 'write' : 'equal' } } } })
+    }
+    if (path.endsWith('/pronote/refresh')) calendars++
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items },
+      '/api/integrations/teacher': { native: true, schools: [{ portal, label: 'Collège' }], portal },
+      '/api/integrations/pronote': { connected: true, linkedSchool: true, lastRefresh: Date.now() },
+      '/api/integrations/pronote/refresh': { changed: 0 },
+      '/api/integrations/journal/sync': { status: 'ready', pending: pending.size, pendingItems: [...pending], conflicts: 0 }
+    }
+    return route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: 'Rafraîchir la liste des cours PRONOTE' }).click()
+  await page.getByText('Vos cours PRONOTE sont à jour.').waitFor()
+  assert.equal(calendars, 1)
+  assert.deepEqual(reads, lessons.slice(0, 3))
+  await page.getByRole('link', { name: 'PRONOTE', exact: true }).click()
+  const refresh = page.getByRole('button', { name: 'Actualiser le cahier' })
+  await page.getByRole('button', { name: /Angles.*Modification locale/ }).waitFor()
+  reject = true
+  await refresh.click()
+  await page.getByRole('alert').filter({ hasText: 'PRONOTE limite les lectures.' }).waitFor()
+  assert.deepEqual([...pending], ['Angles'])
+  reject = false
+  remoteMatches = true
+  await refresh.click()
+  await page.getByText('Votre cahier est à jour avec PRONOTE.').waitFor()
+  assert.equal(await page.getByRole('button', { name: /Modification locale/ }).count(), 0)
+  assert.deepEqual(reads, [...lessons.slice(0, 3), 'Angles', 'Angles'])
+  assert.equal(calendars, 1)
+})

@@ -66,14 +66,15 @@ async function readPublishedLesson(
   email: string,
   id: string,
   link: TeacherLink,
-  refreshFeed: boolean
+  refreshFeed: boolean,
+  nativeOnly = false
 ) {
   const [feed] = await db.rows<{ url: string, last_refresh: number }>(
     'SELECT url,last_refresh FROM teacher_links WHERE email=? AND identity=? AND url IS NOT NULL',
     email,
     link.identity
   )
-  if (!feed && !link.device) requireDevice(link.portal)
+  if ((!feed || nativeOnly) && !link.device) requireDevice(link.portal)
   let rateLimited = false
   async function readDirect() {
     const item = await journalItem(db, email, id)
@@ -82,11 +83,11 @@ async function readPublishedLesson(
     try {
       const direct = await exchangeDeviceJournal(event, db, email, link, item, { action: 'read' })
       if (direct) return direct
-      if (!feed) problem(409, 'La séance ne correspond plus au créneau de cet établissement.')
+      if (!nativeOnly && !feed) problem(409, 'La séance ne correspond plus au créneau de cet établissement.')
     }
     catch (error) {
       // A rejected device link must be renewed, so the reconnection is offered instead of a stale type.
-      if (!feed || (isError(error) && (error.data as { code?: string } | undefined)?.code === 'teacher_login_required')) throw error
+      if (nativeOnly || !feed || (isError(error) && (error.data as { code?: string } | undefined)?.code === 'teacher_login_required')) throw error
       if (import.meta.dev) console.warn('[pronote] Relecture du type impossible :', error)
       rateLimited = isError(error) && error.statusCode === 429
     }
@@ -94,6 +95,10 @@ async function readPublishedLesson(
   // The notebook refreshes the calendar on its own. Downloading it here only helps when the
   // direct read cannot place the lesson, for instance after it moved in PRONOTE.
   let direct = await readDirect()
+  if (!direct && nativeOnly) throw createError({
+    statusCode: 409,
+    data: { code: 'journal_unreadable', message: 'PRONOTE n’a pas permis de relire le cahier de cette séance.' }
+  })
   if (!direct && refreshFeed && feed && Date.now() - feed.last_refresh > 60000) {
     await limit(event, 'refresh-feed:' + email, 10, 600000)
     await syncFeed(event, email, feed.url, link)
@@ -177,7 +182,7 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
       return teacherDeviceResource(event, db, email, link, source.start, source.group || '', input.name)
     }
     if (input.action === 'read') {
-      const result = await readPublishedLesson(event, db, email, item.id, link, input.preferCalendar === true || !link.device)
+      const result = await readPublishedLesson(event, db, email, item.id, link, input.preferCalendar === true || !link.device, input.nativeOnly === true)
       // The read may update the lesson. Returning it lets the editor open without reloading the notebook.
       return { ...result, item: await journalItem(db, email, item.id) }
     }

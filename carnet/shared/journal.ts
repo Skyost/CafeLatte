@@ -1,3 +1,5 @@
+import type { TextOp } from './lesson-document.ts'
+
 /** Plain-text view of the two independently synchronized journal sections. */
 export interface JournalText {
   /** Content of the lesson as plain text. */
@@ -29,3 +31,19 @@ export function journalText(data: {
 export const journalFields = ['content', 'homework'] as const
 /** The section selected for synchronization or publication. */
 export type JournalField = (typeof journalFields)[number]
+
+/** One differing property, using editor operations when typography matters. */
+export interface JournalDifference {
+  label: string
+  local: string | TextOp[]
+  remote: string | TextOp[]
+}
+
+/** The stored versions actually displayed when a teacher chooses which one to keep. */
+export interface JournalComparison extends Pick<JournalConflict, 'itemId' | 'revision' | 'remoteVersion'> {
+  sections: {
+    field: JournalField
+    conflict: boolean
+    differences: JournalDifference[]
+  }[]
+}

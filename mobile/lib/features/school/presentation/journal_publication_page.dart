@@ -125,6 +125,10 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
       }
       outcome = result;
       conflict = found;
+      if (result.writeError case final Object error) {
+        notice = message(error);
+        reconnectPortal = error is ApiException ? error.reconnectPortal : null;
+      }
       // The read may have imported changes from PRONOTE into the lesson.
       await workspace.sync();
     } catch (error) {
@@ -180,12 +184,13 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
     final Object? connectPortal = reply['connectPortal'];
     final List<String> conflicting = journalFields.where((field) => result?.stateOf(field) == 'conflict').toList();
     final List<String> fields = journalFields.where((field) => result?.stateOf(field) != null).toList();
-    final bool allDone = fields.every((field) => result!.published.contains(field) || ['published', 'equal', 'pulled'].contains(result.stateOf(field)));
+    final bool allDone = fields.isNotEmpty && result!.unknownTypes.isEmpty && fields.every((field) => ['published', 'equal', 'pulled'].contains(result.stateOf(field)));
     final String summary = switch (result) {
       null => '',
       _ when readOnly || missing || connectPortal is String || conflicting.isNotEmpty => '',
       PublicationOutcome(declined: true) => translations.school.declined,
-      PublicationOutcome(:final published) when published.isNotEmpty => translations.school.lessonPublished,
+      PublicationOutcome(:final published) when published.isNotEmpty => allDone ? translations.school.lessonPublished : translations.school.publicationPartial,
+      _ when allDone && (reply['provider'] != 'device' || reply['publication'] == null) => translations.school.publicationNotConfirmed,
       _ when allDone => translations.school.alreadyPublished,
       _ => '',
     };
@@ -316,8 +321,8 @@ class _FieldStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String? state = outcome.stateOf(field);
-    final bool sent = outcome.published.contains(field);
-    final bool done = sent || ['published', 'equal', 'pulled'].contains(state);
+    final bool done = ['published', 'equal', 'pulled'].contains(state);
+    final bool sent = done && outcome.published.contains(field);
     final Object? reason = (outcome.reply['fields'] as Map?)?[field]?['reason'];
     return Row(
       crossAxisAlignment: .start,

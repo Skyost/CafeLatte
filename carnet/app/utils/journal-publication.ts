@@ -43,6 +43,8 @@ export interface PublicationOutcome {
   unknownTypes: string[]
   /** The teacher declined to publish the other drafts of the journal. */
   declined?: boolean
+  /** Later write failed after another section had already been confirmed. */
+  writeError?: Error
 }
 
 type Request = <T>(body: Record<string, unknown>) => Promise<T>
@@ -60,7 +62,7 @@ export async function publishLesson(
 ): Promise<PublicationOutcome> {
   const read = () => {
     progress('read')
-    return request<JournalReply>({ action: 'read', itemId })
+    return request<JournalReply>({ action: 'read', itemId, nativeOnly: true })
   }
   let reply = await read()
   const types: string[] = [], unknownTypes: string[] = [], tried = new Set<string>()
@@ -96,15 +98,23 @@ export async function publishLesson(
   for (const field of journalFields) {
     if (!ready(field)) continue
     progress(field)
-    reply = await request<JournalReply>({
-      action: 'write',
-      itemId,
-      field,
-      publishWholeJournal: whole && reply.fields[field]!.whole === true,
-      key: reply.key,
-      value: reply.fields[field]!.value,
-      expected: reply.remote[field]
-    })
+    try {
+      const after = await request<JournalReply>({
+        action: 'write',
+        itemId,
+        field,
+        publishWholeJournal: whole && reply.fields[field]!.whole === true,
+        key: reply.key,
+        value: reply.fields[field]!.value,
+        expected: reply.remote[field]
+      })
+      if (!after.published) throw new Error('PRONOTE n’a pas confirmé la publication. Relisez la séance.')
+      reply = after
+    }
+    catch (error) {
+      if (!published.length || !(error instanceof Error)) throw error
+      return { reply, published, types, unknownTypes, writeError: error }
+    }
     published.push(field)
   }
   return { reply, published, types, unknownTypes }

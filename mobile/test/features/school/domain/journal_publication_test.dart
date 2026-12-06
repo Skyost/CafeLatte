@@ -36,14 +36,22 @@ void main() {
         'content': {'state': 'write', 'value': 'Nouveau'},
         'homework': {'state': 'write', 'value': 'Exercice 3'},
       }),
-      reply('k4', {
-        'content': {'state': 'equal'},
-        'homework': {'state': 'write', 'value': 'Exercice 3'},
-      }),
-      reply('k5', {
-        'content': {'state': 'equal'},
-        'homework': {'state': 'equal'},
-      }),
+      reply(
+        'k4',
+        {
+          'content': {'state': 'equal'},
+          'homework': {'state': 'write', 'value': 'Exercice 3'},
+        },
+        {'published': true},
+      ),
+      reply(
+        'k5',
+        {
+          'content': {'state': 'equal'},
+          'homework': {'state': 'equal'},
+        },
+        {'published': true},
+      ),
     ];
     final List<PublicationStep> steps = [];
     final PublicationOutcome outcome = await publishLesson(
@@ -101,9 +109,13 @@ void main() {
         'options': ['Cours'],
         'key': 'k2',
       },
-      reply('k3', {
-        'content': {'state': 'equal'},
-      }),
+      reply(
+        'k3',
+        {
+          'content': {'state': 'equal'},
+        },
+        {'published': true},
+      ),
     ];
     final PublicationOutcome outcome = await publishLesson(
       request: (body) async {
@@ -117,6 +129,31 @@ void main() {
     check(outcome.unknownTypes).deepEquals(['Évaluation']);
     check(outcome.published).deepEquals(['content']);
     check(keys[2]).equals('k2');
+  });
+
+  test('keeps the confirmed content when PRONOTE does not confirm the homework', () async {
+    final Json ready = {'state': 'write'};
+    final List<Json> replies = [
+      reply('first', {'content': ready, 'homework': ready}),
+      reply(
+        'second',
+        {
+          'content': {'state': 'equal'},
+          'homework': ready,
+        },
+        {'published': true},
+      ),
+      reply('last', {'homework': ready}),
+    ];
+    final PublicationOutcome outcome = await publishLesson(
+      request: (_) async => replies.removeAt(0),
+      itemId: 'seance',
+      drafts: {},
+      confirmWhole: () async => true,
+    );
+    check(outcome.published).deepEquals(['content']);
+    check(outcome.writeError).isNotNull();
+    check(outcome.stateOf('homework')).equals('write');
   });
 
   test('sends nothing for a locked journal or one changed on both sides', () async {

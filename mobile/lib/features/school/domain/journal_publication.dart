@@ -29,6 +29,7 @@ class PublicationOutcome {
     required this.types,
     required this.unknownTypes,
     this.declined = false,
+    this.writeError,
   });
 
   /// Last reply of the server, describing each section.
@@ -42,6 +43,9 @@ class PublicationOutcome {
 
   /// Prepared types that the school does not offer.
   final List<String> unknownTypes;
+
+  /// Error from a later write after another section was confirmed.
+  final Object? writeError;
 
   /// Whether the teacher declined to publish the other drafts of the journal.
   final bool declined;
@@ -62,7 +66,7 @@ Future<PublicationOutcome> publishLesson({
 }) async {
   Future<Json> read() {
     progress?.call(PublicationStep.read);
-    return request({'action': 'read', 'itemId': itemId});
+    return request({'action': 'read', 'itemId': itemId, 'nativeOnly': true});
   }
 
   Json reply = await read();
@@ -128,15 +132,26 @@ Future<PublicationOutcome> publishLesson({
       continue;
     }
     progress?.call(field == 'content' ? PublicationStep.content : PublicationStep.homework);
-    reply = await request({
-      'action': 'write',
-      'itemId': itemId,
-      'field': field,
-      'publishWholeJournal': whole && status?['whole'] == true,
-      'key': reply['key'],
-      'value': status?['value'],
-      'expected': (reply['remote'] as Map?)?[field],
-    });
+    try {
+      final Json after = await request({
+        'action': 'write',
+        'itemId': itemId,
+        'field': field,
+        'publishWholeJournal': whole && status?['whole'] == true,
+        'key': reply['key'],
+        'value': status?['value'],
+        'expected': (reply['remote'] as Map?)?[field],
+      });
+      if (after['published'] != true) {
+        throw StateError(translations.school.publicationNotConfirmed);
+      }
+      reply = after;
+    } catch (error) {
+      if (published.isEmpty) {
+        rethrow;
+      }
+      return PublicationOutcome(reply: reply, published: published, types: types, unknownTypes: unknownTypes, writeError: error);
+    }
     published.add(field);
   }
   return PublicationOutcome(reply: reply, published: published, types: types, unknownTypes: unknownTypes);

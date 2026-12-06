@@ -1830,8 +1830,8 @@ class AppLocalizations$school$fr {
   /// fr: 'Garder et publier ma version'
   String get keepMine => 'Garder et publier ma version';
 
-  /// fr: 'Garder la version PRONOTE'
-  String get keepPronote => 'Garder la version PRONOTE';
+  /// fr: 'Publier la version PRONOTE'
+  String get keepPronote => 'Publier la version PRONOTE';
 
   /// fr: 'Conservé dans Café Latte'
   String get keptInCafeLatte => 'Conservé dans Café Latte';
@@ -1887,6 +1887,12 @@ class AppLocalizations$school$fr {
 
   /// fr: 'Impossible d’ouvrir le portail de votre établissement.'
   String get portalFailed => 'Impossible d’ouvrir le portail de votre établissement.';
+
+  /// fr: 'PRONOTE n’a pas confirmé la publication. Relisez la séance.'
+  String get publicationNotConfirmed => 'PRONOTE n’a pas confirmé la publication. Relisez la séance.';
+
+  /// fr: 'Publication partielle. Consultez le détail des rubriques ci-dessus.'
+  String get publicationPartial => 'Publication partielle. Consultez le détail des rubriques ci-dessus.';
 
   /// fr: 'Date de publication dans PRONOTE : {publication}.'
   String publicationDate({required Object publication}) => 'Date de publication dans PRONOTE : ${publication}.';
@@ -2761,7 +2767,7 @@ extension on AppLocalizations {
           'school.journalReadOnly' => 'Cahier en lecture seule',
           'school.journalReadOnlyHint' => 'La saisie du cahier est verrouillée dans PRONOTE pour ce créneau. Votre préparation reste dans Café Latte.',
           'school.keepMine' => 'Garder et publier ma version',
-          'school.keepPronote' => 'Garder la version PRONOTE',
+          'school.keepPronote' => 'Publier la version PRONOTE',
           'school.keptInCafeLatte' => 'Conservé dans Café Latte',
           'school.lessonPublished' => 'Séance publiée dans PRONOTE.',
           'school.linkHint' => 'La liaison est facultative. Le serveur Café Latte conserve un jeton chiffré pour publier vos séances dans le cahier de textes. Café Latte est indépendant d’Index Éducation, éditeur de PRONOTE.',
@@ -2780,6 +2786,8 @@ extension on AppLocalizations {
           'school.pinRequired' => 'Indiquez votre PIN de sécurité.',
           'school.portal' => 'Code UAI ou adresse du portail PRONOTE',
           'school.portalFailed' => 'Impossible d’ouvrir le portail de votre établissement.',
+          'school.publicationNotConfirmed' => 'PRONOTE n’a pas confirmé la publication. Relisez la séance.',
+          'school.publicationPartial' => 'Publication partielle. Consultez le détail des rubriques ci-dessus.',
           'school.publicationDate' => ({required Object publication}) => 'Date de publication dans PRONOTE : ${publication}.',
           'school.publishAll' => 'Tout publier',
           'school.publishAllDescription' => 'Ce cahier PRONOTE contient d’autres éléments en brouillon. Ils seront publiés en même temps que cette séance.',

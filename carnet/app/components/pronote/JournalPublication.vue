@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, CircleAlert, Minus } from '@lucide/vue'
-import { journalFields, type JournalConflict, type JournalField } from '#shared/journal'
+import { journalFields, type JournalComparison, type JournalField } from '#shared/journal'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import { isJournalBusy } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
@@ -8,14 +8,15 @@ import { publishLesson, type PublicationOutcome, type PublicationStep } from '~/
 
 const props = defineProps<{ itemId: string }>()
 const emit = defineEmits<{ close: [] }>()
-const { items, accountRequest, reloadItems, resolveConflict, acknowledgeError } = useWorkspace()
+const { items, accountRequest, syncJournal, resolveConflict, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const item = computed(() => items.value.find(i => i.id === props.itemId))
 const outcome = ref<PublicationOutcome>(),
   step = ref<PublicationStep>(),
-  conflict = ref<JournalConflict>(),
+  comparison = shallowRef<JournalComparison>(),
   busy = ref(false),
   message = ref(''),
+  refreshWarning = ref(''),
   failed = ref(false),
   reconnectPortal = ref<string>()
 const steps: Record<PublicationStep, string> = {
@@ -41,10 +42,11 @@ const readOnly = computed(() => journalIsReadOnly(reply.value?.journalAccess))
 const rows = computed(() => journalFields.flatMap((field) => {
   const status = reply.value?.fields[field]
   if (!status) return []
-  const sent = outcome.value!.published.includes(field)
+  const done = ['published', 'equal', 'pulled'].includes(status.state)
+  const sent = done && outcome.value!.published.includes(field)
   return [{
     field,
-    done: sent || ['published', 'equal', 'pulled'].includes(status.state),
+    done,
     text: sent ? 'Publié dans PRONOTE' : status.reason || states[status.state] || status.state
   }]
 }))
@@ -52,8 +54,10 @@ const conflicting = computed(() => journalFields.filter(field => reply.value?.fi
 const summary = computed(() => {
   if (!outcome.value || readOnly.value || reply.value?.journalMissing || reply.value?.connectPortal || conflicting.value.length) return ''
   if (outcome.value.declined) return 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été publiés.'
-  if (outcome.value.published.length) return 'Séance publiée dans PRONOTE.'
-  return rows.value.every(row => row.done) ? 'La séance est déjà à jour dans PRONOTE.' : ''
+  const complete = rows.value.length > 0 && rows.value.every(row => row.done) && !outcome.value.unknownTypes.length
+  if (outcome.value.published.length) return complete ? 'Séance publiée dans PRONOTE.' : 'Publication partielle. Consultez le détail des rubriques ci-dessus.'
+  if (complete && (reply.value?.provider !== 'device' || !reply.value.publication)) return 'Aucune publication confirmée pour cette séance.'
+  return complete ? 'La séance est déjà à jour dans PRONOTE.' : ''
 })
 
 // Saving the lesson starts a journal synchronization, which holds the account's PRONOTE lock for a moment.
@@ -74,7 +78,9 @@ async function publish() {
   message.value = ''
   failed.value = false
   reconnectPortal.value = undefined
-  conflict.value = undefined
+  comparison.value = undefined
+  refreshWarning.value = ''
+  outcome.value = undefined
   try {
     outcome.value = await publishLesson(
       teacherRequest,
@@ -88,31 +94,39 @@ async function publish() {
       }),
       (current) => { step.value = current }
     )
+    if (outcome.value.writeError) throw outcome.value.writeError
     if (conflicting.value.length) {
-      const { conflicts } = await accountRequest<{ conflicts: JournalConflict[] }>('integrations/journal/conflicts')
-      conflict.value = conflicts.find(c => c.itemId === props.itemId)
+      const compared = await accountRequest<JournalComparison>('integrations/journal/comparison/' + encodeURIComponent(props.itemId))
+      const sections = compared.sections.filter(section => section.conflict)
+      if (sections.length) comparison.value = { ...compared, sections }
+      else message.value = 'Les versions ont changé depuis la lecture. Relisez la séance.'
     }
   }
   catch (error) {
-    outcome.value = undefined
     acknowledgeError(error)
     failed.value = !isJournalBusy(error)
     reconnectPortal.value = teacherReconnectPortal(error)
     message.value = errorText(error)
   }
   finally {
+    // Update both the lesson and the pending/conflict counters before closing this publication.
+    try {
+      await syncJournal()
+    }
+    catch (error) {
+      acknowledgeError(error)
+      refreshWarning.value = 'Le bilan du carnet n’a pas pu être actualisé. Vous pourrez le rafraîchir dans PRONOTE.'
+    }
     step.value = undefined
     busy.value = false
   }
-  // The read may have imported changes from PRONOTE into the lesson.
-  await reloadItems().catch(() => {})
 }
 async function keep(choice: 'local' | 'remote') {
-  if (!conflict.value || busy.value) return
+  if (!comparison.value || busy.value) return
   busy.value = true
   message.value = ''
   try {
-    await resolveConflict(conflict.value, choice)
+    await resolveConflict(comparison.value, choice)
   }
   catch (error) {
     acknowledgeError(error)
@@ -133,6 +147,7 @@ onMounted(publish)
   <LatteDialog
     :visible="true"
     title="Publier dans PRONOTE"
+    :wide="Boolean(conflicting.length)"
     @update:visible="!busy && emit('close')"
   >
     <p>
@@ -201,18 +216,13 @@ onMounted(publish)
         <h3 id="publication-conflict-title">
           Deux versions différentes
         </h3>
-        <p>La séance a été modifiée dans PRONOTE depuis votre dernière publication. Choisissez la version à garder.</p>
+        <p>Choisissez la version à publier pour les rubriques à départager.</p>
+        <JournalComparisonView
+          v-if="comparison"
+          :comparison="comparison"
+        />
         <div
-          v-for="field in conflicting"
-          :key="field"
-          class="versions"
-        >
-          <h4>{{ fieldNames[field] }}</h4>
-          <p><b>PRONOTE</b>{{ (conflict?.remote ?? reply.remote)[field] || 'Vide' }}</p>
-          <p><b>Café Latte</b>{{ (conflict?.local ?? reply.local)[field] || 'Vide' }}</p>
-        </div>
-        <div
-          v-if="conflict"
+          v-if="comparison"
           class="actions"
         >
           <button
@@ -220,7 +230,7 @@ onMounted(publish)
             class="button"
             @click="keep('remote')"
           >
-            Garder la version PRONOTE
+            Publier la version PRONOTE
           </button>
           <button
             type="button"
@@ -230,9 +240,6 @@ onMounted(publish)
             Garder et publier ma version
           </button>
         </div>
-        <p v-else>
-          Départagez les deux versions dans Mon compte, puis publiez de nouveau.
-        </p>
       </section>
     </template>
     <ActionFeedback
@@ -244,6 +251,7 @@ onMounted(publish)
         :portal="reconnectPortal"
       />
     </ActionFeedback>
+    <ActionFeedback :message="refreshWarning" />
     <div class="dialog-actions">
       <button
         v-if="!busy && (message || outcome?.declined || outcome?.unknownTypes.length)"
@@ -310,21 +318,6 @@ onMounted(publish)
 
   h3, h4 {
     margin: 0;
-  }
-
-  .versions {
-    display: grid;
-    gap: .5rem;
-  }
-
-  .versions p {
-    display: grid;
-    margin: 0;
-    padding: .6rem .75rem;
-    border-radius: 6px;
-    background: var(--paper);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
   }
 
   .actions {

@@ -20,7 +20,7 @@ test('une publication applique le type préparé puis envoie chaque section avec
     { confirmed: true },
     reply('k3', { content: { state: 'write', value: 'Nouveau' }, homework: { state: 'write', value: 'Exercice 3' } },
       { categories: [{ ...block, name: 'Activité' }] }),
-    reply('k4', { content: { state: 'equal' }, homework: { state: 'write', value: 'Exercice 3' } }),
+    reply('k4', { content: { state: 'equal' }, homework: { state: 'write', value: 'Exercice 3' } }, { published: true }),
     reply('k5', { content: { state: 'equal' }, homework: { state: 'equal' } }, { published: true })
   ]
   const steps: string[] = []
@@ -91,4 +91,17 @@ test('aucun envoi n’est tenté sur un cahier verrouillé ou à départager', a
     assert.equal(count, 1)
     assert.deepEqual(outcome.published, [])
   }
+})
+
+test('une seconde rubrique non confirmée conserve le résultat de la première', async () => {
+  const write = { state: 'write' }
+  const answers = [
+    reply('k1', { content: write, homework: write }),
+    reply('k2', { content: { state: 'equal' }, homework: write }, { published: true }),
+    reply('k3', { homework: write })
+  ]
+  const outcome = await publishLesson(async <T>() => answers.shift() as T, 'lecon', {}, async () => true)
+  assert.deepEqual(outcome.published, ['content'])
+  assert.match(outcome.writeError!.message, /pas confirmé/)
+  assert.equal(outcome.reply.fields.homework?.state, 'write')
 })

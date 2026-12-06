@@ -382,9 +382,23 @@ export function publicationMatches(
   return !remaining.length
 }
 
-/** Detect when publishing this field would also expose a different draft. */
-export function publishesOtherDrafts(page: DeviceJournalPage, field: keyof Section) {
-  if (page.publication) return false
+/** Whether the journal already has an effective publication date in the instance's time zone. */
+export function alreadyVisible(page: DeviceJournalPage, today: string) {
+  const date = assignmentDate(page.publication)
+  return Boolean(date && date <= today)
+}
+
+/** Pick an existing nonempty section to publish when no content edits are needed. */
+export function draftSection(page: DeviceJournalPage): keyof Section | undefined {
+  if (!page.journal.N || page.journal.verrouille !== false || !page.assignments) return
+  const parts = readSection(page)
+  if (parts.content.some(b => b.title || b.attachments.length || b.ops.some(o => o.insert.trim()))) return 'content'
+  if (parts.homework.some(w => w.text.trim() || w.attachments?.length)) return 'homework'
+}
+
+/** Detect when making this field visible today would also expose other material. */
+export function publishesOtherDrafts(page: DeviceJournalPage, field: keyof Section, today: string) {
+  if (alreadyVisible(page, today)) return false
   const parts = readSection(page)
   return (
     (field === 'content'
@@ -408,26 +422,31 @@ export async function publishSection(options: {
   save: (change: Row, files: Row[]) => Promise<unknown>
 }) {
   const { page, field, desired } = options
-  if (page.journal.verrouille !== false || (publishesOtherDrafts(page, field) && !options.whole))
+  const today = assignmentDate(options.today)
+  if (!today || (value(page.journal.datePublication) && !assignmentDate(page.publication))) throw Error('Date de publication invalide.')
+  if (page.journal.verrouille !== false || (publishesOtherDrafts(page, field, today) && !options.whole))
     throw Error('La publication de ce cahier nécessite une confirmation.')
   const plan = sectionChange(page, field, desired, options.categories ?? new Map())
-  if (!plan.edits.length) throw Error('Aucune modification à publier.')
+  const visible = alreadyVisible(page, today)
+  if (!plan.edits.length) {
+    if (visible || draftSection(page) !== field) throw Error('Aucune modification à publier.')
+    if (!sameSection(field, desired, readSection(page)[field])) throw Error('Les versions de cette rubrique diffèrent encore.')
+  }
   for (const f of plan.uploads) f.row.IDFichier = await options.upload(f.fileId, f.name)
   const fresh = await options.read()
   if (!fresh || !same([fresh.journal, fresh.nextDue], [page.journal, page.nextDue]) || !(await options.current()))
     return { status: 'changed' as const }
   const j = page.journal
-  const publishedOn = assignmentDate(page.publication || options.today)
-  if (!publishedOn) throw Error('Date de publication invalide.')
+  const publishedOn = visible ? assignmentDate(page.publication)! : today
   await options.save(
     {
       N: j.N || -1,
       E: j.N ? 2 : 1,
       Publie: true,
-      DatePublication: page.publication ? j.datePublication : dateValue(publishedOn),
+      DatePublication: visible ? j.datePublication : dateValue(publishedOn),
       commentairePrive: j.commentairePrive,
       noteProchaineSeance: j.noteProchaineSeance,
-      [field === 'content' ? 'Contenus' : 'ListeTravauxAFaire']: plan.edits
+      ...(plan.edits.length && { [field === 'content' ? 'Contenus' : 'ListeTravauxAFaire']: plan.edits })
     },
     plan.documents
   )

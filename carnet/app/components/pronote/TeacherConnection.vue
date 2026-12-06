@@ -5,7 +5,7 @@ import type { TeacherQr } from '#shared/teacher-qr'
 import { isJournalBusy } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
 
-const { accountRequest, reloadItems, feedConnected, schoolCalendar } = useWorkspace()
+const { accountRequest, reloadItems, refreshFeed, feedConnected, schoolCalendar, acknowledgeError } = useWorkspace()
 const route = useRoute()
 type State = {
   entPortals?: EntPortal[]
@@ -122,12 +122,8 @@ async function action(kind: 'pair' | 'calendar' | 'unlink') {
           || 'Compte professeur relié. ' + (result.changed || 0) + ' cours ajouté(s) ou actualisé(s).'
     }
     else if (kind === 'calendar') {
-      const result = await accountRequest<{ changed: number }>('integrations/pronote/refresh', 'POST', {
-        force: true,
-        portal: selected.value
-      })
-      await reloadItems()
-      message.value = result.changed + ' cours ajouté(s) ou actualisé(s).'
+      const changed = await refreshFeed(true, selected.value)
+      message.value = changed + ' cours ajouté(s) ou actualisé(s).'
     }
     else {
       await accountRequest('integrations/teacher', 'POST', { action: 'unlink', portal: selected.value })
@@ -138,6 +134,7 @@ async function action(kind: 'pair' | 'calendar' | 'unlink') {
     }
   }
   catch (e) {
+    acknowledgeError(e)
     failed.value = !isJournalBusy(e)
     if (failed.value) {
       if (kind === 'pair' && challenge.value) clearSecrets()

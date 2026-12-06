@@ -8,6 +8,7 @@ import {
 } from '../server/pronote/pawnote.ts'
 import { changeDeviceCategory, deviceJournalPage, schoolCategories } from '../server/pronote/device-journal.ts'
 import {
+  draftSection,
   publicationMatches,
   publishesOtherDrafts,
   publishSection,
@@ -15,6 +16,7 @@ import {
   sectionChange
 } from '../server/pronote/journal-parts.ts'
 import { reconcileNativeParts } from '../server/utils/journal-observation.ts'
+import { journalDifferences } from '../server/pronote/journal-differences.ts'
 import { documentHtml, documentText, plainDocument, readFragment } from '../shared/lesson-document.ts'
 import { lessonCategoryKey } from '../shared/lesson-categories.ts'
 import type { JournalBlock } from '../shared/journal-blocks.ts'
@@ -54,6 +56,15 @@ const fixture = (contents: unknown[], work: unknown[] = [], extra = {}) => ({
 const response = (journal: ReturnType<typeof fixture>) =>
   ({ DateTravailAFaire: date, listeCahiersDeTexte: typed([journal]) })
 const read = (j: ReturnType<typeof fixture>) => deviceJournalPage(response(j), course.id)!
+
+test('la comparaison distingue une mise en forme et deux liens portant le même nom', () => {
+  const block = { title: 'Cours', ops: plainDocument('Triangles'), attachments: [{ label: 'Fiche', url: 'https://exemple.fr/a' }] }
+  const local = { ...block, ops: readFragment('<p><b>Triangles</b></p>').ops, attachments: [{ label: 'Fiche', url: 'https://exemple.fr/b' }] }
+  const rows = journalDifferences('content', [local], [block])
+  assert.deepEqual(rows.map(row => row.label), ['Mise en forme', 'Document 1 · Destination'])
+  assert.deepEqual(rows[1], { label: 'Document 1 · Destination', local: 'https://exemple.fr/b', remote: 'https://exemple.fr/a' })
+  assert.deepEqual(journalDifferences('homework', [{ text: 'Lire', due: '2026-12-08' }], [{ text: 'Lire', due: '08/12/2026' }]), [])
+})
 
 test('la relecture du cahier corrige les sauts doublés entre paragraphes sans publier', () => {
   const labels = ['Exercice', 'Cours', 'Exercices']
@@ -170,6 +181,38 @@ test('le compte professeur publie puis relit le contenu par le protocole du cahi
   assert.deepEqual(calls, ['PageSaisieCahierDeTextes', 'PageSaisieCahierDeTextes', 'SaisieCahierDeTextes', 'PageSaisieCahierDeTextes'])
 })
 
+test('un brouillon identique ou programmé devient visible aujourd’hui sans réécrire ses contenus', async () => {
+  for (const scheduled of [undefined, typed('28/11/2026 0:0:0', 7)]) {
+    let page = read(fixture([original], [], { datePublication: scheduled }))
+    const field = draftSection(page)!
+    assert.equal(field, 'content')
+    const desired = readSection(page)[field]
+    let writes = 0
+    const saved = await publish(page, desired, field, '2026-11-23', async () => page, async (edit) => {
+      writes++
+      assert.equal(edit.Publie, true)
+      assert.deepEqual(edit.DatePublication, date)
+      assert.ok(!('Contenus' in edit) && !('ListeTravauxAFaire' in edit))
+      page = read(fixture([original], [], { datePublication: edit.DatePublication }))
+    })
+    assert.equal(saved.status, 'confirmed')
+    assert.equal(writes, 1)
+    await assert.rejects(() => publish(page, desired, field, '2026-11-23', async () => page, async () => assert.fail()), /Aucune modification/)
+  }
+  assert.equal(draftSection(read(fixture([], [], { datePublication: undefined }))), undefined)
+  assert.equal(draftSection(read(fixture([], [homework], { datePublication: undefined }))), 'homework')
+  const later = read(fixture([original], [homework], { datePublication: typed('28/11/2026', 7) }))
+  assert.ok(publishesOtherDrafts(later, 'content', '2026-11-23'))
+  await assert.rejects(() => publish(later, readSection(later).content, 'content', '2026-11-23',
+    async () => later, async () => assert.fail()), /confirmation/)
+  const staysDraft = read(fixture([original], [], { datePublication: undefined }))
+  const ignored = await publish(staysDraft, readSection(staysDraft).content, 'content', '2026-11-23', async () => staysDraft, async () => {})
+  assert.equal(ignored.status, 'unconfirmed')
+  const multiple = read(fixture([original, { ...original, N: 'b2' }], [], { datePublication: undefined }))
+  await assert.rejects(() => publish(multiple, readSection(multiple).content.reverse(), 'content', '2026-11-23',
+    async () => multiple, async () => assert.fail()), /rubrique diffèrent encore/)
+})
+
 test('un créneau verrouillé ou ambigu, les contenus multiples et les devoirs ciblés restent protégés', () => {
   const j = fixture([original], [homework])
   assert.equal(read({ ...j, verrouille: true }), undefined)
@@ -183,7 +226,7 @@ test('un créneau verrouillé ou ambigu, les contenus multiples et les devoirs c
   assert.equal(sectionChange(rich, 'content', edited(rich)).edits.length, 1)
   const targeted = read(fixture([], [{ ...homework, estPourTous: false }]))
   assert.throws(() => sectionChange(targeted, 'homework', []))
-  assert.ok(publishesOtherDrafts(read(fixture([original], [homework], { datePublication: undefined })), 'content'))
+  assert.ok(publishesOtherDrafts(read(fixture([original], [homework], { datePublication: undefined })), 'content', '2026-11-23'))
   const work = readSection(read(j)).homework
   assert.deepEqual(sectionChange(read(j), 'homework', [{ ...work[0]!, due: '30/11/2026' }]).edits[0]!.Date, typed('30/11/2026 0:0:0', 7))
 })

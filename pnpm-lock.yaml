@@ -281,6 +281,9 @@ importers:
       '@sentry/core':
         specifier: ^11.16.0
         version: 11.16.0
+      diff:
+        specifier: ^9.0.0
+        version: 9.0.0
       entities:
         specifier: 9.0.0
         version: 9.0.0

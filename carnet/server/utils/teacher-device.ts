@@ -1,4 +1,4 @@
-import { publishesOtherDrafts, publishSection, readSection, sectionChange } from '../pronote/journal-parts'
+import { alreadyVisible, draftSection, publishesOtherDrafts, publishSection, readSection, sectionChange } from '../pronote/journal-parts'
 import {
   changeDeviceCategory,
   deviceJournalPage,
@@ -241,6 +241,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       school.identity, item.id, source.start, page.journal, page.nextDue, local.revision
     ])).then(hash => 'device:' + hash)
 
+    const today = Temporal.Now.plainDateISO(instanceConfig(event).calendar.timezone).toString()
     async function compare(page: DeviceJournalPage) {
       const remote = readSection(page)
       const metadata = nativeJournal({
@@ -264,7 +265,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
           const current = await journalItem(db, email, item.id)
           try {
             sectionChange(page, field, localParts(current.data, field))
-            fields[field] = { ...status, whole: publishesOtherDrafts(page, field) }
+            fields[field] = { ...status, whole: publishesOtherDrafts(page, field, today) }
           }
           catch (e) { fields[field] = { state: 'nativeManual', reason: (e as Error).message } }
         }
@@ -274,6 +275,11 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       if (metadata.categories) applyLessonCategories(data, metadata.categories)
       if (JSON.stringify(data) !== JSON.stringify(latest.data)) latest = await storeItem(db, email, item.id, latest.revision, false, data)
       const summary = (field: JournalField) => nativeSummary(field, localParts(latest.data, field))
+      // The text can already match a draft or a scheduled journal. An explicit write still has to make it visible.
+      if (!alreadyVisible(page, today) && journalFields.every(field => ['equal', 'pulled'].includes(fields[field]!.state))) {
+        const field = draftSection(page)
+        if (field) fields[field] = { state: 'write', value: summary(field), whole: publishesOtherDrafts(page, field, today) }
+      }
       return {
         latest,
         reply: {
@@ -343,8 +349,6 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
     if (reply.key !== input.key || !journalFields.includes(field) || reply.fields[field]?.state !== 'write'
       || reply.fields[field]?.value !== input.value || input.expected !== reply.remote[field])
       problem(409, 'Les versions ont changé. Comparez de nouveau la séance.')
-    const zone = instanceConfig(event).calendar.timezone
-    const today = Temporal.Now.plainDateISO(zone)
     const desired = localParts(latest.data, field)
     if (reply.fields[field]?.whole && input.publishWholeJournal !== true)
       problem(409, 'Confirmez la publication des autres éléments du brouillon.')
@@ -355,7 +359,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       categories: field === 'content' && desired.some(b => !b.id && 'plannedCategory' in b && b.plannedCategory)
         ? schoolCategories(await sdk.teacherJournalCategories(session))
         : undefined,
-      today: today.toString(),
+      today,
       whole: input.publishWholeJournal === true,
       current: async () => (await journalItem(db, email, item.id)).revision === latest.revision,
       read: () => read().then(r => deviceJournalPage(r, course.id)),

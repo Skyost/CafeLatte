@@ -2,9 +2,11 @@ import type { Assignment } from '../../shared/assignments'
 import { validateItem, type PlannerItem } from '../../shared/planner'
 import {
   journalText,
+  type JournalComparison,
   type JournalConflict,
   type JournalField
 } from '../../shared/journal'
+import { journalDifferences } from '../pronote/journal-differences'
 import type { Database } from './platform-types'
 
 interface Link {
@@ -66,6 +68,37 @@ async function linksFor(db: Database, email: string, id: string) {
 }
 async function versionOf(links: Link[]) {
   return digest(JSON.stringify(links.map(l => [l.field, l.observed, l.conflict, l.assignments || null, l.native_observed || null])))
+}
+// Shared by the agenda count and the detailed, on-demand comparison.
+const pendingSection = `l.conflict=0 AND CASE WHEN l.native_base IS NULL
+  THEN coalesce(json_extract(i.data,'$.'||l.field),'')<>l.base ELSE l.native_pending END`
+
+/** Compare only one lesson against its last provider observation, without contacting PRONOTE. */
+export async function journalComparison(db: Database, email: string, itemId: string): Promise<JournalComparison> {
+  const rows = await db.rows<Link & { data: string, revision: number, pending: number }>(
+    `SELECT l.*,i.data,i.revision,(${pendingSection}) pending FROM journal_links l
+     JOIN items i ON i.email=l.email AND i.id=l.item_id
+     WHERE l.email=? AND l.item_id=? AND i.deleted=0 ORDER BY l.field`, email, itemId
+  )
+  const first = rows[0]
+  if (!first) problem(404, 'Cette séance ne figure plus dans le cahier.')
+  const data = JSON.parse(first.data)
+  return {
+    itemId,
+    revision: first.revision,
+    remoteVersion: await versionOf(rows),
+    sections: rows.filter(row => row.conflict || row.pending).map((row) => {
+      const observed = row.native_observed || row.native_base
+      const local = journalText(data)[row.field]
+      return {
+        field: row.field,
+        conflict: Boolean(row.conflict),
+        differences: observed
+          ? journalDifferences(row.field, localParts(data, row.field), JSON.parse(observed))
+          : local === row.observed ? [] : [{ label: row.field === 'content' ? 'Texte' : 'Consigne', local, remote: row.observed }]
+      }
+    })
+  }
 }
 /** Collect unresolved local and provider snapshots grouped by lesson. */
 export async function journalConflicts(db: Database, email: string) {
@@ -162,19 +195,21 @@ export async function resolveJournal(
 /** Update pending journal state and report outstanding conflicts for this account. */
 export async function syncJournal(db: Database, email: string) {
   await refreshNativePending(db, email)
-  const [summary] = await db.rows<{ linked: number, pending: number, conflicts: number }>(
+  const [summary] = await db.rows<{ linked: number, pending_ids: string, conflicts: number }>(
     `SELECT count(*) linked,
-    count(distinct CASE WHEN l.conflict=0 AND CASE WHEN l.native_base IS NULL THEN coalesce(json_extract(i.data,'$.'||l.field),'')<>l.base ELSE l.native_pending END THEN l.item_id END) pending,
+    json_group_array(DISTINCT l.item_id) FILTER (WHERE ${pendingSection}) pending_ids,
     count(distinct CASE WHEN l.conflict=1 THEN l.item_id END) conflicts
     FROM journal_links l JOIN items i ON i.email=l.email AND i.id=l.item_id WHERE l.email=? AND i.deleted=0`,
     email
   )
+  const pendingItems: string[] = JSON.parse(summary?.pending_ids || '[]')
   return {
     status: summary?.linked ? 'ready' : 'disabled',
     provider: 'device',
     pulled: 0,
     pushed: 0,
     conflicts: summary?.conflicts || 0,
-    pending: summary?.pending || 0
+    pending: pendingItems.length,
+    pendingItems
   }
 }

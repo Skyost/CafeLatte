@@ -426,7 +426,10 @@ useHead({
         v-else-if="section === 'links'"
         ref="savedLinks"
       />
-      <PronoteConnections v-else-if="section === 'pronote'" />
+      <PronoteConnections
+        v-else-if="section === 'pronote'"
+        @open="reveal"
+      />
       <AccountOverview
         v-else
         :schools="teacher?.schools"

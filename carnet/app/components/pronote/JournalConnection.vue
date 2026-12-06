@@ -1,28 +1,72 @@
 <script setup lang="ts">
+import { BookOpen, ChevronDown, GitCompareArrows, Pencil, RefreshCw } from '@lucide/vue'
+import type { JournalComparison } from '#shared/journal'
+import type { PlannerItem } from '#shared/planner'
 import { isJournalBusy } from '~/utils/api-response'
-import { BookOpen, RefreshCw } from '@lucide/vue'
+import { errorText, formatDate, hour } from '~/utils/planner'
 
-const { items, journalState, conflicts, syncJournal, resolveConflict, acknowledgeError } = useWorkspace()
-const message = ref(''),
-  failed = ref(false),
-  working = ref(false)
-async function run(action: () => Promise<unknown>) {
+defineEmits<{ open: [item: PlannerItem] }>()
+const { items, journalState, conflicts, accountRequest, verifyJournal, resolveConflict, acknowledgeError } = useWorkspace()
+const message = ref(''), failed = ref(false), working = ref(false)
+const selected = ref(''), comparison = shallowRef<JournalComparison>(), readError = ref('')
+const reading = ref(false)
+const rows = computed(() => {
+  const pending = journalState.value?.pendingItems || []
+  const disputed = new Set(conflicts.value.map(c => c.itemId))
+  const lessons = new Map(items.value.map(item => [item.id, item]))
+  return Array.from(new Set([...disputed, ...pending]), id => ({ id, item: lessons.get(id), conflict: disputed.has(id) }))
+    .sort((a, b) => Number(b.conflict) - Number(a.conflict) || (a.item?.data.start || '').localeCompare(b.item?.data.start || ''))
+})
+watch(rows, (current) => {
+  if (!current.some(row => row.id === selected.value)) selected.value = ''
+})
+watch([selected, journalState], async ([id], _, onCleanup) => {
+  let current = true
+  onCleanup(() => {
+    current = false
+  })
+  reading.value = Boolean(id)
+  readError.value = ''
+  if (id !== comparison.value?.itemId) comparison.value = undefined
+  if (!id) return
+  try {
+    const result = await accountRequest<JournalComparison>('integrations/journal/comparison/' + encodeURIComponent(id))
+    if (current) comparison.value = result
+  }
+  catch (error) {
+    if (current) {
+      comparison.value = undefined
+      readError.value = errorText(error)
+    }
+  }
+  finally {
+    if (current) reading.value = false
+  }
+})
+async function run(action: () => Promise<unknown>, success: () => string) {
   failed.value = false
   working.value = true
   message.value = ''
   try {
     await action()
-    message.value = 'État du cahier actualisé.'
+    message.value = success()
   }
-  catch (e) {
-    acknowledgeError(e)
-    failed.value = !isJournalBusy(e)
-    message.value = e instanceof Error ? e.message : 'Le cahier est indisponible.'
+  catch (error) {
+    acknowledgeError(error)
+    failed.value = !isJournalBusy(error)
+    message.value = errorText(error)
   }
   finally {
     working.value = false
   }
 }
+function keep(choice: 'local' | 'remote') {
+  const shown = comparison.value
+  if (shown) void run(() => resolveConflict(shown, choice), () => choice === 'remote'
+    ? 'Version PRONOTE conservée dans le carnet.'
+    : 'Version Café Latte conservée dans le carnet.')
+}
+const listId = useId()
 </script>
 
 <template>
@@ -35,42 +79,128 @@ async function run(action: () => Promise<unknown>) {
       <h2>Mon espace professeur</h2>
     </div>
     <TeacherConnection />
-    <p v-if="journalState?.pending">
-      {{ journalState.pending }} séance(s) en attente de transfert vers le cahier distant.
-    </p>
-    <button
-      v-if="journalState?.pending || conflicts.length"
-      class="button"
-      :disabled="working"
-      @click="run(syncJournal)"
-    >
-      <RefreshCw :size="16" />Actualiser le cahier
-    </button>
-    <article
-      v-for="conflict in conflicts"
-      :key="conflict.itemId"
-      class="journal-conflict"
-    >
-      <h3>
-        {{ items.find((i) => i.id === conflict.itemId)?.data.title || 'Séance' }} · Versions à départager
-      </h3>
-      <div
-        v-for="side in ['local', 'remote'] as const"
-        :key="side"
+  </section>
+  <section
+    v-if="rows.length || message || working"
+    class="connection-card journal-review"
+  >
+    <header>
+      <div class="connection-title">
+        <GitCompareArrows
+          :size="20"
+          aria-hidden="true"
+        />
+        <h2>Cahier de textes</h2>
+      </div>
+      <button
+        type="button"
+        class="text-button"
+        :disabled="working"
+        @click="run(verifyJournal, () => rows.length ? 'Les différences à examiner figurent ci-dessous.' : 'Votre cahier est à jour avec PRONOTE.')"
       >
-        <h4>{{ side === 'local' ? 'Café Latte' : 'Cahier distant' }}</h4>
-        <p>{{ conflict[side].content || 'Contenu vide' }}</p>
-        <p><b>Travail à faire</b> {{ conflict[side].homework || 'Aucun' }}</p>
+        <RefreshCw :size="15" />Actualiser le cahier
+      </button>
+    </header>
+    <p
+      v-if="rows.length"
+      class="journal-intro"
+    >
+      Comparez vos modifications à la dernière version lue dans PRONOTE.
+    </p>
+    <div class="review-list">
+      <article
+        v-for="row in rows"
+        :key="row.id"
+        class="lesson-review"
+      >
         <button
           type="button"
-          class="button"
-          :disabled="working"
-          @click="run(() => resolveConflict(conflict, side))"
+          class="review-toggle"
+          :aria-expanded="selected === row.id"
+          :aria-controls="listId + row.id"
+          @click="selected = selected === row.id ? '' : row.id"
         >
-          Garder cette version
+          <time
+            v-if="row.item?.data.start"
+            :datetime="row.item.data.start"
+          >
+            <strong>{{ formatDate(row.item.data.start, { day: '2-digit' }) }}</strong>
+            <small>{{ formatDate(row.item.data.start, { month: 'short' }) }}</small>
+          </time>
+          <span class="lesson-name">
+            <strong>{{ row.item?.data.title || 'Séance' }}</strong>
+            <small>{{ [row.item?.data.group, row.item?.data.start && hour(row.item.data.start)].filter(Boolean).join(' · ') }}</small>
+          </span>
+          <span
+            class="review-state"
+            :class="{ disputed: row.conflict }"
+          >{{ row.conflict ? 'À départager' : 'Modification locale' }}</span>
+          <ChevronDown
+            :size="17"
+            aria-hidden="true"
+          />
         </button>
-      </div>
-    </article>
+        <div
+          v-show="selected === row.id"
+          :id="listId + row.id"
+          class="review-body"
+        >
+          <template v-if="selected === row.id">
+            <ActionFeedback
+              :message="readError"
+              failed
+            />
+            <p
+              v-if="reading && !comparison"
+              role="status"
+            >
+              Lecture des versions…
+            </p>
+            <template v-if="comparison">
+              <JournalComparisonView :comparison="comparison" />
+              <p v-if="!comparison.sections.length">
+                Aucune différence à comparer pour cette séance.
+              </p>
+              <div
+                v-else-if="comparison.sections.some(s => s.conflict)"
+                class="review-actions"
+              >
+                <p>Choisissez la version à conserver pour les rubriques à départager.</p>
+                <button
+                  type="button"
+                  class="button"
+                  :disabled="working || reading"
+                  @click="keep('local')"
+                >
+                  Garder Café Latte
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  :disabled="working || reading"
+                  @click="keep('remote')"
+                >
+                  Garder PRONOTE
+                </button>
+              </div>
+              <div
+                v-else-if="row.item"
+                class="review-actions"
+              >
+                <p>Ces modifications sont enregistrées dans votre carnet.</p>
+                <button
+                  type="button"
+                  class="button"
+                  @click="$emit('open', row.item)"
+                >
+                  <Pencil :size="15" />Ouvrir la séance
+                </button>
+              </div>
+            </template>
+          </template>
+        </div>
+      </article>
+    </div>
     <ActionFeedback
       :message="message"
       :failed="failed"
@@ -79,35 +209,167 @@ async function run(action: () => Promise<unknown>) {
 </template>
 
 <style scoped lang="scss">
-.journal-connection {
-  grid-column: 1/-1;
-  display: grid;
-  gap: 1.35rem;
+.journal-connection, .journal-review {
+  min-width: 0;
   padding: clamp(1.1rem, 3vw, 2rem);
 
   .connection-title {
     margin: 0;
-    padding-bottom: 1.1rem;
-    border-bottom: 1px solid var(--line);
-  }
-
-  details {
-    margin: 0.6rem 0 1rem;
-  }
-
-  summary {
-    cursor: pointer;
   }
 }
 
-.journal-conflict {
+.journal-connection {
+  display: grid;
+  gap: 1.35rem;
+
+  .connection-title {
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+.journal-review {
+  container-type: inline-size;
+
+  header, .review-actions, .text-button {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+
+  header {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .journal-intro, .review-body p {
+    margin: .45rem 0 1rem;
+    color: var(--muted);
+    line-height: 1.5;
+    font-size: .9rem;
+  }
+
+  .review-list {
+    display: grid;
+    gap: .5rem;
+  }
+}
+
+.lesson-review {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+
+  &:has([aria-expanded='true']) {
+    border-color: var(--control-border);
+  }
+}
+
+.review-toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: .8rem;
+  padding: .8rem 1rem;
+  text-align: start;
+  border-radius: inherit;
+  background: var(--page);
+
+  &:hover, &[aria-expanded='true'] {
+    background: var(--paper);
+  }
+
+  &[aria-expanded='true'] > svg {
+    transform: rotate(180deg);
+  }
+
+  time {
+    display: grid;
+    place-items: center;
+    min-width: 2.8rem;
+    padding: .25rem;
+    border: 1px solid var(--line);
+    border-radius: .45rem;
+    line-height: 1.1;
+    background: var(--page);
+    color: var(--roast-dark);
+
+    strong {
+      font: 1.35rem var(--serif);
+    }
+
+    small {
+      font-size: .72rem;
+    }
+  }
+
+  > svg {
+    flex: none;
+    color: var(--muted);
+  }
+}
+
+.lesson-name {
+  display: grid;
+  flex: 1;
+  gap: .15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  small {
+    color: var(--muted);
+  }
+}
+
+.review-state {
+  padding: .22rem .55rem;
+  border-radius: .4rem;
+  background: var(--panel-tint);
+  color: var(--roast-dark);
+  font-size: .76rem;
+  font-weight: 600;
+
+  &.disputed {
+    background: var(--accent-tint);
+  }
+}
+
+.review-body {
+  padding: 1rem;
   border-top: 1px solid var(--line);
+}
+
+.review-actions {
+  flex-wrap: wrap;
   margin-top: 1rem;
-  padding-top: 1rem;
 
   p {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    flex-basis: 100%;
+    margin: 0;
+  }
+}
+
+@container (width < 30rem) {
+  .review-toggle {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: .25rem .65rem;
+
+    time, > svg {
+      grid-row: 1 / 3;
+    }
+
+    > svg {
+      grid-column: 3;
+    }
+
+    .lesson-name, .review-state {
+      grid-column: 2;
+    }
+
+    .review-state {
+      justify-self: start;
+    }
   }
 }
 </style>

@@ -6,6 +6,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { ApiError, isJournalBusy, readApiResponse } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
 import type { JournalConflict } from '../../shared/journal'
+import type { JournalReply } from '~/utils/journal-publication'
 import { type ItemData, type PlannerItem, validateItem } from '#shared/planner'
 import { lessonTypeKey, visibilitySchool, visibleNotebookItems } from '#shared/lesson-visibility'
 
@@ -26,6 +27,7 @@ const journalState = ref<{
   pulled: number
   pushed: number
   pending: number
+  pendingItems?: string[]
   conflicts: number
 }>()
 const conflicts = ref<JournalConflict[]>([])
@@ -154,27 +156,57 @@ async function account(address: string) {
   lastFeed = feed.lastRefresh
   backgroundSync()
 }
-function syncJournalNow() {
+async function loadJournalState(session: number) {
+  const state = await api<NonNullable<typeof journalState.value>>('integrations/journal/sync', 'POST')
+  if (session !== generation) return
+  const result = state.conflicts
+    ? await api<{ conflicts: JournalConflict[] }>('integrations/journal/conflicts')
+    : { conflicts: [] }
+  if (session !== generation) return
+  journalState.value = state
+  conflicts.value = result.conflicts
+  await loadRemote()
+}
+
+/** Automatic sync uses saved observations. Only an explicit refresh rereads flagged lessons from PRONOTE. */
+function syncJournalNow(verify = false, portal?: string) {
   const session = generation
   const work = journalQueue
     .catch(() => {})
     .then(async () => {
       if (session !== generation || mode.value !== 'account') return
       lastJournal = Date.now()
-      const state = await api<NonNullable<typeof journalState.value>>('integrations/journal/sync', 'POST')
-      if (session !== generation) return
-      const result = state.conflicts
-        ? await api<{ conflicts: JournalConflict[] }>('integrations/journal/conflicts')
-        : { conflicts: [] }
-      if (session !== generation) return
-      journalState.value = state
-      conflicts.value = result.conflicts
-      await loadRemote()
+      await loadJournalState(session)
+      if (!verify || session !== generation) return
+      const flagged = new Set([...(journalState.value?.pendingItems || []), ...conflicts.value.map(c => c.itemId)])
+      const lessons = records.value.filter(item => flagged.has(item.id) && !item.deleted && (!portal || item.data.schoolPortal === portal))
+      if (!lessons.length) return
+      const incomplete = new Set<string>()
+      try {
+        for (const lesson of lessons) {
+          if (session !== generation) return
+          try {
+            const reply = await api<JournalReply>('integrations/teacher', 'POST', { action: 'read', itemId: lesson.id, nativeOnly: true })
+            if (reply.provider !== 'device' || reply.journalMissing || Object.values(reply.fields).some(field => field.state === 'unavailable'))
+              incomplete.add(lesson.id)
+          }
+          catch (error) {
+            if (!(error instanceof ApiError && (error.code === 'journal_unreadable' || error.status === 404))) throw error
+            incomplete.add(lesson.id)
+          }
+        }
+      }
+      finally {
+        // Earlier reads can already have resolved differences, even if a later lesson was inaccessible.
+        if (session === generation) await loadJournalState(session)
+      }
+      if (session === generation && (journalState.value?.pendingItems?.some(id => incomplete.has(id)) || conflicts.value.some(c => incomplete.has(c.itemId))))
+        throw new Error('PRONOTE n’a pas permis de vérifier toutes les rubriques des séances signalées.')
     })
   journalQueue = work
   return work
 }
-function resolveConflict(conflict: JournalConflict, choice: 'local' | 'remote') {
+function resolveConflict(conflict: Pick<JournalConflict, 'itemId' | 'revision' | 'remoteVersion'>, choice: 'local' | 'remote') {
   return action(async () => {
     await api('integrations/journal/resolve', 'POST', {
       itemId: conflict.itemId,
@@ -440,17 +472,18 @@ function connectFeed(url: string) {
     return changed
   })
 }
-async function refreshFeedNow(force: boolean) {
+async function refreshFeedNow(force: boolean, portal?: string) {
   const session = generation
-  const { changed } = await api<{ changed: number }>('integrations/pronote/refresh', 'POST', { force })
+  const { changed } = await api<{ changed: number }>('integrations/pronote/refresh', 'POST', { force, portal })
   if (session === generation) {
     lastFeed = Date.now()
-    await loadRemote()
+    if (force) await syncJournalNow(true, portal)
+    else await loadRemote()
   }
   return changed
 }
-function refreshFeed(force = false) {
-  return action(() => refreshFeedNow(force))
+function refreshFeed(force = false, portal?: string) {
+  return action(() => refreshFeedNow(force, portal))
 }
 function disconnectFeed() {
   return action(async () => {
@@ -569,6 +602,7 @@ export function useWorkspace() {
     conflicts,
     resolveConflict,
     syncJournal: () => action(syncJournalNow),
+    verifyJournal: () => action(() => syncJournalNow(true)),
     feedConnected,
     schoolCalendar,
     requestCode,

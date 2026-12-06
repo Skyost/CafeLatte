@@ -388,6 +388,12 @@ for (const paid of [false, true])
           assert.equal(await pending(), 0)
           db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify({ ...data, lessonTitle: 'Autre titre' }), lesson.id)
           assert.equal(await pending(), 1)
+          const path = 'integrations/journal/comparison/' + lesson.id
+          assert.equal((await api(path, 'GET', undefined, second)).status, 404)
+          const comparison = await (await api(path, 'GET', undefined, teacher)).json()
+          assert.deepEqual(comparison.sections, [{
+            field: 'content', conflict: false, differences: [{ label: 'Titre', local: 'Autre titre', remote: 'Titre' }]
+          }])
           db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify(data), lesson.id)
           assert.equal(await pending(), 0)
         }
@@ -423,6 +429,12 @@ for (const paid of [false, true])
           assert.equal(items.find((item: {
             id: string
           }) => item.id === id).data.content, 'Segment')
+          // A cached conflict must disappear when both complete versions have converged.
+          db.prepare('UPDATE journal_links SET conflict=1,native_base=?,checked_revision=0 WHERE item_id=?').run(block('Avant'), id)
+          const state = await (await api('integrations/journal/sync', 'POST', {}, teacher)).json()
+          assert.equal(state.conflicts, 0)
+          assert.ok(!state.pendingItems.includes(id))
+          assert.deepEqual(await conflicts(), [])
         }
         finally { db.close() }
       })

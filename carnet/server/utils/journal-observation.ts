@@ -170,33 +170,34 @@ export async function observeNativeParts(
   }
 }
 
-/** Recheck pending publication for items edited since their last native observation. */
+/** Recheck edited sections. An edit that already matches the last PRONOTE observation resolves that section. */
 export async function refreshNativePending(db: Database, email: string) {
   const changed = await db.rows<{
     item_id: string
     field: JournalField
     native_base: string
+    native_observed: string | null
+    conflict: number
     revision: number
     data: string
   }>(
-    `SELECT l.item_id,l.field,l.native_base,i.revision,i.data FROM journal_links l JOIN items i ON i.id=l.item_id AND i.email=l.email
-     WHERE l.email=? AND i.deleted=0 AND l.conflict=0 AND l.native_base IS NOT NULL AND i.revision<>l.checked_revision`,
+    `SELECT l.item_id,l.field,l.native_base,l.native_observed,l.conflict,i.revision,i.data FROM journal_links l JOIN items i ON i.id=l.item_id AND i.email=l.email
+     WHERE l.email=? AND i.deleted=0 AND l.native_base IS NOT NULL AND i.revision<>l.checked_revision`,
     email
   )
   for (let index = 0; index < changed.length; index += 50) {
     await db.batch(
-      changed.slice(index, index + 50).map(row => ({
-        sql: 'UPDATE journal_links SET checked_revision=?,native_pending=? WHERE email=? AND item_id=? AND field=? AND native_base=? AND checked_revision<? AND conflict=0',
-        args: [
-          row.revision,
-          Number(!sameSection(row.field, localParts(JSON.parse(row.data), row.field), JSON.parse(row.native_base))),
-          email,
-          row.item_id,
-          row.field,
-          row.native_base,
-          row.revision
-        ]
-      }))
+      changed.slice(index, index + 50).map((row) => {
+        const local = localParts(JSON.parse(row.data), row.field)
+        const converged = row.conflict && row.native_observed && sameSection(row.field, local, JSON.parse(row.native_observed))
+        const pending = !row.conflict && !sameSection(row.field, local, JSON.parse(row.native_base))
+        return {
+          sql: `UPDATE journal_links SET checked_revision=?,native_pending=?${converged ? ',base=observed,native_base=native_observed,conflict=0' : ''}
+            WHERE email=? AND item_id=? AND field=? AND native_base=? AND native_observed IS ? AND checked_revision<? AND conflict=?
+            AND EXISTS (SELECT 1 FROM items WHERE email=journal_links.email AND id=journal_links.item_id AND revision=?)`,
+          args: [row.revision, Number(pending), email, row.item_id, row.field, row.native_base, row.native_observed, row.revision, row.conflict, row.revision]
+        }
+      })
     )
   }
 }
