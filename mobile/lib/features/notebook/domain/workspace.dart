@@ -179,6 +179,30 @@ class Workspace extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Refreshes the open lesson without fetching unrelated changes or overwriting pending edits.
+  Future<Json> readLesson(Session owner, String id) async {
+    final Json result = await api.call(
+      owner.origin,
+      'integrations/teacher',
+      method: 'POST',
+      token: owner.token,
+      body: {
+        'action': 'read',
+        'itemId': id,
+        'preferCalendar': true,
+      },
+    );
+    if (session != owner) {
+      throw StateError(translations.common.notebookChanged);
+    }
+    final dynamic updated = result['item'];
+    if (updated is Json && updated['id'] == id) {
+      store.receive(owner.scope, updated);
+      notifyListeners();
+    }
+    return result;
+  }
+
   /// Validate and queue a notebook change against the version seen by the editor.
   void save(String id, Json data, {Entry? before, bool deleted = false}) {
     if ((data['title'] as String).length > 300) {

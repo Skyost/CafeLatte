@@ -189,68 +189,54 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     if (openingCourse) {
       return;
     }
-    String? reconnectPortal;
     final Workspace w = ref.read(workspaceProvider);
     final Session? session = w.session;
+    String? reconnectPortal;
+    Future<LessonObservation>? refresh;
     if (entry != null && entry.kind == 'lesson' && entry.data['schoolId'] != null && !entry.dirty && entry.conflict == null && session != null && !session.local) {
-      openingCourse = true;
-      try {
-        final Entry opened = entry;
-        final Json result = await runWithProgress(
-          context,
-          label: translations.home.openingLesson,
-          task: () async {
-            final Json read = await w.api.call(
-              session.origin,
-              'integrations/teacher',
-              method: 'POST',
-              token: session.token,
-              body: {
-                'action': 'read',
-                'itemId': opened.id,
-                'preferCalendar': true,
-              },
-            );
-            await w.api.pull(w.store, session);
-            return read;
-          },
-        );
-        if (!mounted || w.session != session) {
-          return;
-        }
-        entry = w.store.get(session.scope, entry.id) ?? entry;
-        final dynamic access = result['journalAccess'] ?? entry.data['journalAccess'];
-        if (!journalIsReadOnly(access) && result['journalMissing'] == true) {
-          feedback(context, translations.school.journalMissing);
-        } else if (!journalIsReadOnly(access) && result['categoryState'] == 'stale') {
-          feedback(
-            context,
-            translations.home.categoryRead,
-          );
-        } else if (!journalIsReadOnly(access) && result['categoryState'] == 'rateLimited') {
-          feedback(
-            context,
-            translations.home.pronoteRateLimited,
-          );
-        } else if (!journalIsReadOnly(access) && result['categoryState'] == 'unknown') {
-          feedback(
-            context,
-            translations.home.categoryUnread,
-          );
-        }
-      } catch (error) {
-        reconnectPortal = error is ApiException ? error.reconnectPortal : null;
-        if (mounted && w.session == session && reconnectPortal == null) {
-          feedback(context, message(error));
-        }
-      } finally {
-        openingCourse = false;
-        if (mounted) {
-          queueReminder();
+      final Entry opened = entry;
+      Future<LessonObservation> read() async {
+        try {
+          final Json result = await w.readLesson(session, opened.id);
+          final Entry fresh = w.store.get(session.scope, opened.id) ?? opened;
+          String? notice;
+          if (!journalIsReadOnly(result['journalAccess'] ?? fresh.data['journalAccess'])) {
+            notice = result['journalMissing'] == true
+                ? translations.school.journalMissing
+                : switch (result['categoryState']) {
+                    'stale' => translations.home.categoryRead,
+                    'rateLimited' => translations.home.pronoteRateLimited,
+                    'unknown' => translations.home.categoryUnread,
+                    _ => null,
+                  };
+          }
+          return (entry: fresh, notice: notice, portal: null);
+        } catch (error) {
+          final String? portal = error is ApiException ? error.reconnectPortal : null;
+          return (entry: opened, notice: portal == null ? message(error) : null, portal: portal);
         }
       }
-      if (!mounted || w.session != session) {
-        return;
+
+      refresh = read();
+      if (clipboardAction != null) {
+        openingCourse = true;
+        try {
+          final LessonObservation result = await runWithProgress(context, label: translations.home.openingLesson, task: () => refresh!);
+          if (!mounted || w.session != session) {
+            return;
+          }
+          entry = result.entry;
+          reconnectPortal = result.portal;
+          if (result.notice != null) {
+            feedback(context, result.notice!);
+          }
+        } finally {
+          openingCourse = false;
+          if (mounted) {
+            queueReminder();
+          }
+        }
+        refresh = null;
       }
     }
     if (entry != null && clipboardAction == LessonClipboardAction.copy) {
@@ -269,17 +255,22 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
       );
       return;
     }
+    final Entry? initial = entry;
+    final Future<LessonObservation>? background = refresh;
+    final DateTime day = initialDay ?? initial?.start ?? selectedDay ?? clock.now();
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => EntryEditor(
-          reconnectPortal: reconnectPortal,
-          pasteAction: clipboardAction,
-          entry: entry,
-          initialKind: entry?.kind ?? (tab == 1 ? 'task' : 'lesson'),
-          initialGroup: tab == 0 ? group : null,
-          day: initialDay ?? entry?.start ?? selectedDay ?? clock.now(),
-        ),
+        builder: (_) => initial != null && background != null
+            ? RefreshingLessonEditor(entry: initial, read: background, day: day)
+            : EntryEditor(
+                reconnectPortal: reconnectPortal,
+                pasteAction: clipboardAction,
+                entry: initial,
+                initialKind: initial?.kind ?? (tab == 1 ? 'task' : 'lesson'),
+                initialGroup: tab == 0 ? group : null,
+                day: day,
+              ),
       ),
     );
   }

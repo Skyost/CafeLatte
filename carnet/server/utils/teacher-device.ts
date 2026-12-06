@@ -24,6 +24,7 @@ import { Temporal } from '@js-temporal/polyfill'
 import type { RefreshInformation, SessionHandle } from '@blockshub/pawnote-lts'
 import type { Database } from './platform-types'
 import { createSessionCache } from './session-cache'
+import { type ObservedSection, repeatsLastRead } from '../pronote/weekly-planning'
 
 export type DeviceCredentials = { deviceUUID: string, refresh: RefreshInformation }
 export type DeviceSchool = {
@@ -165,17 +166,17 @@ export async function refreshTeacherDevice(event: H3Event, db: Database, email: 
 }
 
 // PRONOTE timetable dates use the school's wall clock in the SDK's local timezone.
-async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle, start: string, group: string, sourceId?: string) {
+async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle, start: string, group: string, sourceId?: string, preview = false) {
   const wall = Temporal.Instant.from(start).toZonedDateTimeISO(instanceConfig(event).calendar.timezone)
   const localDate = new Date(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute)
   const week = sdk.translateToWeekNumber(localDate, session.instance.firstMonday)
-  const table = await sdk.timetableFromWeek(session, week)
+  const table = await sdk.timetableFromWeek(session, week, preview)
   const atTime = table.classes.filter(c => c.is === 'lesson' && c.startDate.getTime() === localDate.getTime())
   const exact = atTime.filter(c => JSON.stringify([c.id, start]) === sourceId)
   const courses = exact.length ? exact : atTime.length > 1 ? atTime.filter(c => c.is === 'lesson' && c.groupNames.join(', ') === group) : atTime
   const course = courses[0]
   if (courses.length !== 1 || course?.is !== 'lesson') problem(409, 'Impossible d’identifier ce créneau dans l’emploi du temps PRONOTE.')
-  return { course, week }
+  return { course, week, planningClass: table.planningClasses.get(course.id) }
 }
 
 /**
@@ -184,6 +185,7 @@ async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle
  */
 export async function exchangeDeviceJournal(event: H3Event, db: Database, email: string, school: DeviceSchool,
   item: PlannerItem, input: {
+    preview?: boolean
     action?: string
     field?: unknown
     key?: unknown
@@ -197,7 +199,8 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
   if (!item.data.fromFeed || !source?.start || ['council', 'excluded'].includes(String(source.sourceCalendarKind)) || source.sourceStatus === 'cancelled' || source.sourceStatus === 'absent'
     || item.data.sourceStatus === 'absent' || item.data.schoolId !== school.identity) return
   return withTeacherSession(event, db, email, school, async (sdk, session) => {
-    const { course, week } = await deviceCourse(event, sdk, session, source.start!, source.group || '', source.sourceId)
+    const preview = input.action === 'read' && input.preview === true
+    const { course, week, planningClass } = await deviceCourse(event, sdk, session, source.start!, source.group || '', source.sourceId, preview)
     if (course.is !== 'lesson' || course.canceled) return
     const normalize = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
@@ -207,7 +210,15 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       && normalize(course.groupNames.join(', ')) === group
     if (!exact && !sameClass && input.action !== 'read') return
     const read = () => sdk.teacherLessonJournal(session, course, week)
-    const raw = await read()
+    const planned = preview && (exact || sameClass) ? await sdk.teacherPlanningJournal(session, planningClass, course, week) : undefined
+    const plannedNative = planned && nativeJournal(planned.journal, course.id)
+    const plannedPage = planned && deviceJournalPage(planned.journal, course.id)
+    // The planning view can omit homework origins or attachment details. Fall back for incomplete journals.
+    const complete = !!plannedNative?.missing || (!!plannedPage?.assignments && !!plannedNative?.categories)
+    const usePlanning = complete && (!planned!.cached || repeatsLastRead(
+      await db.rows<ObservedSection>('SELECT field,native_observed FROM journal_links WHERE email=? AND item_id=?', email, item.id),
+      plannedPage && readSection(plannedPage), item.data.lessonCategories, plannedNative!.categories))
+    const raw = usePlanning ? planned!.journal : await read()
     const native = nativeJournal(raw, course.id)
     // A time match alone cannot establish a lock or identify another lesson's content.
     if (!exact && !sameClass && !native.missing) return
@@ -259,7 +270,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
         }
         const status = await observeNativeParts(db, email, item.id, field, remote)
         fields[field] = status
-        if (status.state === 'write') {
+        if (!usePlanning && status.state === 'write') {
           if (journalIsReadOnly(metadata.access)) {
             fields[field] = { state: 'localDraft' }
             continue
@@ -278,7 +289,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       if (JSON.stringify(data) !== JSON.stringify(latest.data)) latest = await storeItem(db, email, item.id, latest.revision, false, data)
       const summary = (field: JournalField) => nativeSummary(field, localParts(latest.data, field))
       // The text can already match a draft or a scheduled journal. An explicit write still has to make it visible.
-      if (!alreadyVisible(page, today) && journalFields.every(field => ['equal', 'pulled'].includes(fields[field]!.state))) {
+      if (!usePlanning && !alreadyVisible(page, today) && journalFields.every(field => ['equal', 'pulled'].includes(fields[field]!.state))) {
         const field = draftSection(page)
         if (field) fields[field] = { state: 'write', value: summary(field), whole: publishesOtherDrafts(page, field, today) }
       }
@@ -286,7 +297,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
         latest,
         reply: {
           provider: 'device',
-          key: await snapshotKey(page, latest),
+          key: usePlanning ? '' : await snapshotKey(page, latest),
           journalAccess: metadata.access,
           categories: metadata.categories,
           categoryDrafts: data.categoryDrafts || {},

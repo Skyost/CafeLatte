@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { type LessonLibrary, type LibraryEdit, updateDraftReferences } from '#shared/document-library'
+import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
 import type { JournalBlock } from '#shared/journal-blocks'
 import { documentFor, documentText, type LessonAttachment, plainDocument, type TextOp } from '#shared/lesson-document'
 import { archiveFiles } from '#shared/notebook-archive'
@@ -24,13 +25,17 @@ const props = defineProps<{
   day: Date
   /** Entry to copy into a new one, without its school links or identifiers. */
   template?: ItemData
+  updated?: boolean
+  transferredDraft?: EntryDraftSnapshot
+  /** Save requested before the editor moved to the updated revision, resumed once the draft applies cleanly. */
+  resumeSave?: 'save' | 'publish'
   notice?: string
   reconnectPortal?: string
   /** Open the homework section with a fresh assignment ready to type. */
   addHomework?: boolean
   clipboardAction?: EventClipboardAction
 }>()
-const emit = defineEmits<{ close: [], saved: [string], exchange: [string], deleted: [string], duplicate: [ItemData] }>()
+const emit = defineEmits<{ review: [resume?: 'save' | 'publish'], close: [], saved: [string], exchange: [string], deleted: [string], duplicate: [ItemData] }>()
 const { notebookSession, save, saveMany, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const original = JSON.parse(JSON.stringify(props.item?.data ?? (props.template ? copyOfEntry(props.template) : {})))
@@ -224,7 +229,13 @@ const draft = useEntryDraft(draftKey, reactive({
     get: () => extraBlocks.value.map(entry => entry.block),
     set: (blocks: JournalBlock[]) => { extraBlocks.value = blocks.map((block, i) => ({ key: crypto.randomUUID(), block, legacyKey: legacyKey(block, i + 1) })) }
   })
-}), props.item?.id, () => mode.value === 'local' ? owner === 'local' : mode.value === 'account' && email.value === owner)
+}), props.item?.id, () => mode.value === 'local' ? owner === 'local' : mode.value === 'account' && email.value === owner, props.transferredDraft)
+// Keep an active editor and its file operations mounted when a newer revision arrives.
+const composing = ref(false)
+defineExpose({
+  hasActiveDraft: () => composing.value || draft.dirty.value || fileBusy.value || working.value || pendingRule.value !== undefined || !!props.addHomework,
+  snapshot: draft.snapshot
+})
 // After opening the saved or recovered entry, the native disclosure belongs to the user.
 const initiallyOpenReminder = reminder.value != null || hidden.value || props.item?.hiddenByRule === true
 const filePrefix = owner === 'local' ? undefined : entryDraftPrefix(owner) + draft.id + '/'
@@ -399,7 +410,12 @@ async function discardDraft() {
 function resolveDraft(restore: boolean) {
   draft.resolve(restore)
   editorVersion.value++
+  if (restore && props.resumeSave) void persist(false, props.resumeSave === 'publish')
 }
+// A save interrupted by a newer revision continues on it, unless both versions changed the same field.
+onMounted(() => {
+  if (props.resumeSave && !draft.conflicting.value) void persist(false, props.resumeSave === 'publish')
+})
 const lastLesson = computed(() => {
   if (kind.value !== 'lesson' || !group.value.trim() || !start.value) return undefined
   return items.value
@@ -430,6 +446,11 @@ function startChanged(value: string) {
 }
 async function persist(deleting = false, exchange = false) {
   if (working.value || fileBusy.value || pendingRule.value !== undefined || draft.conflicting.value) return
+  if (props.updated) {
+    // Save on the updated revision rather than overwrite it. Deleting still asks to review it first.
+    emit('review', deleting ? undefined : exchange ? 'publish' : 'save')
+    return
+  }
   message.value = ''
   if (!deleting && !title.value.trim()) {
     message.value = 'Indiquez un titre.'
@@ -543,8 +564,25 @@ async function persist(deleting = false, exchange = false) {
   >
     <form
       class="entry-form"
+      @compositionstart="composing = true"
+      @compositionend="composing = false"
       @submit.prevent="persist(false, ($event as SubmitEvent).submitter?.getAttribute('value') === 'publish')"
     >
+      <div
+        v-if="updated"
+        class="source-info"
+        role="status"
+      >
+        <p>La séance a été actualisée pendant votre saisie. Vos modifications sont conservées en brouillon.</p>
+        <button
+          class="button"
+          type="button"
+          :disabled="fileBusy || working || pendingRule !== undefined"
+          @click="emit('review')"
+        >
+          Revoir la fiche actualisée
+        </button>
+      </div>
       <div
         v-if="draft.conflicting.value"
         class="source-info"

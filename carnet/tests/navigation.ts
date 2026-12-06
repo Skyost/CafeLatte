@@ -2285,3 +2285,93 @@ test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conser
   assert.equal(saved?.assignments[0]?.text, '')
   assert.deepEqual(saved?.attachments.map(f => f.label), [file.label, 'Simulation'])
 })
+
+test('une relecture différée ouvre immédiatement la fiche et préserve le brouillon', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const start = new Date()
+  start.setHours(10, 0, 0, 0)
+  const record = {
+    id: 'preview-lesson', revision: 1, deleted: false,
+    data: { kind: 'lesson', title: 'Cours de géométrie', lessonTitle: 'Cercles', schoolId: 'college', start: start.toISOString() }
+  }
+  const fresh = { ...record, revision: 2, data: { ...record.data, lessonTitle: 'Triangles' } }
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const path = new URL(route.request().url()).pathname
+    let body: unknown = {}
+    if (path.endsWith('/auth/me')) body = { email: 'demo@example.invalid' }
+    if (path.endsWith('/items')) body = { items: [record] }
+    if (path.endsWith('/instance')) body = { offer: { mode: 'free' } }
+    if (path.endsWith('/integrations/teacher')) {
+      body = { schools: [] }
+      if (route.request().method() === 'POST' && route.request().postDataJSON().action === 'read') {
+        await gate
+        body = { fields: {}, item: fresh }
+      }
+    }
+    await route.fulfill({ json: body })
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: /Cours de géométrie/ }).click()
+  const title = page.getByLabel('Titre de la séance')
+  assert.equal(await title.inputValue(), 'Cercles')
+  await title.fill('Mes figures')
+  release()
+  await page.getByRole('button', { name: 'Revoir la fiche actualisée' }).click()
+  assert.equal(await title.inputValue(), 'Triangles')
+  await page.getByRole('button', { name: 'Reprendre mes modifications' }).click()
+  assert.equal(await title.inputValue(), 'Mes figures')
+})
+
+test('un enregistrement interrompu par une relecture reprend sur la version actualisée', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const start = new Date()
+  start.setHours(10, 0, 0, 0)
+  const record = {
+    id: 'resume-lesson', revision: 1, deleted: false,
+    data: { kind: 'lesson', title: 'Cours de géométrie', lessonTitle: 'Cercles', schoolId: 'college', start: start.toISOString() }
+  }
+  const fresh = { ...record, revision: 2, data: { ...record.data, title: 'Cours de géométrie plane' } }
+  const writes: { baseRevision: number, data: Record<string, unknown> }[] = []
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const request = route.request(), path = new URL(request.url()).pathname
+    if (path === '/api/items/resume-lesson' && request.method() === 'PUT') {
+      writes.push(request.postDataJSON())
+      return route.fulfill({ json: { item: { ...fresh, revision: 3, data: request.postDataJSON().data } } })
+    }
+    let body: unknown = {}
+    if (path.endsWith('/auth/me')) body = { email: 'demo@example.invalid' }
+    if (path.endsWith('/items')) body = { items: [record] }
+    if (path.endsWith('/instance')) body = { offer: { mode: 'free' } }
+    if (path.endsWith('/integrations/teacher')) {
+      body = { schools: [] }
+      if (request.method() === 'POST' && request.postDataJSON().action === 'read') {
+        await gate
+        body = { fields: {}, item: fresh }
+      }
+    }
+    await route.fulfill({ json: body })
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: /Cours de géométrie/ }).click()
+  await page.getByLabel('Titre de la séance').fill('Mes figures')
+  release()
+  await page.getByText('La séance a été actualisée pendant votre saisie.').waitFor()
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await page.waitForFunction(() => !document.querySelector('.entry-form'))
+  assert.equal(writes.length, 1)
+  assert.equal(writes[0]?.baseRevision, 2)
+  assert.equal(writes[0]?.data.title, 'Cours de géométrie plane')
+  assert.equal(writes[0]?.data.lessonTitle, 'Mes figures')
+})

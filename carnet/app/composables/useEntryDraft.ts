@@ -3,12 +3,18 @@ export function entryDraftPrefix(account: string) {
   return 'cafe-latte.draft.v1:' + encodeURIComponent(account) + ':'
 }
 
+/** A draft can move to a newer baseline in memory even when browser storage is unavailable. */
+export interface EntryDraftSnapshot {
+  id: string
+  changes: Record<string, { before: unknown, after: unknown }>
+}
+
 /**
  * Keep only edited fields. Unrelated changes received from another device survive
  * recovery. If both versions changed the same field, ask before applying the draft.
  */
-export function useEntryDraft<T extends Record<string, unknown>>(key: string, form: T, itemId: string | undefined, isCurrent: () => boolean) {
-  type Changes = Record<string, { before: unknown, after: unknown }>
+export function useEntryDraft<T extends Record<string, unknown>>(key: string, form: T, itemId: string | undefined, isCurrent: () => boolean, transferred?: EntryDraftSnapshot) {
+  type Changes = EntryDraftSnapshot['changes']
   const baseline = JSON.parse(JSON.stringify(form))
   const restored = ref(false), unavailable = ref(false), conflicting = ref(false)
   let pending: Changes = {}
@@ -20,17 +26,14 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
     }
   }
   try {
-    const raw = localStorage.getItem(key)
-    if (raw) {
-      const stored = JSON.parse(raw)
-      if (typeof stored.id === 'string' && (!itemId || stored.id === itemId) && stored.changes) {
-        id = stored.id
-        pending = stored.changes
-        conflicting.value = Object.entries(pending).some(([field, { before, after }]) =>
-          JSON.stringify(baseline[field]) !== JSON.stringify(before) && JSON.stringify(baseline[field]) !== JSON.stringify(after))
-        if (!conflicting.value) apply(pending)
-        restored.value = true
-      }
+    const stored = transferred ?? JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (stored && typeof stored.id === 'string' && (!itemId || stored.id === itemId) && stored.changes) {
+      id = stored.id
+      pending = stored.changes
+      conflicting.value = Object.entries(pending).some(([field, { before, after }]) =>
+        JSON.stringify(baseline[field]) !== JSON.stringify(before) && JSON.stringify(baseline[field]) !== JSON.stringify(after))
+      if (!conflicting.value) apply(pending)
+      restored.value = true
     }
   }
   catch { unavailable.value = true }
@@ -84,5 +87,8 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
   })
   onBeforeRouteUpdate(guard)
   onBeforeRouteLeave(guard)
-  return { id, restored, unavailable, conflicting, dirty, resolve, finish, guard }
+  function snapshot(): EntryDraftSnapshot {
+    return { id, changes: JSON.parse(JSON.stringify(conflicting.value ? pending : changes.value)) }
+  }
+  return { id, restored, unavailable, conflicting, dirty, resolve, finish, guard, snapshot }
 }

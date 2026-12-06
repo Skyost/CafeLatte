@@ -233,19 +233,21 @@ class _LessonJournalDraft {
   }
 
   /// Checks the documents, then writes the journal into the entry being saved.
-  void write(Json data) {
-    for (final Json a in [
-      ...attachments,
-      for (final b in extraContents) ...b.attachments,
-      for (final task in assignments) ...task['attachments'] as List<Json>,
-    ]) {
-      if ((a['label'] as String).trim().isEmpty) {
-        throw FormatException(translations.editor.documentNameRequired);
-      }
-      if (a['url'] != null) {
-        final Uri? u = Uri.tryParse(a['url'] as String);
-        if (u == null || !{'http', 'https'}.contains(u.scheme) || u.host.isEmpty || u.userInfo.isNotEmpty) {
-          throw FormatException(translations.common.invalidUrl);
+  void write(Json data, {bool validate = true}) {
+    if (validate) {
+      for (final Json a in [
+        ...attachments,
+        for (final b in extraContents) ...b.attachments,
+        for (final task in assignments) ...task['attachments'] as List<Json>,
+      ]) {
+        if ((a['label'] as String).trim().isEmpty) {
+          throw FormatException(translations.editor.documentNameRequired);
+        }
+        if (a['url'] != null) {
+          final Uri? u = Uri.tryParse(a['url'] as String);
+          if (u == null || !{'http', 'https'}.contains(u.scheme) || u.host.isEmpty || u.userInfo.isNotEmpty) {
+            throw FormatException(translations.common.invalidUrl);
+          }
         }
       }
     }

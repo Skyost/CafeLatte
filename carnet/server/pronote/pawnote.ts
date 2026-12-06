@@ -1,5 +1,8 @@
+import { planningCourses, planningJournal, planningResources, type PlanningClass, RecentReads } from './weekly-planning.ts'
 import { libraryResources, libraryRows } from './document-library.ts'
 import {
+  RateLimitedError,
+  SuspendedIPError,
   apiProperties,
   decodeAttachment,
   decodeTimetable,
@@ -55,7 +58,7 @@ async function requestPage<T>(session: SessionHandle, name: string, tab: number,
 }
 
 /** The student timetable decoder recognises groups (2) but omits whole classes (1). */
-export async function timetableFromWeek(session: SessionHandle, week: number) {
+async function fetchTimetable(session: SessionHandle, week: number) {
   const resource = {
     N: session.userResource.id,
     G: session.userResource.kind,
@@ -63,8 +66,10 @@ export async function timetableFromWeek(session: SessionHandle, week: number) {
   }
   const data = await requestPage<{
     ListeCours?: {
+      N: string
       ListeContenus?: {
         V: {
+          N?: string
           G?: number
           L?: string
         }[]
@@ -95,13 +100,83 @@ export async function timetableFromWeek(session: SessionHandle, week: number) {
       avecRetenuesEleve: true
     }
   )
+  const classes = new Map<string, PlanningClass>()
   for (const course of data.ListeCours || []) {
     const labels = course.ListeContenus?.V
     if (labels && !labels.some(e => e.G === 2)) {
-      for (const e of labels) if (e.G === 1) e.G = 2
+      const whole = labels.filter(e => e.G === 1)
+      if (whole.length === 1 && whole[0]?.N && whole[0].L)
+        classes.set(course.N, { N: whole[0].N, L: whole[0].L, G: 1 })
+      for (const e of whole) e.G = 2
     }
   }
-  return decodeTimetable(data, session)
+  return { ...decodeTimetable(data, session), planningClasses: classes }
+}
+
+const timetables = new WeakMap<SessionHandle, RecentReads<Awaited<ReturnType<typeof fetchTimetable>>>>()
+const planning = new WeakMap<SessionHandle, RecentReads<ReturnType<typeof planningCourses> | null>>()
+const services = new WeakMap<SessionHandle, RecentReads<ReturnType<typeof planningResources> | null>>()
+const deniedPlanning = new WeakSet<SessionHandle>()
+
+/** Only ordinary editor reads reuse a timetable. Publication and explicit imports always refresh it. */
+export async function timetableFromWeek(session: SessionHandle, week: number, reuse = false) {
+  let cache = timetables.get(session)
+  if (!cache) timetables.set(session, cache = new RecentReads())
+  const key = String(week)
+  const cached = reuse && cache.get(key)
+  if (cached) return cached
+  if (!reuse) planning.delete(session)
+  return cache.put(key, await fetchTimetable(session, week))
+}
+
+/** Errors raised before PRONOTE answers, or that ask every request to wait, concern the whole session. */
+function sessionWide(error: unknown) {
+  return error instanceof RateLimitedError || error instanceof SuspendedIPError
+    || (!!error && typeof error === 'object' && 'statusCode' in error)
+}
+
+/**
+ * Read the class and subject's week only when this session advertises teacher planning access.
+ * `cached` tells the caller that another lesson's read supplied the week, so it may predate a later observation.
+ */
+export async function teacherPlanningJournal(session: SessionHandle, group: PlanningClass | undefined, course: TimetableClassLesson, week: number) {
+  const tab = 244
+  if (!group || course.groupNames.length !== 1 || course.groupNames[0] !== group.L || !course.subject || deniedPlanning.has(session)
+    || !session.user.authorizations.tabs.some(location => Number(location) === tab)) return
+  let cache = planning.get(session)
+  if (!cache) planning.set(session, cache = new RecentReads())
+  try {
+    const subjectKey = JSON.stringify([group.N, course.subject.id, course.subject.name, week])
+    let response = cache.get(subjectKey)
+    const cached = response !== undefined
+    if (!cached) {
+      let subjects = services.get(session)
+      if (!subjects) services.set(session, subjects = new RecentReads())
+      const selection = JSON.stringify([group.N, course.subject.id, course.subject.name])
+      let resources = subjects.get(selection)
+      if (resources === undefined) {
+        const response = await requestPage(session, 'ListeMatieresPublicsCDTPlanning', tab, { ressource: group })
+        resources = subjects.put(selection, planningResources(response, course.subject) ?? null)
+      }
+      response = resources
+        ? planningCourses(await requestPage(session, 'CDTPlanning', tab, {
+            ressource: group,
+            listeRessources: resources,
+            domaine: { _T: 8, V: '[' + week + ']' },
+            avecCategories: false
+          }))
+        : null
+      cache.put(subjectKey, response ?? null)
+    }
+    const journal = planningJournal(response ?? undefined, course, week)
+    return journal && { journal, cached }
+  }
+  catch (error) {
+    if (sessionWide(error)) throw error
+    // The request format was never confirmed by every server. Any refusal leaves the detailed read in charge.
+    deniedPlanning.add(session)
+    planning.delete(session)
+  }
 }
 
 /** Request the teacher's private iCalendar export URL using the active provider session. */

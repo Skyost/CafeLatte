@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
 import type { EventClipboardAction } from '~/utils/event-content'
 import { observeEventClipboard } from '~/utils/event-clipboard'
 import { palette } from '@cafe-latte/shared/palette'
@@ -76,10 +77,14 @@ const editor = ref<{
   addHomework?: boolean
   clipboardAction?: EventClipboardAction
   loading?: boolean
+  updated?: PlannerItem
+  transferredDraft?: EntryDraftSnapshot
+  resumeSave?: 'save' | 'publish'
   reconnectPortal?: string
   notice?: string
 }>()
 // Each opening gets a fresh editor, including when a copy replaces the entry being viewed.
+const entryForm = useTemplateRef('entryForm')
 const editorRun = ref(0)
 watch(editor, () => editorRun.value++)
 // The reading dialog only appears once a lesson takes a while to come back from PRONOTE.
@@ -176,12 +181,15 @@ async function edit(item: PlannerItem, addHomework = false, clipboardAction?: Ev
     item: JSON.parse(JSON.stringify(item)),
     day: day.value
   }
-  editor.value = { ...model, loading: read }
+  // Clipboard commands depend on fresh block identifiers. Ordinary opens can start with the local snapshot.
+  const waitForRead = read && !!clipboardAction
+  editor.value = { ...model, loading: waitForRead }
   if (!read) return
   const opening = editor.value
+  const owner = email.value
   // A quick read opens the editor directly, without flashing the reading dialog first.
   const slow = setTimeout(() => {
-    if (editor.value === opening) readingShown.value = true
+    if (waitForRead && editor.value === opening) readingShown.value = true
   }, 400)
   let notice = ''
   let reconnectPortal: string | undefined
@@ -193,6 +201,7 @@ async function edit(item: PlannerItem, addHomework = false, clipboardAction?: Ev
       fields: Record<string, { state: string }>
       item?: PlannerItem
     }>('integrations/teacher', 'POST', { action: 'read', itemId: item.id, preferCalendar: true })
+    if (mode.value !== 'account' || email.value !== owner) return
     if (result.item) adoptItem(result.item)
     const stored = items.value.find(i => i.id === item.id) ?? item
     const readOnly = journalIsReadOnly(result.journalAccess ?? stored.data.journalAccess)
@@ -214,8 +223,24 @@ async function edit(item: PlannerItem, addHomework = false, clipboardAction?: Ev
   finally {
     clearTimeout(slow)
   }
-  if (editor.value === opening)
-    editor.value = { ...model, item: items.value.find(i => i.id === item.id) || item, notice, reconnectPortal }
+  if (editor.value !== opening || mode.value !== 'account' || email.value !== owner) return
+  const latest = items.value.find(i => i.id === item.id) ?? item
+  opening.notice = notice
+  opening.reconnectPortal = reconnectPortal
+  if (waitForRead || (latest.revision !== item.revision && !entryForm.value?.hasActiveDraft())) {
+    editor.value = { ...model, item: latest, notice, reconnectPortal }
+  }
+  else if (latest.revision !== item.revision) opening.updated = latest
+}
+
+/** Reopen on the updated revision and let the existing field-level draft recovery reconcile edits. */
+function reviewUpdate(resumeSave?: 'save' | 'publish') {
+  const opening = editor.value
+  if (opening?.updated)
+    editor.value = {
+      ...opening, item: opening.updated, updated: undefined, transferredDraft: entryForm.value?.snapshot(),
+      addHomework: false, clipboardAction: undefined, resumeSave
+    }
 }
 /** Recover any unsaved edits before publishing the stored lesson from the agenda. */
 function publishFromAgenda(item: PlannerItem) {
@@ -458,7 +483,11 @@ useHead({
     </LatteDialog>
     <EntryEditor
       v-else-if="editor && !editor.loading"
+      ref="entryForm"
       :key="editorRun"
+      :updated="!!editor.updated"
+      :transferred-draft="editor.transferredDraft"
+      :resume-save="editor.resumeSave"
       :notice="editor.notice"
       :reconnect-portal="editor.reconnectPortal"
       :item="editor.item"
@@ -467,6 +496,7 @@ useHead({
       :template="editor.template"
       :add-homework="editor.addHomework"
       :clipboard-action="editor.clipboardAction"
+      @review="reviewUpdate"
       @close="editor = undefined"
       @exchange="journalItemId = $event"
       @saved="tell"

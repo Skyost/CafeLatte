@@ -974,6 +974,15 @@ class AppLocalizations$editor$fr {
 
   // Translations
 
+  /// fr: 'PRONOTE a verrouillé ce cahier pendant votre saisie. Vos modifications restent dans l’éditeur.'
+  String get journalNowLocked => 'PRONOTE a verrouillé ce cahier pendant votre saisie. Vos modifications restent dans l’éditeur.';
+
+  /// fr: 'La même partie de la séance a changé dans PRONOTE pendant votre saisie. Garder votre brouillon pour cette partie dans Café Latte ?'
+  String get updatedWhileEditing => 'La même partie de la séance a changé dans PRONOTE pendant votre saisie. Garder votre brouillon pour cette partie dans Café Latte ?';
+
+  /// fr: 'Garder mon brouillon'
+  String get keepMyDraft => 'Garder mon brouillon';
+
   /// fr: 'Ajouter un devoir'
   String get addAssignment => 'Ajouter un devoir';
 
@@ -2592,6 +2601,9 @@ extension on AppLocalizations {
           'deviceCalendar.title' => 'Calendrier du téléphone',
           'deviceCalendar.typesHint' => 'Décocher un type retire ses copies du calendrier. Le service associé au calendrier peut les synchroniser sur vos autres appareils.',
           'deviceCalendar.updating' => 'Mise à jour du calendrier…',
+          'editor.journalNowLocked' => 'PRONOTE a verrouillé ce cahier pendant votre saisie. Vos modifications restent dans l’éditeur.',
+          'editor.updatedWhileEditing' => 'La même partie de la séance a changé dans PRONOTE pendant votre saisie. Garder votre brouillon pour cette partie dans Café Latte ?',
+          'editor.keepMyDraft' => 'Garder mon brouillon',
           'editor.addAssignment' => 'Ajouter un devoir',
           'editor.addContent' => 'Ajouter un contenu',
           'editor.addDue' => 'Ajouter une échéance',
@@ -2852,12 +2864,12 @@ extension on AppLocalizations {
           'notebook.entryChangedCompare' => 'La fiche a changé. Consultez les deux versions à nouveau.',
           'notebook.entryTooLarge' => 'La fiche dépasse la taille disponible.',
           'notebook.event' => 'Événement',
-          'notebook.fieldTooLong' => 'Un champ dépasse 32 000 caractères.',
-          'notebook.incompleteTransfer' => 'Le transfert du fichier est incomplet.',
-          'notebook.invalidOrigin' => 'Indiquez l’adresse HTTP ou HTTPS de votre serveur, sans chemin.',
           _ => null,
         } ??
         switch (path) {
+          'notebook.fieldTooLong' => 'Un champ dépasse 32 000 caractères.',
+          'notebook.incompleteTransfer' => 'Le transfert du fichier est incomplet.',
+          'notebook.invalidOrigin' => 'Indiquez l’adresse HTTP ou HTTPS de votre serveur, sans chemin.',
           'notebook.itemUnavailable' => 'Cet élément n’est plus disponible.',
           'notebook.lessonChanged' => 'La séance a changé. Comparez les nouvelles versions.',
           'notebook.localFailed' => 'Le carnet local n’a pas pu être ouvert.',

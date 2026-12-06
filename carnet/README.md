@@ -19,6 +19,10 @@ Dans l’agenda, l’icône PDF exporte la sélection affichée. La vue **Jour**
 
 Le carnet conserve la dernière version commune pour repérer ce qui a changé de chaque côté. Si les deux versions ont évolué, vous choisissez celle à garder. Les évaluations liées et les devoirs ciblés se modifient dans PRONOTE.
 
+Une séance s’ouvre aussitôt avec la dernière version enregistrée, puis se met à jour avec la relecture de PRONOTE. Si vous avez commencé à écrire, vos modifications sont conservées et l’enregistrement les reporte sur la version actualisée.
+
+Pour cette relecture, le serveur garde l’emploi du temps de la semaine en mémoire jusqu’à deux minutes. Un cours déplacé ou annulé entre-temps apparaît donc à la relecture suivante. La publication relit toujours la séance en entier. Lorsque l’établissement ouvre l’onglet **Cahier de textes → Planning** au compte, une seule requête relit la semaine d’une classe, et la lecture séance par séance prend le relais dès qu’un élément manque. Ce chemin suit le client web de PRONOTE 2026, mais il n’a pas encore été vérifié avec un compte qui dispose de cet onglet.
+
 ## Emporter son carnet
 
 Dans **Mon compte → Sauvegarde du carnet**, choisissez **Sauvegarder**. Le fichier JSON contient les fiches et les documents déposés dans Café Latte. Conservez-le dans un emplacement privé. Les connexions, les jetons et les brouillons en cours de saisie sont exclus de l’archive. Les documents hébergés chez PRONOTE nécessitent de relier à nouveau l’établissement sur le carnet de destination.

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/date_sheet.dart';
+import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
@@ -11,6 +12,7 @@ import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/editor/domain/due_date.dart';
 import 'package:cafe_latte/features/editor/domain/event_content.dart';
+import 'package:cafe_latte/features/editor/domain/lesson_draft_update.dart';
 import 'package:cafe_latte/features/editor/domain/repeat.dart';
 import 'package:cafe_latte/features/editor/presentation/lesson_document.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
@@ -22,6 +24,7 @@ import 'package:cafe_latte/features/school/data/document_library.dart';
 import 'package:cafe_latte/features/school/presentation/journal_publication_page.dart';
 import 'package:cafe_latte/features/school/presentation/teacher_reconnect.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_quill/flutter_quill.dart' as q;
@@ -69,6 +72,61 @@ Future<String> _copyEventContent(Workspace workspace, EventContent content) asyn
   return translations.editor.copyFailed;
 }
 
+/// Result of an editor's background read from its linked teacher account.
+typedef LessonObservation = ({Entry entry, String? notice, String? portal});
+
+/// Opens the stored lesson immediately and replaces a pristine form when its fresh revision arrives.
+class RefreshingLessonEditor extends StatefulWidget {
+  /// Starts with [entry] while [read] retrieves the teacher's current journal.
+  const RefreshingLessonEditor({super.key, required this.entry, required this.read, required this.day});
+
+  /// Last version stored on this device.
+  final Entry entry;
+
+  /// Scoped read started when the teacher opens this lesson.
+  final Future<LessonObservation> read;
+
+  /// Agenda date from which the editor was opened.
+  final DateTime day;
+
+  @override
+  State<RefreshingLessonEditor> createState() => _RefreshingLessonEditorState();
+}
+
+class _RefreshingLessonEditorState extends State<RefreshingLessonEditor> {
+  GlobalKey<_EntryEditorState> form = GlobalKey<_EntryEditorState>();
+  late Entry displayed = widget.entry;
+  LessonObservation? observation;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.read.then((result) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        observation = result;
+        if (result.entry.generation != displayed.generation && !(form.currentState?.hasActiveLessonDraft ?? false)) {
+          displayed = result.entry;
+          form = GlobalKey<_EntryEditorState>();
+        }
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => EntryEditor(
+    key: form,
+    entry: displayed,
+    initialKind: displayed.kind,
+    day: widget.day,
+    reconcileRead: true,
+    reconnectPortal: observation?.portal,
+    notice: observation?.notice,
+  );
+}
+
 /// Editor of an agenda entry, a task or a note.
 class EntryEditor extends ConsumerStatefulWidget {
   /// Creates an editor for [entry], or for a new entry of [initialKind].
@@ -76,12 +134,20 @@ class EntryEditor extends ConsumerStatefulWidget {
     super.key,
     this.entry,
     this.reconnectPortal,
+    this.notice,
+    this.reconcileRead = false,
     required this.initialKind,
     this.initialGroup,
     required this.day,
     this.template,
     this.pasteAction,
   });
+
+  /// Feedback from the background read of the teacher journal.
+  final String? notice;
+
+  /// Whether this lesson may refresh while the teacher edits it.
+  final bool reconcileRead;
 
   /// Paste requested by the agenda when opening this draft.
   final LessonClipboardAction? pasteAction;
@@ -113,6 +179,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
 
   /// Journal of a lesson, edited in its own section.
   late final _LessonJournalDraft journal = _LessonJournalDraft(old: old);
+
+  /// Normalized values as first displayed, before any text controller receives input.
+  late final Json initialForm;
+  late final Session? notebookAtOpen;
 
   /// Whether a file transfer is running, which blocks saving.
   bool fileBusy = false;
@@ -176,6 +246,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   @override
   void initState() {
     super.initState();
+    notebookAtOpen = ref.read(workspaceProvider).session;
+    if (widget.reconcileRead) {
+      initialForm = jsonDecode(jsonEncode(lessonForm())) as Json;
+    }
     if (widget.pasteAction case final LessonClipboardAction action) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -188,6 +262,29 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       loadHolidays(zone);
     }
   }
+
+  /// Includes local controls and the journal in the same representation used on save.
+  Json lessonForm() {
+    final Json data = {...old, 'hidden': hidden, 'todos': todos};
+    if (minutes == null) {
+      data.remove('reminderMinutes');
+    } else {
+      data['reminderMinutes'] = minutes;
+    }
+    if (!journal.readOnly) {
+      journal.write(data, validate: false);
+    }
+    return data;
+  }
+
+  /// In-progress transfers, focused inputs and unfinished drafts keep their mounted controls.
+  bool get hasActiveLessonDraft =>
+      saving ||
+      fileBusy ||
+      todoText.text.isNotEmpty ||
+      ModalRoute.of(context)?.isCurrent == false ||
+      FocusScope.of(context).focusedChild != null ||
+      !const DeepCollectionEquality().equals(initialForm, lessonForm());
 
   Future<void> loadHolidays(String? zone) async {
     setState(() {
@@ -307,7 +404,33 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       }
       final String id = widget.entry?.id ?? const Uuid().v4();
       final List<DateTime> following = repeatEvery > 0 ? repeats : const <DateTime>[];
-      w.save(id, data, before: widget.entry);
+      Entry? base = widget.entry;
+      Json toSave = data;
+      if (widget.reconcileRead && base != null) {
+        final Session? owner = w.session;
+        final Entry? current = owner == null ? null : w.store.get(owner.scope, id);
+        if (current == null || current.deleted || current.conflict != null || owner != notebookAtOpen) {
+          throw StateError(translations.notebook.entryChanged);
+        }
+        if (current.generation != base.generation) {
+          if (current.dirty || !mounted) {
+            throw StateError(translations.notebook.entryChanged);
+          }
+          final ({Json data, bool conflict, bool locked}) merged = mergeLessonDraft(original: old, initialForm: initialForm, edited: data, latest: current.data);
+          if (merged.locked) {
+            throw StateError(translations.editor.journalNowLocked);
+          }
+          if (merged.conflict && !await confirmAction(context, title: translations.school.conflictTitle, text: translations.editor.updatedWhileEditing, confirm: translations.editor.keepMyDraft)) {
+            return;
+          }
+          if (!mounted || w.session != owner) {
+            return;
+          }
+          toSave = merged.data;
+          base = current;
+        }
+      }
+      w.save(id, toSave, before: base);
       // Following occurrences share the schedule. Content stays with the first one.
       for (final next in following) {
         w.save(const Uuid().v4(), {
@@ -526,6 +649,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           ),
       ],
       children: [
+        if (widget.notice case final String text) Text(text, style: TextStyle(color: context.palette.muted)),
         if (widget.reconnectPortal != null && !journal.readOnly) _ReconnectNotice(restored: connectionRestored, onRenew: renewConnection),
         if (widget.entry == null) ...[
           // The agenda adds lessons and events; the memo adds tasks and notes.

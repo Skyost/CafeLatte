@@ -1,4 +1,7 @@
 {
+  "journalNowLocked": "PRONOTE a verrouillé ce cahier pendant votre saisie. Vos modifications restent dans l’éditeur.",
+  "updatedWhileEditing": "La même partie de la séance a changé dans PRONOTE pendant votre saisie. Garder votre brouillon pour cette partie dans Café Latte ?",
+  "keepMyDraft": "Garder mon brouillon",
   "addAssignment": "Ajouter un devoir",
   "addContent": "Ajouter un contenu",
   "addDue": "Ajouter une échéance",

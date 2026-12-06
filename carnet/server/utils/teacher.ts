@@ -78,12 +78,12 @@ async function readPublishedLesson(
   )
   if ((!feed || nativeOnly) && !link.device) requireDevice(link.portal)
   let rateLimited = false
-  async function readDirect() {
+  async function readDirect(preview: boolean) {
     const item = await journalItem(db, email, id)
     const source = (item.data.sourceSnapshot as typeof item.data | undefined) || item.data
     if (!link.device || !source.start) return
     try {
-      const direct = await exchangeDeviceJournal(event, db, email, link, item, { action: 'read' })
+      const direct = await exchangeDeviceJournal(event, db, email, link, item, { action: 'read', preview })
       if (direct) return direct
       if (!nativeOnly && !feed) problem(409, 'La séance ne correspond plus au créneau de cet établissement.')
     }
@@ -96,7 +96,7 @@ async function readPublishedLesson(
   }
   // The notebook refreshes the calendar on its own. Downloading it here only helps when the
   // direct read cannot place the lesson, for instance after it moved in PRONOTE.
-  let direct = await readDirect()
+  let direct = await readDirect(refreshFeed && !nativeOnly)
   if (!direct && nativeOnly) throw createError({
     statusCode: 409,
     data: { code: 'journal_unreadable', message: 'PRONOTE n’a pas permis de relire le cahier de cette séance.' }
@@ -111,7 +111,7 @@ async function readPublishedLesson(
       link.identity,
       feed.url
     )
-    if (link.device && !rateLimited) direct = await readDirect()
+    if (link.device && !rateLimited) direct = await readDirect(false)
   }
   if (direct) return direct
   const { data } = await journalItem(db, email, id)
