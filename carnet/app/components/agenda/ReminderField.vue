@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const minutes = defineModel<number | undefined>()
+const { siteOrigin } = useAppConfig()
+const hintId = useId()
 const choices = [
   [0, 'À l’heure prévue'],
   [5, '5 minutes avant'],
@@ -29,6 +31,7 @@ function select(event: Event) {
     <label>Rappel sur le téléphone
       <select
         :value="custom ? 'custom' : (minutes ?? '')"
+        :aria-describedby="hintId"
         @change="select"
       >
         <option value="">Aucun rappel</option>
@@ -62,6 +65,18 @@ function select(event: Event) {
         <option :value="1440">Jours</option>
       </select></label>
     </div>
+    <small
+      :id="hintId"
+      class="reminder-hint"
+    >
+      Pour recevoir vos rappels, synchronisez votre carnet avec
+      <a
+        v-if="siteOrigin"
+        :href="siteOrigin + '/#application-mobile'"
+        target="_blank"
+        rel="noopener"
+      >l’application mobile Café Latte</a><template v-else>l’application mobile Café Latte</template>.
+    </small>
   </div>
 </template>
 
@@ -69,5 +84,16 @@ function select(event: Event) {
 .reminder-field {
   display: grid;
   gap: .75rem;
+}
+
+.reminder-hint {
+  color: var(--muted);
+  line-height: 1.5;
+
+  a {
+    color: var(--roast-dark);
+    text-decoration: underline;
+    text-underline-offset: .15em;
+  }
 }
 </style>
