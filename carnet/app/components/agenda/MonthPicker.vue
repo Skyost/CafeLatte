@@ -7,12 +7,12 @@ import type { PlannerItem } from '~/composables/useWorkspace'
 const props = defineProps<{ day: Date, items: PlannerItem[], holidayFor: (day: Date) => AgendaHoliday }>()
 const emit = defineEmits<{ select: [Date] }>()
 const shown = ref(new Date(props.day.getFullYear(), props.day.getMonth(), 1))
-watch(
-  () => props.day,
-  (day) => {
-    shown.value = new Date(day.getFullYear(), day.getMonth(), 1)
-  }
-)
+/** Show the month containing the agenda selection after a date change or a return to today. */
+function showSelectedMonth() {
+  shown.value = new Date(props.day.getFullYear(), props.day.getMonth(), 1)
+}
+watch(() => dateKey(props.day), showSelectedMonth)
+defineExpose({ showSelectedMonth })
 const dates = computed(() => {
   const first = weekDays(shown.value)[0]!
   const last = new Date(shown.value.getFullYear(), shown.value.getMonth() + 1, 0)

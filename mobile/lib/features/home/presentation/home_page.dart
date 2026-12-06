@@ -67,7 +67,9 @@ class AgendaHome extends ConsumerStatefulWidget {
 class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObserver {
   int tab = 0;
   final bookmarks = GlobalKey<BookmarkListState>();
-  DateTime day = DateUtils.dateOnly(clock.now());
+
+  /// An explicit date takes precedence over the automatic day or week selection.
+  DateTime? selectedDay;
   String? school;
   String? group;
   bool history = false;
@@ -122,7 +124,9 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     }
     setState(() {
       tab = 0;
-      day = DateUtils.dateOnly(entry.start ?? day);
+      if (entry.start case final DateTime start) {
+        selectedDay = DateUtils.dateOnly(start);
+      }
       history = false;
       school = null;
       group = null;
@@ -141,6 +145,10 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
+      // A local notebook can resume on a different day without a sync to rebuild the agenda.
+      if (selectedDay == null) {
+        setState(() {});
+      }
       final Workspace w = ref.read(workspaceProvider);
       runInBackground(w.refreshDeviceAgenda, name: 'device-agenda');
       runInBackground(w.sync, name: 'sync');
@@ -149,7 +157,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
 
   bool openingCourse = false;
   bool showHidden = false;
-  Future<void> edit([Entry? selected]) async {
+  Future<void> edit([Entry? selected, DateTime? initialDay]) async {
     Entry? entry = selected;
     if (openingCourse) {
       return;
@@ -235,7 +243,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           entry: entry,
           initialKind: entry?.kind ?? (tab == 1 ? 'task' : 'lesson'),
           initialGroup: tab == 0 ? group : null,
-          day: day,
+          day: initialDay ?? entry?.start ?? selectedDay ?? clock.now(),
         ),
       ),
     );
@@ -260,7 +268,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
         tab = 2;
       } else if (start != null && entry.kind != 'task') {
         tab = 0;
-        day = DateUtils.dateOnly(start);
+        selectedDay = DateUtils.dateOnly(start);
         history = false;
         school = null;
         group = null;
@@ -271,16 +279,17 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     await edit(entry);
   }
 
-  Future<void> pickDay() async {
+  Future<void> pickDay(DateTime day) async {
     final DateTime? date = await pickDate(context, day);
     if (date != null && mounted) {
-      setState(() => day = date);
+      setState(() => selectedDay = date);
     }
   }
 
   DateTime shift(DateTime d, int offset) => DateTime(d.year, d.month, d.day + offset);
 
   Future<void> exportPdf(
+    DateTime day,
     List<Entry> visible,
     bool isWeek,
     String filters,
@@ -337,9 +346,11 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     final List<String> groups = agendaClasses(active, portal);
     final String? filter = groups.contains(group) ? group : null;
     bool matchesAgendaFilters(Entry e) => (portal == null || e.data['schoolPortal'] == portal) && (filter == null || e.kind == 'lesson' && e.data['group'] == filter);
-    final DateTime cutoff = shift(day, 1);
     final bool weekly = ref.watch(weeklyAgendaProvider);
     final bool showWeek = tab == 0 && weekly && !history;
+    final bool hideEmptyWeekends = showWeek && w.store.hideEmptyWeekends;
+    final DateTime day = selectedDay ?? firstVisibleAgendaDay(clock.now(), entries, hideEmptyWeekends: hideEmptyWeekends);
+    final DateTime cutoff = shift(day, 1);
     final List<Entry> visible =
         entries.where((entry) {
           if (tab == 1) {
@@ -369,7 +380,6 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           return tab == 0 && history ? -chronology : chronology;
         });
     final DateTime monday = shift(day, 1 - day.weekday);
-    final bool hideEmptyWeekends = showWeek && w.store.hideEmptyWeekends;
     final List<DateTime> weekColumns = showWeek ? weekDays(monday, entries, hideEmptyWeekends: hideEmptyWeekends) : [];
     final String? zone = tab == 0 && !history ? ref.watch(holidayZoneProvider) : null;
     final List<SchoolHoliday> vacations = zone == null ? [] : ref.watch(schoolHolidaysProvider(zone)).asData?.value ?? [];
@@ -425,9 +435,9 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           hasEvent: (d) => entries.any(
             (e) => occursOn(e, d) && matchesAgendaFilters(e) && (!history || e.kind == 'lesson'),
           ),
-          onSelect: (d) => setState(() => day = d),
-          onShift: (offset) => setState(() => day = shift(day, offset)),
-          onPick: pickDay,
+          onSelect: (d) => setState(() => selectedDay = d),
+          onShift: (offset) => setState(() => selectedDay = shift(day, offset)),
+          onPick: () => pickDay(day),
         ),
         if (schools.length > 1 || groups.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -450,7 +460,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
               ? translations.home.weekOf(monday: DateFormat('d MMMM', 'fr_FR').format(monday))
               : capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)),
           count: showWeek ? null : (history ? translations.home.lessonCount : translations.home.eventCount)(n: visible.length),
-          onToday: DateUtils.isSameDay(day, clock.now()) ? null : () => setState(() => day = DateUtils.dateOnly(clock.now())),
+          onToday: selectedDay == null ? null : () => setState(() => selectedDay = null),
         ),
         if (!showWeek && dayHoliday.label.isNotEmpty) AgendaHolidayBadge(holiday: dayHoliday),
         const SizedBox(height: 10),
@@ -463,7 +473,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           entries: visible,
           onEdit: edit,
           onDay: (date) => setState(() {
-            day = date;
+            selectedDay = date;
             ref.read(weeklyAgendaProvider.notifier).choose(weekly: false);
           }),
         ),
@@ -553,6 +563,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
               onPress: exporting
                   ? null
                   : () => exportPdf(
+                      day,
                       visible,
                       showWeek,
                       [
@@ -634,7 +645,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
                   ),
                   child: FButton(
                     mainAxisSize: MainAxisSize.min,
-                    onPress: () => tab == 3 ? bookmarks.currentState?.change() : edit(),
+                    onPress: () => tab == 3 ? bookmarks.currentState?.change() : edit(null, day),
                     prefix: Icon(addIcon),
                     child: Text(addLabel),
                   ),

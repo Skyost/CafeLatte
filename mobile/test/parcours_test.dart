@@ -12,6 +12,7 @@ import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/reminders/data/reminders.dart';
 import 'package:cafe_latte/features/school/data/teacher_qr.dart';
 import 'package:checks/checks.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,10 +69,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final w = LocalWorkspace();
     addTearDown(w.store.db.close);
-    final DateTime now = DateTime.now();
-    final DateTime monday = DateTime(now.year, now.month, now.day + 1 - now.weekday);
-    final DateTime friday = DateTime(monday.year, monday.month, monday.day + 4);
-    final DateTime saturday = DateTime(monday.year, monday.month, monday.day + 5);
+    final DateTime now = clock.now();
+    // With both weekend columns hidden, the visible week contains the next (or current) Friday.
+    final DateTime friday = DateTime(now.year, now.month, now.day + (DateTime.friday - now.weekday) % 7);
+    final DateTime saturday = DateTime(friday.year, friday.month, friday.day + 1);
     w.store
       ..setWeeklyAgenda(true)
       ..setHolidayZone('Zone B')
@@ -93,6 +94,8 @@ void main() {
     const label = 'Vacances du test — Jour férié · Fête du test';
     final Finder badge = find.widgetWithText(AgendaHolidayBadge, label);
     check(tester.widget<AgendaHolidayBadge>(badge).holiday.vacation).isTrue;
+    await tester.ensureVisible(badge);
+    await tester.pumpAndSettle();
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
     check(find.byType(WeekAgenda)).findsNothing();

@@ -6,14 +6,18 @@ List<DateTime> weekDays(DateTime monday, Iterable<Entry> entries, {required bool
   return hideEmptyWeekends ? days.where((day) => _visibleDay(day, entries)).toList() : days;
 }
 
-/// Returns tomorrow, advancing past any weekend columns hidden in the agenda.
-DateTime nextAgendaDay(DateTime today, Iterable<Entry> entries, {required bool hideEmptyWeekends}) {
-  DateTime day = DateTime(today.year, today.month, today.day + 1);
+/// First visible agenda date on or after [from], using the same weekend columns as the timetable.
+DateTime firstVisibleAgendaDay(DateTime from, Iterable<Entry> entries, {required bool hideEmptyWeekends}) {
+  DateTime day = DateTime(from.year, from.month, from.day);
   while (hideEmptyWeekends && !_visibleDay(day, entries)) {
     day = DateTime(day.year, day.month, day.day + 1);
   }
   return day;
 }
+
+/// Returns tomorrow, advancing past any weekend columns hidden in the agenda.
+DateTime nextAgendaDay(DateTime today, Iterable<Entry> entries, {required bool hideEmptyWeekends}) =>
+    firstVisibleAgendaDay(DateTime(today.year, today.month, today.day + 1), entries, hideEmptyWeekends: hideEmptyWeekends);
 
 /// Weekdays are always visible in the timetable.
 bool _visibleDay(DateTime day, Iterable<Entry> entries) => day.weekday <= DateTime.friday || _occupiedWeekendDay(day, entries);

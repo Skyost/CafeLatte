@@ -1,6 +1,7 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/agenda/domain/preparation.dart';
 import 'package:cafe_latte/features/agenda/domain/week_days.dart';
+import 'package:cafe_latte/features/agenda/presentation/week_agenda.dart';
 import 'package:checks/checks.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
@@ -52,6 +53,40 @@ void main() {
     workspace.store.edit(workspace.session!.scope, 'sunday', _lesson(DateTime(2027, 3, 7), 'Sortie'), expectedGeneration: null);
     check(nextAgendaDay(friday, workspace.entries, hideEmptyWeekends: true)).equals(DateTime(2026, 12, 6));
   });
+
+  test('le samedi masqué avance au lundi ou au dimanche si cette colonne reste visible', () {
+    final LocalTestWorkspace workspace = LocalTestWorkspace();
+    addTearDown(workspace.store.db.close);
+    final DateTime saturday = DateTime(2026, 12, 5);
+    DateTime selectedDate() => firstVisibleAgendaDay(saturday, workspace.entries, hideEmptyWeekends: true);
+    check(selectedDate()).equals(DateTime(2026, 12, 7));
+    workspace.store.edit(workspace.session!.scope, 'sunday', _lesson(DateTime(2027, 3, 7), 'Sortie'), expectedGeneration: null);
+    check(selectedDate()).equals(DateTime(2026, 12, 6));
+    workspace.store.edit(workspace.session!.scope, 'saturday', _lesson(DateTime(2027, 3, 6), 'Visite'), expectedGeneration: null);
+    check(selectedDate()).equals(saturday);
+  });
+
+  testWidgets(
+    'le week-end masqué ouvre le lundi suivant et la navigation manuelle reste disponible',
+    (tester) => withClock(Clock.fixed(DateTime(2026, 12, 6, 15)), () async {
+      final LocalTestWorkspace workspace = LocalTestWorkspace();
+      workspace.store
+        ..setWeeklyAgenda(true)
+        ..setHideEmptyWeekends(true);
+      await pumpLocalApp(tester, workspace);
+      DateTime selected() => tester.widget<WeekAgenda>(find.byType(WeekAgenda)).selected;
+      check(selected()).equals(DateTime(2026, 12, 7));
+      await tester.tap(find.bySemanticsLabel('Semaine précédente'));
+      await tester.pumpAndSettle();
+      check(selected()).equals(DateTime(2026, 11, 30));
+      await tester.tap(find.text('Aujourd’hui'));
+      await tester.pumpAndSettle();
+      check(selected()).equals(DateTime(2026, 12, 7));
+      await tester.tap(find.text('Jour').first);
+      await tester.pumpAndSettle();
+      check(find.text('Dimanche 6 décembre')).findsOne();
+    }),
+  );
 
   testWidgets('la préparation reste accessible au pouce et se coche dans le carnet hors ligne', (tester) async {
     final LocalTestWorkspace workspace = LocalTestWorkspace();

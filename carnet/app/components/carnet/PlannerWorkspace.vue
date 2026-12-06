@@ -24,9 +24,12 @@ const {
   save,
   accountRequest
 } = useWorkspace()
-const day = ref(new Date()),
+const selectedDay = ref<Date>(),
   today = ref(new Date()),
   menu = ref(false)
+const agenda = useTemplateRef('agenda')
+// New entries start on the date shown by the agenda, including its automatic weekend selection.
+const day = computed(() => selectedDay.value ?? agenda.value?.day ?? today.value)
 const savedLinks = ref<{ add: () => void }>()
 const { signIn } = useCarnetLinks()
 const route = useRoute()
@@ -129,7 +132,7 @@ async function reveal(item: PlannerItem) {
   if (kind === 'link') return go('links')
   if (kind === 'board') return go('board')
   const scheduled = ['lesson', 'meeting', 'council'].includes(kind) && start
-  if (scheduled) day.value = new Date(start)
+  if (scheduled) selectedDay.value = new Date(start)
   const target: Section = scheduled ? 'agenda' : section.value === 'agenda' ? 'agenda' : 'notes'
   if (section.value !== target) {
     await navigateTo(paths[target])
@@ -154,7 +157,7 @@ watch(
     }
     if (mode.value === 'account' && query.has('subscription') && section.value !== 'account')
       void navigateTo({ path: paths.account, query: route.query }, { replace: true })
-    day.value = new Date()
+    selectedDay.value = undefined
   },
   { immediate: true }
 )
@@ -397,9 +400,10 @@ useHead({
       </button>
       <AgendaView
         v-if="section === 'agenda'"
-        :day="day"
+        ref="agenda"
+        :selected-day="selectedDay"
         :items="visibleItems"
-        @select="day = $event"
+        @select="selectedDay = $event"
         @edit="edit"
         @publish="publishFromAgenda"
         @prepare="prepare"

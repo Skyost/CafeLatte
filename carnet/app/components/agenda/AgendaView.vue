@@ -6,9 +6,9 @@ import { openDocumentTab } from '~/utils/document-tab'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, occupiedWeekendDay, plusDays, schoolName, weekDays } from '~/utils/planner'
 
-const props = defineProps<{ day: Date, items: PlannerItem[] }>()
+const props = defineProps<{ selectedDay?: Date, items: PlannerItem[] }>()
 const emit = defineEmits<{
-  select: [Date]
+  select: [Date | undefined]
   edit: [PlannerItem, addHomework?: boolean]
   publish: [PlannerItem]
   prepare: [PlannerItem]
@@ -18,8 +18,6 @@ const emit = defineEmits<{
 }>()
 const range = useAgendaRange()
 const { forDay } = useAgendaHolidays()
-const dayHoliday = computed(() => forDay(props.day))
-const dates = computed(() => weekDays(props.day))
 const showHidden = ref(false)
 const hasHidden = computed(() => props.items.some(i => i.data.hidden || i.hiddenByRule))
 const agendaItems = computed(() => props.items.filter(i => showHidden.value || !(i.data.hidden || i.hiddenByRule)))
@@ -33,6 +31,23 @@ watch(hideEmptyWeekends, value => localStorage.setItem(weekendPreference, String
 function visibleDay(day: Date) {
   return !hideEmptyWeekends.value || (day.getDay() !== 0 && day.getDay() !== 6) || occupiedWeekendDay(day, agendaItems.value)
 }
+/** Find the first displayed date on or after the requested local date. */
+function firstVisibleDay(from: Date) {
+  let date = from
+  while (!visibleDay(date)) date = plusDays(date, 1)
+  return date
+}
+const today = ref(new Date())
+// The default selection only needs the date, even though the next-lesson clock updates every minute.
+const localMidnight = computed(() => new Date(today.value.getFullYear(), today.value.getMonth(), today.value.getDate()).getTime())
+const day = computed(() => {
+  if (props.selectedDay) return props.selectedDay
+  const date = new Date(localMidnight.value)
+  return range.value === 'week' ? firstVisibleDay(date) : date
+})
+defineExpose({ day })
+const dayHoliday = computed(() => forDay(day.value))
+const dates = computed(() => weekDays(day.value))
 const weekColumns = computed(() => dates.value.filter(visibleDay))
 const hasClasses = computed(() => props.items.some(i => i.data.kind === 'lesson' && i.data.group))
 const group = ref('')
@@ -62,11 +77,11 @@ watch(groups, (options) => {
 const filtered = computed(() => agendaItems.value.filter(i =>
   (!school.value || i.data.schoolPortal === school.value)
   && (!group.value || (i.data.kind === 'lesson' && i.data.group === group.value))))
-const journal = computed(() => eventsForDate(filtered.value, props.day))
+const journal = computed(() => eventsForDate(filtered.value, day.value))
 const history = computed(() =>
   group.value
     ? filtered.value
-        .filter(i => i.data.start && dateKey(i.data.start) < dateKey(props.day))
+        .filter(i => i.data.start && dateKey(i.data.start) < dateKey(day.value))
         .sort((a, b) => Date.parse(b.data.start!) - Date.parse(a.data.start!))
         .slice(0, 6)
     : []
@@ -78,15 +93,10 @@ const tasks = computed(() =>
     .slice(0, 4)
 )
 const note = computed(() => props.items.find(i => i.data.kind === 'note'))
-const today = ref(new Date())
-const nextPreparationDay = computed(() => {
-  let day = plusDays(today.value, 1)
-  while (!visibleDay(day)) day = plusDays(day, 1)
-  return day
-})
+const nextPreparationDay = computed(() => firstVisibleDay(plusDays(new Date(localMidnight.value), 1)))
 const upcoming = computed(() => range.value === 'week'
   ? nextLesson(filtered.value, today.value, dates.value[0], dates.value.at(-1))
-  : nextLesson(filtered.value, today.value, props.day))
+  : nextLesson(filtered.value, today.value, day.value))
 let clockTimer: ReturnType<typeof setTimeout>
 /** Follow timetable boundaries and refresh the clock immediately after the tab regains visibility. */
 function updateClock() {
@@ -102,7 +112,14 @@ onUnmounted(() => {
   clearTimeout(clockTimer)
   document.removeEventListener('visibilitychange', updateClock)
 })
-const step = (n: number) => emit('select', plusDays(props.day, n * (range.value === 'day' ? 1 : 7)))
+const monthPicker = useTemplateRef('monthPicker')
+/** Resume the automatic selection and recenter a calendar browsed independently. */
+async function openToday() {
+  emit('select', undefined)
+  await nextTick()
+  monthPicker.value?.showSelectedMonth()
+}
+const step = (n: number) => emit('select', plusDays(day.value, n * (range.value === 'day' ? 1 : 7)))
 const weekTitle = computed(() => {
   const [a, b] = [weekColumns.value[0]!, weekColumns.value.at(-1)!]
   return (
@@ -117,7 +134,7 @@ async function exportPdf() {
   if (exporting.value) return
   exporting.value = true
   exportError.value = ''
-  const args = [range.value, props.day, filtered.value, [school.value && schoolName(school.value), group.value].filter(Boolean).join(' · '),
+  const args = [range.value, day.value, filtered.value, [school.value && schoolName(school.value), group.value].filter(Boolean).join(' · '),
     range.value === 'week' && hideEmptyWeekends.value ? weekColumns.value : undefined] as const
   try {
     await openDocumentTab('Agenda PDF', async () => {
@@ -147,7 +164,7 @@ function openDay(day: Date) {
     <div class="agenda-main">
       <AgendaPeriodControls
         @step="step"
-        @today="emit('select', new Date())"
+        @today="openToday"
       >
         <div class="seg range">
           <button
@@ -309,6 +326,7 @@ function openDay(day: Date) {
     </div>
     <aside class="agenda-aside">
       <MonthPicker
+        ref="monthPicker"
         :holiday-for="forDay"
         :day="day"
         :items="agendaItems"
