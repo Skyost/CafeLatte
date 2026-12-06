@@ -367,7 +367,7 @@ class _LessonFilesState extends State<LessonFiles> {
               variant: FButtonVariant.outline,
               mainAxisSize: MainAxisSize.min,
               onPress: busy ? null : () => run(pick),
-              prefix: const Icon(FLucideIcons.paperclip),
+              prefix: const Icon(FLucideIcons.plus),
               child: Text(translations.editor.attachFile),
             ),
             FButton(
@@ -378,7 +378,7 @@ class _LessonFilesState extends State<LessonFiles> {
                   : () => setState(
                       () => widget.rows.add({'label': '', 'url': ''}),
                     ),
-              prefix: const Icon(FLucideIcons.link2),
+              prefix: const Icon(FLucideIcons.plus),
               child: Text(translations.common.addLink),
             ),
           ],

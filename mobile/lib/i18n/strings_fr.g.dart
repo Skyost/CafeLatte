@@ -1025,8 +1025,14 @@ class AppLocalizations$editor$fr {
   /// fr: 'Contenu ajouté au brouillon.'
   String get contentPasted => 'Contenu ajouté au brouillon.';
 
+  /// fr: 'Texte du contenu {index}'
+  String contentTextNumber({required Object index}) => 'Texte du contenu ${index}';
+
   /// fr: 'Titre du contenu'
   String get contentTitle => 'Titre du contenu';
+
+  /// fr: 'Titre du contenu {index}'
+  String contentTitleNumber({required Object index}) => 'Titre du contenu ${index}';
 
   /// fr: 'Type de contenu'
   String get contentType => 'Type de contenu';
@@ -2491,7 +2497,9 @@ extension on AppLocalizations {
           'editor.contentCopied' => 'Contenu copié. Vous pouvez le coller dans un autre événement.',
           'editor.contentCopiedWithoutDocuments' => 'Contenu copié. Les documents PRONOTE restent liés à leur séance d’origine.',
           'editor.contentPasted' => 'Contenu ajouté au brouillon.',
+          'editor.contentTextNumber' => ({required Object index}) => 'Texte du contenu ${index}',
           'editor.contentTitle' => 'Titre du contenu',
+          'editor.contentTitleNumber' => ({required Object index}) => 'Titre du contenu ${index}',
           'editor.contentType' => 'Type de contenu',
           'editor.contentTypeNumber' => ({required Object index}) => 'Type du contenu ${index}',
           'editor.contentTypeTitled' => ({required Object index, required Object title}) => 'Type du contenu ${index} · ${title}',
@@ -2733,11 +2741,11 @@ extension on AppLocalizations {
           'school.conflictHint' => 'La séance a été modifiée dans PRONOTE depuis votre dernière publication. Choisissez la version à garder.',
           'school.conflictInAccount' => 'Départagez les deux versions dans Mon compte, puis publiez de nouveau.',
           'school.conflictTitle' => 'Deux versions différentes',
-          'school.coursesChanged' => ({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).',
-          'school.credentialsRequired' => 'Indiquez vos identifiants PRONOTE.',
           _ => null,
         } ??
         switch (path) {
+          'school.coursesChanged' => ({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).',
+          'school.credentialsRequired' => 'Indiquez vos identifiants PRONOTE.',
           'school.credentialsWarning' => 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.',
           'school.declined' => 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été publiés.',
           'school.empty' => 'Vide',

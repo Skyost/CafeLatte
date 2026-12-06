@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Download, ExternalLink, Eye, FileText, Link2, Paperclip, Pencil, Trash2 } from '@lucide/vue'
+import { Check, Download, ExternalLink, Eye, FileText, Link2, Paperclip, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { isJournalBusy } from '~/utils/api-response'
 import { openDocumentTab } from '~/utils/document-tab'
 import { webUrl, type LessonAttachment } from '#shared/lesson-document'
@@ -243,7 +243,10 @@ async function open(a: LessonAttachment, inline = false) {
         :disabled="busy"
         @click="pick()"
       >
-        <Paperclip :size="15" />Joindre un fichier
+        <Plus
+          :size="16"
+          aria-hidden="true"
+        />Joindre un fichier
       </button>
       <button
         type="button"
@@ -251,7 +254,10 @@ async function open(a: LessonAttachment, inline = false) {
         :disabled="busy"
         @click="addLink"
       >
-        <Link2 :size="15" />Ajouter un lien
+        <Plus
+          :size="16"
+          aria-hidden="true"
+        />Ajouter un lien
       </button>
     </div>
     <p

@@ -16,6 +16,7 @@ import {
 } from '../server/pronote/journal-parts.ts'
 import { reconcileNativeParts } from '../server/utils/journal-observation.ts'
 import { documentHtml, documentText, plainDocument, readFragment } from '../shared/lesson-document.ts'
+import { lessonCategoryKey } from '../shared/lesson-categories.ts'
 import type { JournalBlock } from '../shared/journal-blocks.ts'
 import type { Assignment } from '../shared/assignments.ts'
 
@@ -280,6 +281,19 @@ test('les catégories viennent du compte et le changement ciblé conserve le bro
   assert.equal(await changeDeviceCategory(before, 1, ds, async () => before, async () => {}), undefined)
 })
 
+test('un type choisi avant la première lecture est rattaché au contenu identifié', () => {
+  const local = { kind: 'lesson' as const, title: 'Mathématiques', lessonTitle: 'Calcul', content: 'Lire.', plannedCategory: 'Cours' }
+  const block = { title: 'Calcul', ops: plainDocument('Lire.'), attachments: [], id: 'block' }
+  const observed = reconcileNativeParts(local, 'content', [block])
+  assert.equal(observed.state, 'equal')
+  assert.equal(observed.data.contentId, 'block')
+  assert.equal(observed.data.plannedCategory, undefined)
+  assert.deepEqual(observed.data.categoryDrafts, { [lessonCategoryKey('block')]: 'Cours' })
+  const empty = reconcileNativeParts(local, 'content', [])
+  assert.equal(empty.state, 'write')
+  assert.equal(empty.data.plannedCategory, 'Cours')
+})
+
 test('plusieurs blocs, titres, liens, fichiers et échéances se comparent avec leurs identités', () => {
   const page = read(fixture([original, { ...original, N: 'b2' }], [homework]))
   const desired = readSection(page).content
@@ -367,4 +381,30 @@ test('un titre conserve les liens intégrés et un document de même nom doit co
   const saved = { ...block, L: 'À lire' }
   assert.equal(publicationMatches('content', desired, read(fixture([saved])), page), true)
   assert.equal(publicationMatches('content', desired, read(fixture([{ ...saved, ListePieceJointe: typed([{ N: 'différent', G: 1, L: 'Fiche.pdf' }]) }])), page), false)
+})
+
+test('un nouveau contenu est créé avec son propre type et vérifié par relecture', async () => {
+  const page = read(fixture([original]))
+  const desired = [...readSection(page).content, {
+    title: 'Atelier', ops: plainDocument('Construire.'), attachments: [], plannedCategory: 'Travaux pratiques'
+  }]
+  const category = { N: 'pratique', G: 0 }
+  const categories = new Map([['Travaux pratiques', category]])
+  assert.throws(() => sectionChange(page, 'content', desired, new Map()), /pas proposé/)
+  const reread = (label: string) => read(fixture([original, { N: 'second', L: 'Atelier',
+    descriptif: typed(documentHtml(desired[1]!.ops), 21), categorie: typed({ ...category, L: label }) }]))
+  assert.equal(publicationMatches('content', desired, reread('Cours'), page), false)
+  let saved = false
+  const result = await publishSection({
+    page, field: 'content', desired, categories, today: '2026-12-01', whole: false, current: async () => true,
+    read: async () => saved ? reread('Travaux pratiques') : page,
+    upload: async () => assert.fail('aucun fichier'),
+    save: async (change) => {
+      const blocks = change.Contenus as Record<string, unknown>[]
+      assert.equal(blocks.length, 1)
+      assert.deepEqual(blocks[0]!.Categorie, category)
+      saved = true
+    }
+  })
+  assert.equal(result.status, 'confirmed')
 })

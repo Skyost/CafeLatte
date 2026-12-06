@@ -10,7 +10,8 @@ const emit = defineEmits<{ edit: [PlannerItem], prepare: [PlannerItem] }>()
 function contentTypes(data: ItemData) {
   if (data.kind !== 'lesson') return ''
   const names = [...new Set(data.lessonCategories?.map(block => block.name))]
-  return names.join(', ') || (data.categoryDrafts?.single ? 'Prévu : ' + data.categoryDrafts.single : '')
+  const planned = [data.plannedCategory || data.categoryDrafts?.single, ...(data.additionalContents || []).map(b => b.plannedCategory)].filter(Boolean)
+  return names.join(', ') || (planned.length ? 'Prévu : ' + [...new Set(planned)].join(', ') : '')
 }
 
 const entries = computed(() => props.items.map((item) => {

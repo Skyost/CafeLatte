@@ -680,6 +680,62 @@ void main() {
     check(tester.takeException()).isNull;
   });
 
+  testWidgets('retirer le premier contenu conserve le titre, le texte et le type du suivant', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(420, 1600);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final w = LocalWorkspace();
+    addTearDown(w.store.db.close);
+    final String scope = w.session!.scope;
+    w.store.edit(scope, 'atelier', {
+      'kind': 'lesson',
+      'title': 'Atelier à deux contenus',
+      'start': DateTime.now().toUtc().toIso8601String(),
+      'lessonTitle': 'Introduction',
+      'contentId': 'original',
+      'additionalContents': [
+        {
+          'title': 'Constructions',
+          'ops': [
+            {'insert': 'Tracer un triangle.\n'},
+          ],
+          'attachments': [],
+        },
+      ],
+    }, expectedGeneration: null);
+    await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => w)], child: const LatteApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Atelier à deux contenus').first);
+    await tester.pumpAndSettle();
+    final Finder scroll = find.byType(Scrollable).first;
+    final Finder secondType = find.text('Type du contenu 2');
+    await tester.scrollUntilVisible(secondType, 300, scrollable: scroll);
+    check(find.text('Titre du contenu 1')).findsOne();
+    check(find.text('Texte du contenu 1')).findsOne();
+    await tester.ensureVisible(secondType);
+    await tester.tap(find.ancestor(of: secondType, matching: find.byWidgetPredicate((w) => w is FSelect<String>)).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Travaux pratiques').last);
+    await tester.pumpAndSettle();
+    final Finder remove = find.text('Retirer ce contenu').first;
+    await tester.ensureVisible(remove);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    check(find.text('Retirer ce contenu')).findsNothing();
+    check(find.text('Type de contenu')).findsOne();
+    await tester.scrollUntilVisible(find.text('Enregistrer'), 300, scrollable: scroll);
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    final Json data = w.store.get(scope, 'atelier')!.data;
+    check(data['lessonTitle']).equals('Constructions');
+    check(data['content']).equals('Tracer un triangle.');
+    check(data['plannedCategory']).equals('Travaux pratiques');
+    check(data.containsKey('contentId')).isFalse;
+    check(data['additionalContents']).isA<List<dynamic>>().isEmpty;
+    check(tester.takeException()).isNull;
+  });
+
   testWidgets('un type peut être préparé hors ligne pour le deuxième contenu', (
     tester,
   ) async {

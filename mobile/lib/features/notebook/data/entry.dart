@@ -131,9 +131,12 @@ class Entry {
       if (names.isNotEmpty) {
         return names.join(' · ');
       }
-      final dynamic draft = data['categoryDrafts']?['single'];
-      if (draft is String && draft.isNotEmpty) {
-        return translations.notebook.planned(draft: draft);
+      final Set<String> planned = [
+        data['plannedCategory'] ?? data['categoryDrafts']?['single'],
+        for (final block in (data['additionalContents'] as List? ?? []).whereType<Map<dynamic, dynamic>>()) block['plannedCategory'],
+      ].whereType<String>().where((name) => name.isNotEmpty).toSet();
+      if (planned.isNotEmpty) {
+        return translations.notebook.planned(draft: planned.join(' · '));
       }
     }
     return kinds[kind] ?? '';

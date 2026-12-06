@@ -40,7 +40,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="lesson-prose">
-    <div class="prose-label">
+    <div class="field-label prose-label">
       {{ label }}
     </div>
     <div
@@ -100,8 +100,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 .prose-label {
-  font-weight: 650;
-  margin-block-end: 0.4rem;
+  margin-block-end: 6px;
 }
 
 .lesson-prose {

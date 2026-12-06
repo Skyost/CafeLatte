@@ -13,13 +13,8 @@ class _LessonJournalDraft {
   /// Opens the journal of the entry [old].
   _LessonJournalDraft({required this.old})
     : readOnly = journalIsReadOnly(old['journalAccess']),
-      primaryId = old['contentId'] as String?,
       categoryDrafts = Map<String, dynamic>.from(old['categoryDrafts'] as Map<dynamic, dynamic>? ?? {}),
       categoryBlocks = (old['lessonCategories'] as List<dynamic>? ?? []).whereType<Map<dynamic, dynamic>>().toList(),
-      title = TextEditingController(text: old['lessonTitle'] as String? ?? ''),
-      attachments = [
-        for (final a in old['attachments'] as List<dynamic>? ?? []) Map<String, dynamic>.from(a as Map<dynamic, dynamic>),
-      ],
       assignments = courseAssignments(old)
           .map(
             (a) => <String, dynamic>{
@@ -30,10 +25,34 @@ class _LessonJournalDraft {
             },
           )
           .toList() {
-    rich = lessonController(old)..readOnly = readOnly;
+    primary = _BlockDraft(
+      row: {
+        'id': old['contentId'],
+        'plannedCategory': old['plannedCategory'],
+        'title': old['lessonTitle'],
+        'ops': old['contentOps'],
+        'content': old['content'],
+        'attachments': old['attachments'],
+      },
+      locked: readOnly,
+      legacyKey: legacyKey(0, old['contentId'], old['plannedCategory'], old['lessonTitle']),
+    );
+    final List<dynamic> extra = old['additionalContents'] as List<dynamic>? ?? [];
     extraContents = [
-      for (final row in old['additionalContents'] as List<dynamic>? ?? []) _BlockDraft(row: row as Json, locked: readOnly),
+      for (final (i, row) in extra.indexed) _BlockDraft(row: row as Json, locked: readOnly, legacyKey: legacyKey(i + 1, row['id'], row['plannedCategory'], row['title'])),
     ];
+  }
+
+  /// Older calendar imports can hold one combined body with several observed types.
+  bool get combinedBody => old['nativeJournalRead'] != true && old['additionalContents'] == null && old['contentId'] == null && old['plannedCategory'] == null;
+
+  /// Recovers a type key from a matching block in an older notebook.
+  String? legacyKey(int index, Object? id, Object? planned, Object? title) {
+    final Map<dynamic, dynamic>? stored = categoryBlocks.elementAtOrNull(index);
+    if (stored == null || id != null || planned != null || old['nativeJournalRead'] == true) {
+      return null;
+    }
+    return stored['title'] == (title ?? '') || (combinedBody && index == 0) ? stored['key'] as String? : null;
   }
 
   /// Entry as it was opened.
@@ -42,8 +61,8 @@ class _LessonJournalDraft {
   /// Whether PRONOTE refuses edits for this lesson.
   final bool readOnly;
 
-  /// PRONOTE identifier of the main content, or null once it is removed.
-  String? primaryId;
+  /// First editable block, promoted from the remaining contents when removed.
+  late _BlockDraft primary;
 
   /// Types chosen offline, by content key, until PRONOTE confirms them.
   final Map<String, dynamic> categoryDrafts;
@@ -52,13 +71,13 @@ class _LessonJournalDraft {
   final List<Map<dynamic, dynamic>> categoryBlocks;
 
   /// Title of the lesson.
-  final TextEditingController title;
+  TextEditingController get title => primary.title;
 
   /// Rich text of the main content.
-  late final q.QuillController rich;
+  q.QuillController get rich => primary.body;
 
   /// Documents of the main content.
-  final List<Json> attachments;
+  List<Json> get attachments => primary.attachments;
 
   /// Contents after the first one.
   late final List<_BlockDraft> extraContents;
@@ -117,8 +136,13 @@ class _LessonJournalDraft {
     );
     data['categoryDrafts'] = categoryDrafts;
     data['lessonTitle'] = title.text.trim();
-    if (primaryId != null) {
-      data['contentId'] = primaryId;
+    if (primary.plannedCategory != null) {
+      data['plannedCategory'] = primary.plannedCategory;
+    } else {
+      data.remove('plannedCategory');
+    }
+    if (primary.id != null) {
+      data['contentId'] = primary.id;
     } else {
       data.remove('contentId');
     }
@@ -134,8 +158,7 @@ class _LessonJournalDraft {
 
   /// Releases the editors.
   void dispose() {
-    rich.dispose();
-    title.dispose();
+    primary.dispose();
     for (final _BlockDraft b in [...extraContents, ...retiredBlocks]) {
       b.dispose();
     }
@@ -220,17 +243,20 @@ class _LessonJournalSection extends ConsumerStatefulWidget {
 }
 
 class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
-  /// Records a type chosen for the content [key] whose PRONOTE type is [original].
-  void chooseCategory(String key, String original, String? value) => setState(() {
-    final Map<String, dynamic> drafts = widget.draft.categoryDrafts;
-    if (widget.draft.categoryBlocks.length <= 1 || drafts['single'] == value) {
-      drafts.remove('single');
+  /// Keep edits on the same block when a preceding content is removed.
+  void removeContent(_BlockDraft block) => setState(() {
+    final _LessonJournalDraft draft = widget.draft;
+    if (draft.extraContents.isEmpty) {
+      return;
     }
-    if (value == null || value.isEmpty || value == original) {
-      drafts.remove(key);
+    draft.categoryDrafts.remove(block.categoryKey);
+    if (identical(draft.primary, block)) {
+      draft.categoryDrafts.remove('single');
+      draft.primary = draft.extraContents.removeAt(0);
     } else {
-      drafts[key] = value;
+      draft.extraContents.remove(block);
     }
+    draft.retiredBlocks.add(block);
   });
 
   @override
@@ -238,11 +264,7 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
     final _LessonJournalDraft draft = widget.draft;
     final bool readOnly = draft.readOnly;
     final Workspace workspace = ref.read(workspaceProvider);
-    final List<Map<dynamic, dynamic>> blocks = draft.categoryBlocks.isEmpty
-        ? [
-            {'key': 'single', 'name': ''},
-          ]
-        : draft.categoryBlocks;
+    final List<_BlockDraft> contents = [draft.primary, ...draft.extraContents];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -255,7 +277,6 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
           ),
           const SizedBox(height: 14),
         ],
-        _EditorField(controller: draft.title, label: translations.editor.lessonTitle, readOnly: readOnly),
         if (!readOnly && draft.categoryBlocks.length > 1 && draft.categoryDrafts['single'] != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -264,58 +285,39 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
               style: TextStyle(color: context.palette.muted),
             ),
           ),
-        for (final (index, block) in blocks.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: _CategoryField(
-              draft: draft,
-              block: block,
-              index: index,
-              onChanged: (value) => chooseCategory(block['key'] as String, block['name'] as String? ?? '', value),
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(translations.common.lessonContent, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ),
-        LessonBodyEditor(controller: draft.rich),
-        LessonFiles(
-          rows: draft.attachments,
-          workspace: workspace,
-          readOnly: readOnly,
-          itemId: widget.itemId,
-          onBusy: widget.onBusy,
-        ),
-        if (draft.primaryId != null && !readOnly)
-          FButton(
-            variant: FButtonVariant.ghost,
-            child: Text(translations.editor.removeContent),
-            onPress: () => setState(() {
-              draft.primaryId = null;
-              draft.title.clear();
-              draft.rich.clear();
-              draft.attachments.clear();
-            }),
-          ),
-        for (final (index, block) in draft.extraContents.indexed)
-          _ExtraContent(
+        for (final (index, block) in contents.indexed)
+          _JournalContent(
             key: ObjectKey(block),
+            draft: draft,
             block: block,
-            number: index + 2,
-            readOnly: readOnly,
+            index: index,
             itemId: widget.itemId,
             workspace: workspace,
             onBusy: widget.onBusy,
-            onRemove: () => setState(() {
-              draft.extraContents.remove(block);
-              draft.retiredBlocks.add(block);
+            onRemove: () => removeContent(block),
+            onCategory: (key, value) => setState(() {
+              if ((index == 0 && draft.categoryBlocks.length <= 1) || draft.categoryDrafts['single'] == value) {
+                draft.categoryDrafts.remove('single');
+              }
+              if (key == null) {
+                block.plannedCategory = value?.isEmpty == false ? value : null;
+              } else if (value == null || value.isEmpty || draft.categoryBlocks.any((b) => b['key'] == key && b['name'] == value)) {
+                draft.categoryDrafts.remove(key);
+              } else {
+                draft.categoryDrafts[key] = value;
+              }
             }),
           ),
         if (!readOnly)
-          FButton(
-            variant: FButtonVariant.outline,
-            child: Text(translations.editor.addContent),
-            onPress: () => setState(() => draft.extraContents.add(_BlockDraft(row: {}, locked: false))),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FButton(
+              variant: FButtonVariant.ghost,
+              mainAxisSize: MainAxisSize.min,
+              prefix: const Icon(FLucideIcons.plus),
+              onPress: () => setState(() => draft.extraContents.add(_BlockDraft(row: {}, locked: false))),
+              child: Text(translations.editor.addContent),
+            ),
           ),
         SectionLabel(text: translations.common.homework),
         for (final task in draft.assignments)
@@ -344,122 +346,155 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
   }
 }
 
-/// The PRONOTE type of one content of the lesson.
-class _CategoryField extends StatelessWidget {
-  /// Creates the select of [block].
-  const _CategoryField({
+/// A journal block with its own title, category, rich text and documents.
+class _JournalContent extends StatelessWidget {
+  /// Edits [block] at [index] in the journal.
+  const _JournalContent({
+    super.key,
     required this.draft,
     required this.block,
     required this.index,
-    required this.onChanged,
-  });
-
-  /// Journal being edited.
-  final _LessonJournalDraft draft;
-
-  /// Content and its PRONOTE type.
-  final Map<dynamic, dynamic> block;
-
-  /// Position of the content in the lesson.
-  final int index;
-
-  /// Called with the chosen type.
-  final ValueChanged<String?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final key = block['key'] as String;
-    final List<Map<dynamic, dynamic>> blocks = draft.categoryBlocks;
-    final Map<String, dynamic> drafts = draft.categoryDrafts;
-    final String original = block['name'] as String? ?? '';
-    final String selected = draft.readOnly ? original : drafts[key] as String? ?? (blocks.length <= 1 ? drafts['single'] as String? : null) ?? original;
-    final names = <String>{
-      if (original.isEmpty) '',
-      ...draft.categoryNames,
-      if (original.isNotEmpty) original,
-      if (selected.isNotEmpty) selected,
-    };
-    final String caption = blocks.length <= 1
-        ? translations.editor.contentType
-        : block['title'] == '' || block['title'] == null
-        ? translations.editor.contentTypeNumber(index: index + 1)
-        : translations.editor.contentTypeTitled(index: index + 1, title: block['title'] as Object);
-    return FSelect<String>(
-      key: ValueKey(('category', key, selected)),
-      label: Text(caption),
-      enabled: !draft.readOnly && blocks.where((b) => b['key'] == key).length <= 1,
-      items: {
-        for (final name in names) name.isEmpty ? (draft.readOnly ? translations.common.notProvided : translations.editor.chooseType) : name: name,
-      },
-      control: FSelectControl.managed(
-        initial: selected,
-        onChange: onChanged,
-      ),
-    );
-  }
-}
-
-/// A content after the first one, with its title, text and documents.
-class _ExtraContent extends StatelessWidget {
-  /// Creates the editor of [block].
-  const _ExtraContent({
-    super.key,
-    required this.block,
-    required this.number,
-    required this.readOnly,
     required this.itemId,
     required this.workspace,
     required this.onBusy,
     required this.onRemove,
+    required this.onCategory,
   });
 
-  /// Content being edited.
+  /// Entry being edited.
+  final _LessonJournalDraft draft;
+
+  /// Content represented by this section.
   final _BlockDraft block;
 
-  /// Number of the content in the lesson, from 2.
-  final int number;
+  /// Position in the displayed sequence.
+  final int index;
 
-  /// Whether PRONOTE refuses edits for this lesson.
-  final bool readOnly;
-
-  /// Entry the documents belong to.
+  /// Notebook item owning the documents.
   final String? itemId;
 
-  /// Notebook used to read and send files.
+  /// Workspace providing the file operations.
   final Workspace workspace;
 
-  /// Called when a file transfer starts or ends.
+  /// Notifies the editor of document transfers.
   final ValueChanged<bool> onBusy;
 
-  /// Removes the content from the lesson.
+  /// Removes this block from the draft.
   final VoidCallback onRemove;
 
+  /// Stores the selected type for an existing or new block.
+  final void Function(String?, String?) onCategory;
+
+  /// Identifies a type from a combined calendar entry by its original position and title.
+  String combinedLabel(int position) {
+    final String title = draft.categoryBlocks[position]['title'] as String? ?? '';
+    return title.isEmpty ? translations.editor.contentTypeNumber(index: position + 1) : translations.editor.contentTypeTitled(index: position + 1, title: title);
+  }
+
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SectionLabel(text: translations.common.contentNumber(index: number)),
-      FTextField(
-        control: FTextFieldControl.managed(controller: block.title),
-        readOnly: readOnly,
-        label: Text(translations.editor.contentTitle),
-      ),
-      LessonBodyEditor(controller: block.body),
-      LessonFiles(
-        rows: block.attachments,
-        workspace: workspace,
-        itemId: itemId,
-        readOnly: readOnly,
-        onBusy: onBusy,
-      ),
-      if (!readOnly)
-        FButton(
-          variant: FButtonVariant.ghost,
-          onPress: onRemove,
-          child: Text(translations.editor.removeContent),
+  Widget build(BuildContext context) {
+    final bool multiple = draft.extraContents.isNotEmpty;
+    final String? key = block.categoryKey;
+    final bool combined = draft.combinedBody && index == 0 && draft.categoryBlocks.length > 1 && key == draft.categoryBlocks.first['key'];
+    final List<String?> keys = combined ? draft.categoryBlocks.map((b) => b['key'] as String).toList() : [key];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (index > 0) const SizedBox(height: 16),
+        _EditorField(
+          controller: block.title,
+          label: multiple ? translations.editor.contentTitleNumber(index: index + 1) : translations.editor.lessonTitle,
+          readOnly: draft.readOnly,
         ),
-    ],
-  );
+        for (final (j, categoryKey) in keys.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: _ContentType(
+              draft: draft,
+              block: block,
+              categoryKey: categoryKey,
+              index: index,
+              label: combined
+                  ? combinedLabel(j)
+                  : multiple
+                  ? translations.editor.contentTypeNumber(index: index + 1)
+                  : translations.editor.contentType,
+              onChanged: (value) => onCategory(categoryKey, value),
+            ),
+          ),
+        FLabel(
+          layout: FLabelLayout.vertical,
+          label: Text(multiple ? translations.editor.contentTextNumber(index: index + 1) : translations.common.lessonContent),
+          child: LessonBodyEditor(controller: block.body),
+        ),
+        LessonFiles(rows: block.attachments, workspace: workspace, itemId: itemId, readOnly: draft.readOnly, onBusy: onBusy),
+        if (multiple && !draft.readOnly)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FButton(
+              variant: FButtonVariant.ghost,
+              mainAxisSize: MainAxisSize.min,
+              onPress: onRemove,
+              prefix: Icon(FLucideIcons.trash2, color: context.palette.danger),
+              child: Text(translations.editor.removeContent, style: TextStyle(color: context.palette.danger)),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Type of one block, including types observed before the full journal was imported.
+class _ContentType extends StatelessWidget {
+  /// Selects the type using the school's available choices.
+  const _ContentType({
+    required this.draft,
+    required this.block,
+    required this.categoryKey,
+    required this.index,
+    required this.label,
+    required this.onChanged,
+  });
+
+  /// Journal containing the observed types.
+  final _LessonJournalDraft draft;
+
+  /// Block receiving a type.
+  final _BlockDraft block;
+
+  /// Stable key if PRONOTE has already identified the block.
+  final String? categoryKey;
+
+  /// Position of the block in the editor.
+  final int index;
+
+  /// Field name shown above the selection.
+  final String label;
+
+  /// Stores the teacher's choice.
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Map<dynamic, dynamic>> matches = draft.categoryBlocks.where((b) => b['key'] == categoryKey).toList();
+    final String original = matches.firstOrNull?['name'] as String? ?? '';
+    final String? legacy = index == 0 && draft.categoryBlocks.length <= 1 ? (draft.categoryDrafts['single'] as String?) : null;
+    final String selected = draft.readOnly ? original : draft.categoryDrafts[categoryKey] as String? ?? block.plannedCategory ?? legacy ?? original;
+    final Set<String> names = {
+      if (original.isEmpty) '',
+      ...draft.categoryNames,
+      ...draft.categoryBlocks.map((b) => b['name']).whereType<String>().where((n) => n != 'Aucune'),
+      if (original.isNotEmpty) original,
+      if (selected.isNotEmpty) selected,
+    };
+    return FSelect<String>(
+      key: ValueKey((categoryKey, selected)),
+      label: Text(label),
+      enabled: !draft.readOnly && matches.length <= 1,
+      items: {for (final String name in names) name.isEmpty ? (draft.readOnly ? translations.common.notProvided : translations.editor.chooseType) : name: name},
+      control: FSelectControl.managed(initial: selected, onChange: onChanged),
+    );
+  }
 }
 
 /// One homework, with its instructions, due date and documents.
@@ -664,27 +699,62 @@ class PreviousLesson extends ConsumerWidget {
   }
 }
 
+/// Editable state belonging to one content throughout additions and removals.
 class _BlockDraft {
-  _BlockDraft({required Json row, required bool locked})
+  /// Opens a saved content, or an empty row for a new one.
+  _BlockDraft({required Json row, required bool locked, this.legacyKey})
     : id = row['id'] as String?,
+      plannedCategory = row['plannedCategory'] as String?,
       title = TextEditingController(text: (row['title'] ?? '') as String?),
       body = lessonController({
         'contentOps': row['ops'],
-        'content': (row['ops'] as List? ?? []).map((o) => o['insert']).join().replaceFirst(RegExp(r'\n$'), ''),
+        'content': row['content'] ?? (row['ops'] as List? ?? []).map((o) => o['insert']).join().replaceFirst(RegExp(r'\n$'), ''),
       })..readOnly = locked,
       attachments = [
         for (final a in row['attachments'] as List? ?? []) Map<String, dynamic>.from(a as Map<dynamic, dynamic>),
       ];
+
+  /// Key retained by older backups without the provider ID.
+  final String? legacyKey;
+
+  /// Requested type until PRONOTE creates the block.
+  String? plannedCategory;
+
+  /// Same FNV-1a key as the notebook server uses for an identified content block.
+  String? get categoryKey {
+    if (id == null) {
+      return legacyKey;
+    }
+    int hash = 2166136261;
+    for (final int rune in id!.runes) {
+      final int firstUnit = rune <= 0xffff ? rune : 0xd800 + ((rune - 0x10000) >> 10);
+      hash = ((hash ^ firstUnit) * 16777619) & 0xffffffff;
+    }
+    return hash.toRadixString(16);
+  }
+
+  /// Native identifier for synchronization.
   final String? id;
+
+  /// Editable title.
   final TextEditingController title;
+
+  /// Formatted lesson text.
   final q.QuillController body;
+
+  /// Documents attached to this content.
   final List<Json> attachments;
+
+  /// Serializes an additional content for the notebook.
   Json toJson() => {
     if (id != null) 'id': id,
+    if (plannedCategory != null) 'plannedCategory': plannedCategory,
     'title': title.text.trim(),
     'ops': body.document.toDelta().toJson(),
     'attachments': attachments,
   };
+
+  /// Releases the text controllers.
   void dispose() {
     title.dispose();
     body.dispose();

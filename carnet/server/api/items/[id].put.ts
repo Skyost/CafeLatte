@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
         'sourceId', 'nativeJournalRead', 'sourceSnapshot', 'sourceStatus', 'sourceStatusLabel', 'sourceCalendarKind', 'journalAccess'
       ]
       if (journalIsReadOnly(original.journalAccess)) protectedKeys.push(
-        'lessonTitle', 'lessonCategories', 'categoryOptions', 'categoryDrafts', 'content',
+        'lessonTitle', 'lessonCategories', 'categoryOptions', 'categoryDrafts', 'plannedCategory', 'content',
         'contentOps', 'additionalContents', 'contentId', 'assignments', 'homework', 'attachments'
       )
       for (const key of protectedKeys) {

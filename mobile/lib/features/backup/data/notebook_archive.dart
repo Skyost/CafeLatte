@@ -35,6 +35,7 @@ const _fields = {
   'lessonCategories',
   'categoryOptions',
   'categoryDrafts',
+  'plannedCategory',
   'sourceStatus',
   'sourceStatusLabel',
 };
@@ -191,10 +192,13 @@ void _validate(Json data) {
       _require(rows is List && rows.length <= limit.value);
     }
   }
+  bool validName(dynamic value) => value is String && value.trim().isNotEmpty && value.length <= 200;
+  _require(data['plannedCategory'] == null || validName(data['plannedCategory']));
   for (final block in (data['additionalContents'] ?? []) as List<dynamic>) {
     _require(
       block is Json && block['title'] is String && (block['title'].length <= 1000) as bool && (block['id'] == null || (block['id'] is String && (block['id'].length <= 300) as bool)),
     );
+    _require(block['plannedCategory'] == null || validName(block['plannedCategory']));
     _document(block['ops']);
     _attachments(block['attachments']);
   }
@@ -215,7 +219,6 @@ void _validate(Json data) {
       todo is Json && todo['id'] is String && todo['text'] is String && todo['done'] is bool,
     );
   }
-  bool validName(dynamic value) => value is String && value.trim().isNotEmpty && value.length <= 200;
   final categoryKey = RegExp(r'^[a-f0-9]{1,8}$');
   for (final category in (data['lessonCategories'] ?? []) as List<dynamic>) {
     _require(

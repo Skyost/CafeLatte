@@ -281,6 +281,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
           key: await snapshotKey(page, latest),
           journalAccess: metadata.access,
           categories: metadata.categories,
+          categoryDrafts: data.categoryDrafts || {},
           categoryState: categoryReadState(metadata, metadata.access, !!latest.data.content, false, !!latest.data.lessonCategories?.length),
           fields,
           remote: {
@@ -351,6 +352,9 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       page,
       field,
       desired,
+      categories: field === 'content' && desired.some(b => !b.id && 'plannedCategory' in b && b.plannedCategory)
+        ? schoolCategories(await sdk.teacherJournalCategories(session))
+        : undefined,
       today: today.toString(),
       whole: input.publishWholeJournal === true,
       current: async () => (await journalItem(db, email, item.id)).revision === latest.revision,

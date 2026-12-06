@@ -6,7 +6,7 @@ const fields = [
   'kind', 'title', 'url', 'start', 'end', 'group', 'location', 'lessonTitle', 'content',
   'contentOps', 'attachments', 'additionalContents', 'assignments', 'homework', 'todos',
   'done', 'hidden', 'visibilitySchool', 'reminderMinutes', 'layout', 'lessonCategories', 'categoryOptions',
-  'categoryDrafts', 'sourceStatus', 'sourceStatusLabel'
+  'categoryDrafts', 'plannedCategory', 'sourceStatus', 'sourceStatusLabel'
 ] as const
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 /** Wire format used by both clients. File keys are SHA-256 hex digests. */

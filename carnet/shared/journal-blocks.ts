@@ -7,6 +7,7 @@ import {
   type LessonAttachment,
   type TextOp
 } from './lesson-document.ts'
+import { validCategoryName } from './lesson-categories.ts'
 import type { ItemData } from './planner.ts'
 import type { Assignment } from './assignments.ts'
 
@@ -14,6 +15,8 @@ import type { Assignment } from './assignments.ts'
 export interface JournalBlock {
   /** Provider identifier retained across edits, absent for new blocks. */
   id?: string
+  /** Type requested for a new block before PRONOTE assigns its identifier. */
+  plannedCategory?: string
   /** Teacher-entered title of this block. */
   title: string
   /** Ordered rich-text operations representing the body. */
@@ -27,6 +30,7 @@ export function validBlock(block: JournalBlock) {
   return (
     block
     && (block.id === undefined || (typeof block.id === 'string' && block.id.length <= 300))
+    && (block.plannedCategory === undefined || validCategoryName(block.plannedCategory))
     && typeof block.title === 'string'
     && block.title.length <= 1000
     && validDocument(block.ops)
@@ -38,12 +42,13 @@ export function validBlock(block: JournalBlock) {
 export function blocksOf(data: Partial<ItemData>): JournalBlock[] {
   const first = {
     id: data.contentId,
+    ...(data.plannedCategory && { plannedCategory: data.plannedCategory }),
     title: data.lessonTitle || '',
     ops: documentFor(data),
     attachments: data.attachments || []
   }
   return [first, ...(data.additionalContents || [])].filter(
-    b => b.id || b.title || documentText(b.ops) || b.attachments.length
+    b => b.id || b.plannedCategory || b.title || documentText(b.ops) || b.attachments.length
   )
 }
 
@@ -70,6 +75,7 @@ export function hasLessonContent(data: Partial<ItemData>) {
 /** Replace the item's blocks and update the primary block's plain-text representation. */
 export function setBlocks(data: ItemData, blocks: JournalBlock[]) {
   const first = blocks[0]
+  data.plannedCategory = first?.plannedCategory
   data.contentId = first?.id
   data.lessonTitle = first?.title || ''
   data.contentOps = first?.ops || plainDocument('')

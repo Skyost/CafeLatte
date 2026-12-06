@@ -70,7 +70,8 @@ Future<PublicationOutcome> publishLesson({
   final List<String> unknownTypes = [];
   final Set<String> tried = {};
   String? draftFor(List<Map<dynamic, dynamic>> blocks, Map<dynamic, dynamic> block) {
-    final Object? draft = drafts[block['key']] ?? (blocks.length == 1 ? drafts['single'] : null);
+    final Map<dynamic, dynamic> pending = reply['categoryDrafts'] as Map<dynamic, dynamic>? ?? drafts;
+    final Object? draft = pending[block['key']] ?? (blocks.length == 1 ? pending['single'] : null);
     return draft is String && draft.isNotEmpty ? draft : null;
   }
 

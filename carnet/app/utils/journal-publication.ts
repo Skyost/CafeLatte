@@ -21,6 +21,8 @@ export interface JournalReply {
   publication?: string
   provider?: string
   categories?: LessonCategory[]
+  /** Pending types reconciled with the provider identifiers during this read. */
+  categoryDrafts?: Record<string, string>
   key: string
   fields: Partial<Record<JournalField, JournalFieldState>>
   remote: Partial<JournalText>
@@ -65,13 +67,14 @@ export async function publishLesson(
   // Each type change stores the lesson again, so the journal is read anew before the next one.
   for (;;) {
     const blocks = reply.categories || []
+    const pending = reply.categoryDrafts ?? drafts
     if (reply.provider !== 'device' || reply.journalAccess === 'locked') break
     const index = blocks.findIndex((block, i) => {
-      const draft = drafts[block.key] || (blocks.length === 1 ? drafts.single : undefined)
+      const draft = pending[block.key] || (blocks.length === 1 ? pending.single : undefined)
       return draft && draft !== block.name && !tried.has(i + ':' + draft) && blocks.filter(b => b.key === block.key).length === 1
     })
     if (index < 0) break
-    const block = blocks[index]!, value = (drafts[block.key] || drafts.single)!
+    const block = blocks[index]!, value = (pending[block.key] || pending.single)!
     tried.add(index + ':' + value)
     progress('type')
     const choices = await request<{ options?: string[], key?: string }>({ action: 'categoryChoices', itemId, key: reply.key, blocks, index })

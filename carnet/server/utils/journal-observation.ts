@@ -1,5 +1,6 @@
 import { assignmentsOf, homeworkText, type Assignment } from '../../shared/assignments.ts'
 import { blocksOf, setBlocks, blocksSummary, workSummary, type JournalBlock } from '../../shared/journal-blocks.ts'
+import { lessonCategoryKey } from '../../shared/lesson-categories.ts'
 import { documentText } from '../../shared/lesson-document.ts'
 import { calendarJournal } from '../../shared/pronote-calendar.ts'
 import { validateItem, type ItemData } from '../../shared/planner.ts'
@@ -67,11 +68,22 @@ export function reconcileNativeParts(
   alreadyPublished = false,
   adoptPublication = false
 ) {
+  const data = { ...item }
   let local = localParts(item, field)
   let base: Parts
   if (link?.native_base) base = JSON.parse(link.native_base)
   else {
     const calendar = legacyImport(item, field)
+    // Before the first provider read, the draft may have a type but no block ID yet.
+    if (field === 'content' && item.plannedCategory && !item.contentId && local.length === 1 && remote.length) {
+      const untyped = [{ ...local[0] as JournalBlock, plannedCategory: undefined }]
+      const target = remote.length === 1 && remote[0]?.id ? lessonCategoryKey(remote[0].id) : undefined
+      if (target || (calendar && sameSection(field, untyped, calendar))) {
+        // A combined calendar body needs an explicit target when the native journal has several blocks.
+        data.categoryDrafts = { ...data.categoryDrafts, [target || 'single']: item.plannedCategory }
+        local = untyped
+      }
+    }
     // Adopt identities only when the old single-document representation is unambiguous.
     if (calendar && sameSection(field, local, calendar)) local = remote
     else if (field === 'homework' || remote.length <= 1) local = identified(local, remote)
@@ -90,7 +102,6 @@ export function reconcileNativeParts(
   const equal = sameSection(field, local, remote)
   const pull = adoptPublication || equal || sameSection(field, local, base)
   const conflict = !pull && !sameSection(field, remote, base)
-  const data = { ...item }
   installParts(data, field, pull ? remote : local)
   const common = pull ? remote : base
   const state = pull ? (equal ? 'equal' : 'pulled') : conflict ? 'conflict' : 'write'

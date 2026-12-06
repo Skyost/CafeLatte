@@ -119,6 +119,7 @@ export function normalizedSection(field: keyof Section, parts: JournalBlock[] | 
     ? (parts as JournalBlock[]).map(b => [
         b.id || '',
         b.title,
+        b.plannedCategory || '',
         normalizedOps(b.ops),
         b.attachments.map(a => [a.label, a.url || a.fileId || a.providerName])
       ])
@@ -173,7 +174,8 @@ function fileChanges(old: Row[], desired: LessonAttachment[], plan: Plan, tempor
 export function sectionChange(
   page: DeviceJournalPage,
   field: keyof Section,
-  desired: JournalBlock[] | Assignment[]
+  desired: JournalBlock[] | Assignment[],
+  categories?: ReadonlyMap<string, Row>
 ): Plan {
   const previous = readSection(page)
   const raw = field === 'content' ? page.contents : page.work
@@ -209,10 +211,16 @@ export function sectionChange(
         && (!safeFormatting(oldHtml) || normalizedOps(readFragment(html).ops) !== normalizedOps(block.ops))
       )
         throw Error('Ce contenu comporte une mise en forme que le carnet ne peut pas conserver.')
+      let category: Row = reference(before?.categorie) || { N: 0 }
+      if (!before && block.plannedCategory && categories) {
+        const requested = categories.get(block.plannedCategory)
+        if (!requested) throw Error('Le type « ' + block.plannedCategory + ' » n’est pas proposé par cet établissement.')
+        category = requested
+      }
       Object.assign(edit, {
         L: block.title,
         Descriptif: htmlValue(html),
-        Categorie: reference(before?.categorie) || { N: 0 },
+        Categorie: category,
         parcoursEducatif: before?.parcoursEducatif ?? -1,
         ...(before?.objectifs != null && { objectifs: before.objectifs })
       })
@@ -360,6 +368,7 @@ export function publicationMatches(
         b = r as JournalBlock
       return (
         a.title === b.title
+        && (Boolean(original) || !a.plannedCategory || (value(saved.categorie) as Row | undefined)?.L === a.plannedCategory)
         && normalizedOps(a.ops) === normalizedOps(b.ops)
         && same(
           a.attachments.map(f => [f.label, f.url || f.label]).sort(),
@@ -390,6 +399,7 @@ export async function publishSection(options: {
   page: DeviceJournalPage
   field: keyof Section
   desired: JournalBlock[] | Assignment[]
+  categories?: ReadonlyMap<string, Row>
   today: string
   whole: boolean
   current: () => Promise<boolean>
@@ -400,7 +410,7 @@ export async function publishSection(options: {
   const { page, field, desired } = options
   if (page.journal.verrouille !== false || (publishesOtherDrafts(page, field) && !options.whole))
     throw Error('La publication de ce cahier nécessite une confirmation.')
-  const plan = sectionChange(page, field, desired)
+  const plan = sectionChange(page, field, desired, options.categories ?? new Map())
   if (!plan.edits.length) throw Error('Aucune modification à publier.')
   for (const f of plan.uploads) f.row.IDFichier = await options.upload(f.fileId, f.name)
   const fresh = await options.read()

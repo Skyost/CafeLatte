@@ -35,6 +35,8 @@ export interface ItemData {
   categoryOptions?: string[]
   /** Locally proposed type names keyed by block, or by “single” before identification. */
   categoryDrafts?: Record<string, string>
+  /** Requested type of a new primary content block. */
+  plannedCategory?: string
   /** Provider identity of the first content block, when known. */
   contentId?: string
   /** Ordered blocks following the primary lesson content. */
@@ -133,6 +135,7 @@ export function validateItem(value: unknown): string | undefined {
   if (d.contentId !== undefined && (typeof d.contentId !== 'string' || d.contentId.length > 300)) return 'Identifiant de contenu invalide.'
   if (d.additionalContents !== undefined && (!Array.isArray(d.additionalContents) || d.additionalContents.length > 99 || !d.additionalContents.every(validBlock))) return 'Contenu de séance invalide.'
   if (d.lessonTitle !== undefined && (typeof d.lessonTitle !== 'string' || d.lessonTitle.length > 1000)) return 'Titre de séance invalide.'
+  if (d.plannedCategory !== undefined && !validCategoryName(d.plannedCategory)) return 'Type de contenu invalide.'
   if (d.contentOps !== undefined && !validDocument(d.contentOps)) return 'Mise en forme invalide.'
   if (d.attachments !== undefined && !validAttachments(d.attachments)) return 'Pièces jointes invalides.'
   if (d.hidden !== undefined && typeof d.hidden !== 'boolean') return 'Visibilité invalide.'

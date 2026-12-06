@@ -1,4 +1,4 @@
-import { type LessonCategory, validCategoryBlocks } from './lesson-categories.ts'
+import { type LessonCategory, lessonCategoryKey, validCategoryBlocks } from './lesson-categories.ts'
 import type { ItemData } from './planner.ts'
 
 type ObjectMap = Record<string, unknown>
@@ -54,10 +54,8 @@ export function nativeJournal(response: unknown, courseId: string): NativeJourna
     const unassigned = row?.categorie == null || category?.N === '0' || category?.N === 0
     const name = unassigned && (category?.L == null || category.L === '') ? 'Aucune' : category?.L
     if (typeof row?.N !== 'string' || !row.N || typeof name !== 'string') return { access }
-    let hash = 2166136261
-    for (const c of row.N) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619)
     categories.push({
-      key: (hash >>> 0).toString(16),
+      key: lessonCategoryKey(row.N),
       title: typeof row.L === 'string' ? row.L : '',
       name
     })

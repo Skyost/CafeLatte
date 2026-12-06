@@ -7,7 +7,7 @@ import { eventContent } from '~/utils/event-content'
 import { clearDraftFiles, copiedDraftFiles, pasteDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
 import { hasPronoteTimetable, timetableNotice } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
-import { commonLessonCategories, type LessonCategory } from '#shared/lesson-categories'
+import { commonLessonCategories, lessonCategoryKey, type LessonCategory } from '#shared/lesson-categories'
 import { assignmentsOf, homeworkText } from '#shared/assignments'
 import Button from 'openvue/button'
 import InputText from 'openvue/inputtext'
@@ -52,22 +52,57 @@ const lessonTitle = ref<string>(original.lessonTitle || '')
 const readOnlyJournal = journalIsReadOnly(original.journalAccess)
 // Saving first, then sending the journal is only possible for a lesson linked to a school and stored in the account.
 const canPublish = computed(() => !!props.item?.data.schoolId && kind.value === 'lesson' && mode.value === 'account' && !readOnlyJournal)
-const categoryBlocks: LessonCategory[] = original.lessonCategories?.length ? original.lessonCategories : [{ key: 'single', title: '', name: '' }]
+const observedCategories: LessonCategory[] = original.lessonCategories || []
 const categoryDrafts = reactive(new Map(Object.entries<string>(original.categoryDrafts || {})))
-const categoryOptions: string[] = original.categoryOptions?.length ? original.categoryOptions : commonLessonCategories
-function draftFor(block: LessonCategory) {
-  if (readOnlyJournal) return block.name
-  return categoryDrafts.get(block.key) || (categoryBlocks.length === 1 && categoryDrafts.get('single')) || block.name
-}
-function setCategory(block: LessonCategory, event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  if (categoryBlocks.length === 1 || categoryDrafts.get('single') === value) categoryDrafts.delete('single')
-  if (!value || value === block.name) categoryDrafts.delete(block.key)
-  else categoryDrafts.set(block.key, value)
-}
+const categoryOptions = [...new Set<string>([
+  ...(original.categoryOptions?.length ? original.categoryOptions : commonLessonCategories),
+  ...observedCategories.map(b => b.name).filter(name => name !== 'Aucune')
+])]
 const contentOps = ref<TextOp[]>(documentFor(original))
 const attachments = ref<LessonAttachment[]>(structuredClone(original.attachments || []))
-const extraBlocks = ref<{ key: string, block: JournalBlock }[]>((original.additionalContents || []).map((block: JournalBlock) => ({ key: crypto.randomUUID(), block })))
+const primaryCategory = ref<string | undefined>(original.plannedCategory)
+const primaryBlock = reactive({ id: primaryId, title: lessonTitle, ops: contentOps, attachments, plannedCategory: primaryCategory })
+type BlockRow = { key: string, block: JournalBlock, legacyKey?: string }
+// Calendar imports can have a single combined body and several observed PRONOTE types.
+const combinedBody = !original.nativeJournalRead && !original.additionalContents && !original.contentId && !original.plannedCategory
+/** Match an older block without a provider ID to its observed type. */
+function legacyKey(block: JournalBlock, index: number) {
+  if (block.id || block.plannedCategory || original.nativeJournalRead) return
+  const category = observedCategories[index]
+  if (category && (category.title === block.title || (combinedBody && index === 0))) return category.key
+}
+const primaryLegacyKey = ref(legacyKey(primaryBlock, 0))
+const extraBlocks = ref<BlockRow[]>((original.additionalContents || []).map((block: JournalBlock, i: number) => ({
+  key: crypto.randomUUID(), block, legacyKey: legacyKey(block, i + 1)
+})))
+const contentRows = computed(() => [
+  { key: 'primary', block: primaryBlock, legacyKey: primaryLegacyKey.value }, ...extraBlocks.value
+].map((row, i) => {
+  const key = row.block.id ? lessonCategoryKey(row.block.id) : row.legacyKey
+  const combined = combinedBody && i === 0 && key === observedCategories[0]?.key && observedCategories.length > 1
+  const keys = combined ? observedCategories.map(b => b.key) : [key]
+  const categories = keys.map((categoryKey, j) => {
+    const matches = categoryKey ? observedCategories.filter(b => b.key === categoryKey) : []
+    const name = matches[0]?.name || ''
+    const legacy = i === 0 && observedCategories.length <= 1 ? categoryDrafts.get('single') : undefined
+    const selected = readOnlyJournal ? name : (categoryKey && categoryDrafts.get(categoryKey)) || row.block.plannedCategory || legacy || name
+    const label = combined
+      ? 'Type du contenu ' + (j + 1) + (matches[0]?.title ? ' · ' + matches[0].title : '')
+      : extraBlocks.value.length ? 'Type du contenu ' + (i + 1) : 'Type de contenu'
+    return { key: categoryKey, label, name, selected, ambiguous: matches.length > 1 }
+  })
+  return { ...row, categoryKey: key, categories }
+}))
+/** Store a type against its existing provider key or alongside a new block. */
+function setCategory(index: number, category: { key?: string, name: string }, event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  if ((index === 0 && observedCategories.length <= 1) || categoryDrafts.get('single') === value) categoryDrafts.delete('single')
+  if (category.key) {
+    if (!value || value === category.name) categoryDrafts.delete(category.key)
+    else categoryDrafts.set(category.key, value)
+  }
+  else contentRows.value[index]!.block.plannedCategory = value || undefined
+}
 function addBlock() {
   extraBlocks.value.push({
     key: crypto.randomUUID(),
@@ -78,12 +113,23 @@ function addBlock() {
     }
   })
 }
-function removePrimary() {
-  primaryId.value = undefined
-  lessonTitle.value = ''
-  content.value = ''
-  contentOps.value = plainDocument('')
-  attachments.value = []
+/** Promote the next block when the primary block is removed. */
+function removeBlock(index: number) {
+  if (!extraBlocks.value.length) return
+  const removed = contentRows.value[index]!
+  if (removed.categoryKey) categoryDrafts.delete(removed.categoryKey)
+  if (index > 0) {
+    extraBlocks.value.splice(index - 1, 1)
+    return
+  }
+  categoryDrafts.delete('single')
+  const next = extraBlocks.value.shift()!
+  primaryLegacyKey.value = next.legacyKey
+  primaryId.value = next.block.id
+  primaryCategory.value = next.block.plannedCategory
+  lessonTitle.value = next.block.title
+  setContent(documentText(next.block.ops), next.block.ops)
+  attachments.value = next.block.attachments
   editorVersion.value++
 }
 const hidden = ref(original.hidden === true)
@@ -106,6 +152,10 @@ const activeTransfers = ref(0)
 const fileBusy = computed(() => activeTransfers.value > 0)
 function trackTransfer(started: boolean) {
   activeTransfers.value += started ? 1 : -1
+}
+function setBlockText(index: number, text: string, ops: TextOp[]) {
+  if (index === 0) setContent(text, ops)
+  else extraBlocks.value[index - 1]!.block.ops = ops
 }
 function setContent(text: string, ops: TextOp[]) {
   content.value = text
@@ -155,7 +205,7 @@ const creationSlot = (props.kind === 'note' || props.kind === 'task' ? props.kin
 const draftKey = entryDraftPrefix(owner) + (props.item?.id || creationSlot)
 const draft = useEntryDraft(draftKey, reactive({
   kind, title, group, location, start, end, reminder, content, contentOps, lessonTitle,
-  primaryId, attachments, todos, todoInput, hidden,
+  primaryId, primaryCategory, primaryLegacyKey, attachments, todos, todoInput, hidden,
   // Focusing a new, empty homework row is not an edit to the saved lesson.
   assignments: computed({
     get: () => assignments.value.filter(row => row.id || row.text.trim() || row.due || row.attachments.length),
@@ -170,7 +220,7 @@ const draft = useEntryDraft(draftKey, reactive({
   }),
   blocks: computed({
     get: () => extraBlocks.value.map(entry => entry.block),
-    set: (blocks: JournalBlock[]) => { extraBlocks.value = blocks.map(block => ({ key: crypto.randomUUID(), block })) }
+    set: (blocks: JournalBlock[]) => { extraBlocks.value = blocks.map((block, i) => ({ key: crypto.randomUUID(), block, legacyKey: legacyKey(block, i + 1) })) }
   })
 }), props.item?.id, () => mode.value === 'local' ? owner === 'local' : mode.value === 'account' && email.value === owner)
 // After opening the saved or recovered entry, the native disclosure belongs to the user.
@@ -233,7 +283,7 @@ async function pasteContent() {
         attachments.value = first.attachments
         editorVersion.value++
       }
-      extraBlocks.value.push(...snapshot.blocks.map(block => ({ key: crypto.randomUUID(), block })))
+      extraBlocks.value.push(...snapshot.blocks.map((block, i) => ({ key: crypto.randomUUID(), block, legacyKey: legacyKey(block, i + 1) })))
       assignments.value.push(...snapshot.assignments.map(row => ({ ...row, attachments: row.attachments || [] })))
     }
     else content.value = [content.value, snapshot.notes].filter(Boolean).join('\n\n')
@@ -334,6 +384,7 @@ async function persist(deleting = false, exchange = false) {
       else data.content = content.value.trim()
       if (kind.value === 'lesson' && !readOnlyJournal) {
         data.contentId = primaryId.value
+        data.plannedCategory = primaryCategory.value
         data.content = content.value
         data.contentOps = contentOps.value
         data.categoryDrafts = Object.fromEntries(categoryDrafts)
@@ -652,95 +703,74 @@ async function persist(deleting = false, exchange = false) {
         >
           La saisie est indisponible dans PRONOTE pour ce créneau. Vous pouvez modifier votre pense-bête et votre rappel.
         </p>
-        <label>Titre de la séance<InputText
-          v-model="lessonTitle"
-          :readonly="readOnlyJournal"
-          maxlength="1000"
-          :placeholder="readOnlyJournal ? 'Non renseigné' : 'Ex. Triangles et constructions'"
-        /></label>
-        <p v-if="!readOnlyJournal && categoryBlocks.length > 1 && categoryDrafts.get('single')">
+        <p v-if="!readOnlyJournal && observedCategories.length > 1 && categoryDrafts.get('single')">
           Vous aviez préparé le type « {{ categoryDrafts.get('single') }} ». Choisissez le contenu auquel il s’applique.
         </p>
-        <label
-          v-for="(block, index) in categoryBlocks"
-          :key="block.key + '-' + index"
-        >
-          {{ categoryBlocks.length === 1 ? 'Type de contenu' : 'Type du contenu ' + (index + 1) + (block.title ? ', ' + block.title : '') }}
-          <select
-            :value="draftFor(block)"
-            :disabled="readOnlyJournal || categoryBlocks.filter(b => b.key === block.key).length > 1"
-            @change="setCategory(block, $event)"
-          >
-            <option
-              v-if="!block.name"
-              value=""
-            >{{ readOnlyJournal ? 'Non renseigné' : 'Choisir un type' }}</option>
-            <option
-              v-for="name in [...new Set([...categoryOptions, block.name, draftFor(block)].filter(Boolean))]"
-              :key="name"
-              :value="name"
-            >{{ name }}</option>
-          </select>
-        </label>
-        <LessonContentEditor
-          :key="editorVersion"
-          :read-only="readOnlyJournal"
-          :initial="contentOps"
-          @change="setContent"
-        />
-        <LessonAttachments
-          v-model="attachments"
-          :read-only="readOnlyJournal"
-          :item-id="item?.id"
-          :draft-prefix="filePrefix"
-          @busy="trackTransfer"
-        />
-        <button
-          v-if="primaryId && !readOnlyJournal"
-          type="button"
-          class="text-button"
-          :disabled="fileBusy"
-          @click="removePrimary"
-        >
-          Retirer ce contenu
-        </button>
         <section
-          v-for="(entry, i) in extraBlocks"
-          :key="entry.key"
-          class="assignment-editor"
+          v-for="(row, i) in contentRows"
+          :key="row.key"
+          class="content-block"
+          :aria-label="'Contenu ' + (i + 1)"
         >
-          <label>Titre du contenu {{ i + 2 }}<InputText
-            v-model="entry.block.title"
-            :readonly="readOnlyJournal"
-            maxlength="1000"
-          /></label>
+          <div class="content-fields">
+            <label>{{ extraBlocks.length ? 'Titre du contenu ' + (i + 1) : 'Titre de la séance' }}<InputText
+              v-model="row.block.title"
+              :readonly="readOnlyJournal"
+              maxlength="1000"
+              :placeholder="readOnlyJournal ? 'Non renseigné' : 'Ex. Triangles et constructions'"
+            /></label>
+            <label
+              v-for="(category, j) in row.categories"
+              :key="j"
+            >{{ category.label }}
+              <select
+                :value="category.selected"
+                :disabled="readOnlyJournal || category.ambiguous"
+                @change="setCategory(i, category, $event)"
+              >
+                <option
+                  v-if="!category.name"
+                  value=""
+                >{{ readOnlyJournal ? 'Non renseigné' : 'Choisir un type' }}</option>
+                <option
+                  v-for="name in [...new Set([...categoryOptions, category.name, category.selected].filter(Boolean))]"
+                  :key="name"
+                  :value="name"
+                >{{ name }}</option>
+              </select>
+            </label>
+          </div>
           <LessonContentEditor
-            :label="'Texte du contenu ' + (i + 2)"
+            :key="i === 0 ? editorVersion : row.key"
+            :label="extraBlocks.length ? 'Texte du contenu ' + (i + 1) : 'Contenu de la séance'"
             :read-only="readOnlyJournal"
-            :initial="entry.block.ops"
-            @change="(_text, ops) => entry.block.ops=ops"
+            :initial="row.block.ops"
+            @change="(text, ops) => setBlockText(i, text, ops)"
           />
           <LessonAttachments
-            v-model="entry.block.attachments"
+            v-model="row.block.attachments"
             :read-only="readOnlyJournal"
             :item-id="item?.id"
             :draft-prefix="filePrefix"
             @busy="trackTransfer"
           />
           <button
-            v-if="!readOnlyJournal"
+            v-if="extraBlocks.length && !readOnlyJournal"
             type="button"
-            class="text-button"
+            class="text-button danger-icon"
             :disabled="fileBusy"
-            @click="extraBlocks.splice(i, 1)"
+            @click="removeBlock(i)"
           >
-            Retirer ce contenu
+            <Trash2
+              :size="15"
+              aria-hidden="true"
+            />Retirer ce contenu
           </button>
         </section>
         <button
           v-if="!readOnlyJournal"
           type="button"
-          class="button"
+          class="text-button add-content"
           @click="addBlock"
         >
           <Plus :size="16" />Ajouter un contenu
@@ -909,7 +939,6 @@ async function persist(deleting = false, exchange = false) {
   }
 }
 
-.assignment-editor,
 .event-fields {
   display: grid;
   gap: .75rem;
@@ -937,10 +966,6 @@ async function persist(deleting = false, exchange = false) {
       padding: 6px;
     }
   }
-}
-
-.assignment-editor > button {
-  justify-self: start;
 }
 
 .event-details {
@@ -1013,6 +1038,30 @@ async function persist(deleting = false, exchange = false) {
   gap: .85rem;
   padding-top: 1.1rem;
   border-top: 1px solid var(--line);
+}
+
+.content-block {
+  display: grid;
+  gap: .75rem;
+
+  & + & {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+  }
+}
+
+.content-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .75rem;
+
+  label {
+    min-width: 0;
+  }
+}
+
+.add-content {
+  justify-self: start;
 }
 
 .form-section {

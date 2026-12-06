@@ -37,6 +37,23 @@ test('une publication applique le type préparé puis envoie chaque section avec
   assert.deepEqual(steps, ['read', 'type', 'read', 'content', 'homework'])
 })
 
+test('la publication utilise la clé du deuxième contenu réconciliée à la lecture', async () => {
+  const blocks = [{ key: 'a1', title: 'Introduction', name: 'Cours' }, { key: 'b2', title: 'Atelier', name: 'Cours' }]
+  const answers = [
+    reply('k1', {}, { categories: blocks, categoryDrafts: { b2: 'TP' } }),
+    { options: ['Cours', 'TP'] },
+    { confirmed: true },
+    reply('k2', {}, { categories: [blocks[0]!, { ...blocks[1]!, name: 'TP' }], categoryDrafts: {} })
+  ]
+  const calls: Record<string, unknown>[] = []
+  const outcome = await publishLesson(async <T>(body: Record<string, unknown>) => {
+    calls.push(body)
+    return answers.shift() as T
+  }, 'lecon', {}, async () => true)
+  assert.deepEqual(calls.map(c => [c.action, c.index]), [['read', undefined], ['categoryChoices', 1], ['categorySet', 1], ['read', undefined]])
+  assert.deepEqual(outcome.types, ['TP'])
+})
+
 test('une publication s’arrête si le professeur refuse de publier les autres brouillons', async () => {
   const calls: string[] = []
   const outcome = await publishLesson(async <T>(body: Record<string, unknown>) => {

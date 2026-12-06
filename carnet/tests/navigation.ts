@@ -977,6 +977,61 @@ test('les filtres partagent une ligne ou un dialogue selon la largeur disponible
   assert.equal(await group.inputValue(), '')
 })
 
+test('chaque contenu conserve son type après modification, suppression et réouverture', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const { lessonCategoryKey } = await import('../shared/lesson-categories.ts')
+  const ids = ['cours', 'tp']
+  const keys = ids.map(lessonCategoryKey)
+  await page.addInitScript(({ ids, keys }) => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    if (localStorage.getItem('cafe-latte.local.v1')) return
+    const start = new Date()
+    start.setHours(10, 10, 0, 0)
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify([{ id: 'multi', revision: 1, deleted: false, data: {
+      kind: 'lesson', title: 'Mathématiques 4D', start: start.toISOString(), end: new Date(+start + 3600000).toISOString(),
+      contentId: ids[0], content: 'Lire.', lessonTitle: 'Notion',
+      additionalContents: [{ id: ids[1], title: 'Atelier', ops: [{ insert: 'Construire.\n' }], attachments: [] }],
+      lessonCategories: [{ key: keys[0], title: 'Notion', name: 'Cours' }, { key: keys[1], title: 'Atelier', name: 'Travaux pratiques' }]
+    } }]))
+  }, { ids, keys })
+  await page.goto(origin + '/carnet')
+  const open = page.getByRole('button', { name: /Mathématiques 4D/ }).first()
+  await open.click()
+  const dialog = page.getByRole('dialog')
+  assert.equal(await dialog.getByLabel('Titre du contenu 1').inputValue(), 'Notion')
+  assert.equal(await dialog.getByLabel('Texte du contenu 1').innerText(), 'Lire.')
+  assert.equal(await dialog.getByLabel('Type du contenu 2').inputValue(), 'Travaux pratiques')
+  await dialog.getByLabel('Type du contenu 2').selectOption('Devoir sur table')
+  const add = dialog.getByRole('button', { name: 'Ajouter un contenu' })
+  assert.ok(await add.evaluate(el => el.clientWidth < el.parentElement!.clientWidth * 0.75))
+  const labels = await dialog.locator('.content-fields label, .prose-label').evaluateAll(elements =>
+    elements.map(el => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight].join(' ')))
+  assert.equal(new Set(labels).size, 1)
+  await add.click()
+  await dialog.getByLabel('Titre du contenu 3').fill('Bilan')
+  await dialog.getByLabel('Type du contenu 3').selectOption('Travaux dirigés')
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  await open.click()
+  assert.equal(await dialog.getByLabel('Type du contenu 1').inputValue(), 'Cours')
+  assert.equal(await dialog.getByLabel('Type du contenu 2').inputValue(), 'Devoir sur table')
+  assert.equal(await dialog.getByLabel('Type du contenu 3').inputValue(), 'Travaux dirigés')
+  const remove = dialog.getByRole('button', { name: 'Retirer ce contenu' })
+  assert.equal(await remove.first().evaluate(el => getComputedStyle(el).color), await dialog.getByRole('button', { name: 'Supprimer', exact: true }).evaluate(el => getComputedStyle(el).color))
+  await remove.first().click()
+  assert.equal(await dialog.getByLabel('Type du contenu 1').inputValue(), 'Devoir sur table')
+  await remove.first().click()
+  assert.equal(await remove.count(), 0)
+  assert.equal(await dialog.getByLabel('Titre de la séance').inputValue(), 'Bilan')
+  assert.equal(await dialog.getByLabel('Type de contenu').inputValue(), 'Travaux dirigés')
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  await open.click()
+  assert.equal(await dialog.getByLabel('Type de contenu').inputValue(), 'Travaux dirigés')
+})
+
 test('la fiche distingue le créneau PRONOTE, le cahier et la préparation personnelle', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
