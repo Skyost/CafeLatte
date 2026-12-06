@@ -1,6 +1,6 @@
 # Visuels des stores
 
-Cet outil génère les visuels des fiches Google Play et App Store à partir de l’application elle-même : six captures pour téléphone, quatre pour tablette, la bannière et l’icône de Google Play, ainsi que les mêmes captures aux formats iPhone et iPad. Il remplit un carnet de démonstration, ouvre chaque écran dans un test de widgets, puis place la capture dans un cadre d’appareil avec une légende, aux couleurs et dans les polices de l’application.
+Cet outil génère les visuels des fiches Google Play et App Store à partir de l’application elle-même : sept captures pour téléphone, cinq pour tablette, la bannière et l’icône de Google Play, ainsi que les mêmes captures aux formats iPhone et iPad. Il remplit un carnet de démonstration, ouvre chaque écran dans un test de widgets, puis place la capture dans un cadre d’appareil avec une légende, aux couleurs et dans les polices de l’application.
 
 Depuis `mobile/`, après `flutter pub get` :
 

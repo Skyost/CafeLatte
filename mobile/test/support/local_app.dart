@@ -4,7 +4,6 @@ import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/reminders/domain/reminder_scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -43,10 +42,8 @@ Future<void> pumpLocalApp(WidgetTester tester, Workspace workspace) async {
   await tester.pumpAndSettle();
 }
 
-/// Opens the account page and brings [target] into view.
-Future<void> openAccountAt(WidgetTester tester, Finder target) async {
-  await tester.tap(find.bySemanticsLabel('Mon compte'));
-  await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(target, 200, scrollable: find.byType(Scrollable).first);
+/// Opens device preferences from the home header.
+Future<void> openSettings(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel('Paramètres'));
   await tester.pumpAndSettle();
 }

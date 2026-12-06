@@ -88,7 +88,7 @@ void main() {
     }),
   );
 
-  testWidgets('la préparation reste accessible au pouce et se coche dans le carnet hors ligne', (tester) async {
+  testWidgets('la préparation s’ouvre sous l’emploi du temps et se coche dans le carnet hors ligne', (tester) async {
     final LocalTestWorkspace workspace = LocalTestWorkspace();
     final String scope = workspace.session!.scope;
     final DateTime now = clock.now();
@@ -103,7 +103,10 @@ void main() {
     await pumpLocalApp(tester, workspace);
     tester.view.physicalSize = const Size(320, 640);
     await tester.pumpAndSettle();
-    final Finder open = find.bySemanticsLabel('À préparer');
+    final Finder open = find.text('À préparer');
+    await tester.scrollUntilVisible(open, 280, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
     check(open.hitTestable()).findsOne();
     await tester.tap(open);
     await tester.pumpAndSettle();

@@ -130,7 +130,7 @@ usePublicPageSeo({
           </p>
           <p>
             Sur téléphone, ce réglage dépend de la version installée et s’applique aussi au carnet local.
-            Vous pouvez vérifier son état dans <strong>Mon compte → Sur cet appareil → Rapports d’erreur</strong>.
+            Vous pouvez vérifier son état dans <strong>Paramètres → Rapports d’erreur</strong>.
           </p>
           <p>
             Ces rapports servent à localiser et corriger les pannes. Ils contiennent la date, le type d’erreur
@@ -197,7 +197,7 @@ usePublicPageSeo({
               si vous choisissez une zone de vacances scolaires, data.education.gouv.fr pour ses dates.
               Sur le web, le serveur Café Latte interroge ces services. Sur mobile, le téléphone les
               contacte directement et leur communique son adresse IP. Les requêtes portent uniquement
-              sur le calendrier public. Vous pouvez désactiver ces affichages dans <strong>Mon compte → Sur cet appareil → Calendrier scolaire</strong>.
+              sur le calendrier public. Sur le téléphone, vous pouvez désactiver ces affichages dans <strong>Paramètres → Agenda et calendriers → Calendrier scolaire</strong>.
             </li>
           </ul>
           <p v-if="instance?.privacy?.providers">
@@ -218,7 +218,7 @@ usePublicPageSeo({
           <p>
             Dans le carnet web, le navigateur conserve vos brouillons de saisie sur cet appareil.
             Les brouillons du compte sont effacés à la déconnexion. Vous pouvez aussi les abandonner dans la fiche.
-            Dans <strong>Mon compte → Sauvegarde du carnet</strong>, vous pouvez télécharger vos fiches et fichiers joints.
+            Vous pouvez télécharger vos fiches et fichiers joints dans <strong>Mon compte → Sauvegarde du carnet</strong> sur le web ou <strong>Paramètres → Sauvegarde du carnet</strong> sur le téléphone.
             Cette copie lisible reste à l’emplacement que vous choisissez, sous votre contrôle.
           </p>
           <p>

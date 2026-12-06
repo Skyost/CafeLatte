@@ -1,11 +1,9 @@
 import 'dart:math';
 
-import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/core/utils/text.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/bookmark.dart';
 import 'package:cafe_latte/features/agenda/domain/timetable_layout.dart';
-import 'package:cafe_latte/features/editor/domain/due_date.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:clock/clock.dart';
@@ -62,7 +60,7 @@ class AgendaTile extends StatelessWidget with FTileMixin {
     final DateTime? start = entry.start;
     final String details = [
       if (showDate && start != null) DateFormat('d MMM y', 'fr_FR').format(start),
-      entry.agendaKind,
+      if (entry.agendaKind != translations.common.lessons || (entry.data['group'] as String? ?? '').isEmpty) entry.agendaKind,
       if (entry.timetableNotice case final String notice) notice,
       if (showSchool && entry.data['schoolPortal'] is String) Uri.parse(entry.data['schoolPortal'] as String).host,
       if (entry.data['group'] case final String group when group.isNotEmpty) group,
@@ -72,15 +70,13 @@ class AgendaTile extends StatelessWidget with FTileMixin {
       if (entry.hidden) translations.agenda.hiddenLesson,
       if (entry.data['lessonTitle'] case final String title when title.isNotEmpty) title,
     ];
-    final String content = entry.kind == 'lesson' ? lessonBody(entry.data).trim() : '';
-    final List<Json> work = entry.kind == 'lesson' && (entry.data['homework'] ?? '') != '' ? courseAssignments(entry.data) : const <Json>[];
     return FTile(
       onPress: onPress,
       onLongPress: onLongPress,
       onSecondaryPress: onLongPress,
       // A fixed column keeps titles aligned whatever the hour.
       prefix: SizedBox(
-        width: 52,
+        width: MediaQuery.textScalerOf(context).scale(52),
         child: start == null
             ? null
             : Text(
@@ -98,55 +94,7 @@ class AgendaTile extends StatelessWidget with FTileMixin {
         overflow: TextOverflow.ellipsis,
         style: entry.data['sourceStatus'] == 'cancelled' ? const TextStyle(decoration: TextDecoration.lineThrough) : null,
       ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text([details, ...extra].join('\n')),
-          if (hasLessonContent(entry.data))
-            Container(
-              margin: const EdgeInsets.only(top: 4),
-              padding: const EdgeInsets.fromLTRB(5, 1, 7, 1),
-              decoration: BoxDecoration(
-                color: context.palette.foam,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 3,
-                children: [
-                  Icon(FLucideIcons.check, size: 12, color: context.palette.roast),
-                  Text(
-                    translations.agenda.filled,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.roast),
-                  ),
-                ],
-              ),
-            ),
-          if (content.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                content,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: context.palette.ink),
-              ),
-            ),
-          for (final task in work)
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Text(
-                task['due'] == null ? translations.agenda.todo(text: task['text'] as Object) : translations.agenda.todoDue(text: task['text'] as Object, due: dueLabel(task['due'] as String)),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: context.palette.espresso,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-        ],
-      ),
+      subtitle: Text([details, ...extra].join('\n'), softWrap: true, overflow: TextOverflow.visible),
       suffix: const Icon(FLucideIcons.chevronRight),
     );
   }

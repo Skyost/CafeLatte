@@ -64,7 +64,6 @@ class _ReminderPermissionState extends ConsumerState<ReminderPermission> with Wi
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(translations.account.reminders, style: const TextStyle(fontWeight: FontWeight.w600)),
         Text(translations.account.remindersHint, style: TextStyle(color: palette.muted)),
         const SizedBox(height: 8),
         if (allowed)
@@ -96,7 +95,7 @@ class _ReminderPermissionState extends ConsumerState<ReminderPermission> with Wi
             mainAxisSize: MainAxisSize.min,
             prefix: const Icon(FLucideIcons.bell),
             onPress: allow,
-            child: Text(translations.account.allowReminders),
+            child: Flexible(child: Text(translations.account.allowReminders)),
           ),
       ],
     );

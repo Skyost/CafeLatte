@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cafe_latte/app.dart';
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/agenda/presentation/week_agenda.dart';
+import 'package:cafe_latte/features/editor/presentation/lesson_document.dart';
 import 'package:cafe_latte/features/journal/data/journal_conflict.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -102,7 +103,7 @@ void main() {
     check(badge).findsOne();
     check(find.bySemanticsLabel(RegExp('vendredi.*Vacances du test.*Fête du test', caseSensitive: false))).findsOne();
   });
-  testWidgets('le calendrier scolaire se règle depuis Mon compte et met à jour l’agenda', (tester) async {
+  testWidgets('le calendrier scolaire se règle depuis les paramètres et met à jour l’agenda', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetPhysicalSize);
@@ -121,7 +122,9 @@ void main() {
     await tester.pumpAndSettle();
     final Finder choose = find.text('Choisir ma zone de vacances');
     check(choose).findsNothing();
-    await tester.tap(find.bySemanticsLabel('Mon compte'));
+    await tester.tap(find.bySemanticsLabel('Paramètres'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Agenda et calendriers'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(choose, 220, scrollable: find.byType(Scrollable).first);
     await tester.ensureVisible(choose);
@@ -137,6 +140,8 @@ void main() {
     await tester.pumpAndSettle();
     check(w.store.holidayZone).equals('Zone B');
     check(find.text('Zone B')).findsOne();
+    await tester.tap(find.bySemanticsLabel('Retour'));
+    await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Retour'));
     await tester.pumpAndSettle();
     check(find.text('Vacances du test')).findsOne();
@@ -189,7 +194,44 @@ void main() {
       check(reminderTarget(payload)).isNull;
     }
   });
-  testWidgets('l’œil de l’agenda mobile révèle les cours masqués par une règle synchronisée', (tester) async {
+  testWidgets('les options de l’agenda restent accessibles sur un écran étroit avec le texte doublé', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final LocalWorkspace workspace = LocalWorkspace();
+    addTearDown(workspace.store.db.close);
+    workspace.store.edit(const Session.local().scope, 'lesson', {
+      'kind': 'lesson',
+      'title': 'Mathématiques',
+      'group': '6e A',
+      'start': DateTime.now().toIso8601String(),
+    }, expectedGeneration: null);
+    await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => workspace)], child: const LatteApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jour'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Historique').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Options de l’agenda'));
+    await tester.pumpAndSettle();
+    check(find.text('Exporter en PDF')).findsNothing();
+    check(find.text('Synchroniser')).findsNothing();
+    await tester.tap(find.text('Filtres'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Toutes les classes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('6e A').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Voir l’agenda'));
+    await tester.pumpAndSettle();
+    check(find.text('Filtres · 6e A')).findsOne();
+    check(tester.takeException()).isNull;
+  });
+
+  testWidgets('le menu de l’agenda mobile révèle les cours masqués par une règle synchronisée', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -209,10 +251,14 @@ void main() {
     await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => w)], child: const LatteApp()));
     await tester.pumpAndSettle();
     check(find.text(title)).findsNothing();
-    await tester.tap(find.bySemanticsLabel('Afficher les cours masqués'));
+    await tester.tap(find.bySemanticsLabel('Options de l’agenda'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Afficher les cours masqués'));
     await tester.pumpAndSettle();
     check(find.text(title)).findsOne();
-    await tester.tap(find.bySemanticsLabel('Cacher les cours masqués'));
+    await tester.tap(find.bySemanticsLabel('Options de l’agenda'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cacher les cours masqués'));
     await tester.pumpAndSettle();
     check(find.text(title)).findsNothing();
   });
@@ -399,7 +445,7 @@ void main() {
     },
   );
   testWidgets(
-    'l’agenda affiche le contenu, les devoirs et l’historique filtré de la classe',
+    'la vue Jour ouvre le contenu et les devoirs de la séance et conserve l’historique filtré',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
@@ -435,13 +481,34 @@ void main() {
       check(find.byType(FBottomNavigationBarItem)).findsExactly(4);
       check(find.text('Liens')).findsOne();
       check(find.text('Cahier')).findsNothing();
-      check(find.text('Cours aujourdhui')).findsOne();
+      check(find.text('Matinée')).findsOne();
+      check(find.byType(AgendaTile)).findsOne();
+      check(find.text('Cours aujourdhui')).findsNothing();
+      check(find.textContaining('Exercice aujourdhui')).findsNothing();
       check(find.textContaining('Cours déplacé')).findsOne();
-      check(find.text('À faire · Exercice aujourdhui')).findsOne();
       check(find.text('precedent')).findsNothing();
+
+      await tester.tap(find.text('aujourdhui'));
+      await tester.pumpAndSettle();
+      final Finder scroll = find.byType(Scrollable).first;
+      final Finder body = find.byType(LessonBodyEditor);
+      await tester.scrollUntilVisible(body, 250, scrollable: scroll);
+      check(tester.widget<LessonBodyEditor>(body).controller.document.toPlainText().trim()).equals('Cours aujourdhui');
+      final Finder homework = find.widgetWithText(FTextField, 'Exercice aujourdhui');
+      await tester.scrollUntilVisible(homework, 250, scrollable: scroll);
+      check(homework).findsOne();
+      await tester.tap(find.bySemanticsLabel('Retour').first);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Options de l’agenda'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Filtres'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Toutes les classes'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('5e B').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Voir l’agenda'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Semaine'));
       await tester.pumpAndSettle();
@@ -462,7 +529,7 @@ void main() {
     },
   );
   testWidgets(
-    'les filtres établissement et classe passent du dialogue à la ligne',
+    'les filtres établissement et classe passent du panneau à la ligne',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 900);
@@ -488,6 +555,8 @@ void main() {
           child: const LatteApp(),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Options de l’agenda'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Filtres'));
       await tester.pumpAndSettle();
@@ -600,8 +669,9 @@ void main() {
     await tester.scrollUntilVisible(title, 320, scrollable: scrollable);
     await tester.enterText(title, 'Calcul mental');
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Enregistrer'), 320, scrollable: scrollable);
-    await tester.tap(find.text('Enregistrer'));
+    final Finder save = find.widgetWithText(FButton, 'Enregistrer').hitTestable();
+    await tester.scrollUntilVisible(save, 320, scrollable: scrollable);
+    await tester.tap(save);
     await tester.pumpAndSettle();
     check(workspace.store.get(scope, '4d')!.data['lessonTitle']).equals('Calcul mental');
   });

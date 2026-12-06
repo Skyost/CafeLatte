@@ -20,6 +20,7 @@ class ThemeSetting extends ConsumerWidget {
       Segmented<ThemePreference>(
         label: translations.appearance.title,
         expand: true,
+        minimumChoiceWidth: 72,
         values: {
           ThemePreference.system: translations.appearance.system,
           ThemePreference.light: translations.appearance.light,

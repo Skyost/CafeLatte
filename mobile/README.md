@@ -2,21 +2,23 @@
 
 L’application Flutter pour Android et iOS permet de consulter son agenda hors ligne, de préparer une séance et d’ouvrir sa fiche depuis un rappel. Elle se connecte à toute instance Café Latte, y compris à un carnet personnel. [Auto-héberger le carnet](../carnet/AUTO-HEBERGEMENT.md)
 
+<a href="screenshot.webp"><img src="screenshot.webp" width="960" alt="Agenda du jour, fiche d’une séance ouverte depuis l’agenda, puis paramètres de l’appareil et du carnet."></a>
+
 ## Connecter un carnet
 
 À la première ouverture, le compagnon propose `https://carnet.cafe-latte.fr` par défaut. Connectez-vous avec la même adresse e-mail que sur le web et saisissez le code reçu. **Utiliser hors ligne** permet aussi de commencer sur le téléphone sans compte.
 
-Pour une instance personnelle, touchez **Instance du carnet** et saisissez son adresse avec `https://` ou `http://`, par exemple `http://192.168.1.42:3000`. Réservez HTTP à un réseau de confiance, car le code de connexion et les données du carnet y circulent en clair.
+Pour une instance personnelle, touchez **Serveur du carnet** et saisissez son adresse avec `https://` ou `http://`, par exemple `http://192.168.1.42:3000`. Réservez HTTP à un réseau de confiance, car le code de connexion et les données du carnet y circulent en clair.
 
-Vous pouvez changer de serveur dans **Mon compte → Sur cet appareil → Instance du carnet**. Les fiches et les modifications en attente restent associées à leur compte et à leur instance d’origine.
+Vous pouvez changer de serveur dans **Paramètres → Mon compte → Serveur du carnet**. Les fiches et les modifications en attente restent associées à leur compte et à leur instance d’origine.
 
 ## Travailler hors ligne
 
-- **Séances.** Chaque enregistrement est conservé dans SQLite. Les modifications repartent à la prochaine synchronisation, même après un redémarrage. Si la même fiche a changé sur deux appareils, **Mon carnet** permet de choisir la version à garder.
+- **Séances.** Chaque enregistrement est conservé dans SQLite. Les modifications repartent à la prochaine synchronisation, même après un redémarrage. Si la même fiche a changé sur deux appareils, ouvrez **Paramètres → Synchronisation** et choisissez la version à garder.
 - **Rappels.** Choisissez un délai sur la fiche et autorisez les notifications. Touchez le rappel pour ouvrir la séance. Un rappel créé sur le web arrive après synchronisation du téléphone. Les notes terminées et les séances annulées sortent de la liste.
-- **Calendrier du téléphone.** Dans **Mon compte → Sur cet appareil → Calendrier du téléphone**, choisissez les types à copier puis touchez **Appliquer**. Le calendrier « Café Latte » affiche les horaires, le titre, la classe, le lieu et le statut des fiches datées. Les changements faits dans le carnet sont reportés à l’ouverture du compagnon ou après une modification, même hors ligne. Décochez un type pour retirer ses copies. Fermer le carnet les conserve.
-- **PRONOTE.** Dans **Mon carnet → Pronote**, scannez ou importez le QR professeur, ou utilisez vos identifiants PRONOTE directs. Le volet **Où trouver mon QR code ?** permet d’ouvrir votre ENT pour y accéder à PRONOTE. Depuis la séance, vous pouvez ensuite comparer puis publier son contenu. [Fonctionnement du cahier de textes](../carnet/README.md#relier-pronote-et-publier-une-séance)
-- **Sauvegarde.** Le web et le téléphone échangent le même fichier JSON. Pour exporter la dernière version du compte avec toutes ses pièces jointes, synchronisez d’abord le téléphone et gardez-le en ligne pendant l’export. [Sauvegarder et restaurer](../carnet/README.md#emporter-son-carnet)
+- **Calendrier du téléphone.** Dans **Paramètres → Agenda et calendriers → Calendrier du téléphone**, choisissez les types à copier puis touchez **Appliquer**. Le calendrier « Café Latte » affiche les horaires, le titre, la classe, le lieu et le statut des fiches datées. Les changements faits dans le carnet sont reportés à l’ouverture du compagnon ou après une modification, même hors ligne. Décochez un type pour retirer ses copies. Fermer le carnet les conserve.
+- **PRONOTE.** Dans **Paramètres → PRONOTE**, scannez ou importez le QR professeur, ou utilisez vos identifiants PRONOTE directs. Le volet **Où trouver mon QR code ?** permet d’ouvrir votre ENT pour y accéder à PRONOTE. Depuis la séance, vous pouvez ensuite comparer puis publier son contenu. [Fonctionnement du cahier de textes](../carnet/README.md#relier-pronote-et-publier-une-séance)
+- **Sauvegarde.** La rubrique **Paramètres → Sauvegarde du carnet** permet d’échanger le même fichier JSON avec le carnet web. Pour exporter la dernière version du compte avec toutes ses pièces jointes, synchronisez d’abord le téléphone et gardez-le en ligne pendant l’export. [Sauvegarder et restaurer](../carnet/README.md#emporter-son-carnet)
 
 ## Lancer en développement
 
@@ -47,7 +49,7 @@ Sur une instance tierce payante, **Abonnement au carnet** affiche le statut du c
 
 ### Rapports d’erreur Sentry
 
-Le DSN appartient à la version installée et s’applique aux carnets ouverts sur cet appareil. **Mon compte → Sur cet appareil** affiche l’état des rapports et le domaine destinataire. Pour les désactiver dans une distribution, videz le DSN et recompilez.
+Le DSN appartient à la version installée et s’applique aux carnets ouverts sur cet appareil. **Paramètres → Rapports d’erreur** affiche l’état des rapports et le domaine destinataire. Pour les désactiver dans une distribution, videz le DSN et recompilez.
 
 ## Note sur l’utilisation des agents de code
 

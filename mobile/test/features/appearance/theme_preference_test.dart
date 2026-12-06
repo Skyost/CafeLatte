@@ -42,7 +42,25 @@ void main() {
 
   Brightness shown(WidgetTester tester) => tester.element(find.byType(FScaffold).last).palette.brightness;
 
-  testWidgets('le thème choisi dans Mon compte s’applique et reste enregistré sur l’appareil', (tester) async {
+  testWidgets('les préférences de l’appareil sont accessibles avant l’ouverture d’un carnet', (tester) async {
+    final LocalTestWorkspace workspace = LocalTestWorkspace()..session = null;
+    await pumpLocalApp(tester, workspace);
+    await tester.ensureVisible(find.text('Paramètres'));
+    await tester.tap(find.text('Paramètres'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mon compte'), findsNothing);
+    expect(find.text('Sauvegarde du carnet'), findsNothing);
+    await tester.tap(find.text('Sombre'));
+    await tester.pumpAndSettle();
+    check(workspace.store.theme).equals('dark');
+    await tester.tap(find.text('Agenda et calendriers'));
+    await tester.pumpAndSettle();
+    expect(find.text('Calendrier scolaire'), findsOneWidget);
+    expect(find.text('Calendrier du téléphone'), findsNothing);
+    check(workspace.session).isNull;
+  });
+
+  testWidgets('le thème choisi dans les paramètres s’applique et reste enregistré sur l’appareil', (tester) async {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     final workspace = LocalTestWorkspace();
@@ -50,7 +68,7 @@ void main() {
     await pumpLocalApp(tester, workspace);
     check(shown(tester)).equals(Brightness.dark);
 
-    await openAccountAt(tester, find.text('Apparence'));
+    await openSettings(tester);
     await tester.tap(find.text('Auto'));
     await tester.pumpAndSettle();
     check(shown(tester)).equals(Brightness.light);

@@ -1,3 +1,4 @@
+import 'package:cafe_latte/design/widgets/navigation_tile.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
@@ -22,11 +23,10 @@ class InstanceSetting extends ConsumerWidget {
     final String origin = ref.watch(
       workspaceProvider.select((w) => w.preferredInstance),
     );
-    return FTile(
-      prefix: const Icon(FLucideIcons.server),
-      title: Text(translations.signIn.serverSetting),
-      subtitle: Text(origin),
-      suffix: const Icon(FLucideIcons.chevronRight),
+    return NavigationTile(
+      icon: FLucideIcons.server,
+      title: translations.signIn.serverSetting,
+      subtitle: origin,
       onPress: enabled
           ? () => Navigator.push(
               context,

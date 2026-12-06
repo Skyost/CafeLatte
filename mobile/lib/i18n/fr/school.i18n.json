@@ -10,7 +10,7 @@
   "chooseQr": "Choisissez le QR d’ajout de compte de votre Espace Professeurs.",
   "chooseRenewMode": "Choisissez un mode pour renouveler la connexion",
   "conflictHint": "La séance a été modifiée dans PRONOTE depuis votre dernière publication. Choisissez la version à garder.",
-  "conflictInAccount": "Départagez les deux versions dans Mon compte, puis publiez de nouveau.",
+  "conflictInAccount": "Départagez les deux versions dans Paramètres → Synchronisation, puis publiez de nouveau.",
   "conflictTitle": "Deux versions différentes",
   "coursesChanged": "{changed} cours ajouté(s) ou actualisé(s).",
   "credentialsRequired": "Indiquez vos identifiants PRONOTE.",

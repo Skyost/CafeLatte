@@ -178,7 +178,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Mon compte'));
+      await tester.tap(find.bySemanticsLabel('Paramètres'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Mon compte'));
+      await tester.tap(find.text('Mon compte'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Serveur du carnet'),

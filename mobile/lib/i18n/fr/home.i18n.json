@@ -19,7 +19,6 @@
   "exportPdf": "Exporter en PDF",
   "hideHidden": "Cacher les cours masqués",
   "history": "Historique",
-  "journalDiffers": "Des séances diffèrent de PRONOTE.",
   "lessonCount": {
     "one": "{n} séance",
     "other": "{n} séances"
@@ -31,7 +30,6 @@
   "myLinks": "Mes liens",
   "nextWeek": "Semaine suivante",
   "oneConflict": "Une fiche est à comparer.",
-  "openNotebook": "Voir mon carnet",
   "openingLesson": "Ouverture du cours…",
   "pdfFailed": "Le PDF n’a pas pu être enregistré.",
   "preparingPdf": "Préparation du PDF…",
@@ -41,7 +39,6 @@
   "reminderOtherNotebook": "Ce rappel appartient à un autre carnet.",
   "showHidden": "Afficher les cours masqués",
   "sync": "Synchroniser",
-  "syncHint": "Rafraîchir les cours PRONOTE et le carnet",
   "tasks": "Tâches",
   "weekOf": "Semaine du {monday}"
 }

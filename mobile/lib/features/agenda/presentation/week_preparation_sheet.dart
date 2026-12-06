@@ -2,7 +2,7 @@ import 'package:cafe_latte/core/utils/text.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
-import 'package:cafe_latte/design/widgets/icon_action.dart';
+import 'package:cafe_latte/design/widgets/latte_sheet.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/features/agenda/domain/preparation.dart';
 import 'package:cafe_latte/features/agenda/domain/week_days.dart';
@@ -80,83 +80,65 @@ class _PreparationSheetState extends ConsumerState<_PreparationSheet> {
     final List<PreparationTask> visible = _showDone ? tasks : tasks.where((task) => !task.done).toList();
     final DateFormat date = DateFormat('EEEE d MMMM', 'fr_FR');
     final String caption = _tomorrow ? capitalized(date.format(from)) : translations.home.weekOf(monday: DateFormat('d MMMM', 'fr_FR').format(from));
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.palette.page,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              CardTitle(
-                text: translations.editor.toPrepare,
-                icon: FLucideIcons.clipboardCheck,
-                trailing: IconAction(icon: FLucideIcons.x, label: translations.common.done, onPress: () => Navigator.pop(context)),
-              ),
-              const SizedBox(height: 8),
-              Segmented<bool>(
-                expand: true,
-                wrapLabels: true,
-                label: translations.agenda.preparationPeriod,
-                values: {
-                  true: next == DateTime(now.year, now.month, now.day + 1) ? translations.agenda.tomorrow : capitalized(DateFormat.EEEE('fr_FR').format(next)),
-                  false: _currentWeek ? translations.agenda.thisWeek : translations.agenda.displayedWeek,
-                },
-                value: _tomorrow,
-                onChanged: (value) => setState(() {
-                  _tomorrow = value;
-                  _showDone = false;
-                }),
-              ),
-              const SizedBox(height: 14),
-              if (visible.isEmpty) ...[
-                ServiceHeading(text: caption, first: true),
-                Text(completed > 0 ? translations.agenda.allPrepared : translations.agenda.nothingToPrepare, style: TextStyle(color: context.palette.muted)),
-              ] else
-                Flexible(
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: visible.length,
-                    itemBuilder: (_, index) {
-                      final PreparationTask task = visible[index];
-                      final String group = task.entry.data['group'] as String? ?? '';
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (index == 0 || task.start.weekday != visible[index - 1].start.weekday) ServiceHeading(text: capitalized(date.format(task.start)), first: index == 0),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 52),
-                            child: FCheckbox(
-                              label: Text(task.text, style: TextStyle(decoration: task.done ? TextDecoration.lineThrough : null)),
-                              description: Text('${group.isEmpty ? task.entry.title : group} · ${DateFormat.Hm('fr_FR').format(task.start)}'),
-                              value: task.done,
-                              onChange: (done) => _check(task, done),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              if (completed > 0)
-                Semantics(
-                  expanded: _showDone,
-                  child: FButton(
-                    variant: FButtonVariant.ghost,
-                    prefix: Icon(_showDone ? FLucideIcons.chevronUp : FLucideIcons.chevronDown),
-                    onPress: () => setState(() => _showDone = !_showDone),
-                    child: Flexible(child: Text(translations.agenda.completedTasks(count: completed))),
-                  ),
-                ),
-            ],
-          ),
+    return LatteSheet(
+      title: translations.editor.toPrepare,
+      icon: FLucideIcons.clipboardCheck,
+      children: [
+        Segmented<bool>(
+          expand: true,
+          wrapLabels: true,
+          label: translations.agenda.preparationPeriod,
+          values: {
+            true: next == DateTime(now.year, now.month, now.day + 1) ? translations.agenda.tomorrow : capitalized(DateFormat.EEEE('fr_FR').format(next)),
+            false: _currentWeek ? translations.agenda.thisWeek : translations.agenda.displayedWeek,
+          },
+          value: _tomorrow,
+          onChanged: (value) => setState(() {
+            _tomorrow = value;
+            _showDone = false;
+          }),
         ),
-      ),
+        const SizedBox(height: 14),
+        if (visible.isEmpty) ...[
+          ServiceHeading(text: caption, first: true),
+          Text(completed > 0 ? translations.agenda.allPrepared : translations.agenda.nothingToPrepare, style: TextStyle(color: context.palette.muted)),
+        ] else
+          Flexible(
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: visible.length,
+              itemBuilder: (_, index) {
+                final PreparationTask task = visible[index];
+                final String group = task.entry.data['group'] as String? ?? '';
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (index == 0 || task.start.weekday != visible[index - 1].start.weekday) ServiceHeading(text: capitalized(date.format(task.start)), first: index == 0),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 52),
+                      child: FCheckbox(
+                        label: Text(task.text, style: TextStyle(decoration: task.done ? TextDecoration.lineThrough : null)),
+                        description: Text('${group.isEmpty ? task.entry.title : group} · ${DateFormat.Hm('fr_FR').format(task.start)}'),
+                        value: task.done,
+                        onChange: (done) => _check(task, done),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        if (completed > 0)
+          Semantics(
+            expanded: _showDone,
+            child: FButton(
+              variant: FButtonVariant.ghost,
+              prefix: Icon(_showDone ? FLucideIcons.chevronUp : FLucideIcons.chevronDown),
+              onPress: () => setState(() => _showDone = !_showDone),
+              child: Flexible(child: Text(translations.agenda.completedTasks(count: completed))),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -24,7 +24,9 @@ void main() {
   testWidgets('une fois les rappels autorisés, le bouton laisse place à une confirmation', (tester) async {
     final reminders = _Permission();
     await pumpLocalApp(tester, LocalTestWorkspace(reminders: reminders));
-    await openAccountAt(tester, find.text('Rappels'));
+    await openSettings(tester);
+    await tester.tap(find.text('Rappels'));
+    await tester.pumpAndSettle();
     check(find.text('Autoriser les rappels')).findsOne();
 
     // Allowed later in the phone settings, then back to the app.

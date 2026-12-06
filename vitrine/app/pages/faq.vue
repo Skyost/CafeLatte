@@ -206,7 +206,7 @@ const groups: {
         id: 'deux-appareils',
         q: 'Que se passe-t-il si je modifie la même fiche sur deux appareils ?',
         a: [
-          'Les deux versions sont conservées et apparaissent dans Mon compte, sur le téléphone, même si l’une a été supprimée. Choisissez celle à garder, puis synchronisez.'
+          'Les deux versions sont conservées et apparaissent dans Paramètres → Synchronisation, sur le téléphone, même si l’une a été supprimée. Choisissez celle à garder, puis synchronisez.'
         ]
       },
       {

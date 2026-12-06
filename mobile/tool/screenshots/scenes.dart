@@ -152,6 +152,16 @@ Future<void> _projection(WidgetTester tester) async {
   await _tap(tester, find.text('Projeter'));
 }
 
+/// Opens the device and notebook preferences directly from the agenda.
+Future<void> _settings(WidgetTester tester) => _tap(tester, find.bySemanticsLabel('Paramètres'));
+
+/// Caption shared by the device settings screenshots.
+const Caption _settingsCaption = Caption(
+  title: 'Votre carnet à votre façon',
+  highlight: 'à votre façon',
+  subtitle: 'Choisissez l’apparence, les calendriers et les rappels sur votre appareil.',
+);
+
 /// Phone screenshots, in store order.
 const List<StoreScene> phoneScenes = [
   StoreScene(
@@ -159,7 +169,7 @@ const List<StoreScene> phoneScenes = [
     caption: Caption(
       title: 'Toute votre journée de cours en un coup d’œil',
       highlight: 'en un coup d’œil',
-      subtitle: 'Séances, réunions et devoirs réunis dans un agenda pensé pour les profs.',
+      subtitle: 'Retrouvez vos cours et réunions, puis touchez une séance pour consulter sa fiche.',
     ),
     views: [AppView(device: CaptureDevice.phone, open: openDay)],
   ),
@@ -214,6 +224,11 @@ const List<StoreScene> phoneScenes = [
     ),
     views: [AppView(device: CaptureDevice.phone, open: openDay, dark: true)],
   ),
+  StoreScene(
+    id: '7_settings',
+    caption: _settingsCaption,
+    views: [AppView(device: CaptureDevice.phone, open: _settings)],
+  ),
 ];
 
 /// Tablet screenshots, in store order.
@@ -255,6 +270,11 @@ const List<StoreScene> tabletScenes = [
       subtitle: 'Tâches, notes et rappels toujours à portée de main.',
     ),
     views: [AppView(device: CaptureDevice.tablet, open: _memo)],
+  ),
+  StoreScene(
+    id: '5_settings',
+    caption: _settingsCaption,
+    views: [AppView(device: CaptureDevice.tablet, open: _settings)],
   ),
 ];
 

@@ -25,7 +25,7 @@ Pour cette relecture, le serveur garde l’emploi du temps de la semaine en mém
 
 ## Emporter son carnet
 
-Dans **Mon compte → Sauvegarde du carnet**, choisissez **Sauvegarder**. Le fichier JSON contient les fiches et les documents déposés dans Café Latte. Conservez-le dans un emplacement privé. Les connexions, les jetons et les brouillons en cours de saisie sont exclus de l’archive. Les documents hébergés chez PRONOTE nécessitent de relier à nouveau l’établissement sur le carnet de destination.
+Sur le web, ouvrez **Mon compte → Sauvegarde du carnet**. Sur le téléphone, ouvrez **Paramètres → Sauvegarde du carnet**. Choisissez **Sauvegarder**. Le fichier JSON contient les fiches et les documents déposés dans Café Latte. Conservez-le dans un emplacement privé. Les connexions, les jetons et les brouillons en cours de saisie sont exclus de l’archive. Les documents hébergés chez PRONOTE nécessitent de relier à nouveau l’établissement sur le carnet de destination.
 
 Sur le web ou le téléphone, ouvrez la même rubrique et choisissez votre sauvegarde. Vérifiez le nombre de fiches et de fichiers, puis confirmez. La restauration ajoute les fiches manquantes, rétablit les fiches supprimées et conserve les versions déjà présentes. Vous pouvez reprendre un import interrompu avec le même fichier.
 

@@ -61,6 +61,7 @@ class AppLocalizations with BaseTranslations<AppLocale, AppLocalizations> {
   late final AppLocalizations$reminders$fr reminders = AppLocalizations$reminders$fr.internal(_root);
   late final AppLocalizations$school$fr school = AppLocalizations$school$fr.internal(_root);
   late final AppLocalizations$search$fr search = AppLocalizations$search$fr.internal(_root);
+  late final AppLocalizations$settings$fr settings = AppLocalizations$settings$fr.internal(_root);
   late final AppLocalizations$signIn$fr signIn = AppLocalizations$signIn$fr.internal(_root);
   late final AppLocalizations$subscription$fr subscription = AppLocalizations$subscription$fr.internal(_root);
 }
@@ -215,6 +216,9 @@ class AppLocalizations$agenda$fr {
   /// fr: 'Travail à faire '
   String get homeworkLabel => 'Travail à faire   ';
 
+  /// fr: 'Options de l’agenda'
+  String get options => 'Options de l’agenda';
+
   /// fr: 'Matinée'
   String get morning => 'Matinée';
 
@@ -256,12 +260,6 @@ class AppLocalizations$agenda$fr {
 
   /// fr: 'Voir l’agenda'
   String get showAgenda => 'Voir l’agenda';
-
-  /// fr: 'À faire · {text}'
-  String todo({required Object text}) => 'À faire · ${text}';
-
-  /// fr: 'À faire · {text} · {due}'
-  String todoDue({required Object text, required Object due}) => 'À faire · ${text} · ${due}';
 
   /// fr: 'Agenda de la semaine'
   String get weekAgenda => 'Agenda de la semaine';
@@ -1629,9 +1627,6 @@ class AppLocalizations$home$fr {
   /// fr: 'Historique'
   String get history => 'Historique';
 
-  /// fr: 'Des séances diffèrent de PRONOTE.'
-  String get journalDiffers => 'Des séances diffèrent de PRONOTE.';
-
   /// fr: '(one) {{n} séance} (other) {{n} séances}'
   String lessonCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
     n,
@@ -1660,9 +1655,6 @@ class AppLocalizations$home$fr {
   /// fr: 'Une fiche est à comparer.'
   String get oneConflict => 'Une fiche est à comparer.';
 
-  /// fr: 'Voir mon carnet'
-  String get openNotebook => 'Voir mon carnet';
-
   /// fr: 'Ouverture du cours…'
   String get openingLesson => 'Ouverture du cours…';
 
@@ -1689,9 +1681,6 @@ class AppLocalizations$home$fr {
 
   /// fr: 'Synchroniser'
   String get sync => 'Synchroniser';
-
-  /// fr: 'Rafraîchir les cours PRONOTE et le carnet'
-  String get syncHint => 'Rafraîchir les cours PRONOTE et le carnet';
 
   /// fr: 'Tâches'
   String get tasks => 'Tâches';
@@ -1888,8 +1877,8 @@ class AppLocalizations$school$fr {
   /// fr: 'La séance a été modifiée dans PRONOTE depuis votre dernière publication. Choisissez la version à garder.'
   String get conflictHint => 'La séance a été modifiée dans PRONOTE depuis votre dernière publication. Choisissez la version à garder.';
 
-  /// fr: 'Départagez les deux versions dans Mon compte, puis publiez de nouveau.'
-  String get conflictInAccount => 'Départagez les deux versions dans Mon compte, puis publiez de nouveau.';
+  /// fr: 'Départagez les deux versions dans Paramètres → Synchronisation, puis publiez de nouveau.'
+  String get conflictInAccount => 'Départagez les deux versions dans Paramètres → Synchronisation, puis publiez de nouveau.';
 
   /// fr: 'Deux versions différentes'
   String get conflictTitle => 'Deux versions différentes';
@@ -2131,6 +2120,24 @@ class AppLocalizations$search$fr {
   String get placeholder => 'Un cours, une classe, un devoir, une note…';
 }
 
+// Path: settings
+class AppLocalizations$settings$fr {
+  AppLocalizations$settings$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Paramètres'
+  String get title => 'Paramètres';
+
+  /// fr: 'Agenda et calendriers'
+  String get calendars => 'Agenda et calendriers';
+
+  /// fr: 'Mon carnet'
+  String get notebook => 'Mon carnet';
+}
+
 // Path: signIn
 class AppLocalizations$signIn$fr {
   AppLocalizations$signIn$fr.internal(this._root);
@@ -2360,6 +2367,7 @@ extension on AppLocalizations {
           'agenda.filled' => 'Contenu saisi',
           'agenda.hideEmptyWeekends' => 'Masquer les jours de week-end libres toute l’année',
           'agenda.homeworkLabel' => 'Travail à faire   ',
+          'agenda.options' => 'Options de l’agenda',
           'agenda.morning' => 'Matinée',
           'agenda.noEvent' => 'Aucun événement',
           'agenda.noEventSentence' => 'Aucun événement.',
@@ -2374,8 +2382,6 @@ extension on AppLocalizations {
           'agenda.allPrepared' => 'Tout est prêt pour cette période.',
           'agenda.completedTasks' => ({required Object count}) => 'Tâches terminées (${count})',
           'agenda.showAgenda' => 'Voir l’agenda',
-          'agenda.todo' => ({required Object text}) => 'À faire · ${text}',
-          'agenda.todoDue' => ({required Object text, required Object due}) => 'À faire · ${text} · ${due}',
           'agenda.weekAgenda' => 'Agenda de la semaine',
           'agenda.weekTimetable' => 'Emploi du temps de la semaine',
           'appearance.dark' => 'Sombre',
@@ -2823,7 +2829,6 @@ extension on AppLocalizations {
           'home.exportPdf' => 'Exporter en PDF',
           'home.hideHidden' => 'Cacher les cours masqués',
           'home.history' => 'Historique',
-          'home.journalDiffers' => 'Des séances diffèrent de PRONOTE.',
           'home.lessonCount' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
             n,
             one: '${n} séance',
@@ -2836,7 +2841,6 @@ extension on AppLocalizations {
           'home.myLinks' => 'Mes liens',
           'home.nextWeek' => 'Semaine suivante',
           'home.oneConflict' => 'Une fiche est à comparer.',
-          'home.openNotebook' => 'Voir mon carnet',
           'home.openingLesson' => 'Ouverture du cours…',
           'home.pdfFailed' => 'Le PDF n’a pas pu être enregistré.',
           'home.preparingPdf' => 'Préparation du PDF…',
@@ -2846,7 +2850,6 @@ extension on AppLocalizations {
           'home.reminderOtherNotebook' => 'Ce rappel appartient à un autre carnet.',
           'home.showHidden' => 'Afficher les cours masqués',
           'home.sync' => 'Synchroniser',
-          'home.syncHint' => 'Rafraîchir les cours PRONOTE et le carnet',
           'home.tasks' => 'Tâches',
           'home.weekOf' => ({required Object monday}) => 'Semaine du ${monday}',
           'journal.compareMany' => ({required Object count}) => 'Comparer ${count} séances avec PRONOTE',
@@ -2864,13 +2867,13 @@ extension on AppLocalizations {
           'notebook.entryChangedCompare' => 'La fiche a changé. Consultez les deux versions à nouveau.',
           'notebook.entryTooLarge' => 'La fiche dépasse la taille disponible.',
           'notebook.event' => 'Événement',
-          _ => null,
-        } ??
-        switch (path) {
           'notebook.fieldTooLong' => 'Un champ dépasse 32 000 caractères.',
           'notebook.incompleteTransfer' => 'Le transfert du fichier est incomplet.',
           'notebook.invalidOrigin' => 'Indiquez l’adresse HTTP ou HTTPS de votre serveur, sans chemin.',
           'notebook.itemUnavailable' => 'Cet élément n’est plus disponible.',
+          _ => null,
+        } ??
+        switch (path) {
           'notebook.lessonChanged' => 'La séance a changé. Comparez les nouvelles versions.',
           'notebook.localFailed' => 'Le carnet local n’a pas pu être ouvert.',
           'notebook.note' => 'Note',
@@ -2903,7 +2906,7 @@ extension on AppLocalizations {
           'school.chooseQr' => 'Choisissez le QR d’ajout de compte de votre Espace Professeurs.',
           'school.chooseRenewMode' => 'Choisissez un mode pour renouveler la connexion',
           'school.conflictHint' => 'La séance a été modifiée dans PRONOTE depuis votre dernière publication. Choisissez la version à garder.',
-          'school.conflictInAccount' => 'Départagez les deux versions dans Mon compte, puis publiez de nouveau.',
+          'school.conflictInAccount' => 'Départagez les deux versions dans Paramètres → Synchronisation, puis publiez de nouveau.',
           'school.conflictTitle' => 'Deux versions différentes',
           'school.coursesChanged' => ({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).',
           'school.credentialsRequired' => 'Indiquez vos identifiants PRONOTE.',
@@ -2980,6 +2983,9 @@ extension on AppLocalizations {
           'search.hint' => 'Cherchez dans les cours, les événements, le pense-bête et vos liens. Les accents et les majuscules sont ignorés.',
           'search.noResult' => ({required Object text}) => 'Rien ne correspond à « ${text} ». Essayez un autre mot, une classe ou une salle.',
           'search.placeholder' => 'Un cours, une classe, un devoir, une note…',
+          'settings.title' => 'Paramètres',
+          'settings.calendars' => 'Agenda et calendriers',
+          'settings.notebook' => 'Mon carnet',
           'signIn.advanced' => 'Paramètres avancés',
           'signIn.checkEmails' => 'Consultez vos e-mails',
           'signIn.chooseStorage' => 'Où ranger vos fiches ?',

@@ -11,10 +11,11 @@ import 'package:cafe_latte/design/widgets/date_sheet.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
+import 'package:cafe_latte/design/widgets/navigation_tile.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
-import 'package:cafe_latte/features/account/presentation/account_page.dart';
+import 'package:cafe_latte/features/account/presentation/synchronisation_page.dart';
 import 'package:cafe_latte/features/agenda/domain/agenda_pdf.dart';
 import 'package:cafe_latte/features/agenda/domain/agenda_range.dart';
 import 'package:cafe_latte/features/agenda/domain/week_days.dart';
@@ -36,6 +37,7 @@ import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/reminders/data/reminders.dart';
 import 'package:cafe_latte/features/reminders/domain/reminder_scheduler.dart';
 import 'package:cafe_latte/features/search/presentation/search_page.dart';
+import 'package:cafe_latte/features/settings/presentation/settings_page.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:clock/clock.dart';
 import 'package:file_picker/file_picker.dart';
@@ -429,27 +431,52 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
       (translations.common.addLink, FLucideIcons.link2),
     ][tab];
 
-    final content = <Widget>[
+    /// Opens preparation for the displayed week and the active class and school.
+    Future<void> prepareWeek() => showWeekPreparation(context, monday: monday, showHidden: showHidden, matches: matchesAgendaFilters);
+
+    final List<Widget> content = [
       _NoticeBanner(notes: notes),
       if (tab == 0) ...[
-        Row(
-          children: [
-            Expanded(
-              child: Segmented<String>(
-                expand: true,
-                label: translations.common.agendaView,
-                values: {
-                  'day': translations.common.day,
-                  'week': translations.common.week,
-                  'history': translations.home.history,
-                },
-                value: history ? 'history' : (weekly ? 'week' : 'day'),
-                onChanged: (v) => setState(() {
-                  history = v == 'history';
-                  ref.read(weeklyAgendaProvider.notifier).choose(weekly: v == 'week');
-                }),
+        AgendaToolbar(
+          schools: schools,
+          school: portal,
+          group: filter,
+          classesFor: (s) => agendaClasses(active, s),
+          onChanged: (s, g) => setState(() {
+            school = s;
+            group = g;
+          }),
+          range: Segmented<String>(
+            expand: true,
+            wrapLabels: true,
+            minimumChoiceWidth: 78,
+            label: translations.common.agendaView,
+            values: {
+              'day': translations.common.day,
+              'week': translations.common.week,
+              'history': translations.home.history,
+            },
+            value: history ? 'history' : (weekly ? 'week' : 'day'),
+            onChanged: (v) => setState(() {
+              history = v == 'history';
+              ref.read(weeklyAgendaProvider.notifier).choose(weekly: v == 'week');
+            }),
+          ),
+          commands: [
+            if (showWeek) (icon: FLucideIcons.clipboardCheck, label: translations.editor.toPrepare, onPress: prepareWeek),
+            if (hasHidden || showHidden)
+              (
+                icon: showHidden ? FLucideIcons.eyeOff : FLucideIcons.eye,
+                label: showHidden ? translations.home.hideHidden : translations.home.showHidden,
+                onPress: () => setState(() => showHidden = !showHidden),
               ),
-            ),
+            if (!history)
+              (
+                icon: FLucideIcons.fileDown,
+                label: translations.home.exportPdf,
+                onPress: exporting ? null : () => exportPdf(day, visible, showWeek, [if (portal != null) agendaSchoolName(portal), ?filter].join(' · '), hideEmptyWeekends ? weekColumns : null),
+              ),
+            if (!local) (icon: FLucideIcons.refreshCw, label: translations.home.sync, onPress: w.syncing ? null : () => w.sync(refreshCourses: true)),
           ],
         ),
         const SizedBox(height: 12),
@@ -465,29 +492,18 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           onShift: (offset) => setState(() => selectedDay = shift(day, offset)),
           onPick: () => pickDay(day),
         ),
-        if (schools.length > 1 || groups.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          AgendaFilters(
-            schools: schools,
-            school: portal,
-            group: filter,
-            classesFor: (s) => agendaClasses(active, s),
-            onChanged: (s, g) => setState(() {
-              school = s;
-              group = g;
-            }),
+        if (!showWeek || selectedDay != null) const SizedBox(height: 16),
+        if (showWeek && selectedDay != null)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: FButton(variant: .outline, size: .sm, mainAxisSize: .min, onPress: () => setState(() => selectedDay = null), child: Text(translations.common.today)),
+          )
+        else if (!showWeek)
+          _DayHeading(
+            title: history ? translations.home.lessonsOn(day: DateFormat('d MMMM', 'fr_FR').format(day)) : capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)),
+            count: (history ? translations.home.lessonCount : translations.home.eventCount)(n: visible.length),
+            onToday: selectedDay == null ? null : () => setState(() => selectedDay = null),
           ),
-        ],
-        const SizedBox(height: 20),
-        _DayHeading(
-          title: history
-              ? translations.home.lessonsOn(day: DateFormat('d MMMM', 'fr_FR').format(day))
-              : showWeek
-              ? translations.home.weekOf(monday: DateFormat('d MMMM', 'fr_FR').format(monday))
-              : capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)),
-          count: showWeek ? null : (history ? translations.home.lessonCount : translations.home.eventCount)(n: visible.length),
-          onToday: selectedDay == null ? null : () => setState(() => selectedDay = null),
-        ),
         if (!showWeek && dayHoliday.label.isNotEmpty) AgendaHolidayBadge(holiday: dayHoliday),
         const SizedBox(height: 10),
       ],
@@ -504,7 +520,13 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
             ref.read(weeklyAgendaProvider.notifier).choose(weekly: false);
           }),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
+        NavigationTile(
+          icon: FLucideIcons.clipboardCheck,
+          title: translations.editor.toPrepare,
+          onPress: prepareWeek,
+        ),
+        const SizedBox(height: 12),
         FCheckbox(
           label: Text(translations.agenda.hideEmptyWeekends),
           value: hideEmptyWeekends,
@@ -579,42 +601,10 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
         title: Text(tabs[tab]),
         suffixes: [
           _HeaderAction(icon: FLucideIcons.search, label: translations.common.search, onPress: search),
-          if (tab == 0 && (hasHidden || showHidden))
-            _HeaderAction(
-              icon: showHidden ? FLucideIcons.eye : FLucideIcons.eyeOff,
-              label: showHidden ? translations.home.hideHidden : translations.home.showHidden,
-              onPress: () => setState(() => showHidden = !showHidden),
-            ),
-          if (tab == 0 && !history)
-            _HeaderAction(
-              icon: FLucideIcons.fileDown,
-              label: translations.home.exportPdf,
-              onPress: exporting
-                  ? null
-                  : () => exportPdf(
-                      day,
-                      visible,
-                      showWeek,
-                      [
-                        if (portal != null) agendaSchoolName(portal),
-                        ?filter,
-                      ].join(' · '),
-                      hideEmptyWeekends ? weekColumns : null,
-                    ),
-            ),
-          if (!local)
-            _HeaderAction(
-              icon: FLucideIcons.refreshCw,
-              label: tab == 0 ? translations.home.syncHint : translations.home.sync,
-              onPress: w.syncing ? null : () => w.sync(refreshCourses: tab == 0),
-            ),
           _HeaderAction(
-            icon: FLucideIcons.circleUser,
-            label: translations.common.myAccount,
-            onPress: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AccountPage()),
-            ),
+            icon: FLucideIcons.settings,
+            label: translations.settings.title,
+            onPress: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SettingsPage())),
           ),
         ],
       ),
@@ -626,7 +616,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           for (var i = 0; i < tabs.length; i++)
             FBottomNavigationBarItem(
               icon: Icon(tabIcons[i]),
-              label: Text([translations.common.agenda, translations.common.memo, translations.common.board, translations.home.links][i]),
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text([translations.common.agenda, translations.common.memo, translations.common.board, translations.home.links][i])),
             ),
         ],
       ),
@@ -647,39 +637,23 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           Positioned(
             right: 4,
             bottom: 16,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                if (showWeek)
-                  SizedBox.square(
-                    dimension: 44,
-                    child: IconAction(
-                      icon: FLucideIcons.clipboardCheck,
-                      label: translations.editor.toPrepare,
-                      variant: FButtonVariant.secondary,
-                      onPress: () => showWeekPreparation(context, monday: monday, showHidden: showHidden, matches: matchesAgendaFilters),
-                    ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: [
+                  BoxShadow(
+                    color: context.palette.shadow.withValues(alpha: 0.2),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
                   ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                        color: context.palette.shadow.withValues(alpha: 0.2),
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: FButton(
-                    mainAxisSize: MainAxisSize.min,
-                    onPress: () => tab == 3 ? bookmarks.currentState?.change() : edit(null, day),
-                    prefix: Icon(addIcon),
-                    child: Text(addLabel),
-                  ),
-                ),
-              ],
+                ],
+              ),
+              child: FButton(
+                mainAxisSize: MainAxisSize.min,
+                onPress: () => tab == 3 ? bookmarks.currentState?.change() : edit(null, day),
+                prefix: Icon(addIcon),
+                child: Text(addLabel),
+              ),
             ),
           ),
         ],

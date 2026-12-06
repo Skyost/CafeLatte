@@ -2,6 +2,7 @@ import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
+import 'package:cafe_latte/design/widgets/navigation_tile.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/journal/domain/journal_status.dart';
@@ -12,25 +13,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
 
-/// Link to the lessons whose PRONOTE version differs, shown on the account page.
-class JournalConflictLink extends ConsumerWidget {
+/// Link to the lessons whose PRONOTE version differs, shared by the agenda and synchronization settings.
+class JournalConflictLink extends ConsumerWidget with FTileMixin {
   /// Creates the link.
   const JournalConflictLink({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final int count = ref.watch(journalStatusProvider.select((j) => j.conflicts.length));
-    return FButton(
-      variant: FButtonVariant.ghost,
-      size: FButtonSizeVariant.sm,
-      mainAxisSize: MainAxisSize.min,
-      prefix: const Icon(FLucideIcons.gitCompareArrows),
+    return NavigationTile(
+      icon: FLucideIcons.gitCompareArrows,
       onPress: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const _JournalConflicts()),
       ),
-      child: Text(
-        count == 1 ? translations.journal.compareOne : translations.journal.compareMany(count: count),
-      ),
+      title: count == 1 ? translations.journal.compareOne : translations.journal.compareMany(count: count),
     );
   }
 }

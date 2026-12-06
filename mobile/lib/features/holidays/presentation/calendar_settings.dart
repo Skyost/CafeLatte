@@ -1,4 +1,5 @@
 import 'package:cafe_latte/design/widgets/dialogs.dart';
+import 'package:cafe_latte/design/widgets/navigation_tile.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
 import 'package:cafe_latte/features/holidays/domain/school_holidays_providers.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -12,11 +13,10 @@ class CalendarSettings extends ConsumerWidget {
   const CalendarSettings({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => FTile(
-    prefix: const Icon(FLucideIcons.calendarDays),
-    title: Text(translations.holidays.calendar),
-    subtitle: Text(ref.watch(holidayZoneProvider) ?? translations.holidays.chooseZone),
-    suffix: const Icon(FLucideIcons.chevronRight),
+  Widget build(BuildContext context, WidgetRef ref) => NavigationTile(
+    icon: FLucideIcons.calendarDays,
+    title: translations.holidays.calendar,
+    subtitle: ref.watch(holidayZoneProvider) ?? translations.holidays.chooseZone,
     onPress: () => showLatteDialog<void>(
       context,
       title: translations.holidays.calendar,

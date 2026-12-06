@@ -4,6 +4,7 @@ import 'package:cafe_latte/design/widgets/bookmark.dart';
 import 'package:cafe_latte/design/widgets/latte_brand.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/settings/presentation/settings_page.dart';
 import 'package:cafe_latte/features/sign_in/presentation/login_page.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:clock/clock.dart';
@@ -81,6 +82,13 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                       title: translations.signIn.useOffline,
                       description: translations.signIn.offlineHint,
                       onPress: openLocal,
+                    ),
+                    const SizedBox(height: 8),
+                    FButton(
+                      variant: .ghost,
+                      prefix: const Icon(FLucideIcons.settings),
+                      onPress: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SettingsPage())),
+                      child: Text(translations.settings.title),
                     ),
                     if (error != null) ...[
                       const SizedBox(height: 14),

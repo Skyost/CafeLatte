@@ -46,7 +46,7 @@ class _WeekStrip extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
-                    capitalized(DateFormat('MMMM y', 'fr_FR').format(day)),
+                    showDays ? capitalized(DateFormat('MMMM y', 'fr_FR').format(day)) : translations.home.weekOf(monday: DateFormat('d MMMM y', 'fr_FR').format(monday)),
                     textAlign: TextAlign.center,
                     style: display.copyWith(fontSize: 20, color: context.palette.onChrome),
                   ),
@@ -62,85 +62,90 @@ class _WeekStrip extends StatelessWidget {
           ],
         ),
         if (showDays)
-          Row(
-            children: [
-              for (var i = 0; i < 7; i++)
-                Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      final d = DateTime(
-                        monday.year,
-                        monday.month,
-                        monday.day + i,
-                      );
-                      final bool selected = DateUtils.isSameDay(d, day);
-                      final bool today = DateUtils.isSameDay(d, clock.now());
-                      final AgendaHoliday holiday = holidayFor(d);
-                      final bool marked = holiday.label.isNotEmpty;
-                      final Color? holidayInk = marked ? holiday.ink(LattePalette.light) : null;
-                      final Color color = holidayInk ?? (selected ? context.palette.caramel : context.palette.onChrome);
-                      final Color? todaySurface = today && !selected ? const Color(0x1ff6efe6) : null;
-                      return FTappable(
-                        selected: selected,
-                        semanticsLabel: [DateFormat.yMMMMEEEEd('fr_FR').format(d), if (marked) holiday.label].join(' — '),
-                        onPress: () => onSelect(d),
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          alignment: Alignment.bottomCenter,
-                          children: [
-                            Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 2),
-                              padding: const EdgeInsets.symmetric(vertical: 7),
-                              decoration: BoxDecoration(
-                                color: marked ? holiday.surface(LattePalette.light) : todaySurface,
-                                border: marked && today && !selected ? Border.all(color: holiday.ink(LattePalette.light)) : null,
-                                borderRadius: BorderRadius.circular(8),
+          LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                for (var i = 0; i < 7; i++)
+                  Expanded(
+                    child: Builder(
+                      builder: (context) {
+                        final d = DateTime(
+                          monday.year,
+                          monday.month,
+                          monday.day + i,
+                        );
+                        final bool selected = DateUtils.isSameDay(d, day);
+                        final bool today = DateUtils.isSameDay(d, clock.now());
+                        final AgendaHoliday holiday = holidayFor(d);
+                        final bool marked = holiday.label.isNotEmpty;
+                        final Color? holidayInk = marked ? holiday.ink(LattePalette.light) : null;
+                        final Color color = holidayInk ?? (selected ? context.palette.caramel : context.palette.onChrome);
+                        final Color? todaySurface = today && !selected ? const Color(0x1ff6efe6) : null;
+                        return FTappable(
+                          selected: selected,
+                          semanticsLabel: [DateFormat.yMMMMEEEEd('fr_FR').format(d), if (marked) holiday.label].join(' — '),
+                          onPress: () => onSelect(d),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            alignment: Alignment.bottomCenter,
+                            children: [
+                              Container(
+                                margin: const EdgeInsets.symmetric(horizontal: 2),
+                                padding: const EdgeInsets.symmetric(vertical: 7),
+                                decoration: BoxDecoration(
+                                  color: marked ? holiday.surface(LattePalette.light) : todaySurface,
+                                  border: marked && today && !selected ? Border.all(color: holiday.ink(LattePalette.light)) : null,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      capitalized(
+                                        DateFormat(
+                                          box.maxWidth / 7 < MediaQuery.textScalerOf(context).scale(30) ? 'EEEEE' : 'EEE',
+                                          'fr_FR',
+                                        ).format(d).replaceAll('.', ''),
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: holidayInk ?? (selected ? context.palette.caramel : context.palette.onChromeMuted),
+                                      ),
+                                    ),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        '${d.day}',
+                                        style: display.copyWith(
+                                          fontSize: 21,
+                                          color: color,
+                                        ),
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 4,
+                                      height: 4,
+                                      margin: const EdgeInsets.only(top: 2),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: hasEvent(d) ? color : null,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    capitalized(
-                                      DateFormat(
-                                        'EEE',
-                                        'fr_FR',
-                                      ).format(d).replaceAll('.', ''),
-                                    ),
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: holidayInk ?? (selected ? context.palette.caramel : context.palette.onChromeMuted),
-                                    ),
-                                  ),
-                                  Text(
-                                    '${d.day}',
-                                    style: display.copyWith(
-                                      fontSize: 21,
-                                      color: color,
-                                    ),
-                                  ),
-                                  Container(
-                                    width: 4,
-                                    height: 4,
-                                    margin: const EdgeInsets.only(top: 2),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: hasEvent(d) ? color : null,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (selected)
-                              const Positioned(
-                                bottom: -18,
-                                child: ExcludeSemantics(child: Bookmark()),
-                              ),
-                          ],
-                        ),
-                      );
-                    },
+                              if (selected)
+                                const Positioned(
+                                  bottom: -18,
+                                  child: ExcludeSemantics(child: Bookmark()),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
       ],
     ),
@@ -190,35 +195,28 @@ class _NoticeBanner extends ConsumerWidget {
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: FAlert(
-        icon: const Icon(FLucideIcons.info),
-        title: Text(
-          [
-                ?notice,
-                ?journal.notice,
-                ?reminderWarning,
-                if (notes == 1) translations.home.oneConflict else if (notes > 1) translations.home.conflicts(notes: notes),
-              ].firstOrNull ??
-              translations.home.journalDiffers,
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (journal.conflicts.isNotEmpty) const JournalConflictLink(),
-            if (notes > 0 || notice != null || reminderWarning != null)
-              FButton(
-                variant: FButtonVariant.ghost,
-                size: FButtonSizeVariant.sm,
-                mainAxisSize: MainAxisSize.min,
-                onPress: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(builder: (_) => const AccountPage()),
-                ),
-                suffix: const Icon(FLucideIcons.chevronRight),
-                child: Text(translations.home.openNotebook),
-              ),
-          ],
-        ),
+      child: FTileGroup(
+        children: [
+          if (journal.conflicts.isNotEmpty) const JournalConflictLink(),
+          if (notes > 0 || notice != null || journal.notice != null)
+            NavigationTile(
+              icon: FLucideIcons.refreshCw,
+              title: notes == 0
+                  ? translations.account.synchronisation
+                  : notes == 1
+                  ? translations.home.oneConflict
+                  : translations.home.conflicts(notes: notes),
+              subtitle: notice == null && journal.notice == null ? null : [?notice, ?journal.notice].join('\n'),
+              onPress: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SynchronisationPage())),
+            ),
+          if (reminderWarning != null)
+            NavigationTile(
+              icon: FLucideIcons.bell,
+              title: translations.account.reminders,
+              subtitle: reminderWarning,
+              onPress: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ReminderSettingsPage())),
+            ),
+        ],
       ),
     );
   }
@@ -257,8 +255,8 @@ class _DayHeading extends StatelessWidget {
   /// Day, week or history title.
   final String title;
 
-  /// Number of entries shown, or null when it is not displayed.
-  final String? count;
+  /// Number of entries shown for this date.
+  final String count;
 
   /// Goes back to today, or null when today is shown.
   final VoidCallback? onToday;
@@ -272,7 +270,7 @@ class _DayHeading extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(title, style: display.copyWith(fontSize: 24, color: context.palette.espresso)),
-            if (count case final String count) Text(count, style: TextStyle(color: context.palette.muted)),
+            Text(count, style: TextStyle(color: context.palette.muted)),
           ],
         ),
       ),

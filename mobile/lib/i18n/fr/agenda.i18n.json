@@ -12,6 +12,7 @@
   "filled": "Contenu saisi",
   "hideEmptyWeekends": "Masquer les jours de week-end libres toute l’année",
   "homeworkLabel": "Travail à faire   ",
+  "options": "Options de l’agenda",
   "morning": "Matinée",
   "noEvent": "Aucun événement",
   "noEventSentence": "Aucun événement.",
@@ -26,8 +27,6 @@
   "allPrepared": "Tout est prêt pour cette période.",
   "completedTasks": "Tâches terminées ({count})",
   "showAgenda": "Voir l’agenda",
-  "todo": "À faire · {text}",
-  "todoDue": "À faire · {text} · {due}",
   "weekAgenda": "Agenda de la semaine",
   "weekTimetable": "Emploi du temps de la semaine"
 }

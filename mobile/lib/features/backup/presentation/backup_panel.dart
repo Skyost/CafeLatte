@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
-import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/features/backup/data/notebook_archive.dart';
@@ -97,8 +96,6 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CardTitle(text: translations.backup.title, icon: FLucideIcons.archive),
-        const SizedBox(height: 10),
         Text(
           translations.backup.description,
         ),
@@ -112,14 +109,14 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
               mainAxisSize: MainAxisSize.min,
               prefix: const Icon(FLucideIcons.download),
               onPress: busy ? null : () => transfer(restore: false),
-              child: Text(translations.backup.save),
+              child: Flexible(child: Text(translations.backup.save)),
             ),
             FButton(
               variant: FButtonVariant.outline,
               mainAxisSize: MainAxisSize.min,
               prefix: const Icon(FLucideIcons.upload),
               onPress: busy ? null : () => transfer(restore: true),
-              child: Text(translations.backup.chooseBackup),
+              child: Flexible(child: Text(translations.backup.chooseBackup)),
             ),
           ],
         ),

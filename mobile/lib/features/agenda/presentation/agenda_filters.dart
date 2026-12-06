@@ -1,4 +1,5 @@
-import 'package:cafe_latte/design/widgets/dialogs.dart';
+import 'package:cafe_latte/design/widgets/icon_action.dart';
+import 'package:cafe_latte/design/widgets/latte_sheet.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
@@ -23,17 +24,28 @@ List<String> agendaClasses(Iterable<Entry> entries, String? school) =>
         .toList()
       ..sort();
 
-/// Button and dialog that filter the agenda by school and class.
-class AgendaFilters extends StatelessWidget {
-  /// Creates the agenda filters.
-  const AgendaFilters({
+/// One command available for the current agenda view.
+typedef AgendaCommand = ({IconData icon, String label, VoidCallback? onPress});
+
+/// Range selector with contextual actions and responsive school and class filters.
+class AgendaToolbar extends StatelessWidget {
+  /// Creates the toolbar for the displayed day, week or history.
+  const AgendaToolbar({
     super.key,
     required this.schools,
+    required this.range,
+    required this.commands,
     required this.school,
     required this.group,
     required this.classesFor,
     required this.onChanged,
   });
+
+  /// Control used to switch between day, week and history.
+  final Widget range;
+
+  /// Commands available for this view and notebook.
+  final List<AgendaCommand> commands;
 
   /// Schools found in the notebook.
   final List<String> schools;
@@ -50,88 +62,126 @@ class AgendaFilters extends StatelessWidget {
   /// Called with the new school and class.
   final void Function(String?, String?) onChanged;
 
-  /// Number of pickers worth showing: schools only when there are several, classes only when there are some.
-  int get _pickerCount => (schools.length > 1 ? 1 : 0) + (classesFor(null).isNotEmpty ? 1 : 0);
-
+  /// Opens the school and class selectors on compact screens.
   Future<void> _choose(BuildContext context) async {
     String? portal = school;
     String? selectedGroup = group;
-    await showLatteDialog<void>(
-      context,
-      title: translations.agenda.filtersTitle,
-      body: StatefulBuilder(
-        builder: (context, update) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 16,
+    await showFSheet<void>(
+      context: context,
+      side: .btt,
+      mainAxisMaxRatio: .9,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => LatteSheet(
+          title: translations.agenda.filtersTitle,
+          icon: FLucideIcons.listFilter,
           children: [
-            _FilterFields(
-              direction: Axis.vertical,
-              schools: schools,
-              classesFor: classesFor,
-              school: portal,
-              group: selectedGroup,
-              onChanged: (s, g) {
-                update(() {
-                  portal = s;
-                  selectedGroup = g;
-                });
-                onChanged(s, g);
-              },
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 16,
+                  children: [
+                    _FilterFields(
+                      direction: Axis.vertical,
+                      schools: schools,
+                      classesFor: classesFor,
+                      school: portal,
+                      group: selectedGroup,
+                      onChanged: (s, g) {
+                        update(() {
+                          portal = s;
+                          selectedGroup = g;
+                        });
+                        onChanged(s, g);
+                      },
+                    ),
+                    if (portal != null || selectedGroup != null)
+                      FButton(
+                        variant: .outline,
+                        onPress: () {
+                          onChanged(null, null);
+                          Navigator.pop(context);
+                        },
+                        child: Flexible(child: Text(translations.common.reset)),
+                      ),
+                    FButton(
+                      onPress: () => Navigator.pop(context),
+                      child: Flexible(child: Text(translations.agenda.showAgenda)),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
       ),
-      actions: (context) => [
-        FButton(
-          variant: FButtonVariant.outline,
-          mainAxisSize: MainAxisSize.min,
-          onPress: () {
-            onChanged(null, null);
-            Navigator.pop(context);
-          },
-          child: Text(translations.common.reset),
-        ),
-        FButton(
-          mainAxisSize: MainAxisSize.min,
-          onPress: () => Navigator.pop(context),
-          child: Text(translations.agenda.showAgenda),
-        ),
-      ],
     );
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final int count = _pickerCount;
-      if (count == 0) {
-        return const SizedBox.shrink();
-      }
-      if (count == 1 || box.maxWidth >= 480) {
-        return _FilterFields(
-          direction: Axis.horizontal,
-          schools: schools,
-          classesFor: classesFor,
-          school: school,
-          group: group,
-          onChanged: onChanged,
-        );
-      }
-      final String summary = [
-        if (school != null) agendaSchoolName(school!),
-        ?group,
-      ].join(' · ');
-      return FButton(
-        variant: FButtonVariant.outline,
-        mainAxisAlignment: MainAxisAlignment.start,
-        onPress: () => _choose(context),
-        prefix: const Icon(FLucideIcons.slidersHorizontal),
-        child: Text(
-          summary.isEmpty ? translations.agenda.filters : translations.agenda.filtersSummary(summary: summary),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+      final bool inline = box.maxWidth >= 480;
+      final bool hasFilters = schools.length > 1 || classesFor(null).isNotEmpty;
+      final String summary = [if (school case final String portal) agendaSchoolName(portal), ?group].join(' · ');
+      final List<AgendaCommand> actions = [
+        if (!inline && hasFilters) (icon: FLucideIcons.listFilter, label: translations.agenda.filters, onPress: () => _choose(context)),
+        ...commands,
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: range),
+              if (actions.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                FPopoverMenu.tiles(
+                  menuAnchor: AlignmentDirectional.topEnd,
+                  childAnchor: AlignmentDirectional.bottomEnd,
+                  menuBuilder: (_, controller, _) => [
+                    FTileGroup(
+                      children: [
+                        for (final action in actions)
+                          FTile(
+                            prefix: Icon(action.icon),
+                            title: Text(action.label),
+                            enabled: action.onPress != null,
+                            onPress: action.onPress == null
+                                ? null
+                                : () async {
+                                    await controller.hide();
+                                    if (context.mounted) {
+                                      action.onPress?.call();
+                                    }
+                                  },
+                          ),
+                      ],
+                    ),
+                  ],
+                  builder: (_, controller, _) => IconAction(icon: FLucideIcons.ellipsis, label: translations.agenda.options, onPress: controller.toggle),
+                ),
+              ],
+            ],
+          ),
+          if (hasFilters && inline) ...[
+            const SizedBox(height: 10),
+            _FilterFields(direction: Axis.horizontal, schools: schools, classesFor: classesFor, school: school, group: group, onChanged: onChanged),
+          ] else if (summary.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FButton(
+                variant: FButtonVariant.outline,
+                size: FButtonSizeVariant.sm,
+                mainAxisSize: MainAxisSize.min,
+                prefix: const Icon(FLucideIcons.listFilter),
+                onPress: () => _choose(context),
+                child: Flexible(child: Text(translations.agenda.filtersSummary(summary: summary))),
+              ),
+            ),
+          ],
+        ],
       );
     },
   );
