@@ -22,6 +22,8 @@ export interface LessonAttachment {
   fileId?: string
   /** Resource label used to resolve an attachment through PRONOTE. */
   providerName?: string
+  /** Selected PRONOTE catalogue identity, scoped to the lesson's linked establishment. */
+  libraryId?: string
 }
 /** Accept absolute HTTP(S) links that do not contain credentials. */
 export function webUrl(value: unknown): value is string {
@@ -34,6 +36,10 @@ export function webUrl(value: unknown): value is string {
     return false
   }
 }
+/** Accept a bounded opaque provider identity without control characters. */
+export const validLibraryId = (id: unknown): id is string =>
+  typeof id === 'string' && id.length > 0 && id.length <= 256 && !/\s/.test(id) && [...id].every(c => c.charCodeAt(0) >= 32)
+
 /** Validate attachment counts, labels and mutually exclusive source identifiers. */
 export function validAttachments(value: unknown): value is LessonAttachment[] {
   return (
@@ -46,6 +52,7 @@ export function validAttachments(value: unknown): value is LessonAttachment[] {
         && !!a.label.trim()
         && a.label.length <= 500
         && [a.url, a.fileId, a.providerName].filter(v => v !== undefined).length === 1
+        && (a.libraryId === undefined || (validLibraryId(a.libraryId) && !a.fileId))
         && (a.url === undefined || webUrl(a.url))
         && (a.providerName === undefined
           || (typeof a.providerName === 'string' && a.providerName.length <= 500 && !!a.providerName.trim()))

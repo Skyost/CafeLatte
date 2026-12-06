@@ -599,6 +599,7 @@ void main() {
     final Finder title = find.widgetWithText(FTextField, 'Titre de la séance');
     await tester.scrollUntilVisible(title, 320, scrollable: scrollable);
     await tester.enterText(title, 'Calcul mental');
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Enregistrer'), 320, scrollable: scrollable);
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();

@@ -101,7 +101,7 @@ export async function readPronoteDocument(a: LessonAttachment, itemId: string | 
   const file = await request<{ bytes?: string, name?: string, url?: string }>(
     'integrations/teacher',
     'POST',
-    { action: 'resource', itemId, name: a.providerName }
+    { action: 'resource', itemId, name: a.providerName, libraryId: a.libraryId }
   )
   if (webUrl(file.url)) return file.url
   if (file.bytes) return pronoteDocument(file.bytes, file.name || a.label)

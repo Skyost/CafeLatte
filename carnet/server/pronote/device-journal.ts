@@ -1,3 +1,4 @@
+import { libraryRows } from './document-library.ts'
 import { documentText, readFragment } from '../../shared/lesson-document.ts'
 import { validCategoryName } from '../../shared/lesson-categories.ts'
 
@@ -40,8 +41,10 @@ export function deviceJournalPage(data: unknown, course: string, includeLocked =
   const assignments = texts.every(t => typeof t === 'string')
     ? work.map((w, i) => ({ text: texts[i]!, due: dateText(w.PourLe) }))
     : undefined
+  const library = libraryRows(data)
   return {
     journal,
+    ...(library && { library }),
     contents,
     work,
     assignments,

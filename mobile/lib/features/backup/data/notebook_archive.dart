@@ -111,6 +111,9 @@ void _attachments(dynamic rows) {
     if (a['url'] != null) {
       _require(_url(a['url']));
     }
+    if (a['libraryId'] case final Object id) {
+      _require(id is String && id.isNotEmpty && id.length <= 256 && !RegExp(r'[\s\x00-\x1f]').hasMatch(id) && a['fileId'] == null);
+    }
     if (a['providerName'] != null) {
       _require(
         a['providerName'] is String && a['providerName'].trim().isNotEmpty as bool && (a['providerName'].length <= 500) as bool,

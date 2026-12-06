@@ -1,3 +1,4 @@
+import { libraryResources } from './document-library.ts'
 import { parseDocument } from 'htmlparser2'
 import { documentHtml, readFragment, webUrl, type LessonAttachment } from '../../shared/lesson-document.ts'
 import { assignmentDate, type JournalBlock } from '../../shared/journal-blocks.ts'
@@ -29,8 +30,12 @@ function embeddedLinks(row?: Row) {
 function sameFile(a: LessonAttachment, b: LessonAttachment) {
   return a.label === b.label && a.url === b.url && a.providerName === b.providerName && a.fileId === b.fileId
 }
-function documents(row: Row) {
-  const files = rows(row.ListePieceJointe).map(attachment)
+function documents(row: Row, library?: ReadonlyMap<string, LessonAttachment>) {
+  const files = rows(row.ListePieceJointe).map((native) => {
+    const file = attachment(native)
+    const resource = typeof native.N === 'string' && library?.get(native.N)
+    return resource && sameFile(file, resource) ? resource : file
+  })
   for (const link of embeddedLinks(row)) if (!files.some(file => sameFile(file, link))) files.push(link)
   return files
 }
@@ -46,16 +51,17 @@ function separateDocuments(row: Row | undefined, desired: LessonAttachment[]) {
 }
 /** Convert native journal rows to editable content blocks and assignments. */
 export function readSection(page: DeviceJournalPage): Section {
+  const library = new Map(libraryResources(page.library || []).map(r => [r.attachment.libraryId, r.attachment]))
   return {
     content: page.contents.map(block => ({
       id: String(block.N),
       title: String(block.L || ''),
       ops: readFragment(String(value(block.descriptif) ?? '')).ops,
-      attachments: documents(block)
+      attachments: documents(block, library)
     })),
     homework: (page.assignments || []).map((work, i) => {
       const row = page.work[i]!,
-        files = documents(row)
+        files = documents(row, library)
       return { id: String(row.N), ...work, ...(files.length > 0 && { attachments: files }) }
     })
   }
@@ -115,9 +121,9 @@ export function normalizedOps(ops: JournalBlock['ops']) {
   return documentHtml(ops)
 }
 /** Normalize one journal section before deciding whether an edit is pending. */
-export function normalizedSection(field: keyof Section, parts: JournalBlock[] | Assignment[], includeIds = true) {
+export function normalizedSection(field: keyof Section, parts: JournalBlock[] | Assignment[], includeIds = true, includeLibraryIds = true) {
   const files = (attachments: LessonAttachment[]) =>
-    attachments.map(a => [a.label, a.url, a.fileId, a.providerName])
+    attachments.map(a => [a.label, a.url, a.fileId, a.providerName, ...(includeLibraryIds && a.libraryId ? [a.libraryId] : [])])
   return field === 'content'
     ? (parts as JournalBlock[]).map(b => [
         includeIds ? b.id || '' : '',
@@ -134,20 +140,27 @@ export function normalizedSection(field: keyof Section, parts: JournalBlock[] | 
       ])
 }
 /** Compare equivalent teacher-visible content across different provider representations. */
-export const sameSection = (f: keyof Section, a: JournalBlock[] | Assignment[], b: JournalBlock[] | Assignment[]) =>
-  same(normalizedSection(f, a), normalizedSection(f, b))
+export function sameSection(field: keyof Section, a: JournalBlock[] | Assignment[], b: JournalBlock[] | Assignment[]) {
+  // Older imports carry only the label. Compare identifiers when both sides know them.
+  return same(normalizedSection(field, a, true, false), normalizedSection(field, b, true, false))
+    && a.every((part, i) => (part.attachments || []).every((file, j) => {
+      const other = b[i]?.attachments?.[j]?.libraryId
+      return !file.libraryId || !other || file.libraryId === other
+    }))
+}
 
 const dateValue = (iso: string) => ({ _T: 7, V: iso.split('-').reverse().join('/') + ' 0:0:0' })
 const htmlValue = (s: string) => ({ _T: 21, V: s })
 type Upload = { row: Row, fileId: string, name: string }
 type Plan = { edits: Row[], documents: Row[], uploads: Upload[] }
-function fileChanges(old: Row[], desired: LessonAttachment[], plan: Plan, temporaryId: () => number) {
+function fileChanges(old: Row[], desired: LessonAttachment[], plan: Plan, temporaryId: () => number, library: Map<string, LessonAttachment>) {
   const used = new Set<Row>(),
     edits: Row[] = []
   for (const file of desired) {
     const matches = old.filter(
       r =>
         !used.has(r)
+        && (!file.libraryId || r.N === file.libraryId)
         && attachment(r).label === file.label
         && attachment(r).url === file.url
         && attachment(r).providerName === file.providerName
@@ -156,6 +169,15 @@ function fileChanges(old: Row[], desired: LessonAttachment[], plan: Plan, tempor
     if (matches.length > 1) throw Error('Plusieurs documents ont le même nom dans ce contenu.')
     if (matches[0]) {
       used.add(matches[0])
+      continue
+    }
+    if (file.libraryId) {
+      const known = library.get(file.libraryId)
+      if (!known || !sameFile(known, file)) throw Error('Ce document a changé dans la bibliothèque PRONOTE. Sélectionnez-le à nouveau.')
+      if (edits.some(row => row.N === file.libraryId) || [...used].some(row => row.N === file.libraryId))
+        throw Error('Ce document figure déjà dans ce contenu.')
+      // Only create the association. An existing resource must never enter the global upload or deletion list.
+      edits.push({ N: file.libraryId, E: 1, G: file.url ? 0 : 1, L: known.label, estUnLienInterne: false, ...(known.url && { url: known.url }) })
       continue
     }
     if (file.providerName) throw Error('Ce document doit être sélectionné dans son contenu d’origine.')
@@ -185,6 +207,7 @@ export function sectionChange(
   const known = previous[field]
   if (field === 'homework' && !page.assignments) throw Error('Travail à faire indisponible.')
   const plan: Plan = { edits: [], documents: [], uploads: [] }
+  const library = new Map(libraryResources(page.library || []).map(r => [r.attachment.libraryId, r.attachment]))
   let nextId = -1000
   const temporaryId = () => --nextId
   const kept = new Set<string>()
@@ -194,6 +217,7 @@ export function sectionChange(
     if (part.id) kept.add(part.id)
     if (
       idx >= 0
+      && (part.attachments || []).every(file => !file.libraryId || rows(raw[idx]?.ListePieceJointe).some(r => r.N === file.libraryId))
       && sameSection(field, [part] as JournalBlock[] | Assignment[], [known[idx]!] as JournalBlock[] | Assignment[])
     )
       continue
@@ -231,7 +255,7 @@ export function sectionChange(
         rows(before?.ListePieceJointe),
         separateDocuments(before, block.attachments),
         plan,
-        temporaryId
+        temporaryId, library
       )
       if (files.length) edit.ListeDocumentsJoints = files
     }
@@ -248,7 +272,7 @@ export function sectionChange(
         rows(before?.ListePieceJointe),
         separateDocuments(before, work.attachments || []),
         plan,
-        temporaryId
+        temporaryId, library
       )
       if (files.length) edit.ListeDocumentsJoints = files
       const textChanged = !before || work.text !== previous.homework[idx]?.text
@@ -305,7 +329,7 @@ function intact(
   )
     return false
   const kept = rows(previous.ListePieceJointe).filter(row =>
-    desired.some(file => sameFile(attachment(row), file))
+    desired.some(file => (!file.libraryId || file.libraryId === row.N) && sameFile(attachment(row), file))
   )
   return kept.every(row =>
     rows(current.ListePieceJointe).some(
@@ -345,7 +369,9 @@ export function publicationMatches(
       if (part.id ? part.id !== r.id : previous[field].some(b => b.id === r.id)) return false
       const original = oldRows.find(b => b.N === part.id)
       const saved = newRows.find(b => b.N === r.id)
-      if (!saved) return false
+      if (!saved || part.attachments?.some(file => file.libraryId && !rows(saved.ListePieceJointe).some(
+        row => row.N === file.libraryId && sameFile(attachment(row), file)
+      ))) return false
       if (original) {
         const bodyChanged
           = field === 'homework'
@@ -439,6 +465,12 @@ export async function publishSection(options: {
   const fresh = await options.read()
   if (!fresh || !same([fresh.journal, fresh.nextDue], [page.journal, page.nextDue]) || !(await options.current()))
     return { status: 'changed' as const }
+  const references = desired.flatMap(part => part.attachments || []).filter(file => file.libraryId)
+  if (references.length) {
+    const catalog = new Map(libraryResources(fresh.library || []).map(r => [r.attachment.libraryId, r.attachment]))
+    if (references.some(file => !catalog.has(file.libraryId!) || !sameFile(catalog.get(file.libraryId!)!, file)))
+      return { status: 'changed' as const }
+  }
   const j = page.journal
   const publishedOn = visible ? assignmentDate(page.publication)! : today
   await options.save(

@@ -2,10 +2,11 @@
 import { Check, Download, ExternalLink, Eye, FileText, Link2, Paperclip, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { isJournalBusy } from '~/utils/api-response'
 import { openDocumentTab } from '~/utils/document-tab'
+import type { LessonLibrary } from '#shared/document-library'
 import { webUrl, type LessonAttachment } from '#shared/lesson-document'
 import { addLessonFile, downloadLessonFile, readPronoteDocument } from '~/utils/lesson-files'
 
-const props = defineProps<{ itemId?: string, draftPrefix?: string, readOnly?: boolean }>()
+const props = defineProps<{ itemId?: string, draftPrefix?: string, readOnly?: boolean, loadLibrary?: () => Promise<LessonLibrary> }>()
 const rows = defineModel<LessonAttachment[]>({ required: true })
 const emit = defineEmits<{ busy: [boolean] }>()
 const { mode, accountRequest } = useWorkspace()
@@ -30,6 +31,21 @@ function finishEdit() {
   editing.value = undefined
   error.value = ''
   return true
+}
+const libraryKind = ref<'file' | 'link'>()
+function choose(kind: 'file' | 'link') {
+  if (!finishEdit()) return
+  if (props.loadLibrary) libraryKind.value = kind
+  else direct(kind)
+}
+function direct(kind: 'file' | 'link') {
+  libraryKind.value = undefined
+  if (kind === 'file') pick()
+  else addLink()
+}
+function selectResource(file: LessonAttachment) {
+  rows.value = [...rows.value, file]
+  libraryKind.value = undefined
 }
 function addLink() {
   if (!finishEdit()) return
@@ -180,11 +196,13 @@ async function open(a: LessonAttachment, inline = false) {
       >
         <label>Nom du document<input
           v-model.trim="a.label"
+          :readonly="!!a.libraryId"
           required
           maxlength="500"
         ></label>
         <label v-if="a.url !== undefined">Adresse du lien<input
           v-model.trim="a.url"
+          :readonly="!!a.libraryId"
           type="url"
           required
           placeholder="https://"
@@ -241,7 +259,7 @@ async function open(a: LessonAttachment, inline = false) {
         type="button"
         class="button"
         :disabled="busy"
-        @click="pick()"
+        @click="choose('file')"
       >
         <Plus
           :size="16"
@@ -252,7 +270,7 @@ async function open(a: LessonAttachment, inline = false) {
         type="button"
         class="button"
         :disabled="busy"
-        @click="addLink"
+        @click="choose('link')"
       >
         <Plus
           :size="16"
@@ -260,6 +278,15 @@ async function open(a: LessonAttachment, inline = false) {
         />Ajouter un lien
       </button>
     </div>
+    <TeacherLibraryPicker
+      v-if="libraryKind && loadLibrary"
+      :kind="libraryKind"
+      :load="loadLibrary"
+      :selected="rows"
+      @direct="direct(libraryKind)"
+      @select="selectResource"
+      @close="libraryKind = undefined"
+    />
     <p
       v-if="busy"
       role="status"

@@ -2158,3 +2158,76 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   assert.deepEqual(reads, [...lessons.slice(0, 3), 'Angles', 'Angles'])
   assert.equal(calendars, 1)
 })
+
+test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conserve le fichier sélectionné', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  const start = new Date()
+  start.setHours(10, 0, 0, 0)
+  const records = ['Source', 'Destination'].map((title, i) => ({
+    id: 'library-' + i, deleted: false, revision: 1, data: { kind: 'lesson', title, schoolId: 'college', start: start.toISOString() }
+  }))
+  const file = { label: 'Géométrie.pdf', providerName: 'Géométrie.pdf', libraryId: 'recent' }
+  const resources = [
+    { attachment: file, date: '2026-12-05', sameClass: true, sameSubject: true },
+    { attachment: { ...file, libraryId: 'old' }, date: '2026-10-01', sameClass: false, sameSubject: true },
+    { attachment: { label: 'Simulation', libraryId: 'link', url: 'https://example.org/tracer' }, sameClass: true, sameSubject: true }
+  ]
+  const previews: unknown[] = []
+  let requests = 0
+  await page.route(new URL('/api/**', origin).href, (route) => {
+    const path = new URL(route.request().url()).pathname
+    let body: unknown = {}
+    if (path.endsWith('/auth/me')) body = { email: 'prof@example.invalid' }
+    if (path.endsWith('/items')) body = { items: records }
+    if (path.endsWith('/integrations/teacher') && route.request().method() === 'POST') {
+      const input = route.request().postDataJSON()
+      if (input.action === 'library') {
+        requests++
+        body = { resources, attached: [] }
+      }
+      if (input.action === 'resource') {
+        previews.push(input)
+        body = { name: file.label, bytes: 'JVBERi0xLjQ=' }
+      }
+      if (input.action === 'read') body = { journalAccess: 'editable', fields: {} }
+    }
+    return route.fulfill({ json: body })
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: /Source/ }).first().click()
+  const editor = page.getByRole('dialog').first()
+  await editor.getByRole('button', { name: 'Joindre un fichier' }).click()
+  const picker = page.getByRole('dialog', { name: 'Joindre un fichier' })
+  await picker.getByRole('searchbox').fill('geometrie')
+  await picker.getByText('Filtres', { exact: true }).click()
+  await picker.getByLabel('Même classe ou groupe').check()
+  assert.equal(await picker.getByRole('button', { name: /Géométrie.pdf/ }).count(), 1)
+  await picker.getByRole('button', { name: /Géométrie.pdf/ }).click()
+  await editor.getByRole('button', { name: 'Ajouter un lien', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Ajouter un lien' }).getByRole('button', { name: /Simulation/ }).click()
+  assert.equal(requests, 1)
+  await editor.getByRole('button', { name: 'Copier le contenu' }).click()
+  await editor.getByText(/Contenu copié/).waitFor()
+  await editor.getByRole('button', { name: 'Fermer' }).click()
+  await page.getByRole('dialog', { name: 'Quitter la fiche ?' }).getByRole('button', { name: 'Quitter', exact: true }).click()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  await page.getByRole('button', { name: /Destination/ }).first().click()
+  await editor.getByRole('button', { name: 'Coller le contenu' }).click()
+  await editor.getByText('Contenu ajouté au brouillon.').waitFor()
+  const options = editor.getByRole('button', { name: 'Options de collage' })
+  await options.evaluate(button => button.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await options.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await options.click()
+  await page.getByRole('menuitem', { name: 'Coller et remplacer' }).click()
+  await editor.getByText('Contenu remplacé dans le brouillon.').waitFor()
+  assert.equal(await editor.getByText(file.label, { exact: true }).count(), 1)
+  assert.equal(await editor.getByText('Simulation', { exact: true }).count(), 1)
+  await Promise.all([
+    page.waitForResponse(r => r.url().endsWith('/integrations/teacher') && r.request().postDataJSON()?.action === 'resource'),
+    editor.getByRole('button', { name: /Aperçu/ }).click()
+  ])
+  assert.deepEqual(previews, [{ action: 'resource', itemId: 'library-1', name: file.label, libraryId: 'recent' }])
+})

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/date_sheet.dart';
@@ -14,7 +16,9 @@ import 'package:cafe_latte/features/editor/presentation/lesson_document.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
 import 'package:cafe_latte/features/holidays/domain/school_holidays_providers.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/school/data/document_library.dart';
 import 'package:cafe_latte/features/school/presentation/journal_publication_page.dart';
 import 'package:cafe_latte/features/school/presentation/teacher_reconnect.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -33,10 +37,15 @@ part 'lesson_journal.dart';
 part 'reminder_dialog.dart';
 
 /// Copies a saved lesson from the timetable, using the same snapshot as its editor.
-Future<String> copyStoredLesson(Workspace workspace, Entry entry) {
+Future<String> copyStoredLesson(Workspace workspace, Entry entry) async {
+  final Session? session = workspace.session;
   final draft = _LessonJournalDraft(old: entry.data);
   try {
-    return _copyEventContent(workspace, draft.snapshot(entry.title));
+    final EventContent snapshot = await draft.snapshot(entry.title, workspace, entry.id);
+    if (workspace.session != session) {
+      return translations.common.notebookChanged;
+    }
+    return await _copyEventContent(workspace, snapshot);
   } finally {
     draft.dispose();
   }
@@ -368,8 +377,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
 
   /// Copies the current draft, also making its plain text available to other applications.
   Future<void> copyContent() async {
+    final Workspace workspace = ref.read(workspaceProvider);
+    final Session? session = workspace.session;
     final EventContent copied = kind == 'lesson'
-        ? journal.snapshot(title.text.trim())
+        ? await journal.snapshot(title.text.trim(), workspace, widget.entry?.id)
         : EventContent.snapshot(
             source: title.text.trim(),
             blocks: [
@@ -382,7 +393,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             ],
             assignments: [],
           );
-    final String notice = await _copyEventContent(ref.read(workspaceProvider), copied);
+    if (!mounted || workspace.session != session) {
+      return;
+    }
+    final String notice = await _copyEventContent(workspace, copied);
     if (mounted) {
       setState(() => clipboardNotice = notice);
     }
@@ -392,6 +406,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   Future<void> pasteContent({bool replace = false}) async {
     final EventContent? copied = await ref.read(workspaceProvider).eventClipboard.current();
     if (!mounted || copied == null || saving || fileBusy || (kind == 'lesson' && journal.readOnly)) {
+      return;
+    }
+    if (kind == 'lesson' && copied.schoolFiles && copied.schoolId != old['schoolId']) {
+      setState(() => clipboardNotice = translations.editor.librarySameSchool);
       return;
     }
     setState(() {
@@ -553,7 +571,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         ],
         if (kind == 'task') ...[
           const SizedBox(height: 8),
-          FSwitch(
+          FCheckbox(
             label: Text(translations.editor.addDue),
             value: hasDeadline,
             onChange: (v) => setState(() => hasDeadline = v),
@@ -652,7 +670,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
               schoolId: old['schoolId'] as String?,
             ),
           ),
-          FSwitch(
+          FCheckbox(
             label: Text(translations.editor.hideLesson),
             description: Text(
               translations.editor.hideLessonHint,
@@ -660,8 +678,9 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             value: hidden,
             onChange: (v) => setState(() => hidden = v),
           ),
-          if (current != null)
-            FSwitch(
+          if (current != null) ...[
+            const SizedBox(height: 8),
+            FCheckbox(
               label: Text(translations.editor.hideLessonType(title: current.title)),
               description: Text(
                 switch (current.data['schoolPortal']) {
@@ -678,6 +697,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                 }
               },
             ),
+          ],
         ],
         if (kind == 'task' || kind == 'note') ...[
           const SizedBox(height: 8),

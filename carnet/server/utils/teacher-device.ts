@@ -1,3 +1,4 @@
+import { libraryResources, libraryRows } from '../pronote/document-library'
 import { alreadyVisible, draftSection, publishesOtherDrafts, publishSection, readSection, sectionChange } from '../pronote/journal-parts'
 import {
   changeDeviceCategory,
@@ -379,12 +380,29 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
   })
 }
 
+/** Read the catalogue supplied for this teacher, school and lesson. */
+export async function teacherDocumentLibrary(event: H3Event, db: Database, email: string, school: DeviceSchool, source: ItemData) {
+  return withTeacherSession(event, db, email, school, async (sdk, session) => {
+    const { course, week } = await deviceCourse(event, sdk, session, source.start!, source.group || '', source.sourceId)
+    const page = await sdk.teacherLessonJournal(session, course, week)
+    const library = libraryRows(page)
+    const journal = deviceJournalPage(page, course.id, true)
+    if (!library || !journal)
+      problem(409, 'PRONOTE ne propose pas de bibliothèque pour cette séance.')
+    const resources = libraryResources(library)
+    const attachedIds = new Set([...journal.contents, ...journal.work].flatMap(block =>
+      ((block.ListePieceJointe as { V?: { N?: unknown }[] } | undefined)?.V || []).map(file => file.N)
+    ))
+    return { resources, attached: resources.filter(r => attachedIds.has(r.attachment.libraryId)).map(r => r.attachment) }
+  })
+}
+
 /** Resolve and retrieve an attachment in the context of its linked lesson. */
 export async function teacherDeviceResource(event: H3Event, db: Database, email: string, school: DeviceSchool,
-  start: string, group: string, name: string) {
+  start: string, group: string, name: string, sourceId?: string, libraryId?: string) {
   const { sdk, files } = await withTeacherSession(event, db, email, school, async (sdk, session) => {
-    const { course, week } = await deviceCourse(event, sdk, session, start, group)
-    return { sdk, files: await sdk.teacherLessonAttachments(session, course, week) }
+    const { course, week } = await deviceCourse(event, sdk, session, start, group, sourceId)
+    return { sdk, files: await sdk.teacherLessonAttachments(session, course, week, libraryId) }
   })
   const matches = files.filter(file => file.name === name)
   const file = matches[0]

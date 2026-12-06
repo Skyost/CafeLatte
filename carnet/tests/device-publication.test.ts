@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { eventContent } from '../app/utils/event-content.ts'
+import { libraryResources } from '../server/pronote/document-library.ts'
 import test from 'node:test'
 import {
   createSessionHandle,
@@ -499,4 +501,63 @@ test('une copie sans catégorie conserve la référence non attribuée de PRONOT
   assert.deepEqual(edit.Categorie, { N: 0 })
   const saved = read(fixture([{ N: 'copie', L: 'Angles', descriptif: edit.Descriptif, categorie: typed({ N: 0 }) }]))
   assert.ok(publicationMatches('content', blocks, saved, page))
+})
+
+test('la bibliothèque rattache le fichier choisi sans nouvel upload, même avec deux noms identiques', async () => {
+  const other = { N: 'other', G: 1, L: 'Fiche.pdf' }
+  const link = { N: 'link', G: 0, L: 'Simulation', url: 'https://example.org/simulation' }
+  const library = typed([{ N: 'document', G: 1, L: 'Fiche.pdf' }, other, link])
+  const open = (file: unknown) => deviceJournalPage({
+    ...response(fixture([{ ...original, ListePieceJointe: typed([file]) }], [homework])),
+    ListeDocumentsJoints: library
+  }, course.id)!
+  const page = open({ N: 'document', G: 1, L: 'Fiche.pdf' })
+  const block = readSection(page).content[0]!
+  assert.equal(block.attachments[0]!.libraryId, 'document')
+  const legacy = { label: 'Fiche.pdf', providerName: 'Fiche.pdf' }
+  const source = { kind: 'lesson' as const, schoolId: 'college', attachments: [legacy] }
+  assert.deepEqual(eventContent(source, block.attachments).blocks[0]?.attachments, block.attachments)
+  assert.equal(eventContent(source, [...block.attachments, { ...legacy, libraryId: 'other' }]).omitted, true)
+  const desired = [{ ...block, attachments: [{ label: 'Fiche.pdf', providerName: 'Fiche.pdf', libraryId: 'other' }] }]
+  const changes = sectionChange(page, 'content', desired)
+  assert.deepEqual(changes.uploads, [])
+  assert.deepEqual(changes.documents, [])
+  assert.deepEqual(changes.edits[0]!.ListeDocumentsJoints, [
+    { N: 'other', E: 1, G: 1, L: 'Fiche.pdf', estUnLienInterne: false },
+    { N: 'document', G: 1, E: 3 }
+  ])
+  assert.equal(publicationMatches('content', desired, page, page), false)
+  assert.equal(publicationMatches('content', desired, open(other), page), true)
+  assert.equal(journalDifferences('content', desired, [block])[0]?.label, 'Document 1 · Bibliothèque PRONOTE')
+  let saved = false
+  const actions = {
+    page, field: 'content' as const, desired, today: '2026-12-01', whole: false, current: async () => true,
+    read: async () => saved ? open(other) : page,
+    upload: async () => assert.fail('Le document existe déjà dans la bibliothèque.'),
+    save: async (change: Record<string, unknown>, files: unknown[]) => {
+      assert.deepEqual(change.Contenus, changes.edits)
+      assert.deepEqual(files, [])
+      saved = true
+    }
+  }
+  const gone = await publishSection({ ...actions, read: async () => ({ ...page, library: [] }) })
+  assert.equal(gone.status, 'changed')
+  assert.equal(saved, false)
+  assert.equal((await publishSection(actions)).status, 'confirmed')
+  assert.throws(() => sectionChange(page, 'content', [{ ...block, attachments: [{ ...desired[0]!.attachments[0]!, libraryId: 'another-school' }] }]), /bibliothèque/)
+  const work = [{ ...readSection(page).homework[0]!, attachments: [{ label: 'Simulation', url: link.url, libraryId: 'link' }] }]
+  const workPlan = sectionChange(page, 'homework', work)
+  assert.deepEqual(workPlan.edits[0]!.ListeDocumentsJoints, [{ N: 'link', E: 1, G: 0, L: 'Simulation', url: link.url, estUnLienInterne: false }])
+  assert.deepEqual(workPlan.documents, [])
+})
+
+test('le catalogue écarte les références ambiguës et conserve les fichiers dont la date est inconnue', () => {
+  const pdf = { G: 1, L: 'Fiche.pdf' }
+  const input = [
+    { ...pdf, N: 'ok', Date: typed('15/10/2026') },
+    { ...pdf, N: 'absent', Date: typed('31/02/2026') },
+    { ...pdf, N: 'doublon' }, { ...pdf, N: 'doublon' },
+    { G: 0, N: 'invalide', L: 'Lien', url: 'javascript:texte' }
+  ]
+  assert.deepEqual(libraryResources(input).map(r => [r.attachment.libraryId, r.date]), [['ok', '2026-10-15'], ['absent', undefined]])
 })

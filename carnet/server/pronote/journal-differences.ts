@@ -19,6 +19,9 @@ export function journalDifferences(field: JournalField, local: JournalBlock[] | 
       if (target(left) !== target(right) && (left?.label !== target(left) || right?.label !== target(right))) {
         compare(name + ' · Destination', target(left), target(right))
       }
+      else if (left?.libraryId && right?.libraryId && left.libraryId !== right.libraryId && left.label === right.label) {
+        compare(name + ' · Bibliothèque PRONOTE', left.label + ' (ressource sélectionnée)', right.label + ' (autre ressource du même nom)')
+      }
     }
   }
   const length = Math.max(local.length, remote.length)

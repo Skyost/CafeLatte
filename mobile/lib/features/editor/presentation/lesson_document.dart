@@ -10,6 +10,7 @@ import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/school/presentation/document_library_page.dart';
 import 'package:cafe_latte/features/school/presentation/teacher_reconnect.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:crypto/crypto.dart';
@@ -18,7 +19,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_quill/flutter_quill.dart' as q;
 import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart' show Material, MaterialType;
+import 'package:material_ui/material_ui.dart' show Material, MaterialPageRoute, MaterialType;
 import 'package:url_launcher/url_launcher.dart';
 
 /// Opens the rich text of a lesson, or its plain-text content for older entries.
@@ -129,11 +130,15 @@ class LessonFiles extends StatefulWidget {
   const LessonFiles({
     super.key,
     required this.rows,
+    required this.loadLibrary,
     required this.workspace,
     this.itemId,
     this.readOnly = false,
     required this.onBusy,
   });
+
+  /// Reads the shared provider catalogue when this lesson is linked.
+  final Future<Json> Function()? loadLibrary;
 
   /// Attachments, edited in place.
   final List<Json> rows;
@@ -176,6 +181,36 @@ class _LessonFilesState extends State<LessonFiles> {
         setState(() => busy = false);
         widget.onBusy(false);
       }
+    }
+  }
+
+  /// Offers the school catalogue for linked lessons and keeps device and URL entry available offline.
+  Future<void> choose({required bool links}) async {
+    final Workspace workspace = widget.workspace;
+    final Session? session = workspace.session;
+    if (session == null) {
+      return;
+    }
+    final Future<Json> Function()? load = widget.loadLibrary;
+    if (load != null) {
+      final Json? selection = await Navigator.push<Json>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => DocumentLibraryPage(links: links, load: load, selected: widget.rows),
+        ),
+      );
+      if (!mounted || workspace.session != session || selection == null) {
+        return;
+      }
+      if (selection.isNotEmpty) {
+        setState(() => widget.rows.add(selection));
+        return;
+      }
+    }
+    if (links) {
+      setState(() => widget.rows.add({'label': '', 'url': ''}));
+    } else {
+      await pick();
     }
   }
 
@@ -247,6 +282,7 @@ class _LessonFilesState extends State<LessonFiles> {
             'action': 'resource',
             'itemId': widget.itemId,
             'name': row['providerName'],
+            'libraryId': ?row['libraryId'],
           },
         ),
       );
@@ -366,18 +402,14 @@ class _LessonFilesState extends State<LessonFiles> {
             FButton(
               variant: FButtonVariant.outline,
               mainAxisSize: MainAxisSize.min,
-              onPress: busy ? null : () => run(pick),
+              onPress: busy ? null : () => run(() => choose(links: false)),
               prefix: const Icon(FLucideIcons.plus),
               child: Text(translations.editor.attachFile),
             ),
             FButton(
               variant: FButtonVariant.outline,
               mainAxisSize: MainAxisSize.min,
-              onPress: busy
-                  ? null
-                  : () => setState(
-                      () => widget.rows.add({'label': '', 'url': ''}),
-                    ),
+              onPress: busy ? null : () => run(() => choose(links: true)),
               prefix: const Icon(FLucideIcons.plus),
               child: Text(translations.common.addLink),
             ),
@@ -498,6 +530,7 @@ class _EditableDocument extends StatelessWidget {
                 initial: TextEditingValue(text: (row['label'] ?? '') as String),
                 onChange: (v) => row['label'] = v.text,
               ),
+              readOnly: row['libraryId'] != null,
               label: Text(translations.editor.documentName),
               maxLength: 500,
             ),
@@ -510,6 +543,7 @@ class _EditableDocument extends StatelessWidget {
                     onUrlChanged();
                   },
                 ),
+                readOnly: row['libraryId'] != null,
                 label: Text(translations.editor.linkAddress),
                 hint: 'https://…',
                 keyboardType: TextInputType.url,

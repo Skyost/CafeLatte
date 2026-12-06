@@ -113,8 +113,29 @@ class _LessonJournalDraft {
     return readOnly ? observed : categoryDrafts[key] as String? ?? block.plannedCategory ?? legacy ?? observed;
   }
 
-  /// Exports the type of each block without copying any school identifiers.
-  EventContent snapshot(String fallbackTitle) {
+  /// Successful reads are shared across this draft's content and homework pickers.
+  Json? _catalogue;
+  Session? _catalogueSession;
+
+  /// Provides a catalogue only for a lesson connected to the active teacher account.
+  Future<Json> Function()? libraryFor(Workspace workspace, String? itemId) {
+    final Session? session = workspace.session;
+    if (itemId == null || session == null || session.local || old['schoolId'] == null) {
+      return null;
+    }
+    return () async {
+      if (_catalogueSession == session && _catalogue != null && workspace.session == session) {
+        return _catalogue!;
+      }
+      final Json result = await readDocumentLibrary(workspace, itemId);
+      _catalogue = result;
+      _catalogueSession = session;
+      return result;
+    };
+  }
+
+  /// Exports the type of each block and portable resource references.
+  Future<EventContent> snapshot(String fallbackTitle, Workspace workspace, String? itemId) async {
     final List<Json> blocks = [];
     bool mixedTypes = false;
     for (final (index, block) in [primary, ...extraContents].indexed) {
@@ -127,12 +148,38 @@ class _LessonJournalDraft {
       }
       blocks.add(row);
     }
-    return EventContent.snapshot(source: title.text.trim().isEmpty ? fallbackTitle : title.text.trim(), blocks: blocks, assignments: assignments, mixedTypes: mixedTypes);
+    final String source = title.text.trim().isEmpty ? fallbackTitle : title.text.trim();
+    final String? schoolId = old['schoolId'] as String?;
+    final List<Json> work = (jsonDecode(jsonEncode(assignments)) as List).cast<Json>();
+    EventContent snapshotWith(List<Json> attached) => EventContent.snapshot(source: source, blocks: blocks, assignments: work, schoolId: schoolId, attached: attached, mixedTypes: mixedTypes);
+    final EventContent snapshot = snapshotWith([]);
+    final Future<Json> Function()? load = libraryFor(workspace, itemId);
+    if (snapshot.omitted && load != null) {
+      try {
+        final Json library = await load();
+        return snapshotWith((library['attached'] as List).cast<Json>());
+      } on Exception {
+        // Offline drafts can still copy their transferable text, local files and links.
+        return snapshot;
+      }
+    }
+    return snapshot;
   }
 
   /// Pastes into the draft, retaining the target's own identifiers when updating its typed blocks.
   void paste(EventContent copied, {required bool replace}) {
-    final List<Json> blocks = copied.blocks.map(Map<String, dynamic>.of).toList();
+    final bool sameSchool = old['schoolId'] == copied.schoolId;
+    Json portable(Json file) {
+      final Json copy = Map.of(file);
+      if (!sameSchool) {
+        copy.remove('libraryId');
+      }
+      return copy;
+    }
+
+    final List<Json> blocks = [
+      for (final row in copied.blocks) {...row, 'attachments': (row['attachments'] as List<Json>).map(portable).toList()},
+    ];
     final String firstType = selectedType(primary, 0, primary.categoryKey);
     final bool empty = extraContents.isEmpty && title.text.trim().isEmpty && rich.document.toPlainText().trim().isEmpty && attachments.isEmpty && (firstType.isEmpty || firstType == 'Aucune');
     if (replace || (blocks.isNotEmpty && empty)) {
@@ -166,7 +213,7 @@ class _LessonJournalDraft {
     for (final Json row in copied.assignments) {
       assignments.add({
         ...row,
-        'attachments': (row['attachments'] as List<Json>).map(Map<String, dynamic>.of).toList(),
+        'attachments': (row['attachments'] as List<Json>).map(portable).toList(),
       });
     }
   }
@@ -383,6 +430,7 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
           _AssignmentEditor(
             key: ObjectKey(task),
             task: task,
+            loadLibrary: draft.libraryFor(workspace, widget.itemId),
             readOnly: readOnly,
             start: widget.start,
             itemId: widget.itemId,
@@ -485,7 +533,7 @@ class _JournalContent extends StatelessWidget {
           label: Text(multiple ? translations.editor.contentTextNumber(index: index + 1) : translations.common.lessonContent),
           child: LessonBodyEditor(controller: block.body),
         ),
-        LessonFiles(rows: block.attachments, workspace: workspace, itemId: itemId, readOnly: draft.readOnly, onBusy: onBusy),
+        LessonFiles(rows: block.attachments, loadLibrary: draft.libraryFor(workspace, itemId), workspace: workspace, itemId: itemId, readOnly: draft.readOnly, onBusy: onBusy),
         if (multiple && !draft.readOnly)
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -560,6 +608,7 @@ class _AssignmentEditor extends StatefulWidget {
   const _AssignmentEditor({
     super.key,
     required this.task,
+    required this.loadLibrary,
     required this.readOnly,
     required this.start,
     required this.itemId,
@@ -567,6 +616,9 @@ class _AssignmentEditor extends StatefulWidget {
     required this.onBusy,
     required this.onRemove,
   });
+
+  /// Reads the catalogue shared by the open lesson.
+  final Future<Json> Function()? loadLibrary;
 
   /// Homework, edited in place.
   final Json task;
@@ -639,6 +691,7 @@ class _AssignmentEditorState extends State<_AssignmentEditor> {
                 if (!readOnly || (task['attachments'] as List<dynamic>).isNotEmpty)
                   LessonFiles(
                     rows: task['attachments'] as List<Json>,
+                    loadLibrary: widget.loadLibrary,
                     workspace: widget.workspace,
                     itemId: widget.itemId,
                     readOnly: readOnly,

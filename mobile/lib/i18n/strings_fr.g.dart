@@ -1022,8 +1022,8 @@ class AppLocalizations$editor$fr {
   /// fr: 'Contenu copié. Vous pouvez le coller dans un autre événement.'
   String get contentCopied => 'Contenu copié. Vous pouvez le coller dans un autre événement.';
 
-  /// fr: 'Contenu copié. Les documents PRONOTE restent liés à leur séance d’origine.'
-  String get contentCopiedWithoutDocuments => 'Contenu copié. Les documents PRONOTE restent liés à leur séance d’origine.';
+  /// fr: 'Contenu copié. Certains documents PRONOTE n’ont pas pu être identifiés et ont été omis.'
+  String get contentCopiedWithoutDocuments => 'Contenu copié. Certains documents PRONOTE n’ont pas pu être identifiés et ont été omis.';
 
   /// fr: 'Contenu ajouté au brouillon.'
   String get contentPasted => 'Contenu ajouté au brouillon.';
@@ -1194,6 +1194,42 @@ class AppLocalizations$editor$fr {
   /// fr: 'Titre de la séance'
   String get lessonTitle => 'Titre de la séance';
 
+  /// fr: 'Tous les résultats'
+  String get libraryAll => 'Tous les résultats';
+
+  /// fr: 'Même classe ou groupe'
+  String get libraryClass => 'Même classe ou groupe';
+
+  /// fr: '{shown} sur {total}'
+  String libraryCount({required Object shown, required Object total}) => '${shown} sur ${total}';
+
+  /// fr: 'Aucun résultat pour cette recherche.'
+  String get libraryEmpty => 'Aucun résultat pour cette recherche.';
+
+  /// fr: 'Choisir sur mon appareil'
+  String get libraryFiles => 'Choisir sur mon appareil';
+
+  /// fr: 'Les {count} derniers'
+  String libraryLast({required Object count}) => 'Les ${count} derniers';
+
+  /// fr: 'Saisir une adresse web'
+  String get libraryLink => 'Saisir une adresse web';
+
+  /// fr: 'Inclure les progressions'
+  String get libraryProgressions => 'Inclure les progressions';
+
+  /// fr: 'Collez ces documents PRONOTE dans une séance du même établissement.'
+  String get librarySameSchool => 'Collez ces documents PRONOTE dans une séance du même établissement.';
+
+  /// fr: 'Utilisés depuis le'
+  String get librarySince => 'Utilisés depuis le';
+
+  /// fr: 'Même matière'
+  String get librarySubject => 'Même matière';
+
+  /// fr: 'Ma bibliothèque PRONOTE'
+  String get libraryTitle => 'Ma bibliothèque PRONOTE';
+
   /// fr: 'Lien'
   String get link => 'Lien';
 
@@ -1224,8 +1260,8 @@ class AppLocalizations$editor$fr {
   /// fr: 'Liste numérotée'
   String get numberedList => 'Liste numérotée';
 
-  /// fr: 'Les documents PRONOTE sont liés à leur séance d’origine.'
-  String get onlyPronoteDocuments => 'Les documents PRONOTE sont liés à leur séance d’origine.';
+  /// fr: 'Aucun document réutilisable dans la bibliothèque PRONOTE.'
+  String get onlyPronoteDocuments => 'Aucun document réutilisable dans la bibliothèque PRONOTE.';
 
   /// fr: 'Ouverture impossible.'
   String get openFailed => 'Ouverture impossible.';
@@ -1242,14 +1278,14 @@ class AppLocalizations$editor$fr {
   /// fr: 'Coller'
   String get pasteAction => 'Coller';
 
+  /// fr: 'Coller à la suite'
+  String get pasteAppend => 'Coller à la suite';
+
   /// fr: 'Coller le contenu'
   String get pasteContent => 'Coller le contenu';
 
   /// fr: 'Ajouter le contenu de « {source} » à la suite'
   String pasteFrom({required Object source}) => 'Ajouter le contenu de « ${source} » à la suite';
-
-  /// fr: 'Coller à la suite'
-  String get pasteAppend => 'Coller à la suite';
 
   /// fr: 'Options de collage'
   String get pasteOptions => 'Options de collage';
@@ -2520,7 +2556,7 @@ extension on AppLocalizations {
           'editor.chooseType' => 'Choisir un type',
           'editor.combinedTypesOmitted' => 'Le texte groupé a été copié sans type, car PRONOTE lui en associe plusieurs.',
           'editor.contentCopied' => 'Contenu copié. Vous pouvez le coller dans un autre événement.',
-          'editor.contentCopiedWithoutDocuments' => 'Contenu copié. Les documents PRONOTE restent liés à leur séance d’origine.',
+          'editor.contentCopiedWithoutDocuments' => 'Contenu copié. Certains documents PRONOTE n’ont pas pu être identifiés et ont été omis.',
           'editor.contentPasted' => 'Contenu ajouté au brouillon.',
           'editor.contentReplaced' => 'Contenu remplacé dans le brouillon.',
           'editor.contentTextNumber' => ({required Object index}) => 'Texte du contenu ${index}',
@@ -2580,6 +2616,18 @@ extension on AppLocalizations {
           'editor.journalUnavailableHint' => 'Vous pouvez modifier votre pense-bête et votre rappel.',
           'editor.lessonPlaceholder' => 'Déroulé, notions, exercices…',
           'editor.lessonTitle' => 'Titre de la séance',
+          'editor.libraryAll' => 'Tous les résultats',
+          'editor.libraryClass' => 'Même classe ou groupe',
+          'editor.libraryCount' => ({required Object shown, required Object total}) => '${shown} sur ${total}',
+          'editor.libraryEmpty' => 'Aucun résultat pour cette recherche.',
+          'editor.libraryFiles' => 'Choisir sur mon appareil',
+          'editor.libraryLast' => ({required Object count}) => 'Les ${count} derniers',
+          'editor.libraryLink' => 'Saisir une adresse web',
+          'editor.libraryProgressions' => 'Inclure les progressions',
+          'editor.librarySameSchool' => 'Collez ces documents PRONOTE dans une séance du même établissement.',
+          'editor.librarySince' => 'Utilisés depuis le',
+          'editor.librarySubject' => 'Même matière',
+          'editor.libraryTitle' => 'Ma bibliothèque PRONOTE',
           'editor.link' => 'Lien',
           'editor.linkAddress' => 'Adresse du lien',
           'editor.minutes' => 'Minutes',
@@ -2590,15 +2638,15 @@ extension on AppLocalizations {
           'editor.noLessonContent' => 'Aucun contenu de séance saisi.',
           'editor.noReminder' => 'Aucun rappel',
           'editor.numberedList' => 'Liste numérotée',
-          'editor.onlyPronoteDocuments' => 'Les documents PRONOTE sont liés à leur séance d’origine.',
+          'editor.onlyPronoteDocuments' => 'Aucun document réutilisable dans la bibliothèque PRONOTE.',
           'editor.openFailed' => 'Ouverture impossible.',
           'editor.openInTeacherSpace' => 'Ouvrez la séance dans votre espace professeur.',
           'editor.openLink' => 'Ouvrir le lien',
           'editor.openingDocument' => 'Ouverture du document…',
           'editor.pasteAction' => 'Coller',
+          'editor.pasteAppend' => 'Coller à la suite',
           'editor.pasteContent' => 'Coller le contenu',
           'editor.pasteFrom' => ({required Object source}) => 'Ajouter le contenu de « ${source} » à la suite',
-          'editor.pasteAppend' => 'Coller à la suite',
           'editor.pasteOptions' => 'Options de collage',
           'editor.pasteReplace' => 'Coller et remplacer',
           'editor.plannedCategory' => ({required Object single}) => 'Vous aviez préparé le type « ${single} ». Choisissez le contenu auquel il s’applique.',
@@ -2753,6 +2801,9 @@ extension on AppLocalizations {
           'notebook.titleTooLong' => 'Le titre est limité à 300 caractères.',
           'notebook.toCheck' => 'À vérifier',
           'notebook.tooManyAttempts' => 'Trop de tentatives. Patientez avant de réessayer.',
+          _ => null,
+        } ??
+        switch (path) {
           'notebook.tooManyTasks' => 'Une séance peut contenir 300 tâches au maximum.',
           'notebook.unknownPronoteState' => 'État de PRONOTE inconnu.',
           'notebook.unreadableResponse' => 'La réponse du serveur est illisible. Réessayez dans un instant.',
@@ -2765,9 +2816,6 @@ extension on AppLocalizations {
           'school.bothChanged' => 'Modifié dans PRONOTE et dans Café Latte',
           'school.cameraPermission' => 'Autorisez la caméra ou importez une image du QR.',
           'school.categoryNotConfirmed' => 'PRONOTE n’a pas confirmé le type.',
-          _ => null,
-        } ??
-        switch (path) {
           'school.checkPin' => 'Vérifier le PIN',
           'school.chooseQr' => 'Choisissez le QR d’ajout de compte de votre Espace Professeurs.',
           'school.chooseRenewMode' => 'Choisissez un mode pour renouveler la connexion',

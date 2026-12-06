@@ -1,0 +1,120 @@
+import 'dart:convert';
+
+import 'package:cafe_latte/app.dart';
+import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
+import 'package:cafe_latte/features/notebook/data/session.dart';
+import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
+
+/// Keeps a signed-in notebook in memory while exercising the native agenda and editor.
+class _Workspace extends Workspace {
+  _Workspace(AgendaApi api) : super(api: api);
+
+  @override
+  Future<void> initialize() async {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await initializeDateFormatting('fr_FR');
+    await (FontLoader('DM Sans')..addFont(rootBundle.load('assets/fonts/DMSans-Regular.ttf'))).load();
+    await (FontLoader('DM Serif Text')..addFont(rootBundle.load('assets/fonts/DMSerifText-Regular.ttf'))).load();
+  });
+  testWidgets('le sélecteur conserve la référence PRONOTE pendant la copie et le remplacement sur téléphone', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    const channel = MethodChannel('fr.cafelatte/event-clipboard');
+    final TestDefaultBinaryMessenger messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => 'marque');
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    const file = {'label': 'Géométrie.pdf', 'providerName': 'Géométrie.pdf', 'libraryId': 'recent'};
+    final requests = <String>[];
+    final client = MockClient((r) async {
+      final Json payload = r.body.isEmpty ? {} : jsonDecode(r.body) as Json;
+      if (payload['action'] == 'library') {
+        requests.add(payload['itemId'] as String);
+        return http.Response(
+          jsonEncode({
+            'attached': [],
+            'resources': [
+              {'attachment': file, 'date': '2026-12-05', 'sameClass': true},
+              {
+                'attachment': {...file, 'libraryId': 'old'},
+                'date': '2026-09-10',
+                'sameClass': false,
+              },
+              {
+                'attachment': {'label': 'Tracer', 'url': 'https://example.org/tracer', 'libraryId': 'link'},
+                'sameClass': true,
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response('{}', 200);
+    });
+    final workspace = _Workspace(AgendaApi(client: client))
+      ..store = AgendaStore(db: sqlite3.openInMemory())
+      ..session = const Session(origin: 'https://example.invalid', email: 'prof@example.invalid', token: 'test')
+      ..ready = true;
+    addTearDown(workspace.store.db.close);
+    addTearDown(client.close);
+    final String scope = workspace.session!.scope;
+    final String start = DateTime.now().toUtc().toIso8601String();
+    for (final (name, school) in [('Source', 'A'), ('Destination', 'A'), ('Autre collège', 'B')]) {
+      workspace.store.edit(scope, name, {'kind': 'lesson', 'title': name, 'start': start, 'schoolId': school}, expectedGeneration: null);
+    }
+    await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => workspace)], child: const LatteApp()));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder finder) async {
+      if (finder.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(finder, 250, scrollable: find.byType(Scrollable).first);
+      }
+      await tester.ensureVisible(finder.first);
+      await tester.pumpAndSettle();
+      await tester.tap(finder.first);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> press(String text) => tap(find.text(text));
+    Future<void> back() => tap(find.bySemanticsLabel('Retour'));
+    await press('Source');
+    await press('Joindre un fichier');
+    await press('Filtres');
+    await press('Même classe ou groupe');
+    await press('Filtres');
+    expect(find.text('Géométrie.pdf'), findsOneWidget);
+    await press('Géométrie.pdf');
+    await press('Ajouter un lien');
+    await press('Tracer');
+    await press('Copier');
+    final attachments = workspace.eventClipboard.value!.blocks.first['attachments'] as List<Json>;
+    expect(attachments.map((r) => r['libraryId']), ['recent', 'link']);
+    await back();
+    await press('Autre collège');
+    await press('Coller');
+    await tap(find.text('Collez ces documents PRONOTE dans une séance du même établissement.'));
+    await back();
+    await press('Destination');
+    await tap(find.bySemanticsLabel('Options de collage'));
+    await press('Coller et remplacer');
+    await press('Copier');
+    expect(workspace.eventClipboard.value!.blocks.first['attachments'], attachments);
+    expect(requests, ['Source']);
+    expect(tester.takeException(), isNull);
+  });
+}

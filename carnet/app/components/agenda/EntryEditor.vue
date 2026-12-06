@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { LessonLibrary } from '#shared/document-library'
 import type { JournalBlock } from '#shared/journal-blocks'
 import { documentFor, documentText, type LessonAttachment, plainDocument, type TextOp } from '#shared/lesson-document'
 import { archiveFiles } from '#shared/notebook-archive'
@@ -230,6 +231,17 @@ const filePrefix = owner === 'local' ? undefined : entryDraftPrefix(owner) + dra
 const clipboardNotice = ref('')
 const clipboardDisabled = computed(() => working.value || fileBusy.value || draft.conflicting.value)
 
+// Keep the catalogue within the open lesson. Content and homework pickers share a single on-demand read.
+let libraryRequest: Promise<LessonLibrary> | undefined
+const loadLibrary = mode.value === 'account' && props.item?.data.schoolId ? readLibrary : undefined
+function readLibrary() {
+  libraryRequest ??= accountRequest<LessonLibrary>('integrations/teacher', 'POST', { action: 'library', itemId: props.item!.id })
+    .catch((error: unknown) => {
+      libraryRequest = undefined
+      throw error
+    })
+  return libraryRequest
+}
 /** Copy the visible draft, including formatted blocks and homework, independently of the event's schedule. */
 async function copyContent() {
   if (clipboardDisabled.value) return
@@ -240,6 +252,7 @@ async function copyContent() {
   })
   const entry = {
     kind: kind.value,
+    schoolId: original.schoolId,
     plannedCategory: blocks[0]?.plannedCategory,
     title: title.value,
     lessonTitle: kind.value === 'lesson' ? lessonTitle.value : '',
@@ -250,20 +263,26 @@ async function copyContent() {
     assignments: assignments.value
   }
   clearEventClipboard()
-  const snapshot = eventContent(entry)
-  if (!snapshot.notes) {
-    clipboardNotice.value = snapshot.omitted ? 'Les documents PRONOTE sont liés à leur séance d’origine.' : 'Aucun contenu à copier.'
-    return
-  }
   trackTransfer(true)
   try {
     const { check } = notebookSession()
+    let snapshot = eventContent(entry)
+    if (snapshot.omitted && loadLibrary) {
+      // Old calendar imports kept only the name. Resolve it against this lesson's own documents.
+      const library = await loadLibrary().catch(() => undefined)
+      check()
+      snapshot = eventContent(entry, library?.attached)
+    }
+    if (!snapshot.notes) {
+      clipboardNotice.value = snapshot.omitted ? 'Aucun document réutilisable dans la bibliothèque PRONOTE.' : 'Aucun contenu à copier.'
+      return
+    }
     const files = copiedDraftFiles(filePrefix, archiveFiles([{ id: draft.id, data: entry }]))
     const copied = await copyEvent(snapshot, files)
     check()
     if (!copied) return
     clipboardNotice.value = snapshot.omitted
-      ? 'Contenu copié. Les documents PRONOTE restent liés à leur séance d’origine.'
+      ? 'Contenu copié. Certains documents PRONOTE n’ont pas pu être identifiés et ont été omis.'
       : 'Contenu copié. Vous pouvez le coller dans un autre événement.'
     if (contentRows.value.some(row => new Set(row.categories.map(c => c.selected)).size > 1))
       clipboardNotice.value += ' Le texte groupé a été copié sans type, car PRONOTE lui en associe plusieurs.'
@@ -284,6 +303,11 @@ async function pasteContent(replace = false) {
     if (!clip) return
     const snapshot = structuredClone(clip.content)
     if (kind.value === 'lesson') {
+      const documents = [...snapshot.blocks, ...snapshot.assignments].flatMap(part => part.attachments || [])
+      if (snapshot.schoolId !== original.schoolId) {
+        if (documents.some(file => file.providerName)) throw new Error('Collez ces documents PRONOTE dans une séance du même établissement.')
+        for (const link of documents) delete link.libraryId
+      }
       if (filePrefix && clip.files.size) await pasteDraftFiles(filePrefix, clip.files)
       check()
       const empty = !extraBlocks.value.length && !lessonTitle.value.trim() && !content.value.trim() && !attachments.value.length
@@ -797,6 +821,7 @@ async function persist(deleting = false, exchange = false) {
             :read-only="readOnlyJournal"
             :item-id="item?.id"
             :draft-prefix="filePrefix"
+            :load-library="loadLibrary"
             @busy="trackTransfer"
           />
           <button
@@ -854,6 +879,7 @@ async function persist(deleting = false, exchange = false) {
         :read-only="readOnlyJournal"
         :item-id="item?.id"
         :draft-prefix="filePrefix"
+        :load-library="loadLibrary"
         :file-busy="fileBusy"
         @busy="trackTransfer"
       />

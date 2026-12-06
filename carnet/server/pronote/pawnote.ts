@@ -1,3 +1,4 @@
+import { libraryResources, libraryRows } from './document-library.ts'
 import {
   apiProperties,
   decodeAttachment,
@@ -152,9 +153,14 @@ export function saveTeacherLessonJournal(
 }
 
 /** Read the attachments available for the selected course and week. */
-export async function teacherLessonAttachments(session: SessionHandle, course: Course, week: number) {
+export async function teacherLessonAttachments(session: SessionHandle, course: Course, week: number, libraryId?: string) {
   const page = await teacherLessonJournal(session, course, week)
   const matches = page.listeCahiersDeTexte?.V?.filter(j => j.cours?.V?.N === course.id)
+  if (libraryId && matches?.length === 1) {
+    const rows = libraryRows(page) || []
+    if (!libraryResources(rows).some(r => r.attachment.libraryId === libraryId)) return []
+    return rows.filter(r => r.N === libraryId).map(r => decodeAttachment(r, session))
+  }
   const journal = matches?.length === 1 ? matches[0] : undefined
   const work = journal?.ListeTravailAFaire?.V?.filter(block => block.cours?.V?.N === course.id) ?? []
   const blocks = [...(journal?.listeContenus?.V ?? []), ...work]

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { assignmentDate, assignmentDue } from '#shared/journal-blocks'
+import type { LessonLibrary } from '#shared/document-library'
 import type { Assignment } from '#shared/assignments'
 import { BookOpen, Plus, Trash2 } from '@lucide/vue'
 
 // The homework of a lesson, each with its due date and its documents.
-const props = defineProps<{ addOnOpen?: boolean, readOnly: boolean, itemId?: string, draftPrefix?: string, fileBusy: boolean }>()
+const props = defineProps<{ addOnOpen?: boolean, readOnly: boolean, itemId?: string, draftPrefix?: string, fileBusy: boolean, loadLibrary?: () => Promise<LessonLibrary> }>()
 const emit = defineEmits<{ busy: [boolean] }>()
 const assignments = defineModel<(Assignment & { attachments: NonNullable<Assignment['attachments']> })[]>({ required: true })
 const fields = useTemplateRef<HTMLTextAreaElement[]>('instructions')
@@ -74,6 +75,7 @@ onMounted(() => {
           class="work-attachments"
           :item-id="itemId"
           :draft-prefix="draftPrefix"
+          :load-library="loadLibrary"
           :read-only="readOnly"
           @busy="emit('busy', $event)"
         />

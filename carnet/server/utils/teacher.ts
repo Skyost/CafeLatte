@@ -1,3 +1,4 @@
+import { validLibraryId } from '../../shared/lesson-document'
 import { categoryReadState, journalIsReadOnly } from '../../shared/teacher-journal'
 import { entPortals, entPortal } from '../../shared/ent-portals'
 import { teacherQr } from '../../shared/teacher-qr'
@@ -173,13 +174,14 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
     const link = schools.find(s => s.identity === item.data.schoolId)
     if (!link || (requested && requested !== link.portal))
       problem(409, 'Reliez le compte professeur de cet établissement et importez son emploi du temps.')
-    if (input.action === 'resource') {
-      if (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 500)
+    if (input.action === 'resource' || input.action === 'library') {
+      if (input.action === 'resource' && (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 500 || (input.libraryId !== undefined && !validLibraryId(input.libraryId))))
         problem(400, 'Nom de document invalide.')
       if (!link.device) requireDevice(link.portal)
       const source = (item.data.sourceSnapshot as typeof item.data | undefined) || item.data
       if (!source.start) problem(409, 'Cette séance doit avoir une date.')
-      return teacherDeviceResource(event, db, email, link, source.start, source.group || '', input.name)
+      if (input.action === 'library') return teacherDocumentLibrary(event, db, email, link, source)
+      return teacherDeviceResource(event, db, email, link, source.start, source.group || '', input.name, source.sourceId, input.libraryId)
     }
     if (input.action === 'read') {
       const result = await readPublishedLesson(event, db, email, item.id, link, input.preferCalendar === true || !link.device, input.nativeOnly === true)
@@ -192,7 +194,7 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
     }
     if (!link.device) requireDevice(link.portal)
     problem(409, 'Cette séance ne permet pas cette modification. Relisez le cahier ou ouvrez votre Espace Professeurs.')
-  }, deviceActions.includes(input.action) || input.action === 'resource' ? 15000 : 0)
+  }, deviceActions.includes(input.action) || ['resource', 'library'].includes(input.action) ? 15000 : 0)
 }
 async function pairDevice(event: H3Event, email: string, input: TeacherInput) {
   let qr

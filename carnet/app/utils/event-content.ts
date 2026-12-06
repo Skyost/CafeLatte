@@ -6,11 +6,16 @@ import type { ItemData } from '../../shared/planner.ts'
 export type EventClipboardAction = 'copy' | 'append' | 'replace'
 
 /** Independent snapshot of the transferable contents of an open agenda entry. */
-export function eventContent(data: Partial<ItemData>) {
+export function eventContent(data: Partial<ItemData>, attached: LessonAttachment[] = []) {
   let omitted = false
-  const portable = (rows: LessonAttachment[] = []) => rows.filter((row) => {
-    if (row.providerName) omitted = true
-    return !row.providerName && validAttachments([row])
+  const portable = (rows: LessonAttachment[] = []) => rows.flatMap((row) => {
+    if (!validAttachments([row])) return []
+    if (!row.providerName) return [row]
+    if (data.schoolId && row.libraryId) return [row]
+    const matches = attached.filter(a => a.providerName === row.providerName)
+    if (data.schoolId && matches.length === 1) return [matches[0]!]
+    omitted = true
+    return []
   })
   const blocks: JournalBlock[] = data.kind === 'lesson'
     ? blocksOf(data).map(block => ({
@@ -38,6 +43,7 @@ export function eventContent(data: Partial<ItemData>) {
   }
   // Vue proxies and editor operations must not be shared with the source or a later paste.
   return {
+    schoolId: data.schoolId,
     source: data.lessonTitle?.trim() || data.title?.trim() || '',
     blocks: JSON.parse(JSON.stringify(blocks)) as JournalBlock[],
     assignments: JSON.parse(JSON.stringify(assignments)) as Assignment[],

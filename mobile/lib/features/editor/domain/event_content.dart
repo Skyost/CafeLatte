@@ -18,16 +18,23 @@ enum LessonClipboardAction {
 
 /// A snapshot of the editable contents of an event, held only in the open notebook.
 class EventContent {
-  const EventContent._(this.source, this.blocks, this.assignments, this.notes, this.omitted, this.mixedTypes);
+  const EventContent._(this.source, this.blocks, this.assignments, this.notes, this.omitted, this.mixedTypes, this.schoolId);
 
   /// Creates an independent copy and removes identities belonging to the source lesson.
-  factory EventContent.snapshot({required String source, required List<Json> blocks, required List<Json> assignments, bool mixedTypes = false}) {
+  factory EventContent.snapshot({required String source, required List<Json> blocks, required List<Json> assignments, bool mixedTypes = false, String? schoolId, List<Json> attached = const []}) {
     bool omitted = false;
     List<Json> files(Json row) {
       final result = <Json>[];
       for (final Json file in (row['attachments'] as List<dynamic>? ?? []).cast<Json>()) {
         if (file['providerName'] != null) {
-          omitted = true;
+          final List<Json> matches = attached.where((f) => f['providerName'] == file['providerName']).toList();
+          if (schoolId != null && file['libraryId'] is String) {
+            result.add(Map.of(file));
+          } else if (schoolId != null && matches.length == 1) {
+            result.add(Map.of(matches.single));
+          } else {
+            omitted = true;
+          }
           continue;
         }
         final String label = file['label'] as String? ?? '';
@@ -79,7 +86,7 @@ class EventContent {
     if (work.isNotEmpty) {
       paragraphs.add([translations.common.homework, ...work].join('\n'));
     }
-    return EventContent._(source, copiedBlocks, copiedWork, paragraphs.join('\n\n'), omitted, mixedTypes);
+    return EventContent._(source, copiedBlocks, copiedWork, paragraphs.join('\n\n'), omitted, mixedTypes, schoolId);
   }
 
   /// Human-readable name shown on the paste action.
@@ -99,4 +106,10 @@ class EventContent {
 
   /// A legacy combined text had several distinct types with no individual content boundaries.
   final bool mixedTypes;
+
+  /// Linked school that owns any provider document references in this copy.
+  final String? schoolId;
+
+  /// Whether this copy contains a file which cannot travel to another school.
+  bool get schoolFiles => [...blocks, ...assignments].any((row) => (row['attachments'] as List<Json>).any((file) => file['providerName'] != null));
 }
