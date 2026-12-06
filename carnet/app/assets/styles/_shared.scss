@@ -232,9 +232,20 @@
 }
 
 .task-sheet,
-.notes-sheet,
-.connection-card {
+.notes-sheet {
   padding: 22px;
+}
+
+.connection-card {
+  min-width: 0;
+  padding: clamp(1.1rem, 3vw, 2rem);
+
+  > header,
+  &[open] > summary {
+    padding-block-end: 1.1rem;
+    border-block-end: 1px solid var(--line);
+    margin-block-end: 1.35rem;
+  }
 }
 
 .note-link small {
@@ -265,7 +276,6 @@
 }
 
 @media (width <= 960px) {
-  .connection-card,
   .notes-sheet,
   .task-sheet {
     padding: 16px;

@@ -50,13 +50,13 @@ function upload(event: Event) {
       v-else
       class="connection-card"
     >
-      <div class="connection-title">
+      <header class="connection-title">
         <BookOpen
           :size="20"
           aria-hidden="true"
         />
         <h2>Relier mon espace professeur</h2>
-      </div>
+      </header>
       <p>Connectez-vous à votre compte Café Latte pour y relier votre établissement.</p>
       <NuxtLink
         :to="{ path: signIn, query: { suivant: '/carnet/pronote' } }"
@@ -200,9 +200,5 @@ summary {
     margin: 0;
     vertical-align: middle;
   }
-}
-
-details[open] summary {
-  margin-bottom: 1rem;
 }
 </style>

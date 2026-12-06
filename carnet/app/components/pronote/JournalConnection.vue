@@ -70,14 +70,14 @@ const listId = useId()
 </script>
 
 <template>
-  <section class="connection-card journal-connection">
-    <div class="connection-title">
+  <section class="connection-card">
+    <header class="connection-title">
       <BookOpen
         :size="20"
         aria-hidden="true"
       />
       <h2>Mon espace professeur</h2>
-    </div>
+    </header>
     <TeacherConnection />
   </section>
   <section
@@ -85,28 +85,30 @@ const listId = useId()
     class="connection-card journal-review"
   >
     <header>
-      <div class="connection-title">
-        <GitCompareArrows
-          :size="20"
-          aria-hidden="true"
-        />
-        <h2>Cahier de textes</h2>
+      <div class="review-heading">
+        <div class="connection-title">
+          <GitCompareArrows
+            :size="20"
+            aria-hidden="true"
+          />
+          <h2>Cahier de textes</h2>
+        </div>
+        <button
+          type="button"
+          class="text-button"
+          :disabled="working"
+          @click="run(verifyJournal, () => rows.length ? 'Les différences à examiner figurent ci-dessous.' : 'Votre cahier est à jour avec PRONOTE.')"
+        >
+          <RefreshCw :size="15" />Actualiser le cahier
+        </button>
       </div>
-      <button
-        type="button"
-        class="text-button"
-        :disabled="working"
-        @click="run(verifyJournal, () => rows.length ? 'Les différences à examiner figurent ci-dessous.' : 'Votre cahier est à jour avec PRONOTE.')"
+      <p
+        v-if="rows.length"
+        class="journal-intro"
       >
-        <RefreshCw :size="15" />Actualiser le cahier
-      </button>
+        Comparez vos modifications à la dernière version lue dans PRONOTE.
+      </p>
     </header>
-    <p
-      v-if="rows.length"
-      class="journal-intro"
-    >
-      Comparez vos modifications à la dernière version lue dans PRONOTE.
-    </p>
     <div class="review-list">
       <article
         v-for="row in rows"
@@ -209,44 +211,32 @@ const listId = useId()
 </template>
 
 <style scoped lang="scss">
-.journal-connection, .journal-review {
-  min-width: 0;
-  padding: clamp(1.1rem, 3vw, 2rem);
-
-  .connection-title {
-    margin: 0;
-  }
-}
-
-.journal-connection {
-  display: grid;
-  gap: 1.35rem;
-
-  .connection-title {
-    padding-bottom: 1.1rem;
-    border-bottom: 1px solid var(--line);
-  }
-}
-
 .journal-review {
   container-type: inline-size;
 
-  header, .review-actions, .text-button {
+  .review-heading, .review-actions, .text-button {
     display: flex;
     align-items: center;
     gap: .5rem;
   }
 
-  header {
+  .review-heading {
     justify-content: space-between;
     flex-wrap: wrap;
   }
 
   .journal-intro, .review-body p {
-    margin: .45rem 0 1rem;
     color: var(--muted);
     line-height: 1.5;
     font-size: .9rem;
+  }
+
+  .journal-intro {
+    margin: .45rem 0 0;
+  }
+
+  .review-body p {
+    margin: .45rem 0 1rem;
   }
 
   .review-list {
