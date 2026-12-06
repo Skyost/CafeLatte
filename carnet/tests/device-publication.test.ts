@@ -491,3 +491,12 @@ test('un nouveau contenu est créé avec son propre type et vérifié par relect
   })
   assert.equal(result.status, 'confirmed')
 })
+
+test('une copie sans catégorie conserve la référence non attribuée de PRONOTE', () => {
+  const page = read(fixture([]))
+  const blocks = [{ plannedCategory: 'Aucune', title: 'Angles', ops: plainDocument('Tracer.'), attachments: [] }]
+  const edit = sectionChange(page, 'content', blocks, new Map()).edits[0]!
+  assert.deepEqual(edit.Categorie, { N: 0 })
+  const saved = read(fixture([{ N: 'copie', L: 'Angles', descriptif: edit.Descriptif, categorie: typed({ N: 0 }) }]))
+  assert.ok(publicationMatches('content', blocks, saved, page))
+})

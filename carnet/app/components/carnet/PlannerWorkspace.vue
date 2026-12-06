@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { EventClipboardAction } from '~/utils/event-content'
 import { observeEventClipboard } from '~/utils/event-clipboard'
 import { palette } from '@cafe-latte/shared/palette'
 import { isJournalBusy } from '~/utils/api-response'
@@ -73,6 +74,7 @@ const editor = ref<{
   day: Date
   template?: ItemData
   addHomework?: boolean
+  clipboardAction?: EventClipboardAction
   loading?: boolean
   reconnectPortal?: string
   notice?: string
@@ -165,11 +167,12 @@ function add(kind: ItemData['kind'], when?: Date) {
   dismiss()
   editor.value = { kind, day: when ?? day.value }
 }
-async function edit(item: PlannerItem, addHomework = false) {
+async function edit(item: PlannerItem, addHomework = false, clipboardAction?: EventClipboardAction) {
   const read = mode.value === 'account' && item.data.kind === 'lesson' && !!item.data.schoolId
   const model = {
     kind: item.data.kind,
     addHomework,
+    clipboardAction,
     item: JSON.parse(JSON.stringify(item)),
     day: day.value
   }
@@ -405,6 +408,7 @@ useHead({
         :items="visibleItems"
         @select="selectedDay = $event"
         @edit="edit"
+        @clipboard="(item, action) => edit(item, false, action)"
         @publish="publishFromAgenda"
         @prepare="prepare"
         @add="add"
@@ -462,6 +466,7 @@ useHead({
       :day="editor.day"
       :template="editor.template"
       :add-homework="editor.addHomework"
+      :clipboard-action="editor.clipboardAction"
       @close="editor = undefined"
       @exchange="journalItemId = $event"
       @saved="tell"

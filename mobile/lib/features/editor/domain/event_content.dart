@@ -4,12 +4,24 @@ import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/editor/domain/due_date.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 
+/// How an agenda action transfers a lesson journal.
+enum LessonClipboardAction {
+  /// Copies the contents of the selected lesson.
+  copy,
+
+  /// Adds the copied blocks and homework to the destination.
+  append,
+
+  /// Replaces the destination journal while retaining its schedule.
+  replace,
+}
+
 /// A snapshot of the editable contents of an event, held only in the open notebook.
 class EventContent {
-  const EventContent._(this.source, this.blocks, this.assignments, this.notes, this.omitted);
+  const EventContent._(this.source, this.blocks, this.assignments, this.notes, this.omitted, this.mixedTypes);
 
   /// Creates an independent copy and removes identities belonging to the source lesson.
-  factory EventContent.snapshot({required String source, required List<Json> blocks, required List<Json> assignments}) {
+  factory EventContent.snapshot({required String source, required List<Json> blocks, required List<Json> assignments, bool mixedTypes = false}) {
     bool omitted = false;
     List<Json> files(Json row) {
       final result = <Json>[];
@@ -40,15 +52,18 @@ class EventContent {
       final List<dynamic> ops = block['ops'] as List<dynamic>;
       final String body = ops.map((op) => op['insert'] as String).join().replaceFirst(RegExp(r'\n$'), '');
       final List<Json> attachments = files(block);
-      if (title.trim().isEmpty && body.trim().isEmpty && attachments.isEmpty) {
+      final String? type = block['plannedCategory'] as String?;
+      if ((type == null || type.isEmpty) && title.trim().isEmpty && body.trim().isEmpty && attachments.isEmpty) {
         continue;
       }
       copiedBlocks.add({
         'title': title,
+        'plannedCategory': ?type,
         'ops': jsonDecode(jsonEncode(ops)),
         'attachments': attachments,
       });
-      paragraphs.add([title, body, ...labels(attachments)].where((line) => line.isNotEmpty).join('\n'));
+      final String text = [title, body, ...labels(attachments)].where((line) => line.trim().isNotEmpty).join('\n');
+      paragraphs.add(text.isEmpty ? type ?? '' : text);
     }
     final work = <String>[];
     for (final row in assignments) {
@@ -64,7 +79,7 @@ class EventContent {
     if (work.isNotEmpty) {
       paragraphs.add([translations.common.homework, ...work].join('\n'));
     }
-    return EventContent._(source, copiedBlocks, copiedWork, paragraphs.join('\n\n'), omitted);
+    return EventContent._(source, copiedBlocks, copiedWork, paragraphs.join('\n\n'), omitted, mixedTypes);
   }
 
   /// Human-readable name shown on the paste action.
@@ -81,4 +96,7 @@ class EventContent {
 
   /// Whether the source contained documents bound to its PRONOTE session.
   final bool omitted;
+
+  /// A legacy combined text had several distinct types with no individual content boundaries.
+  final bool mixedTypes;
 }

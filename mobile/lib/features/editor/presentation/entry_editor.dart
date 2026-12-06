@@ -32,6 +32,34 @@ part 'entry_editor_sections.dart';
 part 'lesson_journal.dart';
 part 'reminder_dialog.dart';
 
+/// Copies a saved lesson from the timetable, using the same snapshot as its editor.
+Future<String> copyStoredLesson(Workspace workspace, Entry entry) {
+  final draft = _LessonJournalDraft(old: entry.data);
+  try {
+    return _copyEventContent(workspace, draft.snapshot(entry.title));
+  } finally {
+    draft.dispose();
+  }
+}
+
+/// Writes the notebook snapshot and reports whether any documents stayed with the original lesson.
+Future<String> _copyEventContent(Workspace workspace, EventContent content) async {
+  if (content.notes.isEmpty) {
+    workspace.eventClipboard.clear();
+    return content.omitted ? translations.editor.onlyPronoteDocuments : translations.editor.emptyCopy;
+  }
+  try {
+    await workspace.eventClipboard.copy(content);
+    if (workspace.eventClipboard.value == content) {
+      final String notice = content.omitted ? translations.editor.contentCopiedWithoutDocuments : translations.editor.contentCopied;
+      return content.mixedTypes ? '$notice ${translations.editor.combinedTypesOmitted}' : notice;
+    }
+  } on PlatformException {
+    return translations.editor.copyFailed;
+  }
+  return translations.editor.copyFailed;
+}
+
 /// Editor of an agenda entry, a task or a note.
 class EntryEditor extends ConsumerStatefulWidget {
   /// Creates an editor for [entry], or for a new entry of [initialKind].
@@ -43,7 +71,11 @@ class EntryEditor extends ConsumerStatefulWidget {
     this.initialGroup,
     required this.day,
     this.template,
+    this.pasteAction,
   });
+
+  /// Paste requested by the agenda when opening this draft.
+  final LessonClipboardAction? pasteAction;
 
   /// Entry being edited, or null for a new one.
   final Entry? entry;
@@ -135,6 +167,13 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   @override
   void initState() {
     super.initState();
+    if (widget.pasteAction case final LessonClipboardAction action) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          pasteContent(replace: action == LessonClipboardAction.replace);
+        }
+      });
+    }
     final String? zone = ref.read(holidayZoneProvider);
     if (zone != null) {
       loadHolidays(zone);
@@ -329,19 +368,11 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
 
   /// Copies the current draft, also making its plain text available to other applications.
   Future<void> copyContent() async {
-    final Workspace workspace = ref.read(workspaceProvider);
-    final EventContent copied = EventContent.snapshot(
-      source: kind == 'lesson' && journal.title.text.trim().isNotEmpty ? journal.title.text.trim() : title.text.trim(),
-      blocks: kind == 'lesson'
-          ? [
-              {
-                'title': journal.title.text,
-                'ops': journal.rich.document.toDelta().toJson(),
-                'attachments': journal.attachments,
-              },
-              for (final block in journal.extraContents) block.toJson(),
-            ]
-          : [
+    final EventContent copied = kind == 'lesson'
+        ? journal.snapshot(title.text.trim())
+        : EventContent.snapshot(
+            source: title.text.trim(),
+            blocks: [
               {
                 'title': '',
                 'ops': [
@@ -349,38 +380,27 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                 ],
               },
             ],
-      assignments: kind == 'lesson' ? journal.assignments : [],
-    );
-    if (copied.notes.isEmpty) {
-      workspace.eventClipboard.clear();
-      setState(() => clipboardNotice = copied.omitted ? translations.editor.onlyPronoteDocuments : translations.editor.emptyCopy);
-      return;
-    }
-    try {
-      await workspace.eventClipboard.copy(copied);
-      if (mounted && workspace.eventClipboard.value == copied) {
-        setState(() => clipboardNotice = copied.omitted ? translations.editor.contentCopiedWithoutDocuments : translations.editor.contentCopied);
-      }
-    } on PlatformException {
-      if (mounted) {
-        setState(() => clipboardNotice = translations.editor.copyFailed);
-      }
+            assignments: [],
+          );
+    final String notice = await _copyEventContent(ref.read(workspaceProvider), copied);
+    if (mounted) {
+      setState(() => clipboardNotice = notice);
     }
   }
 
-  /// Appends to this draft and leaves saving or publishing to the teacher.
-  Future<void> pasteContent() async {
+  /// Pastes into the draft, leaving saving and publication to the teacher.
+  Future<void> pasteContent({bool replace = false}) async {
     final EventContent? copied = await ref.read(workspaceProvider).eventClipboard.current();
     if (!mounted || copied == null || saving || fileBusy || (kind == 'lesson' && journal.readOnly)) {
       return;
     }
     setState(() {
       if (kind == 'lesson') {
-        journal.append(copied);
+        journal.paste(copied, replace: replace);
       } else {
-        content.text = [content.text, copied.notes].where((part) => part.isNotEmpty).join('\n\n');
+        content.text = replace ? copied.notes : [content.text, copied.notes].where((part) => part.isNotEmpty).join('\n\n');
       }
-      clipboardNotice = translations.editor.contentPasted;
+      clipboardNotice = replace ? translations.editor.contentReplaced : translations.editor.contentPasted;
     });
   }
 
@@ -467,6 +487,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         notice: clipboardNotice,
         onCopy: saving || fileBusy ? null : copyContent,
         onPaste: copied == null || saving || fileBusy ? null : pasteContent,
+        onReplace: copied == null || saving || fileBusy ? null : () => pasteContent(replace: true),
       ),
     );
     return SubPage(
@@ -621,10 +642,6 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             itemId: widget.entry?.id,
             onBusy: (busy) => setState(() => fileBusy = busy),
           ),
-          if (canPublish) ...[
-            const SizedBox(height: 18),
-            _PublishPanel(onPublish: !saving && !fileBusy ? () => save(publish: true) : null),
-          ],
           const SizedBox(height: 18),
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: group,
@@ -678,6 +695,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             _ => null,
           },
           onSave: save,
+          onPublish: canPublish ? () => save(publish: true) : null,
         ),
       ],
     );

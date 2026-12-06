@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { chromium, type Page } from 'playwright-core'
+import { lessonCategoryKey } from '../shared/lesson-categories.ts'
 
 const origin = process.env.CAFELATTE_TEST_ORIGIN || 'http://localhost:3000'
 const pages = [
@@ -981,7 +982,6 @@ test('chaque contenu conserve son type après modification, suppression et réou
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
   const page = await browser.newPage()
-  const { lessonCategoryKey } = await import('../shared/lesson-categories.ts')
   const ids = ['cours', 'tp']
   const keys = ids.map(lessonCategoryKey)
   await page.addInitScript(({ ids, keys }) => {
@@ -1798,6 +1798,7 @@ test('le contenu d’un cours verrouillé se colle à la suite dans un autre év
   assert.equal(target.data.content, 'Déjà présent')
   assert.equal(target.data.contentId, 'existant')
   assert.deepEqual(target.data.additionalContents[0].attachments, [source.attachments[0]])
+  assert.deepEqual(target.data.additionalContents.map((row: { plannedCategory: string }) => row.plannedCategory), ['Cours', 'Travaux pratiques'])
   assert.equal(target.data.additionalContents[1].id, undefined)
   assert.equal(target.data.assignments[0].id, undefined)
   assert.equal(target.data.assignments[0].due, '2026-12-07')
@@ -1805,10 +1806,77 @@ test('le contenu d’un cours verrouillé se colle à la suite dans un autre év
   await page.getByRole('button', { name: /Conseil destinataire/ }).first().click()
   await paste.click()
   await dialog.getByText('Contenu ajouté au brouillon.').waitFor()
+  assert.match(await dialog.getByLabel('Notes', { exact: true }).inputValue(), /^Ordre du jour\n\nLes triangles[\s\S]+Exercice 3 · lundi 7 décembre$/)
+  const options = dialog.getByRole('button', { name: 'Options de collage' })
+  assert.equal(await options.getAttribute('aria-expanded'), 'false')
+  await options.click()
+  const menu = page.getByRole('menu', { name: 'Options de collage' })
+  await menu.getByRole('menuitem', { name: 'Coller et remplacer' }).click()
+  await dialog.getByText('Contenu remplacé dans le brouillon.').waitFor()
+  assert.match(await dialog.getByLabel('Notes', { exact: true }).inputValue(), /^Les triangles[\s\S]+Exercice 3 · lundi 7 décembre$/)
   // Replacing the clipboard with identical plain text must not revive the rich event snapshot.
   await page.evaluate(async () => navigator.clipboard.writeText(await navigator.clipboard.readText()))
   await page.waitForFunction(() => document.querySelector<HTMLButtonElement>('[aria-label="Coller le contenu"]')?.disabled)
-  assert.match(await dialog.getByLabel('Notes', { exact: true }).inputValue(), /^Ordre du jour\n\nLes triangles[\s\S]+Exercice 3 · lundi 7 décembre$/)
+  assert.equal(await options.isDisabled(), true)
+})
+
+test('le menu des séances copie les types et remplace le cahier dans un brouillon', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1100, height: 850 } })
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  const start = new Date()
+  start.setHours(8, 0, 0, 0)
+  const shared = { kind: 'lesson', start: start.toISOString(), end: new Date(+start + 3600000).toISOString() }
+  const todos = [{ id: 'todo', text: 'Feutres', done: false }]
+  const records = [{
+    ...shared, title: 'Cours source', lessonTitle: 'Angles', content: 'Construire.', contentId: 'original',
+    lessonCategories: [{ key: lessonCategoryKey('original'), title: 'Angles', name: 'Cours' }],
+    categoryDrafts: { [lessonCategoryKey('original')]: 'Devoir sur table' },
+    additionalContents: [{ title: 'Manipuler', ops: [{ insert: 'Tracer.\n' }], attachments: [], plannedCategory: 'Travaux pratiques' }],
+    assignments: [{ text: 'Exercice 2' }]
+  }, {
+    ...shared, title: 'Cours cible', group: '4D', lessonTitle: 'Avant', content: 'À remplacer', contentId: 'destination',
+    lessonCategories: [{ key: lessonCategoryKey('destination'), title: 'Avant', name: 'Cours' }],
+    assignments: [{ text: 'Ancien devoir' }], todos
+  }, { ...shared, title: 'Cours verrouillé', journalAccess: 'locked', content: 'Lecture seule' }]
+  await page.addInitScript((data) => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify(data.map((row, i) => ({ id: 'menu-' + i, revision: 1, deleted: false, data: row }))))
+  }, records)
+  await page.goto(origin + '/carnet')
+  const dialog = page.getByRole('dialog')
+  const menu = page.getByRole('menubar', { name: 'Actions de la séance' })
+  const replace = menu.getByRole('menuitem', { name: 'Coller et remplacer' })
+  const source = page.locator('[data-lesson-id="menu-0"]')
+  const target = page.locator('[data-lesson-id="menu-1"]')
+  await source.click({ button: 'right' })
+  assert.equal(await replace.isDisabled(), true)
+  await menu.getByRole('menuitem', { name: 'Copier', exact: true }).click()
+  await page.getByText('Contenu copié.', { exact: false }).waitFor()
+  await dialog.waitFor({ state: 'hidden' })
+  await page.getByRole('button', { name: 'Semaine', exact: true }).click()
+  await page.locator('[data-lesson-id="menu-2"]').click({ button: 'right' })
+  assert.equal(await replace.isDisabled(), true)
+  await page.keyboard.press('Escape')
+  await target.focus()
+  await target.press('Shift+F10')
+  await replace.click()
+  await dialog.getByText('Contenu remplacé dans le brouillon.').waitFor()
+  assert.equal(await dialog.getByLabel('Type du contenu 1').inputValue(), 'Devoir sur table')
+  assert.equal(await dialog.getByLabel('Type du contenu 2').inputValue(), 'Travaux pratiques')
+  assert.equal(await dialog.getByLabel('Titre du contenu 1').inputValue(), 'Angles')
+  assert.equal(await dialog.getByLabel('Devoir 1', { exact: true }).inputValue(), 'Exercice 2')
+  assert.equal(await dialog.getByLabel('Devoir 2', { exact: true }).count(), 0)
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('cafe-latte.local.v1')!)[1].data)
+  assert.equal(saved.contentId, 'destination')
+  assert.equal(saved.title, 'Cours cible')
+  assert.equal(saved.group, '4D')
+  assert.deepEqual(saved.todos, todos)
+  assert.deepEqual(saved.categoryDrafts, { [lessonCategoryKey('destination')]: 'Devoir sur table' })
+  assert.equal(saved.additionalContents[0].plannedCategory, 'Travaux pratiques')
 })
 
 test('un fichier du brouillon copié reste disponible après l’abandon de sa fiche source', async (t) => {
@@ -2023,7 +2091,7 @@ test('la fenêtre de publication compare les versions puis actualise le cahier d
   })
   await page.goto(origin + '/carnet')
   await page.getByRole('button', { name: /Mathématiques/ }).first().click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Publier dans PRONOTE' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer et publier dans PRONOTE', exact: true }).click()
   const modal = page.getByRole('dialog', { name: 'Publier dans PRONOTE' })
   await modal.getByRole('table').waitFor()
   assert.equal(await modal.getByRole('columnheader', { name: 'PRONOTE' }).count(), 1)

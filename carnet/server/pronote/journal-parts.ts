@@ -1,6 +1,7 @@
 import { parseDocument } from 'htmlparser2'
 import { documentHtml, readFragment, webUrl, type LessonAttachment } from '../../shared/lesson-document.ts'
 import { assignmentDate, type JournalBlock } from '../../shared/journal-blocks.ts'
+import { journalCategoryName } from '../../shared/teacher-journal.ts'
 import type { Assignment } from '../../shared/assignments.ts'
 import type { DeviceJournalPage } from './device-journal.ts'
 
@@ -215,7 +216,7 @@ export function sectionChange(
         throw Error('Ce contenu comporte une mise en forme que le carnet ne peut pas conserver.')
       let category: Row = reference(before?.categorie) || { N: 0 }
       if (!before && block.plannedCategory && categories) {
-        const requested = categories.get(block.plannedCategory)
+        const requested = categories.get(block.plannedCategory) ?? (block.plannedCategory === 'Aucune' ? { N: 0 } : undefined)
         if (!requested) throw Error('Le type « ' + block.plannedCategory + ' » n’est pas proposé par cet établissement.')
         category = requested
       }
@@ -370,7 +371,7 @@ export function publicationMatches(
         b = r as JournalBlock
       return (
         a.title === b.title
-        && (Boolean(original) || !a.plannedCategory || (value(saved.categorie) as Row | undefined)?.L === a.plannedCategory)
+        && (Boolean(original) || !a.plannedCategory || journalCategoryName(saved.categorie) === a.plannedCategory)
         && normalizedOps(a.ops) === normalizedOps(b.ops)
         && same(
           a.attachments.map(f => [f.label, f.url || f.label]).sort(),

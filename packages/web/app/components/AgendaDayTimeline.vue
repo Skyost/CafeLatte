@@ -40,6 +40,7 @@ const services = computed(() => {
         v-for="entry in service.entries"
         :key="entry.id"
         :type="open ? 'button' : undefined"
+        :data-lesson-id="open && entry.kind === 'lesson' ? entry.id : undefined"
         class="timeline-row"
         :class="{ cancelled: entry.cancelled }"
         v-on="open ? { click: () => open?.(entry), pointerenter: () => prepare?.(entry), focus: () => prepare?.(entry) } : {}"

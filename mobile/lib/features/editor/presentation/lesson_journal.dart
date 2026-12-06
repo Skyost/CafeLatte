@@ -94,16 +94,75 @@ class _LessonJournalDraft {
     return options.isEmpty ? _commonCategoryNames : options;
   }
 
-  /// Appends independent copies of the blocks and homework, preserving destination identifiers.
-  void append(EventContent copied) {
-    final List<Json> blocks = copied.blocks.toList();
-    if (blocks.isNotEmpty && extraContents.isEmpty && title.text.trim().isEmpty && rich.document.toPlainText().trim().isEmpty && attachments.isEmpty) {
-      final Json first = blocks.removeAt(0);
-      title.text = first['title'] as String;
-      rich.document = q.Document.fromJson(first['ops'] as List<dynamic>);
-      attachments.addAll((first['attachments'] as List<Json>).map(Map<String, dynamic>.of));
+  /// Type keys attached to the visible block, including older combined calendar entries.
+  List<String?> keysFor(_BlockDraft block, int index) {
+    final String? key = block.categoryKey;
+    if (combinedBody && index == 0 && categoryBlocks.length > 1 && key == categoryBlocks.first['key']) {
+      return categoryBlocks.map((row) => row['key'] as String).toList();
+    }
+    return [key];
+  }
+
+  /// Last observed type for a provider key.
+  String observedType(String? key) => categoryBlocks.where((row) => row['key'] == key).firstOrNull?['name'] as String? ?? '';
+
+  /// Type actually shown to the teacher, including a pending local choice.
+  String selectedType(_BlockDraft block, int index, String? key) {
+    final String observed = observedType(key);
+    final String? legacy = index == 0 && categoryBlocks.length <= 1 ? categoryDrafts['single'] as String? : null;
+    return readOnly ? observed : categoryDrafts[key] as String? ?? block.plannedCategory ?? legacy ?? observed;
+  }
+
+  /// Exports the type of each block without copying any school identifiers.
+  EventContent snapshot(String fallbackTitle) {
+    final List<Json> blocks = [];
+    bool mixedTypes = false;
+    for (final (index, block) in [primary, ...extraContents].indexed) {
+      final Set<String> types = keysFor(block, index).map((key) => selectedType(block, index, key)).toSet();
+      final Json row = block.toJson()..remove('plannedCategory');
+      if (types.length == 1 && types.first.isNotEmpty) {
+        row['plannedCategory'] = types.first;
+      } else if (types.length > 1) {
+        mixedTypes = true;
+      }
+      blocks.add(row);
+    }
+    return EventContent.snapshot(source: title.text.trim().isEmpty ? fallbackTitle : title.text.trim(), blocks: blocks, assignments: assignments, mixedTypes: mixedTypes);
+  }
+
+  /// Pastes into the draft, retaining the target's own identifiers when updating its typed blocks.
+  void paste(EventContent copied, {required bool replace}) {
+    final List<Json> blocks = copied.blocks.map(Map<String, dynamic>.of).toList();
+    final String firstType = selectedType(primary, 0, primary.categoryKey);
+    final bool empty = extraContents.isEmpty && title.text.trim().isEmpty && rich.document.toPlainText().trim().isEmpty && attachments.isEmpty && (firstType.isEmpty || firstType == 'Aucune');
+    if (replace || (blocks.isNotEmpty && empty)) {
+      final List<_BlockDraft> previous = [primary, ...extraContents];
+      retiredBlocks.addAll(previous);
+      categoryDrafts.clear();
+      for (final (i, row) in blocks.indexed) {
+        final _BlockDraft? prior = previous.elementAtOrNull(i);
+        final String? key = prior?.categoryKey;
+        if (prior?.id == null || key == null) {
+          continue;
+        }
+        final String original = observedType(key);
+        final String? type = row['plannedCategory'] as String?;
+        if ((type == null || type == 'Aucune') && original.isNotEmpty && original != 'Aucune') {
+          continue;
+        }
+        row['id'] = prior!.id;
+        row.remove('plannedCategory');
+        if (type != null && type != original) {
+          categoryDrafts[key] = type;
+        }
+      }
+      primary = _BlockDraft(row: blocks.isEmpty ? {} : blocks.removeAt(0), locked: false);
+      extraContents.clear();
     }
     extraContents.addAll(blocks.map((row) => _BlockDraft(row: row, locked: false)));
+    if (replace) {
+      assignments.clear();
+    }
     for (final Json row in copied.assignments) {
       assignments.add({
         ...row,
@@ -394,9 +453,8 @@ class _JournalContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool multiple = draft.extraContents.isNotEmpty;
-    final String? key = block.categoryKey;
-    final bool combined = draft.combinedBody && index == 0 && draft.categoryBlocks.length > 1 && key == draft.categoryBlocks.first['key'];
-    final List<String?> keys = combined ? draft.categoryBlocks.map((b) => b['key'] as String).toList() : [key];
+    final List<String?> keys = draft.keysFor(block, index);
+    final bool combined = keys.length > 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -478,8 +536,7 @@ class _ContentType extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<Map<dynamic, dynamic>> matches = draft.categoryBlocks.where((b) => b['key'] == categoryKey).toList();
     final String original = matches.firstOrNull?['name'] as String? ?? '';
-    final String? legacy = index == 0 && draft.categoryBlocks.length <= 1 ? (draft.categoryDrafts['single'] as String?) : null;
-    final String selected = draft.readOnly ? original : draft.categoryDrafts[categoryKey] as String? ?? block.plannedCategory ?? legacy ?? original;
+    final String selected = draft.selectedType(block, index, categoryKey);
     final Set<String> names = {
       if (original.isEmpty) '',
       ...draft.categoryNames,

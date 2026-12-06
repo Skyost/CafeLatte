@@ -15,6 +15,10 @@
     { "label": "Construction", "url": "https://example.org/triangle" },
     { "label": "Feuille PRONOTE", "providerName": "triangle.pdf" }
   ],
+  "lessonCategories": [
+    { "key": "7b32ccbd", "title": "Les triangles", "name": "Cours" },
+    { "key": "fbe2a97b", "title": "Application", "name": "Travaux pratiques" }
+  ],
   "additionalContents": [
     { "id": "suite-source", "title": "Application", "ops": [{ "insert": "Comparer.\n" }], "attachments": [] }
   ],

@@ -19,10 +19,12 @@ import 'package:cafe_latte/features/agenda/domain/agenda_pdf.dart';
 import 'package:cafe_latte/features/agenda/domain/agenda_range.dart';
 import 'package:cafe_latte/features/agenda/domain/week_days.dart';
 import 'package:cafe_latte/features/agenda/presentation/agenda_filters.dart';
+import 'package:cafe_latte/features/agenda/presentation/lesson_clipboard_sheet.dart';
 import 'package:cafe_latte/features/agenda/presentation/week_agenda.dart';
 import 'package:cafe_latte/features/agenda/presentation/week_preparation_sheet.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
 import 'package:cafe_latte/features/bookmarks/presentation/bookmark_list.dart';
+import 'package:cafe_latte/features/editor/domain/event_content.dart';
 import 'package:cafe_latte/features/editor/presentation/entry_editor.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
 import 'package:cafe_latte/features/holidays/domain/school_holidays_providers.dart';
@@ -157,7 +159,32 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
 
   bool openingCourse = false;
   bool showHidden = false;
-  Future<void> edit([Entry? selected, DateTime? initialDay]) async {
+
+  /// Confirmation of the previous copy, dismissed before showing the next lesson's actions.
+  FToasterEntry? copyNotice;
+
+  /// Opens clipboard actions for the lesson under the teacher's finger.
+  Future<void> lessonActions(Entry entry) async {
+    copyNotice?.dismiss();
+    copyNotice = null;
+    final Workspace workspace = ref.read(workspaceProvider);
+    final Session? session = workspace.session;
+    await workspace.eventClipboard.current();
+    if (!mounted || workspace.session != session) {
+      return;
+    }
+    final LessonClipboardAction? action = await showLessonClipboard(context, entry, workspace.eventClipboard);
+    if (!mounted || workspace.session != session || action == null) {
+      return;
+    }
+    final Entry? current = workspace.entries.where((row) => row.id == entry.id && !row.deleted).firstOrNull;
+    if (current != null) {
+      await edit(current, null, action);
+    }
+  }
+
+  /// Opens the current version of a lesson before editing or transferring its journal.
+  Future<void> edit([Entry? selected, DateTime? initialDay, LessonClipboardAction? clipboardAction]) async {
     Entry? entry = selected;
     if (openingCourse) {
       return;
@@ -226,6 +253,13 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
         return;
       }
     }
+    if (entry != null && clipboardAction == LessonClipboardAction.copy) {
+      final String notice = await copyStoredLesson(w, entry);
+      if (mounted && w.session == session) {
+        copyNotice = showFToast(context: context, title: Text(notice), alignment: FToastAlignment.bottomCenter);
+      }
+      return;
+    }
     if (entry?.kind == 'board' || (entry == null && tab == 2)) {
       await Navigator.push(
         context,
@@ -240,6 +274,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
       MaterialPageRoute(
         builder: (_) => EntryEditor(
           reconnectPortal: reconnectPortal,
+          pasteAction: clipboardAction,
           entry: entry,
           initialKind: entry?.kind ?? (tab == 1 ? 'task' : 'lesson'),
           initialGroup: tab == 0 ? group : null,
@@ -472,6 +507,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           holidayFor: holidayFor,
           entries: visible,
           onEdit: edit,
+          onActions: lessonActions,
           onDay: (date) => setState(() {
             selectedDay = date;
             ref.read(weeklyAgendaProvider.notifier).choose(weekly: false);
@@ -505,6 +541,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
                 entry: e,
                 showDate: true,
                 showSchool: schools.length > 1,
+                onLongPress: e.kind == 'lesson' ? () => lessonActions(e) : null,
                 onPress: () => edit(e),
               ),
           ],
@@ -518,6 +555,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
                 AgendaTile(
                   entry: e,
                   showSchool: schools.length > 1,
+                  onLongPress: e.kind == 'lesson' ? () => lessonActions(e) : null,
                   onPress: () => edit(e),
                 ),
             ],

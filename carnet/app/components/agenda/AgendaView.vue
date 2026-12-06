@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { EventClipboardAction } from '~/utils/event-content'
 import { nextLesson } from '#shared/next-lesson'
 import { agendaHolidayLabel } from '@cafe-latte/web/notebook'
 import { CalendarDays, Eye, EyeOff, File as FileIcon, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
@@ -10,12 +11,19 @@ const props = defineProps<{ selectedDay?: Date, items: PlannerItem[] }>()
 const emit = defineEmits<{
   select: [Date | undefined]
   edit: [PlannerItem, addHomework?: boolean]
+  clipboard: [PlannerItem, EventClipboardAction]
   publish: [PlannerItem]
   prepare: [PlannerItem]
   add: [ItemData['kind'], Date?]
   notes: []
   toggle: [PlannerItem]
 }>()
+const lessonMenu = useTemplateRef('lessonMenu')
+function showLessonMenu(event: MouseEvent | KeyboardEvent) {
+  const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-lesson-id]') : null
+  const item = button && props.items.find(i => i.id === button.dataset.lessonId)
+  if (item) lessonMenu.value?.show(event, button, item)
+}
 const range = useAgendaRange()
 const { forDay } = useAgendaHolidays()
 const showHidden = ref(false)
@@ -161,7 +169,16 @@ function openDay(day: Date) {
     :class="{ weekly: range === 'week' }"
     :style="range === 'week' ? { '--week-days': weekColumns.length } : undefined"
   >
-    <div class="agenda-main">
+    <div
+      class="agenda-main"
+      @contextmenu="showLessonMenu"
+      @keydown.shift.f10="showLessonMenu"
+      @keydown.context-menu="showLessonMenu"
+    >
+      <LessonContextMenu
+        ref="lessonMenu"
+        @action="(item, action) => emit('clipboard', item, action)"
+      />
       <AgendaPeriodControls
         @step="step"
         @today="openToday"

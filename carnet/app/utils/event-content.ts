@@ -3,6 +3,8 @@ import { assignmentDue, blocksOf, type JournalBlock } from '../../shared/journal
 import { documentText, type LessonAttachment, plainDocument, validAttachments } from '../../shared/lesson-document.ts'
 import type { ItemData } from '../../shared/planner.ts'
 
+export type EventClipboardAction = 'copy' | 'append' | 'replace'
+
 /** Independent snapshot of the transferable contents of an open agenda entry. */
 export function eventContent(data: Partial<ItemData>) {
   let omitted = false
@@ -12,10 +14,11 @@ export function eventContent(data: Partial<ItemData>) {
   })
   const blocks: JournalBlock[] = data.kind === 'lesson'
     ? blocksOf(data).map(block => ({
+        ...(block.plannedCategory && { plannedCategory: block.plannedCategory }),
         title: block.title,
         ops: block.ops,
         attachments: portable(block.attachments)
-      })).filter(block => block.title.trim() || documentText(block.ops).trim() || block.attachments.length)
+      })).filter(block => block.plannedCategory || block.title.trim() || documentText(block.ops).trim() || block.attachments.length)
     : data.content?.trim() ? [{ title: '', ops: plainDocument(data.content), attachments: [] }] : []
   const assignments: Assignment[] = data.kind === 'lesson'
     ? assignmentsOf(data).filter(row => row.text.trim()).map(row => ({
@@ -25,7 +28,7 @@ export function eventContent(data: Partial<ItemData>) {
       }))
     : []
   const labels = (rows: LessonAttachment[] = []) => rows.map(row => row.url ? row.label + ' — ' + row.url : row.label)
-  const paragraphs = blocks.map(b => [b.title, documentText(b.ops), ...labels(b.attachments)].filter(Boolean).join('\n'))
+  const paragraphs = blocks.map(b => [b.title, documentText(b.ops), ...labels(b.attachments)].filter(text => text.trim()).join('\n') || b.plannedCategory || '')
   if (assignments.length) {
     const work = assignments.map(row => [
       row.text + (row.due ? ' · ' + assignmentDue(row.due) : ''),

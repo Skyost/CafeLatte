@@ -126,6 +126,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
             v-for="s in d.slots"
             :key="s.item.id"
             type="button"
+            :data-lesson-id="s.item.data.kind === 'lesson' ? s.item.id : undefined"
             class="period"
             :class="[s.item.data.kind, { cancelled: s.item.data.sourceStatus === 'cancelled', filled: hasLessonContent(s.item.data) }]"
             :style="{

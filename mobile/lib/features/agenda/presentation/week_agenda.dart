@@ -37,6 +37,7 @@ class AgendaTile extends StatelessWidget with FTileMixin {
     super.key,
     required this.entry,
     required this.onPress,
+    this.onLongPress,
     this.showDate = false,
     this.showSchool = false,
   });
@@ -46,6 +47,9 @@ class AgendaTile extends StatelessWidget with FTileMixin {
 
   /// Opens the entry.
   final VoidCallback onPress;
+
+  /// Opens clipboard actions when this is a lesson in the editable agenda.
+  final VoidCallback? onLongPress;
 
   /// Whether the date precedes the details, for lists that span several days.
   final bool showDate;
@@ -72,6 +76,8 @@ class AgendaTile extends StatelessWidget with FTileMixin {
     final List<Json> work = entry.kind == 'lesson' && (entry.data['homework'] ?? '') != '' ? courseAssignments(entry.data) : const <Json>[];
     return FTile(
       onPress: onPress,
+      onLongPress: onLongPress,
+      onSecondaryPress: onLongPress,
       // A fixed column keeps titles aligned whatever the hour.
       prefix: SizedBox(
         width: 52,
@@ -209,6 +215,7 @@ class WeekAgenda extends StatefulWidget {
     required this.entries,
     required this.onDay,
     required this.onEdit,
+    this.onActions,
   });
 
   /// Dates shown after applying the weekly display preference.
@@ -228,6 +235,9 @@ class WeekAgenda extends StatefulWidget {
 
   /// Called with an entry to open.
   final ValueChanged<Entry> onEdit;
+
+  /// Opens the journal actions for a long-pressed lesson.
+  final ValueChanged<Entry>? onActions;
 
   @override
   State<WeekAgenda> createState() => _WeekAgendaState();
@@ -323,6 +333,7 @@ class _WeekAgendaState extends State<WeekAgenda> {
                               slots: slots[index],
                               onDay: () => widget.onDay(day),
                               onEdit: widget.onEdit,
+                              onActions: widget.onActions,
                             ),
                         ],
                       ),
@@ -403,6 +414,7 @@ class _DayColumn extends StatelessWidget {
     required this.slots,
     required this.onDay,
     required this.onEdit,
+    this.onActions,
   });
 
   /// Date of the column.
@@ -434,6 +446,9 @@ class _DayColumn extends StatelessWidget {
 
   /// Opens an entry.
   final ValueChanged<Entry> onEdit;
+
+  /// Opens the journal actions for a long-pressed lesson.
+  final ValueChanged<Entry>? onActions;
 
   @override
   Widget build(BuildContext context) {
@@ -529,7 +544,7 @@ class _DayColumn extends StatelessWidget {
                         height: (slot.end - slot.start) / 60 * _hourHeight,
                         left: slot.lane * constraints.maxWidth / slot.lanes,
                         width: constraints.maxWidth / slot.lanes,
-                        child: _Period(entry: slot.entry, onPress: () => onEdit(slot.entry)),
+                        child: _Period(entry: slot.entry, onPress: () => onEdit(slot.entry), onLongPress: onActions != null && slot.entry.kind == 'lesson' ? () => onActions!(slot.entry) : null),
                       ),
                   ],
                 ),
@@ -544,13 +559,16 @@ class _DayColumn extends StatelessWidget {
 
 /// An entry in the timetable: its status, title, hours, class and room, as far as its height allows.
 class _Period extends StatelessWidget {
-  const _Period({required this.entry, required this.onPress});
+  const _Period({required this.entry, required this.onPress, this.onLongPress});
 
   /// Entry shown.
   final Entry entry;
 
   /// Opens the entry.
   final VoidCallback onPress;
+
+  /// Opens the actions available for this lesson.
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -575,6 +593,8 @@ class _Period extends StatelessWidget {
     return FTappable(
       semanticsLabel: [?notice, if (entry.hidden) translations.agenda.hiddenLesson, entry.title, hours, place, if (filled) translations.agenda.filled].where((part) => part.isNotEmpty).join(' · '),
       onPress: onPress,
+      onLongPress: onLongPress,
+      onSecondaryPress: onLongPress,
       child: Container(
         margin: const EdgeInsets.all(1.5),
         padding: const EdgeInsets.fromLTRB(5, 3, 4, 3),

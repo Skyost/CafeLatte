@@ -1016,6 +1016,9 @@ class AppLocalizations$editor$fr {
   /// fr: 'Choisir un type'
   String get chooseType => 'Choisir un type';
 
+  /// fr: 'Le texte groupé a été copié sans type, car PRONOTE lui en associe plusieurs.'
+  String get combinedTypesOmitted => 'Le texte groupé a été copié sans type, car PRONOTE lui en associe plusieurs.';
+
   /// fr: 'Contenu copié. Vous pouvez le coller dans un autre événement.'
   String get contentCopied => 'Contenu copié. Vous pouvez le coller dans un autre événement.';
 
@@ -1024,6 +1027,9 @@ class AppLocalizations$editor$fr {
 
   /// fr: 'Contenu ajouté au brouillon.'
   String get contentPasted => 'Contenu ajouté au brouillon.';
+
+  /// fr: 'Contenu remplacé dans le brouillon.'
+  String get contentReplaced => 'Contenu remplacé dans le brouillon.';
 
   /// fr: 'Texte du contenu {index}'
   String contentTextNumber({required Object index}) => 'Texte du contenu ${index}';
@@ -1242,6 +1248,15 @@ class AppLocalizations$editor$fr {
   /// fr: 'Ajouter le contenu de « {source} » à la suite'
   String pasteFrom({required Object source}) => 'Ajouter le contenu de « ${source} » à la suite';
 
+  /// fr: 'Coller à la suite'
+  String get pasteAppend => 'Coller à la suite';
+
+  /// fr: 'Options de collage'
+  String get pasteOptions => 'Options de collage';
+
+  /// fr: 'Coller et remplacer'
+  String get pasteReplace => 'Coller et remplacer';
+
   /// fr: 'Vous aviez préparé le type « {single} ». Choisissez le contenu auquel il s’applique.'
   String plannedCategory({required Object single}) => 'Vous aviez préparé le type « ${single} ». Choisissez le contenu auquel il s’applique.';
 
@@ -1352,6 +1367,9 @@ class AppLocalizations$editor$fr {
 
   /// fr: 'Ex. B12'
   String get roomHint => 'Ex. B12';
+
+  /// fr: 'Enregistrer et publier dans PRONOTE'
+  String get saveAndPublish => 'Enregistrer et publier dans PRONOTE';
 
   /// fr: 'Fiche enregistrée. Autorisez les notifications dans les réglages du téléphone.'
   String get savedWithoutNotifications => 'Fiche enregistrée. Autorisez les notifications dans les réglages du téléphone.';
@@ -2500,9 +2518,11 @@ extension on AppLocalizations {
           'editor.choose' => 'Choisir',
           'editor.chooseDue' => 'Choisir une échéance',
           'editor.chooseType' => 'Choisir un type',
+          'editor.combinedTypesOmitted' => 'Le texte groupé a été copié sans type, car PRONOTE lui en associe plusieurs.',
           'editor.contentCopied' => 'Contenu copié. Vous pouvez le coller dans un autre événement.',
           'editor.contentCopiedWithoutDocuments' => 'Contenu copié. Les documents PRONOTE restent liés à leur séance d’origine.',
           'editor.contentPasted' => 'Contenu ajouté au brouillon.',
+          'editor.contentReplaced' => 'Contenu remplacé dans le brouillon.',
           'editor.contentTextNumber' => ({required Object index}) => 'Texte du contenu ${index}',
           'editor.contentTitle' => 'Titre du contenu',
           'editor.contentTitleNumber' => ({required Object index}) => 'Titre du contenu ${index}',
@@ -2578,6 +2598,9 @@ extension on AppLocalizations {
           'editor.pasteAction' => 'Coller',
           'editor.pasteContent' => 'Coller le contenu',
           'editor.pasteFrom' => ({required Object source}) => 'Ajouter le contenu de « ${source} » à la suite',
+          'editor.pasteAppend' => 'Coller à la suite',
+          'editor.pasteOptions' => 'Options de collage',
+          'editor.pasteReplace' => 'Coller et remplacer',
           'editor.plannedCategory' => ({required Object single}) => 'Vous aviez préparé le type « ${single} ». Choisissez le contenu auquel il s’applique.',
           'editor.practicalWork' => 'Travaux pratiques',
           'editor.previousLesson' => ({required Object start}) => 'Séance précédente · ${start}',
@@ -2615,6 +2638,7 @@ extension on AppLocalizations {
           'editor.replaceWithLink' => 'Remplacer par un lien',
           'editor.room' => 'Salle',
           'editor.roomHint' => 'Ex. B12',
+          'editor.saveAndPublish' => 'Enregistrer et publier dans PRONOTE',
           'editor.savedWithoutNotifications' => 'Fiche enregistrée. Autorisez les notifications dans les réglages du téléphone.',
           'editor.scheduleDetails' => 'Horaires, classe et rappel',
           'editor.skipHoliday' => 'Ne pas créer celui qui tombe pendant les vacances',
@@ -2741,15 +2765,15 @@ extension on AppLocalizations {
           'school.bothChanged' => 'Modifié dans PRONOTE et dans Café Latte',
           'school.cameraPermission' => 'Autorisez la caméra ou importez une image du QR.',
           'school.categoryNotConfirmed' => 'PRONOTE n’a pas confirmé le type.',
+          _ => null,
+        } ??
+        switch (path) {
           'school.checkPin' => 'Vérifier le PIN',
           'school.chooseQr' => 'Choisissez le QR d’ajout de compte de votre Espace Professeurs.',
           'school.chooseRenewMode' => 'Choisissez un mode pour renouveler la connexion',
           'school.conflictHint' => 'La séance a été modifiée dans PRONOTE depuis votre dernière publication. Choisissez la version à garder.',
           'school.conflictInAccount' => 'Départagez les deux versions dans Mon compte, puis publiez de nouveau.',
           'school.conflictTitle' => 'Deux versions différentes',
-          _ => null,
-        } ??
-        switch (path) {
           'school.coursesChanged' => ({required Object changed}) => '${changed} cours ajouté(s) ou actualisé(s).',
           'school.credentialsRequired' => 'Indiquez vos identifiants PRONOTE.',
           'school.credentialsWarning' => 'Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte. Vérifiez que cet usage est autorisé avant de les saisir.',

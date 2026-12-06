@@ -3,7 +3,7 @@ import type { JournalBlock } from '#shared/journal-blocks'
 import { documentFor, documentText, type LessonAttachment, plainDocument, type TextOp } from '#shared/lesson-document'
 import { archiveFiles } from '#shared/notebook-archive'
 import { clearEventClipboard, copiedEvent, copyEvent, currentEventCopy } from '~/utils/event-clipboard'
-import { eventContent } from '~/utils/event-content'
+import { eventContent, type EventClipboardAction } from '~/utils/event-content'
 import { clearDraftFiles, copiedDraftFiles, pasteDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
 import { hasPronoteTimetable, timetableNotice } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
@@ -27,6 +27,7 @@ const props = defineProps<{
   reconnectPortal?: string
   /** Open the homework section with a fresh assignment ready to type. */
   addHomework?: boolean
+  clipboardAction?: EventClipboardAction
 }>()
 const emit = defineEmits<{ close: [], saved: [string], exchange: [string], deleted: [string], duplicate: [ItemData] }>()
 const { notebookSession, save, saveMany, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
@@ -232,14 +233,20 @@ const clipboardDisabled = computed(() => working.value || fileBusy.value || draf
 /** Copy the visible draft, including formatted blocks and homework, independently of the event's schedule. */
 async function copyContent() {
   if (clipboardDisabled.value) return
+  // Use the visible selection, including unsaved edits. A combined legacy body may have several distinct types.
+  const blocks = contentRows.value.map(({ block, categories }) => {
+    const types = new Set(categories.map(category => category.selected))
+    return { ...block, plannedCategory: types.size === 1 ? categories[0]?.selected || undefined : undefined }
+  })
   const entry = {
     kind: kind.value,
+    plannedCategory: blocks[0]?.plannedCategory,
     title: title.value,
     lessonTitle: kind.value === 'lesson' ? lessonTitle.value : '',
     content: content.value,
     contentOps: contentOps.value,
     attachments: attachments.value,
-    additionalContents: extraBlocks.value.map(row => row.block),
+    additionalContents: blocks.slice(1),
     assignments: assignments.value
   }
   clearEventClipboard()
@@ -258,13 +265,16 @@ async function copyContent() {
     clipboardNotice.value = snapshot.omitted
       ? 'Contenu copié. Les documents PRONOTE restent liés à leur séance d’origine.'
       : 'Contenu copié. Vous pouvez le coller dans un autre événement.'
+    if (contentRows.value.some(row => new Set(row.categories.map(c => c.selected)).size > 1))
+      clipboardNotice.value += ' Le texte groupé a été copié sans type, car PRONOTE lui en associe plusieurs.'
+    return true
   }
   catch (issue) { clipboardNotice.value = errorText(issue) }
   finally { trackTransfer(false) }
 }
 
-/** Append to the open draft; saving and publishing stay separate teacher actions. */
-async function pasteContent() {
+/** Apply a copy to the open draft. Publishing remains an explicit teacher action. */
+async function pasteContent(replace = false) {
   if (!copiedEvent.value || clipboardDisabled.value || (kind.value === 'lesson' && readOnlyJournal)) return
   trackTransfer(true)
   try {
@@ -276,22 +286,57 @@ async function pasteContent() {
     if (kind.value === 'lesson') {
       if (filePrefix && clip.files.size) await pasteDraftFiles(filePrefix, clip.files)
       check()
-      if (snapshot.blocks.length && !extraBlocks.value.length && !lessonTitle.value.trim() && !content.value.trim() && !attachments.value.length) {
-        const first = snapshot.blocks.shift()!
-        lessonTitle.value = first.title
-        setContent(documentText(first.ops), first.ops)
-        attachments.value = first.attachments
+      const empty = !extraBlocks.value.length && !lessonTitle.value.trim() && !content.value.trim() && !attachments.value.length
+        && !contentRows.value[0]!.categories.some(category => category.selected && category.selected !== 'Aucune')
+      if (replace || (empty && snapshot.blocks.length)) {
+        const previous = contentRows.value
+        categoryDrafts.clear()
+        const blocks = snapshot.blocks.map((block, i) => {
+          const prior = previous[i]
+          if (!prior?.block.id) return block
+          const category = prior.categories[0]!
+          // An untyped copy gets a fresh unassigned block if the existing one has a type.
+          if ((!block.plannedCategory || block.plannedCategory === 'Aucune') && category.name && category.name !== 'Aucune') return block
+          if (category.key) {
+            if (block.plannedCategory && block.plannedCategory !== category.name)
+              categoryDrafts.set(category.key, block.plannedCategory)
+          }
+          return { ...block, id: prior.block.id, plannedCategory: undefined }
+        })
+        const first = blocks.shift()
+        primaryLegacyKey.value = undefined
+        primaryId.value = first?.id
+        primaryCategory.value = first?.plannedCategory
+        lessonTitle.value = first?.title || ''
+        setContent(first ? documentText(first.ops) : '', first?.ops ?? plainDocument(''))
+        attachments.value = first?.attachments ?? []
         editorVersion.value++
+        extraBlocks.value = blocks.map(block => ({ key: crypto.randomUUID(), block }))
       }
-      extraBlocks.value.push(...snapshot.blocks.map((block, i) => ({ key: crypto.randomUUID(), block, legacyKey: legacyKey(block, i + 1) })))
-      assignments.value.push(...snapshot.assignments.map(row => ({ ...row, attachments: row.attachments || [] })))
+      else extraBlocks.value.push(...snapshot.blocks.map(block => ({ key: crypto.randomUUID(), block })))
+      const work = snapshot.assignments.map(row => ({ ...row, attachments: row.attachments || [] }))
+      if (replace) assignments.value = work
+      else assignments.value.push(...work)
     }
-    else content.value = [content.value, snapshot.notes].filter(Boolean).join('\n\n')
-    clipboardNotice.value = 'Contenu ajouté au brouillon.'
+    else content.value = replace ? snapshot.notes : [content.value, snapshot.notes].filter(Boolean).join('\n\n')
+    clipboardNotice.value = replace ? 'Contenu remplacé dans le brouillon.' : 'Contenu ajouté au brouillon.'
   }
   catch (issue) { clipboardNotice.value = errorText(issue) }
   finally { trackTransfer(false) }
 }
+// A context-menu action uses the same recovered draft and PRONOTE read as opening the lesson.
+const copyingFromAgenda = ref(props.clipboardAction === 'copy' && !draft.conflicting.value)
+onMounted(async () => {
+  if (!props.clipboardAction || draft.conflicting.value) return
+  if (props.clipboardAction === 'copy') {
+    if (await copyContent()) {
+      emit('saved', clipboardNotice.value)
+      emit('close')
+    }
+    else copyingFromAgenda.value = false
+  }
+  else await pasteContent(props.clipboardAction === 'replace')
+})
 function finishDraft() {
   draft.finish()
   if (filePrefix) void clearDraftFiles(filePrefix).catch(() => {})
@@ -430,7 +475,7 @@ async function persist(deleting = false, exchange = false) {
 <template>
   <LatteDialog
     wide
-    :visible="true"
+    :visible="!copyingFromAgenda"
     :title="
       item
         ? kindNames[kind]
@@ -452,7 +497,7 @@ async function persist(deleting = false, exchange = false) {
   >
     <form
       class="entry-form"
-      @submit.prevent="persist()"
+      @submit.prevent="persist(false, ($event as SubmitEvent).submitter?.getAttribute('value') === 'publish')"
     >
       <div
         v-if="draft.conflicting.value"
@@ -812,26 +857,6 @@ async function persist(deleting = false, exchange = false) {
         :file-busy="fileBusy"
         @busy="trackTransfer"
       />
-      <div
-        v-if="canPublish"
-        class="journal-publication"
-      >
-        <p>
-          <strong>Cahier de textes PRONOTE</strong>
-          Publiez la séance pour que vos élèves voient son contenu et le travail à faire.
-        </p>
-        <button
-          type="button"
-          class="button"
-          :disabled="working || fileBusy || draft.conflicting.value"
-          @click="persist(false, true)"
-        >
-          <Send
-            :size="16"
-            aria-hidden="true"
-          />Publier dans PRONOTE
-        </button>
-      </div>
       <details
         v-if="(scheduled || kind === 'task') && (start || kind === 'lesson')"
         class="event-details"
@@ -900,13 +925,27 @@ async function persist(deleting = false, exchange = false) {
         >
           Abandonner le brouillon
         </button>
-        <Button
-          type="submit"
-          class="button primary"
-          :disabled="working || fileBusy || draft.conflicting.value"
-        >
-          <Check :size="17" />{{ repeats.length ? 'Ajouter ' + (repeats.length + 1) + ' ' + (kind === 'lesson' ? 'cours' : 'événements') : 'Enregistrer' }}
-        </Button>
+        <div class="save-actions">
+          <Button
+            type="submit"
+            class="button primary"
+            :disabled="working || fileBusy || draft.conflicting.value"
+          >
+            <Check :size="17" />{{ repeats.length ? 'Ajouter ' + (repeats.length + 1) + ' ' + (kind === 'lesson' ? 'cours' : 'événements') : 'Enregistrer' }}
+          </Button>
+          <button
+            v-if="canPublish"
+            type="submit"
+            value="publish"
+            class="button"
+            :disabled="working || fileBusy || draft.conflicting.value"
+          >
+            <Send
+              :size="16"
+              aria-hidden="true"
+            /><span>Enregistrer et publier dans PRONOTE</span>
+          </button>
+        </div>
       </div>
       <ActionFeedback
         :message="message"
@@ -1107,23 +1146,21 @@ async function persist(deleting = false, exchange = false) {
   }
 }
 
-.journal-publication {
-  display: grid;
-  gap: .75rem;
-  justify-items: start;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel-tint);
+.save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .5rem;
+  margin-inline-start: auto;
 
-  p {
-    margin: 0;
-    color: var(--muted);
+  .button {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
   }
 
-  strong {
-    display: block;
-    color: var(--espresso);
+  svg {
+    flex: none;
   }
 }
 

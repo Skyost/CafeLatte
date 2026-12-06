@@ -35,6 +35,13 @@ export function categoryReadState(native: NativeJournal | undefined, access: Jou
     return known ? 'stale' : rateLimited ? 'rateLimited' : 'unknown'
 }
 
+/** PRONOTE uses a zero reference or a missing value for a block with no assigned category. */
+export function journalCategoryName(reference: unknown) {
+  const category = object(value(reference))
+  const unassigned = reference == null || category?.N === '0' || category?.N === 0
+  return unassigned && (category?.L == null || category.L === '') ? 'Aucune' : category?.L
+}
+
 /** Extract metadata only when the provider response identifies the requested course. */
 export function nativeJournal(response: unknown, courseId: string): NativeJournal {
   const data = object(response)
@@ -49,10 +56,7 @@ export function nativeJournal(response: unknown, courseId: string): NativeJourna
   if (!Array.isArray(rows)) return { access }
   const categories: LessonCategory[] = []
   for (const r of rows) {
-    const row = object(r), category = object(value(row?.categorie))
-    // PRONOTE can represent an unassigned category with a zero reference and no label.
-    const unassigned = row?.categorie == null || category?.N === '0' || category?.N === 0
-    const name = unassigned && (category?.L == null || category.L === '') ? 'Aucune' : category?.L
+    const row = object(r), name = journalCategoryName(row?.categorie)
     if (typeof row?.N !== 'string' || !row.N || typeof name !== 'string') return { access }
     categories.push({
       key: lessonCategoryKey(row.N),

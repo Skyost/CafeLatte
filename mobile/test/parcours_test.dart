@@ -660,7 +660,13 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Retour').first);
     await tester.pumpAndSettle();
     await press('Atelier destinataire');
-    await press('Coller');
+    await tester.scrollUntilVisible(find.text('Coller'), 320, scrollable: find.byType(Scrollable).first);
+    check(find.text('Coller et remplacer')).findsNothing();
+    final Finder options = find.bySemanticsLabel('Options de collage').first;
+    await tester.tap(options);
+    await tester.pumpAndSettle();
+    check(find.text('Coller et remplacer')).findsOne();
+    await press('Coller à la suite');
     check(w.store.get(scope, 'target')!.data.containsKey('assignments')).isFalse;
     marker = 'autre copie';
     await messenger.handlePlatformMessage(channel.name, const StandardMethodCodec().encodeMethodCall(const MethodCall('changed')), null);
@@ -675,11 +681,38 @@ void main() {
     final List<Json> added = (data['additionalContents'] as List<dynamic>).cast<Json>();
     check(added[0]['ops']).isA<List<dynamic>>().deepEquals(source['contentOps'] as List<dynamic>);
     check(added[0]['attachments']).isA<List<dynamic>>().deepEquals([source['attachments'][0]]);
+    check(added.map((block) => block['plannedCategory']).toList()).deepEquals(['Cours', 'Travaux pratiques']);
     check(added[1].containsKey('id')).isFalse;
     final Json work = data['assignments'][0] as Json;
     check(work.containsKey('id')).isFalse;
     check(work['due']).equals('2026-12-07');
     check(data['todos']).isA<List<dynamic>>().isEmpty;
+    Future<void> longPressLesson(String name) async {
+      final Finder lesson = find.text(name).first;
+      await tester.ensureVisible(lesson);
+      await tester.longPress(lesson);
+      await tester.pumpAndSettle();
+    }
+
+    await longPressLesson('Atelier source');
+    check(tester.widget<FTile>(find.widgetWithText(FTile, 'Coller et remplacer')).enabled).equals(false);
+    await press('Copier');
+    await press('Semaine');
+    final Finder targetPeriod = find.descendant(of: find.byType(WeekAgenda), matching: find.bySemanticsLabel(RegExp('Atelier destinataire'))).first;
+    await tester.ensureVisible(targetPeriod);
+    await tester.pumpAndSettle();
+    await tester.longPress(targetPeriod);
+    await tester.pumpAndSettle();
+    await press('Coller et remplacer');
+    check(w.store.get(scope, 'target')!.data['lessonTitle']).equals('Mise en route');
+    await press('Enregistrer');
+    final Json replaced = w.store.get(scope, 'target')!.data;
+    check(replaced['lessonTitle']).equals('Les triangles');
+    check(replaced['contentId']).equals('existant');
+    check((replaced['categoryDrafts'] as Json).values.single).equals('Cours');
+    check((replaced['additionalContents'] as List<dynamic>).single['plannedCategory']).equals('Travaux pratiques');
+    check((replaced['assignments'] as List<dynamic>).length).equals(1);
+    check(replaced['start']).equals(now);
     check(tester.takeException()).isNull;
   });
 

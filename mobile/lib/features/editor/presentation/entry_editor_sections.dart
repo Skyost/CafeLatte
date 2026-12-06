@@ -3,7 +3,7 @@ part of 'entry_editor.dart';
 /// Section heading and actions for transferring contents between agenda entries.
 class _EventContentHeading extends StatelessWidget {
   /// Creates the toolbar for an editable or read-only destination.
-  const _EventContentHeading({required this.label, required this.source, required this.writable, required this.notice, required this.onCopy, required this.onPaste});
+  const _EventContentHeading({required this.label, required this.source, required this.writable, required this.notice, required this.onCopy, required this.onPaste, required this.onReplace});
 
   /// Heading of the journal or notes section.
   final String label;
@@ -22,6 +22,9 @@ class _EventContentHeading extends StatelessWidget {
 
   /// Appends to the open draft.
   final VoidCallback? onPaste;
+
+  /// Replaces the journal contents in this draft.
+  final VoidCallback? onReplace;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -47,20 +50,59 @@ class _EventContentHeading extends StatelessWidget {
                   child: Text(translations.editor.copyAction),
                 ),
                 if (writable)
-                  FTooltip(
-                    tipBuilder: (context, _) => Text(switch (source) {
-                      null => translations.editor.copyFirst,
-                      '' => translations.editor.pasteContent,
-                      final String title => translations.editor.pasteFrom(source: title),
-                    }),
-                    child: FButton(
-                      variant: FButtonVariant.ghost,
-                      size: FButtonSizeVariant.sm,
-                      mainAxisSize: MainAxisSize.min,
-                      prefix: const Icon(FLucideIcons.clipboardPaste),
-                      onPress: onPaste,
-                      child: Text(translations.editor.pasteAction),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FTooltip(
+                        tipBuilder: (context, _) => Text(switch (source) {
+                          null => translations.editor.copyFirst,
+                          '' => translations.editor.pasteContent,
+                          final String title => translations.editor.pasteFrom(source: title),
+                        }),
+                        child: FButton(
+                          variant: .ghost,
+                          size: .sm,
+                          mainAxisSize: MainAxisSize.min,
+                          prefix: const Icon(FLucideIcons.clipboardPaste),
+                          onPress: onPaste,
+                          child: Text(translations.editor.pasteAction),
+                        ),
+                      ),
+                      Container(width: 1, height: 16, color: context.palette.line),
+                      FPopoverMenu.tiles(
+                        menuAnchor: AlignmentDirectional.topEnd,
+                        childAnchor: AlignmentDirectional.bottomEnd,
+                        semanticsLabel: translations.editor.pasteOptions,
+                        menuBuilder: (_, controller, _) => [
+                          FTileGroup(
+                            children: [
+                              for (final (label, icon, action) in [
+                                (translations.editor.pasteAppend, FLucideIcons.clipboardPaste, onPaste),
+                                (translations.editor.pasteReplace, FLucideIcons.replace, onReplace),
+                              ])
+                                FTile(
+                                  prefix: Icon(icon),
+                                  title: Text(label),
+                                  enabled: action != null,
+                                  onPress: action == null
+                                      ? null
+                                      : () async {
+                                          await controller.hide();
+                                          if (context.mounted) {
+                                            action();
+                                          }
+                                        },
+                                ),
+                            ],
+                          ),
+                        ],
+                        builder: (_, controller, _) => IconAction(
+                          label: translations.editor.pasteOptions,
+                          icon: FLucideIcons.chevronDown,
+                          onPress: onPaste == null ? null : controller.toggle,
+                        ),
+                      ),
+                    ],
                   ),
               ],
             ),
@@ -514,37 +556,6 @@ class _RepeatFields extends ConsumerWidget {
   }
 }
 
-/// The invitation to publish the journal of a lesson linked to a school.
-class _PublishPanel extends StatelessWidget {
-  /// Creates the panel.
-  const _PublishPanel({required this.onPublish});
-
-  /// Saves the lesson, then publishes it in PRONOTE, or null while it cannot be done.
-  final VoidCallback? onPublish;
-
-  @override
-  Widget build(BuildContext context) => PaperPanel(
-    child: Column(
-      crossAxisAlignment: .stretch,
-      spacing: 6,
-      children: [
-        Text(
-          translations.editor.publishTitle,
-          style: TextStyle(color: context.palette.espresso, fontWeight: .w700),
-        ),
-        Text(translations.editor.publishHint, style: TextStyle(color: context.palette.muted)),
-        const SizedBox(height: 4),
-        FButton(
-          variant: FButtonVariant.outline,
-          onPress: onPublish,
-          prefix: const Icon(FLucideIcons.send),
-          child: Text(translations.school.publishToPronote),
-        ),
-      ],
-    ),
-  );
-}
-
 /// The save button, and a link to the school's PRONOTE.
 class _SaveActions extends StatelessWidget {
   /// Creates the actions.
@@ -552,6 +563,7 @@ class _SaveActions extends StatelessWidget {
     required this.enabled,
     required this.portal,
     required this.onSave,
+    required this.onPublish,
   });
 
   /// Whether saving is possible now.
@@ -563,6 +575,9 @@ class _SaveActions extends StatelessWidget {
   /// Saves the entry.
   final VoidCallback onSave;
 
+  /// Saves and publishes an editable PRONOTE lesson.
+  final VoidCallback? onPublish;
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -572,6 +587,15 @@ class _SaveActions extends StatelessWidget {
         prefix: const Icon(FLucideIcons.check),
         child: Text(translations.common.save),
       ),
+      if (onPublish != null) ...[
+        const SizedBox(height: 8),
+        FButton(
+          variant: .outline,
+          prefix: const Icon(FLucideIcons.send),
+          onPress: enabled ? onPublish : null,
+          child: Text(translations.editor.saveAndPublish, textAlign: TextAlign.center),
+        ),
+      ],
       if (portal case final Uri portal) ...[
         const SizedBox(height: 4),
         FTappable(
