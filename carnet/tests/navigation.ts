@@ -2054,6 +2054,69 @@ test('une copie vide désactive Coller même si le navigateur ne donne pas accè
   assert.equal(await paste.isDisabled(), true)
 })
 
+test('Prochaine séance lit le cahier PRONOTE avant la première ouverture et suit le filtre de classe', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ timezoneId: 'Europe/Paris' })
+  await page.clock.install({ time: new Date('2026-12-03T08:30:00+01:00') })
+  const lessons = [
+    { id: 'premier', hour: '09', group: '6e A' }, { id: 'suivant', hour: '11', group: '4e B' }
+  ].map(({ id, hour, group }) => ({
+    id, revision: 1, deleted: false,
+    data: { kind: 'lesson', title: 'Mathématiques', schoolId: 'college', group, start: '2026-12-03T' + hour + ':00:00+01:00' }
+  }))
+  const reads: string[] = []
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const req = route.request(), path = new URL(req.url()).pathname
+    let body: unknown = {}
+    if (path.endsWith('/auth/me')) body = { email: 'demo@example.invalid' }
+    if (path.endsWith('/items')) {
+      // The first page contains a later lesson. Only the complete timetable identifies the next one.
+      const after = new URL(req.url()).searchParams.get('after')
+      body = after === '0' ? { items: [lessons[1]], more: true, cursor: 1 } : { items: after === '1' ? [lessons[0]] : [], cursor: 2 }
+    }
+    if (path.endsWith('/instance')) body = { offer: { mode: 'free' } }
+    if (path.endsWith('/integrations/teacher')) {
+      body = { schools: [] }
+      if (req.method() === 'POST' && req.postDataJSON().action === 'read') {
+        const { itemId } = req.postDataJSON()
+        const lesson = lessons.find(row => row.id === itemId)!
+        const firstAttempt = !reads.includes(itemId)
+        reads.push(itemId)
+        if (itemId === 'suivant' && firstAttempt)
+          return route.fulfill({ status: 503, json: { data: { message: 'PRONOTE momentanément indisponible.' } } })
+        body = { fields: {}, item: { ...lesson, revision: 2, data: { ...lesson.data,
+          lessonTitle: itemId === 'premier' ? 'Les fractions' : 'Les triangles',
+          content: 'Construire une figure.', assignments: [{ text: 'Terminer la construction.' }],
+          attachments: [{ label: 'La figure', url: 'https://example.invalid/figure' }]
+        } } }
+      }
+    }
+    await route.fulfill({ json: body })
+  })
+  await page.goto(origin + '/carnet')
+  const card = page.getByRole('region', { name: 'Prochaine séance' })
+  await card.getByText('Les fractions', { exact: true }).first().waitFor()
+  await card.getByRole('button', { name: 'Prochaine séance' }).click()
+  await card.getByText('Construire une figure.').waitFor()
+  await card.getByText('Documents et liens').click()
+  await card.getByRole('link', { name: 'La figure' }).waitFor()
+  await card.getByText('Travail donné').click()
+  await card.getByText('Terminer la construction.').waitFor()
+  assert.equal(await page.getByRole('dialog').count(), 0)
+  await page.getByRole('link', { name: 'Écran de classe', exact: true }).click()
+  await page.getByRole('button', { name: 'Ajouter un module Prochaine séance' }).click()
+  await page.locator('.board-shell').getByText('Les fractions', { exact: true }).waitFor()
+  await page.clock.fastForward(10_000)
+  assert.deepEqual(reads, ['premier'])
+  await page.getByRole('link', { name: 'Agenda', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Classe', exact: true }).selectOption('4e B')
+  await card.getByText('PRONOTE momentanément indisponible.').waitFor()
+  await card.getByRole('button', { name: 'Relire le cahier' }).click()
+  await card.getByText('Les triangles', { exact: true }).first().waitFor()
+  assert.deepEqual(reads, ['premier', 'suivant', 'suivant'])
+})
+
 test('Prochaine séance suit la vue, montre le travail attendu et ouvre le nouveau devoir au clavier', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
@@ -2208,6 +2271,10 @@ test('les deux actualisations relisent uniquement les séances signalées et con
     if (path === '/api/integrations/teacher' && req.method() === 'POST') {
       const body = req.postDataJSON()
       assert.equal(body.action, 'read')
+      if (body.preferCalendar === true) {
+        assert.equal(body.itemId, lessons[0])
+        return route.fulfill({ json: { item: items[0], fields: {} } })
+      }
       assert.equal(body.nativeOnly, true)
       reads.push(body.itemId)
       if (reject) return route.fulfill({ status: 429, json: { data: { message: 'PRONOTE limite les lectures.' } } })

@@ -22,6 +22,7 @@ const hasLocalNotebook = ref<boolean>()
 const email = ref('')
 const erasedNotice = ref('')
 const records = ref<PlannerItem[]>([])
+const timetableLoaded = ref(false)
 const items = computed(() => visibleNotebookItems(records.value))
 const feedConnected = ref(false)
 const schoolCalendar = ref(false)
@@ -48,6 +49,34 @@ let generation = 0
 let refreshId = 0
 let itemCursor = 0
 let lastFeed = 0
+
+type LessonRead = JournalReply & { item?: PlannerItem, categoryState?: string }
+const lessonReads = new Map<string, Promise<LessonRead>>()
+let lastLessonRead: { id: string, at: number } | undefined
+
+/** Share an ongoing PRONOTE read between the agenda, the board and the lesson editor. */
+function readLesson(id: string): Promise<LessonRead> {
+  const running = lessonReads.get(id)
+  if (running) return running
+  const { check } = notebookSession()
+  const request = api<LessonRead>('integrations/teacher', 'POST', { action: 'read', itemId: id, preferCalendar: true })
+    .then((result) => {
+      check()
+      if (result.item) adoptItem(result.item)
+      lastLessonRead = { id, at: Date.now() }
+      return result
+    })
+    .finally(() => {
+      if (lessonReads.get(id) === request) lessonReads.delete(id)
+    })
+  lessonReads.set(id, request)
+  return request
+}
+
+/** Reopening a preview shortly after reading this lesson can use the copy already in the notebook. */
+async function previewLesson(id: string) {
+  if (lastLessonRead?.id !== id || Date.now() - lastLessonRead.at >= 3 * 60_000) await readLesson(id)
+}
 
 /** Extract the school portal when a provider session must be renewed. */
 export function teacherReconnectPortal(error: unknown) {
@@ -103,8 +132,11 @@ function acknowledgeError(issue: unknown) {
 }
 function clear() {
   ++generation
+  lessonReads.clear()
+  lastLessonRead = undefined
   ++refreshId
   itemCursor = 0
+  timetableLoaded.value = false
   syncError.value = undefined
   clearEventClipboard()
   mode.value = 'signed-out'
@@ -149,6 +181,7 @@ async function loadRemote() {
     itemCursor = page.cursor ?? 0
     more = page.more === true
   } while (more)
+  timetableLoaded.value = true
 }
 async function account(address: string, id?: string) {
   erasedNotice.value = ''
@@ -428,10 +461,10 @@ async function mutate(data: ItemData, id: string, base: number, deleted = false)
 /** Keep a newer copy of an entry returned by the server, such as a lesson just read from PRONOTE. */
 function adoptItem(item: PlannerItem) {
   if (mode.value !== 'account') return
-  ++refreshId
-  const current = records.value.find(x => x.id === item.id)
-  if (!current || current.revision < item.revision)
-    records.value = [...records.value.filter(x => x.id !== item.id), item]
+  // Delta pages already merge by revision. Keep their cursor and the order of simultaneous lessons.
+  const index = records.value.findIndex(row => row.id === item.id)
+  if (index < 0) records.value.push(item)
+  else if (records.value[index]!.revision < item.revision) records.value[index] = item
 }
 /** A deferred background exchange will be retried; surface failures that require attention. */
 function syncAfterSave(saved: string) {
@@ -648,9 +681,11 @@ export function useWorkspace() {
   }
   return {
     accountRequest: api,
+    readLesson,
+    previewLesson,
     notebookSession,
     reloadItems: loadRemote,
-    adoptItem,
+    timetableLoaded,
     restoreSession,
     email,
     mode,

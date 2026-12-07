@@ -198,7 +198,7 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
     }
     if (!link.device) requireDevice(link.portal)
     problem(409, 'Cette séance ne permet pas cette modification. Relisez le cahier ou ouvrez votre Espace Professeurs.')
-  }, deviceActions.includes(input.action) || ['resource', 'library'].includes(input.action) ? 15000 : 0)
+  }, deviceActions.includes(input.action) || ['resource', 'library'].includes(input.action) ? 15000 : input.action === 'read' ? 3000 : 0)
 }
 async function pairDevice(event: H3Event, email: string, input: TeacherInput) {
   let qr

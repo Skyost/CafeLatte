@@ -12,6 +12,7 @@ import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/board/data/board_photo.dart';
 import 'package:cafe_latte/features/board/domain/board_draw.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
+import 'package:cafe_latte/features/board/domain/board_lesson_provider.dart';
 import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/board/presentation/board_activities.dart';
 import 'package:cafe_latte/features/board/presentation/board_analog_clock.dart';
@@ -218,7 +219,6 @@ class _BoardPageState extends ConsumerState<BoardPage> {
       MaterialPageRoute(
         builder: (_) => _Projection(
           title: name.text,
-          entries: ref.read(workspaceProvider).entries,
           modules: modules,
           columns: columns,
           free: free,
@@ -315,7 +315,6 @@ class _BoardPageState extends ConsumerState<BoardPage> {
                       placing: free,
                       cardOpacity: cardOpacity,
                       showModuleTitles: showModuleTitles,
-                      lesson: module['type'] == 'lesson' ? lessonOfDay(ref.read(workspaceProvider).entries, clock.now()) : null,
                       onPress: () => configure(module['type'] as String, module),
                     ),
                   ),
@@ -517,11 +516,8 @@ final StreamProvider<int> _previewTick = StreamProvider.autoDispose<int>((ref) =
 String _clockTime(Json module) => DateFormat(module['showSeconds'] == true ? 'HH:mm:ss' : 'HH:mm', 'fr_FR').format(clock.now());
 
 class _ModuleChip extends ConsumerWidget {
-  const _ModuleChip({required this.module, required this.placing, required this.cardOpacity, required this.showModuleTitles, required this.lesson, required this.onPress});
+  const _ModuleChip({required this.module, required this.placing, required this.cardOpacity, required this.showModuleTitles, required this.onPress});
   final Json module;
-
-  /// Lesson shown by a lesson module.
-  final ({Entry entry, bool current})? lesson;
 
   /// Keeps the content clear of the placement handles in the corners.
   final bool placing;
@@ -535,6 +531,7 @@ class _ModuleChip extends ConsumerWidget {
     if (['clock', 'analog'].contains(module['type'])) {
       ref.watch(_previewTick);
     }
+    final BoardLessonSelection? lesson = module['type'] == 'lesson' ? ref.watch(boardLessonProvider) : null;
     final Color label = LattePalette.light.muted;
     return FTappable(
       onPress: onPress,
@@ -864,7 +861,6 @@ class _ModuleDialogState extends State<_ModuleDialog> {
 class _Projection extends StatefulWidget {
   const _Projection({
     required this.title,
-    required this.entries,
     required this.modules,
     required this.columns,
     required this.free,
@@ -876,8 +872,6 @@ class _Projection extends StatefulWidget {
   });
   final String title;
 
-  /// Notebook entries, in which the lesson of the day is looked up.
-  final List<Entry> entries;
   final List<Json> modules;
   final int columns;
 
@@ -970,7 +964,6 @@ class _ProjectionState extends State<_Projection> {
                 cardOpacity: widget.cardOpacity,
                 showModuleTitles: widget.showModuleTitles,
                 module: module,
-                lesson: module['type'] == 'lesson' ? lessonOfDay(widget.entries, clock.now()) : null,
                 seconds: seconds(module),
                 running: (running[module['id']]?.isAfter(clock.now()) ?? false) || watchSince.containsKey(module['id']),
                 onToggle: () => toggle(module),
@@ -1043,11 +1036,10 @@ class _ProjectionState extends State<_Projection> {
 }
 
 /// One projected module with a tinted surface shared with the editor.
-class _ProjectedModule extends StatelessWidget {
+class _ProjectedModule extends ConsumerWidget {
   /// Creates the card of [module].
   const _ProjectedModule({
     required this.module,
-    required this.lesson,
     required this.seconds,
     required this.cardOpacity,
     required this.showModuleTitles,
@@ -1060,9 +1052,6 @@ class _ProjectedModule extends StatelessWidget {
 
   /// Module settings.
   final Json module;
-
-  /// Lesson in progress or next, for the lesson module.
-  final ({Entry entry, bool current})? lesson;
 
   /// Seconds left on a timer, or measured by a stopwatch.
   final int seconds;
@@ -1089,7 +1078,8 @@ class _ProjectedModule extends StatelessWidget {
   final ValueChanged<Json> onChange;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final BoardLessonSelection? lesson = module['type'] == 'lesson' ? ref.watch(boardLessonProvider) : null;
     final bool timer = module['type'] == 'timer' || module['type'] == 'stopwatch';
     final Color text = LattePalette.light.ink;
     final Widget card = Container(

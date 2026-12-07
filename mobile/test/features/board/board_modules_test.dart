@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:cafe_latte/core/utils/json.dart';
@@ -7,12 +9,16 @@ import 'package:cafe_latte/features/board/presentation/board_analog_clock.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
 import 'package:cafe_latte/features/editor/presentation/entry_editor.dart';
+import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:checks/checks.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp;
 
 import '../../support/local_app.dart';
@@ -107,6 +113,70 @@ void main() {
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
     check(tester.widget<EntryEditor>(find.byType(EntryEditor)).entry?.id).equals('lesson');
+  });
+
+  testWidgets('la projection reçoit le cahier de la prochaine séance sans ouvrir la fiche', (tester) async {
+    const owner = Session(origin: 'https://college.example.invalid', email: 'prof@example.invalid', token: 'session');
+    final gate = Completer<void>();
+    final reads = <String>[];
+    final DateTime start = DateTime.now().subtract(const Duration(minutes: 5));
+    final Json data = {'kind': 'lesson', 'title': 'Mathématiques', 'schoolId': 'college', 'start': start.toIso8601String()};
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/integrations/teacher' && request.method == 'POST') {
+        final body = jsonDecode(request.body) as Json;
+        check(body['action']).equals('read');
+        reads.add(body['itemId'] as String);
+        await gate.future;
+        return http.Response(
+          jsonEncode({
+            'item': {
+              'id': 'lesson',
+              'revision': 2,
+              'deleted': false,
+              'data': {...data, 'lessonTitle': 'Les triangles', 'content': 'Tracer une hauteur.'},
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response('{}', 200);
+    });
+    addTearDown(client.close);
+    final workspace = LocalTestWorkspace(api: AgendaApi(client: client))..session = owner;
+    workspace.store
+      ..receive(owner.scope, {'id': 'lesson', 'revision': 1, 'deleted': false, 'data': data})
+      ..receive(owner.scope, {
+        'id': 'later',
+        'revision': 1,
+        'deleted': false,
+        'data': {...data, 'start': start.add(const Duration(hours: 2)).toIso8601String()},
+      })
+      ..edit(owner.scope, 'board', {
+        'kind': 'board',
+        'title': 'Ma projection',
+        'layout': {
+          'columns': 1,
+          'widgets': [
+            {'id': 'next', 'type': 'lesson'},
+          ],
+        },
+      }, expectedGeneration: null);
+    await pumpLocalApp(tester, workspace);
+    await tester.tap(find.text('Écran'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ma projection'));
+    await tester.pumpAndSettle();
+    check(reads).deepEquals(['lesson']);
+    await tester.tap(find.text('Projeter'));
+    await tester.pumpAndSettle();
+    final Future<Json> shared = workspace.readLesson(owner, 'lesson');
+    gate.complete();
+    await tester.pumpAndSettle();
+    await shared;
+    check(find.text('Les triangles').evaluate().length).equals(1);
+    check(find.text('Tracer une hauteur.').evaluate().length).equals(1);
+    check(reads).deepEquals(['lesson']);
   });
 
   testWidgets('les nouveaux modules se projettent et réagissent pendant la séance', (tester) async {

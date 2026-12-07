@@ -5,7 +5,7 @@ import { createArchive, readArchive } from '~/utils/notebook-archive'
 
 /** Course files use the same offline store, sync and portable archive as agenda documents. */
 export function useCourseLibrary() {
-  const { items, notebookSession, accountRequest, save, linkCourse, adoptItem, restoreNotebook } = useWorkspace()
+  const { items, notebookSession, accountRequest, save, linkCourse, readLesson, restoreNotebook } = useWorkspace()
   async function importLesson(lesson: PlannerItem) {
     const { local, check } = notebookSession()
     const id = await importedCourseId(lesson.id)
@@ -18,12 +18,9 @@ export function useCourseLibrary() {
       return existing
     }
     if (!local && source.data.schoolId) {
-      const result = await accountRequest<{ item?: PlannerItem }>('integrations/teacher', 'POST', { action: 'read', itemId: source.id, preferCalendar: true })
+      const result = await readLesson(source.id)
       check()
-      if (result.item) {
-        adoptItem(result.item)
-        source = result.item
-      }
+      if (result.item) source = result.item
     }
     const key = classKey(source.data)
     const level = items.value.find(row => row.data.kind === 'courseClass' && classKey(row.data) === key)

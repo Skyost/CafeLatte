@@ -76,6 +76,7 @@ const projecting = ref(false)
 const timerStates = reactive(new Map<string, { until: number } | { pausedMs: number }>())
 const watchStates = reactive(new Map<string, { since: number } | { elapsedMs: number }>())
 const lesson = computed(() => widgets.value.some(w => w.type === 'lesson') ? nextLesson(items.value, now.value) : undefined)
+useUpcomingJournal(() => lesson.value?.item)
 let tick: ReturnType<typeof setTimeout> | undefined
 function updateClock(time = Date.now()) {
   now.value = new Date(time)

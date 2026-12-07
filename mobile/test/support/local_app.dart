@@ -14,7 +14,7 @@ import 'silent_reminders.dart';
 /// A device-only notebook in memory, already open.
 class LocalTestWorkspace extends Workspace {
   /// Creates the notebook, with [reminders] or silent ones.
-  LocalTestWorkspace({ReminderScheduler? reminders}) : super(reminders: reminders ?? SilentReminderScheduler()) {
+  LocalTestWorkspace({super.api, ReminderScheduler? reminders}) : super(reminders: reminders ?? SilentReminderScheduler()) {
     store = AgendaStore(db: sqlite3.openInMemory());
     session = const Session.local();
     ready = true;

@@ -12,6 +12,8 @@ const props = defineProps<{ item: PlannerItem, current: boolean, today: Date }>(
 const emit = defineEmits<{ edit: [addHomework?: boolean], publish: [] }>()
 const { mode, items, setPreparationDone, acknowledgeError } = useWorkspace()
 const data = computed(() => props.item.data)
+const { issue: readIssue, refresh: retryRead } = useUpcomingJournal(() => props.item)
+const lessonTitle = computed(() => data.value.lessonTitle?.trim() || data.value.title)
 const dayLabel = computed(() => dateKey(data.value.start!) === dateKey(props.today)
   ? 'Aujourd’hui'
   : formatDate(data.value.start!, { weekday: 'long', day: 'numeric', month: 'long' }))
@@ -60,10 +62,11 @@ async function checkTodo(event: Event, id: string) {
     preference="cafe-latte.agenda.next-lesson-expanded"
   >
     <template #label>
-      {{ data.title }}
+      {{ lessonTitle }}
     </template>
     <template #summary>
       <span class="schedule">
+        <span v-if="lessonTitle !== data.title">{{ data.title }} ·</span>
         <span v-if="data.group">{{ data.group }}</span>
         <span
           v-if="current"
@@ -88,6 +91,19 @@ async function checkTodo(event: Event, id: string) {
       </button>
     </template>
     <div class="lesson-body">
+      <div
+        v-if="readIssue"
+        role="status"
+      >
+        <p>{{ readIssue }}</p>
+        <button
+          type="button"
+          class="text-button"
+          @click="retryRead"
+        >
+          Relire le cahier
+        </button>
+      </div>
       <div
         v-if="data.location || timetableNotice(data)"
         class="lesson-meta"

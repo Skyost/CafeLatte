@@ -5,7 +5,7 @@ import { observeEventClipboard } from '~/utils/event-clipboard'
 import { palette } from '@cafe-latte/shared/palette'
 import { isJournalBusy } from '~/utils/api-response'
 import { CircleAlert, Link2, Plus, RefreshCw } from '@lucide/vue'
-import { type JournalAccess, journalIsReadOnly } from '#shared/teacher-journal'
+import { journalIsReadOnly } from '#shared/teacher-journal'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { errorText, type Section, sectionNames, sectionPaths as paths } from '~/utils/planner'
 
@@ -18,7 +18,7 @@ const {
   refresh,
   refreshFeed,
   feedConnected,
-  adoptItem,
+  readLesson,
   restoreSession,
   checkConnection,
   connectionLost,
@@ -198,15 +198,8 @@ async function edit(item: PlannerItem, addHomework = false, clipboardAction?: Ev
   let notice = ''
   let reconnectPortal: string | undefined
   try {
-    const result = await accountRequest<{
-      journalAccess?: JournalAccess
-      journalMissing?: boolean
-      categoryState?: string
-      fields: Record<string, { state: string }>
-      item?: PlannerItem
-    }>('integrations/teacher', 'POST', { action: 'read', itemId: item.id, preferCalendar: true })
+    const result = await readLesson(item.id)
     if (mode.value !== 'account' || email.value !== owner) return
-    if (result.item) adoptItem(result.item)
     const stored = items.value.find(i => i.id === item.id) ?? item
     const readOnly = journalIsReadOnly(result.journalAccess ?? stored.data.journalAccess)
     if (!readOnly && result.journalMissing)

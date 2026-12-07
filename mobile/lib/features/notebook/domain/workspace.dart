@@ -229,8 +229,22 @@ class Workspace extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Refreshes the open lesson without fetching unrelated changes or overwriting pending edits.
-  Future<Json> readLesson(Session owner, String id) async {
+  /// Reads already started by a preview or editor in this session.
+  final Map<(Session, String), Future<Json>> _lessonReads = {};
+
+  /// Share an in-flight read when the teacher opens a lesson already loading on the board.
+  Future<Json> readLesson(Session owner, String id) {
+    final key = (owner, id);
+    return _lessonReads.putIfAbsent(
+      key,
+      () => _readLesson(owner, id).whenComplete(() {
+        _lessonReads.remove(key);
+      }),
+    );
+  }
+
+  /// Update just this lesson while preserving any edits made during the request.
+  Future<Json> _readLesson(Session owner, String id) async {
     final Json result = await api.call(
       owner.origin,
       'integrations/teacher',
