@@ -2149,6 +2149,12 @@ class AppLocalizations$signIn$fr {
   /// fr: 'Paramètres avancés'
   String get advanced => 'Paramètres avancés';
 
+  /// fr: 'Vérification anti-robot'
+  String get challenge => 'Vérification anti-robot';
+
+  /// fr: 'Impossible d’ouvrir la vérification de cette instance.'
+  String get challengeUnavailable => 'Impossible d’ouvrir la vérification de cette instance.';
+
   /// fr: 'Consultez vos e-mails'
   String get checkEmails => 'Consultez vos e-mails';
 
@@ -2987,6 +2993,8 @@ extension on AppLocalizations {
           'settings.calendars' => 'Agenda et calendriers',
           'settings.notebook' => 'Mon carnet',
           'signIn.advanced' => 'Paramètres avancés',
+          'signIn.challenge' => 'Vérification anti-robot',
+          'signIn.challengeUnavailable' => 'Impossible d’ouvrir la vérification de cette instance.',
           'signIn.checkEmails' => 'Consultez vos e-mails',
           'signIn.chooseStorage' => 'Où ranger vos fiches ?',
           'signIn.code' => 'Code temporaire',

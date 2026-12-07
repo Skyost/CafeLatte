@@ -1,5 +1,7 @@
 {
   "advanced": "Paramètres avancés",
+  "challenge": "Vérification anti-robot",
+  "challengeUnavailable": "Impossible d’ouvrir la vérification de cette instance.",
   "checkEmails": "Consultez vos e-mails",
   "chooseStorage": "Où ranger vos fiches ?",
   "code": "Code temporaire",

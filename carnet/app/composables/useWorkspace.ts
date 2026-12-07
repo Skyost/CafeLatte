@@ -288,8 +288,8 @@ function checkConnection() {
     syncError.value = undefined
   })
 }
-function requestCode(address: string) {
-  return action(() => api('auth/request', 'POST', { email: address }))
+function requestCode(address: string, challengeToken?: string) {
+  return action(() => api('auth/request', 'POST', { email: address, challengeToken }))
 }
 function verifyCode(address: string, code: string, rememberMe: boolean) {
   return action(async () => {

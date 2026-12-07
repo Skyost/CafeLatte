@@ -2375,3 +2375,40 @@ test('un enregistrement interrompu par une relecture reprend sur la version actu
   assert.equal(writes[0]?.data.title, 'Cours de géométrie plane')
   assert.equal(writes[0]?.data.lessonTitle, 'Mes figures')
 })
+
+test('le carnet attend le jeton et le compagnon reçoit uniquement la preuve de vérification', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const email = await mockSignIn(page, 'free')
+  await page.route('**/api/instance', route => route.fulfill({ json: { emailLogin: true, turnstileSiteKey: 'public', offer: { mode: 'free', available: true } } }))
+  // Stand in for the provider on this local test origin. The test drives only our own client contract.
+  await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.turnstile = {render(el, options) {
+      const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Valider le test';
+      button.onclick = () => options.callback('test-proof'); el.append(button); return 'widget';
+    }, remove() {}}`
+  }))
+  await page.goto(origin + '/connexion')
+  await page.getByLabel('Adresse e-mail').fill(email)
+  const submit = page.getByRole('button', { name: 'Recevoir un code' })
+  assert.equal(await submit.isDisabled(), true)
+  await page.getByRole('button', { name: 'Valider le test' }).click()
+  const request = page.waitForRequest(r => r.url().endsWith('/api/auth/request'))
+  await submit.click()
+  assert.deepEqual((await request).postDataJSON(), { email, challengeToken: 'test-proof' })
+  await page.getByLabel('Code de connexion').waitFor()
+  await page.addInitScript(() => {
+    Object.assign(window, {
+      CafeLatteChallenge: {
+        postMessage: (token: string) => {
+          document.title = token
+        }
+      }
+    })
+  })
+  await page.goto(origin + '/verification-mobile')
+  await page.getByRole('button', { name: 'Valider le test' }).click()
+  assert.equal(await page.title(), 'test-proof')
+})

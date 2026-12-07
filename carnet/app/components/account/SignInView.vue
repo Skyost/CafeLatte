@@ -9,6 +9,7 @@ const { purchase } = useNotebookBilling()
 const props = defineProps<{ signup?: boolean }>()
 const { mode, hasLocalNotebook, email, requestCode, verifyCode, openLocal, logout, accountRequest, busy } = useWorkspace()
 const { instance, refresh: reloadInstance, paid, status, price, period, notice } = usePublicOffer()
+const challengeToken = ref(''), challengeAttempt = ref(0)
 const rememberMe = ref(false)
 const rememberDays = computed(() => rememberedWebSessionDays(instance.value?.durations))
 const route = useRoute()
@@ -92,7 +93,14 @@ watch(
 function submit() {
   return task(async () => {
     if (!sent.value) {
-      await requestCode(address.value.trim())
+      if (instance.value?.turnstileSiteKey && !challengeToken.value) return
+      try {
+        await requestCode(address.value.trim(), challengeToken.value || undefined)
+      }
+      finally {
+        challengeToken.value = ''
+        challengeAttempt.value++
+      }
       sent.value = true
       await nextTick()
       document.querySelector<HTMLInputElement>('#login-code')?.focus()
@@ -301,9 +309,15 @@ function checkout() {
             >
             <span>Rester connecté pendant {{ durationLabel(rememberDays, 'day') }} sur mon appareil personnel</span>
           </label>
+          <LoginChallenge
+            v-if="!sent && instance?.turnstileSiteKey"
+            :key="challengeAttempt"
+            :site-key="instance.turnstileSiteKey"
+            @token="challengeToken = $event"
+          />
           <Button
             type="submit"
-            :disabled="disabled || mode === 'loading'"
+            :disabled="disabled || mode === 'loading' || (!sent && !!instance?.turnstileSiteKey && !challengeToken)"
             class="button primary"
           >
             {{ sent ? 'Vérifier le code' : 'Recevoir un code' }}<ArrowRight :size="16" />

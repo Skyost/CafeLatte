@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
       providers: config.privacy.providers.trim() || null,
       retention: config.privacy.infrastructureRetention.trim() || null
     },
+    turnstileSiteKey: config.turnstile.siteKey || null,
     emailLogin: Boolean(mailer && config.secret.length >= 32),
     emailLoginRestricted: config.access.allowedEmails.length > 0
   } satisfies PublicInstance

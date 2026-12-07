@@ -1,12 +1,16 @@
+import { checkLoginChallenge } from '../../security/turnstile'
 import { clientAddress, database } from '#platform'
 
 export default defineEventHandler(async (event) => {
   const email = normalizeEmail(event.context.input?.email)
   const mailer = codeMailer(event)
   if (!mailer) problem(503, 'L’envoi des codes reste à configurer sur ce serveur.')
+  const config = instanceConfig(event)
+  const check = await checkLoginChallenge(config.turnstile, event.context.input?.challengeToken, new URL(publicOrigin(event) || getRequestURL(event).origin).hostname)
+  if (check) problem(check.status, check.message)
   const db = await database(event)
   const now = Date.now()
-  const { loginCodeMinutes, loginRequestWindowMinutes } = instanceConfig(event).durations
+  const { loginCodeMinutes, loginRequestWindowMinutes } = config.durations
   const windowMs = loginRequestWindowMinutes * 60_000
   await limit(event, 'ip:' + clientAddress(event), 30, windowMs)
   await limit(event, 'mail:' + email, 6, windowMs)

@@ -38,6 +38,13 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[], exemptEmai
     sentryDsn: read('SENTRY_DSN'),
     /** Persistent signing and encryption secret. Keep the same value when migrating an instance. */
     secret: read('SECRET'),
+    /** Managed anti-bot check before issuing email codes. Configure both keys to enable it. */
+    turnstile: {
+      /** Public site key registered for this notebook's hostname. */
+      siteKey: read('TURNSTILE_SITE_KEY'),
+      /** Private Siteverify credential. Never expose it to clients. */
+      secretKey: read('TURNSTILE_SECRET_KEY')
+    },
     /** Account access rules shared by the web notebook and mobile companion. */
     access: {
       /** Exact email addresses allowed to sign in and synchronize. An empty list opens registration. */
@@ -143,7 +150,9 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[], exemptEmai
       /** Dedicated bearer secret for invoking the calendar maintenance endpoint. */
       cronSecret: read('CALENDAR_CRON_SECRET'),
       /** Minimum delay between two scheduled refreshes of the same calendar, in minutes. */
-      refreshMinutes: Number(read('CALENDAR_REFRESH_MINUTES') || 60)
+      refreshMinutes: Number(read('CALENDAR_REFRESH_MINUTES') || 60),
+      /** Optional five-field cron expression which refreshes due calendars from a Nitro task. Empty disables it. */
+      refreshCron: read('CALENDAR_REFRESH_CRON')
     }
   }
 }
@@ -160,6 +169,7 @@ export function defineCafeLatteConfig({ access, billing, ...overrides }: Overrid
     const config = {
       ...base,
       ...overrides,
+      turnstile: { ...base.turnstile, ...overrides.turnstile },
       operator: {
         ...base.operator,
         ...overrides.operator
@@ -216,6 +226,8 @@ export function defineCafeLatteConfig({ access, billing, ...overrides }: Overrid
       throw new Error('Le réglage trustedProxies doit être un entier entre 0 et 10.')
     if (config.cleanupCron.trim().split(/\s+/).length !== 5)
       throw new Error('Le réglage cleanupCron doit être une expression cron à cinq champs.')
+    if (config.calendar.refreshCron && config.calendar.refreshCron.trim().split(/\s+/).length !== 5)
+      throw new Error('Le réglage calendar.refreshCron doit être une expression cron à cinq champs.')
     return config
   }
 }

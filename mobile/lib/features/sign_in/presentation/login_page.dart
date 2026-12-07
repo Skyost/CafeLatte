@@ -5,6 +5,7 @@ import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/sign_in/presentation/instance_settings.dart';
+import 'package:cafe_latte/features/sign_in/presentation/login_challenge.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -75,8 +76,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           await Navigator.maybePop(context);
         }
       } else {
-        await w.api.requestCode(url, address);
-        if (mounted) {
+        final bool requested = await w.api.requestCode(
+          url,
+          address,
+          challenge: () async {
+            if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+              return null;
+            }
+            return showLoginChallenge(context, url);
+          },
+        );
+        if (mounted && requested) {
           setState(() => codeOrigin = url);
         }
       }

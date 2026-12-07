@@ -79,15 +79,23 @@ class AgendaApi {
     );
   }
 
-  /// Ask the configured instance to send a single-use login code.
-  Future<void> requestCode(String origin, String email) => call(
-    origin,
-    'auth/request',
-    method: 'POST',
-    body: {
-      'email': email,
-    },
-  );
+  /// Requests a code, opening the instance's challenge only when required. Returns false on cancellation.
+  Future<bool> requestCode(String origin, String email, {required Future<String?> Function() challenge}) async {
+    Future<Json> send([String? token]) => call(origin, 'auth/request', method: 'POST', body: {'email': email, 'challengeToken': ?token});
+    try {
+      await send();
+    } on ApiException catch (error) {
+      if (error.status != 428) {
+        rethrow;
+      }
+      final String? token = await challenge();
+      if (token == null) {
+        return false;
+      }
+      await send(token);
+    }
+    return true;
+  }
 
   /// Exchange the code for a mobile bearer session.
   Future<Session> verify(String origin, String email, String code) async {

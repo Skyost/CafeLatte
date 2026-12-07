@@ -46,6 +46,13 @@ Les majuscules et les espaces autour des adresses sont ignorés. Chaque alias do
 
 Après une modification du fichier d’environnement, redémarrez le service Node ou relancez `docker compose --env-file carnet/.env up -d`. Sur Workers, appliquez la variable au Worker. Une adresse retirée cesse de recevoir des codes et perd son accès au serveur dès la prochaine requête, y compris avec une session web ou mobile déjà ouverte. Ses fiches et les copies déjà présentes sur ses appareils sont conservées.
 
+### Protéger la demande de code
+
+La protection est facultative. Pour l’activer sur le web et le compagnon, créez un widget **Managed** pour le nom d’hôte du carnet dans [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile). Il fonctionne également sur un serveur hébergé ailleurs.
+
+Renseignez `CAFELATTE_TURNSTILE_SITE_KEY` et le secret `CAFELATTE_TURNSTILE_SECRET_KEY` sur le serveur, puis redémarrez ou redéployez le carnet. Utilisez son adresse publique dans `CAFELATTE_PUBLIC_ORIGIN`. Les champs TypeScript équivalents sont `turnstile.siteKey` et `turnstile.secretKey`. Laissez les deux vides pour désactiver la protection. Le compagnon utilise la configuration de l’instance choisie.
+
+
 ## Démarrer le serveur
 
 ### Docker Compose

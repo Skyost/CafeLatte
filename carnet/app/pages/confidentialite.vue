@@ -67,6 +67,16 @@ usePublicPageSeo({
             il limite les demandes à partir d’empreintes de l’adresse e-mail et de l’adresse IP.
             Cette protection relève de son intérêt légitime à sécuriser le serveur.
           </p>
+          <p v-if="instance?.turnstileSiteKey">
+            Pour demander un code depuis le carnet ou son compagnon, votre navigateur contacte Cloudflare Turnstile.
+            Cloudflare traite notamment votre adresse IP et des caractéristiques du navigateur pour détecter les demandes automatisées.
+            Le carnet reçoit un jeton temporaire et le vérifie avant d’envoyer le code.
+            <a
+              href="https://www.cloudflare.com/turnstile-privacy-policy/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Confidentialité de Turnstile</a>
+          </p>
           <p v-if="instance?.emailLoginRestricted">
             L’exploitant tient une liste privée des adresses autorisées. Le serveur la consulte pour envoyer
             les codes, ouvrir les sessions et autoriser la synchronisation du carnet.

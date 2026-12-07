@@ -2,6 +2,7 @@ import { defineCafeLatteConfig } from './server/config.ts'
 
 // Set instance-specific values here. Omitted fields use the environment and then application defaults.
 export default defineCafeLatteConfig({
+  // Set CAFELATTE_TURNSTILE_SITE_KEY and CAFELATTE_TURNSTILE_SECRET_KEY to protect code requests.
   // To restrict sign-in, set CAFELATTE_ALLOWED_EMAILS or uncomment these exact addresses.
   // access: {
   //   allowedEmails: ['prof@exemple.fr', 'collegue@exemple.fr']
