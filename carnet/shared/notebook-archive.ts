@@ -3,7 +3,7 @@ import { visibilitySchool } from './lesson-visibility.ts'
 
 /** Version one contains portable notebook fields and content-addressed files only. */
 const fields = [
-  'kind', 'title', 'url', 'start', 'end', 'group', 'location', 'lessonTitle', 'content',
+  'courseId', 'levelId', 'chapterId', 'kind', 'title', 'url', 'start', 'end', 'group', 'location', 'lessonTitle', 'content',
   'contentOps', 'attachments', 'additionalContents', 'assignments', 'homework', 'todos',
   'done', 'hidden', 'visibilitySchool', 'reminderMinutes', 'layout', 'lessonCategories', 'categoryOptions',
   'categoryDrafts', 'plannedCategory', 'sourceStatus', 'sourceStatusLabel'

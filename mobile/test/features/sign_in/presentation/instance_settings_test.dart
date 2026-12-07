@@ -150,11 +150,17 @@ void main() {
       await SimpleSecureStorage.initialize();
 
       final requests = <http.Request>[];
+      final Set<String> publicOrigins = {};
       final client = MockClient((request) async {
         if (request.url.host == 'calendrier.api.gouv.fr') {
           check(request.headers['Authorization']).isNull;
           check(request.url.path).equals('/jours-feries/metropole.json');
           return http.Response('{"2026-12-25":"Jour de Noël"}', 200);
+        }
+        if (request.url.path == '/api/instance') {
+          check(request.headers['Authorization']).isNull;
+          publicOrigins.add(request.url.origin);
+          return http.Response('{}', 200);
         }
         requests.add(request);
         return http.Response(switch (request.url.path) {
@@ -196,6 +202,7 @@ void main() {
       await tester.tap(find.text('Enregistrer'));
       await tester.pumpAndSettle();
       check(w.session).identicalTo(old);
+      expect(publicOrigins, {old.origin});
       check(requests.single.url.toString()).equals('${old.origin}/api/billing');
       check(requests.single.headers['Authorization']).equals('Bearer ancien');
       requests.clear();
@@ -218,6 +225,7 @@ void main() {
       await tester.tap(find.text('Se connecter'));
       await tester.pumpAndSettle();
       check(w.session?.origin).equals(custom);
+      expect(publicOrigins, {old.origin, custom});
       check(find.text('Connexion')).findsNothing();
       check(w.entries).isEmpty;
       check(w.store.get(old.scope, 'note')?.dirty).equals(true);

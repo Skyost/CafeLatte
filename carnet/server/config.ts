@@ -29,6 +29,9 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[], exemptEmai
     return typeof value === 'string' ? value : ''
   }
 
+  const annualReset = read('ANNUAL_RESET').trim().toLowerCase()
+  if (annualReset && !['true', 'false'].includes(annualReset)) throw new Error('CAFELATTE_ANNUAL_RESET doit valoir true ou false.')
+
   return {
     /** External HTTP(S) URL used for sign-in cookies, billing returns and link previews. */
     url: read('PUBLIC_ORIGIN'),
@@ -77,6 +80,8 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[], exemptEmai
       /** Actual retention periods for infrastructure logs, backups and billing records. */
       infrastructureRetention: read('INSTANCE_PRIVACY_RETENTION')
     },
+    /** Clear the previous school year's dated entries on August 30. */
+    annualReset: annualReset !== 'false',
     /** Five-field schedule shared by Nitro and the Cloudflare Cron Trigger, set at build time. */
     cleanupCron: read('CLEANUP_CRON') || '0 * * * *',
     /** Lifetimes enforced by the server and published by the public instance endpoint. */
@@ -215,6 +220,7 @@ export function defineCafeLatteConfig({ access, billing, ...overrides }: Overrid
         }
       }
     }
+    if (typeof config.annualReset !== 'boolean') throw new Error('CAFELATTE_ANNUAL_RESET doit valoir true ou false.')
     if (!mailDrivers.includes(config.email.driver)) throw new Error('Valeur invalide pour CAFELATTE_MAIL_DRIVER.')
     if (!billingModes.includes(config.billing.mode)) throw new Error('Valeur invalide pour CAFELATTE_BILLING_MODE.')
     for (const [name, value] of Object.entries(config.durations)) {

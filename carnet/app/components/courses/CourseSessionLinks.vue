@@ -1,0 +1,130 @@
+<script setup lang="ts">
+import { CalendarDays } from '@lucide/vue'
+import type { PlannerItem } from '#shared/planner'
+import { errorText, formatDate } from '~/utils/planner'
+import { fold } from '~/utils/search'
+
+const props = defineProps<{ courseId: string }>()
+const { items, linkCourse, acknowledgeError } = useWorkspace()
+const query = ref(''), limit = ref(20), busy = ref(false), error = ref('')
+const scheduled = computed(() => items.value.filter(row => row.data.kind === 'lesson' && row.data.start))
+const count = computed(() => scheduled.value.filter(row => row.data.courseId === props.courseId).length)
+const choices = computed(() => {
+  const match = fold(query.value)
+  return scheduled.value.filter(({ data }) => fold([data.lessonTitle, data.title, data.group, data.start?.slice(0, 10)].join(' ')).includes(match))
+    .sort((a, b) => Number(b.data.courseId === props.courseId) - Number(a.data.courseId === props.courseId)
+      || Date.parse(b.data.start!) - Date.parse(a.data.start!))
+})
+watch(query, () => {
+  limit.value = 20
+})
+async function toggle(row: PlannerItem, input: HTMLInputElement) {
+  const checked = input.checked
+  busy.value = true
+  error.value = ''
+  try {
+    await linkCourse(row, checked ? props.courseId : undefined)
+  }
+  catch (issue) {
+    input.checked = row.data.courseId === props.courseId
+    acknowledgeError(issue)
+    error.value = errorText(issue)
+  }
+  finally { busy.value = false }
+}
+</script>
+
+<template>
+  <details class="session-links">
+    <summary><CalendarDays :size="17" />Séances de l’agenda <small>{{ count }}</small></summary>
+    <div class="session-choices">
+      <p>Cochez les séances qui utilisent cette fiche. Leur contenu reste modifiable dans l’agenda.</p>
+      <label>Rechercher une séance<input
+        v-model="query"
+        type="search"
+        placeholder="Matière, classe ou date"
+      ></label>
+      <p
+        v-if="error"
+        class="alert"
+        role="alert"
+      >
+        {{ error }}
+      </p>
+      <p v-if="!choices.length">
+        Aucune séance correspondante.
+      </p>
+      <label
+        v-for="row in choices.slice(0, limit)"
+        :key="row.id"
+        class="session-choice"
+      >
+        <input
+          type="checkbox"
+          :checked="row.data.courseId === courseId"
+          :disabled="busy || (!!row.data.courseId && row.data.courseId !== courseId)"
+          @change="toggle(row, $event.target as HTMLInputElement)"
+        >
+        <span>{{ row.data.lessonTitle || row.data.title }}
+          <small>{{ [formatDate(row.data.start!, { dateStyle: 'medium', timeStyle: 'short' }), row.data.group, row.data.courseId && row.data.courseId !== courseId ? 'Autre fiche associée' : ''].filter(Boolean).join(' · ') }}</small>
+        </span>
+      </label>
+      <button
+        v-if="choices.length > limit"
+        type="button"
+        class="button"
+        @click="limit += 20"
+      >
+        Afficher la suite
+      </button>
+    </div>
+  </details>
+</template>
+
+<style scoped lang="scss">
+.session-links {
+  background: var(--foam);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+
+  summary {
+    cursor: pointer;
+    padding: .8rem 1rem;
+    font-weight: 600;
+
+    svg {
+      vertical-align: middle;
+      margin-inline: .4rem;
+    }
+
+    small {
+      margin-inline-start: .4rem;
+      color: var(--muted);
+    }
+  }
+}
+
+.session-choices {
+  display: grid;
+  padding: 0 1rem 1rem;
+  gap: .6rem;
+  max-height: 23rem;
+  overflow-y: auto;
+
+  p {
+    margin: 0;
+  }
+}
+
+.session-choice {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+
+  small {
+    display: block;
+    font-weight: normal;
+    color: var(--muted);
+  }
+}
+</style>

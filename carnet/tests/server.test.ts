@@ -117,7 +117,7 @@ for (const paid of [false, true])
       assert.equal(instance.privacy.diagnostics, false)
       assert.equal(instance.durations.loginCodeMinutes, 4)
       assert.equal(instance.turnstileSiteKey, null)
-      assert.deepEqual(Object.keys(instance).sort(), ['durations', 'emailLogin', 'emailLoginRestricted', 'offer', 'operator', 'privacy', 'turnstileSiteKey'])
+      assert.deepEqual(Object.keys(instance).sort(), ['annualReset', 'durations', 'emailLogin', 'emailLoginRestricted', 'offer', 'operator', 'privacy', 'turnstileSiteKey'])
       assert.ok(!JSON.stringify(instance).includes('@example.invalid'))
       if (!paid) await t.test('une adresse retirée ne reçoit plus de code et perd ses accès web et mobile', async () => {
         const email = 'enseignant+externe@example.invalid'
@@ -651,8 +651,8 @@ for (const paid of [false, true])
         assert.equal((await api('files', 'POST', { bytes }, teacher)).status, 200)
         // Client archives must never be allowed to attach an entry to a teacher account.
         archive.items[0].data.schoolId = 'foreign'
-        assert.deepEqual(await (await restore()).json(), { restored: 5 })
-        assert.deepEqual(await (await restore()).json(), { restored: 0 })
+        assert.deepEqual(await (await restore()).json(), { restored: 5, erased: 0 })
+        assert.deepEqual(await (await restore()).json(), { restored: 0, erased: 0 })
         assert.equal((await restore([archive.items[0], archive.items[0]])).status, 400)
         const list = (await (await api('items', 'GET', undefined, teacher)).json()).items
         const row = list.find((i: { id: string }) => i.id === archive.items[0].id)
@@ -660,7 +660,25 @@ for (const paid of [false, true])
         assert.equal(row.data.additionalContents[0].attachments[0].fileId, fileId)
         const path = 'items/' + row.id
         assert.equal((await api(path, 'PUT', { data: row.data, deleted: true, baseRevision: row.revision }, teacher)).status, 200)
-        assert.deepEqual(await (await restore()).json(), { restored: 1 })
+        assert.deepEqual(await (await restore()).json(), { restored: 1, erased: 0 })
+        // Neither an older backup nor an offline edit brings back an entry cleared with the previous school year.
+        const cleared = (await (await api('items', 'GET', undefined, teacher)).json()).items.find((i: { id: string }) => i.id === row.id)
+        const db = new DatabaseSync(join(dir, 'db'))
+        try {
+          db.prepare(`UPDATE items SET data='{"kind":"note","title":"Fiche effacée","annualReset":true}',deleted=1,revision=revision+1 WHERE id=?`).run(row.id)
+          db.prepare('DELETE FROM lesson_files WHERE email=? AND file_id=?').run('enseignant@example.invalid', fileId)
+        }
+        finally { db.close() }
+        assert.deepEqual(await (await restore()).json(), { restored: 0, erased: 1 })
+        const lateDelete = await api(path, 'PUT', { data: row.data, deleted: true, baseRevision: cleared.revision + 1 }, teacher)
+        assert.equal(lateDelete.status, 200)
+        const tombstone = (await lateDelete.json()).item
+        assert.equal(tombstone.revision, cleared.revision + 1)
+        assert.deepEqual(tombstone.data, { kind: 'note', title: 'Fiche effacée', annualReset: true })
+        assert.deepEqual(await (await restore([archive.items[0], { id: randomUUID(), data: { kind: 'note', title: 'À conserver' } }])).json(), { restored: 1, erased: 1 })
+        const revived = await api(path, 'PUT', { data: row.data, deleted: false, baseRevision: cleared.revision + 1 }, teacher)
+        assert.equal(revived.status, 409)
+        assert.match((await revived.json()).message, /changement d’année scolaire/)
         assert.equal((await api('items/restore', 'POST', { items: archive.items }, second)).status, 400)
       }
       assert.equal((await api('auth/logout', 'POST', {}, teacher)).status, 200)

@@ -48,15 +48,19 @@ function restore() {
   const archive = pending.value
   if (!archive) return
   return run('Restauration en cours…', async () => {
-    const count = await restoreNotebook(archive)
+    const { restored, erased } = await restoreNotebook(archive)
     pending.value = undefined
-    notice.value = 'Fiches restaurées : ' + count + '. Déjà présentes : ' + (archive.items.length - count) + '.'
+    notice.value = 'Fiches restaurées : ' + restored + '. Déjà présentes : ' + (archive.items.length - restored - erased) + '.'
+      + (erased ? ' Non restaurées car effacées à la fin de l’année scolaire : ' + erased + '.' : '')
   })
 }
 </script>
 
 <template>
-  <section class="account-card backup">
+  <section
+    id="sauvegarde"
+    class="account-card backup"
+  >
     <h2><Archive :size="20" />Sauvegarde du carnet</h2>
     <p>Emportez vos fiches, écrans de classe, liens et fichiers joints dans un fichier que vous pourrez restaurer sur un autre appareil. Les documents hébergés uniquement par PRONOTE restent accessibles via l’établissement relié.</p>
     <input

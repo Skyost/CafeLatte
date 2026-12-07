@@ -351,8 +351,8 @@ class _LessonJournalSection extends ConsumerStatefulWidget {
   /// Journal heading with its copy and paste actions.
   final Widget heading;
 
-  /// Start of the lesson, proposed as the first due date.
-  final DateTime start;
+  /// Start used for homework deadlines; reusable plans have no calendar occurrence.
+  final DateTime? start;
 
   /// Entry the documents belong to.
   final String? itemId;
@@ -642,8 +642,8 @@ class _AssignmentEditor extends StatefulWidget {
   /// Whether PRONOTE refuses edits for this lesson.
   final bool readOnly;
 
-  /// Start of the lesson, proposed as the first due date.
-  final DateTime start;
+  /// Optional agenda date used when proposing a homework deadline.
+  final DateTime? start;
 
   /// Entry the documents belong to.
   final String? itemId;
@@ -666,7 +666,7 @@ class _AssignmentEditorState extends State<_AssignmentEditor> {
   Future<void> chooseDue() async {
     final DateTime? picked = await pickDate(
       context,
-      parseDueDate(widget.task['due'] as String?) ?? widget.start,
+      parseDueDate(widget.task['due'] as String?) ?? widget.start!,
     );
     if (picked != null && mounted) {
       setState(() => widget.task['due'] = DateFormat('dd/MM/yyyy').format(picked));
@@ -696,7 +696,7 @@ class _AssignmentEditorState extends State<_AssignmentEditor> {
                   label: Text(translations.editor.assignmentText),
                   description: !readOnly || task['due'] == null ? null : Text(translations.editor.dueOn(due: dueLabel(task['due'] as String))),
                 ),
-                if (!readOnly)
+                if (!readOnly && widget.start != null)
                   FButton(
                     variant: FButtonVariant.ghost,
                     onPress: chooseDue,

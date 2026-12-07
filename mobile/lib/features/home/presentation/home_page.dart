@@ -23,8 +23,10 @@ import 'package:cafe_latte/features/agenda/presentation/agenda_filters.dart';
 import 'package:cafe_latte/features/agenda/presentation/lesson_clipboard_sheet.dart';
 import 'package:cafe_latte/features/agenda/presentation/week_agenda.dart';
 import 'package:cafe_latte/features/agenda/presentation/week_preparation_sheet.dart';
+import 'package:cafe_latte/features/backup/presentation/annual_reset_notice.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
 import 'package:cafe_latte/features/bookmarks/presentation/bookmark_list.dart';
+import 'package:cafe_latte/features/courses/presentation/course_library_view.dart';
 import 'package:cafe_latte/features/editor/domain/event_content.dart';
 import 'package:cafe_latte/features/editor/presentation/entry_editor.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
@@ -50,7 +52,7 @@ import 'package:material_ui/material_ui.dart' show DateUtils, MaterialPageRoute;
 part 'home_widgets.dart';
 
 /// Titles of the home tabs.
-final List<String> tabs = [translations.common.agenda, translations.common.memo, translations.common.classBoard, translations.home.myLinks];
+final List<String> tabs = [translations.common.agenda, translations.common.memo, translations.common.classBoard, translations.home.myLinks, translations.courses.title];
 
 /// Icons of the home tabs.
 const List<IconData> tabIcons = [
@@ -58,6 +60,7 @@ const List<IconData> tabIcons = [
   FLucideIcons.stickyNote,
   FLucideIcons.monitor,
   FLucideIcons.link2,
+  FLucideIcons.bookOpen,
 ];
 
 /// The notebook's home: agenda, notes, class screens and links.
@@ -286,6 +289,16 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     if (entry == null || !mounted) {
       return;
     }
+    if (entry.kind == 'course') {
+      setState(() => tab = 4);
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => EntryEditor(initialKind: 'course', entry: entry, day: clock.now()),
+        ),
+      );
+      return;
+    }
     if (entry.kind == 'link') {
       setState(() => tab = 3);
       return;
@@ -429,6 +442,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
       (translations.home.add, FLucideIcons.plus),
       (translations.common.newBoard, FLucideIcons.plus),
       (translations.common.addLink, FLucideIcons.link2),
+      (translations.courses.newCourse, FLucideIcons.plus),
     ][tab];
 
     /// Opens preparation for the displayed week and the active class and school.
@@ -436,6 +450,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
 
     final List<Widget> content = [
       _NoticeBanner(notes: notes),
+      if (!local && tab == 0) AnnualResetNotice(origin: w.session!.origin),
       if (tab == 0) ...[
         AgendaToolbar(
           schools: schools,
@@ -616,48 +631,53 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           for (var i = 0; i < tabs.length; i++)
             FBottomNavigationBarItem(
               icon: Icon(tabIcons[i]),
-              label: FittedBox(fit: BoxFit.scaleDown, child: Text([translations.common.agenda, translations.common.memo, translations.common.board, translations.home.links][i])),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text([translations.common.agenda, translations.common.memo, translations.common.board, translations.home.links, translations.courses.shortTitle][i]),
+              ),
             ),
         ],
       ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: w.syncing
-                ? Column(
-                    children: [
-                      const FProgress(),
-                      Expanded(
-                        child: _HomeBody(showLinks: tab == 3, bookmarks: bookmarks, children: content),
-                      ),
-                    ],
-                  )
-                : _HomeBody(showLinks: tab == 3, bookmarks: bookmarks, children: content),
-          ),
-          Positioned(
-            right: 4,
-            bottom: 16,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.palette.shadow.withValues(alpha: 0.2),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
+      child: tab == 4
+          ? const CourseLibraryView()
+          : Stack(
+              children: [
+                Positioned.fill(
+                  child: w.syncing
+                      ? Column(
+                          children: [
+                            const FProgress(),
+                            Expanded(
+                              child: _HomeBody(showLinks: tab == 3, bookmarks: bookmarks, children: content),
+                            ),
+                          ],
+                        )
+                      : _HomeBody(showLinks: tab == 3, bookmarks: bookmarks, children: content),
+                ),
+                Positioned(
+                  right: 4,
+                  bottom: 16,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: context.palette.shadow.withValues(alpha: 0.2),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: FButton(
+                      mainAxisSize: MainAxisSize.min,
+                      onPress: () => tab == 3 ? bookmarks.currentState?.change() : edit(null, day),
+                      prefix: Icon(addIcon),
+                      child: Text(addLabel),
+                    ),
                   ),
-                ],
-              ),
-              child: FButton(
-                mainAxisSize: MainAxisSize.min,
-                onPress: () => tab == 3 ? bookmarks.currentState?.change() : edit(null, day),
-                prefix: Icon(addIcon),
-                child: Text(addLabel),
-              ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }

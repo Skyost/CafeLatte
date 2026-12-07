@@ -136,6 +136,10 @@ onUnmounted(() => window.removeEventListener('keydown', openSearch))
 async function reveal(item: PlannerItem) {
   searching.value = false
   const { kind, start } = item.data
+  if (kind === 'course') {
+    await navigateTo({ path: paths.courses, query: { fiche: item.id } })
+    return
+  }
   if (kind === 'link') return go('links')
   if (kind === 'board') return go('board')
   const scheduled = ['lesson', 'meeting', 'council'].includes(kind) && start
@@ -428,6 +432,7 @@ useHead({
       >
         <Link2 :size="16" />Relier mon compte professeur pour importer mes cours
       </button>
+      <AnnualResetNotice v-if="mode === 'account'" />
       <AgendaView
         v-if="section === 'agenda'"
         ref="agenda"
@@ -442,6 +447,7 @@ useHead({
         @notes="go('notes')"
         @toggle="toggle"
       />
+      <CourseLibrary v-else-if="section === 'courses'" />
       <LibraryView
         v-else-if="section === 'notes'"
         :items="visibleItems"

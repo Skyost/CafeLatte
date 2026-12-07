@@ -60,10 +60,14 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
         if (!confirmed || !mounted) {
           return;
         }
+        final int erased = archive.erasedCount(workspace.store, session.scope);
         final int count = workspace.restoreNotebook(archive, session);
         feedback(
           context,
-          translations.backup.restored(count: count, countCount: archive.items.length - count),
+          [
+            translations.backup.restored(count: count, countCount: archive.items.length - count - erased),
+            if (erased > 0) translations.backup.restoredErased(count: erased),
+          ].join(' '),
         );
       } else {
         final Uint8List bytes = await runWithProgress(

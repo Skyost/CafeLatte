@@ -518,7 +518,9 @@ async function restoreNotebook(archive: NotebookArchive) {
   const { decodeArchiveFile } = await import('~/utils/notebook-archive')
   const rows = local ? localRows() : (await api<{ items: PlannerItem[] }>('items')).items
   const active = new Set(rows.filter(i => !i.deleted).map(i => i.id))
-  const missing = archive.items.filter(i => !active.has(i.id))
+  const cleared = new Set(rows.filter(i => i.deleted && i.data.annualReset === true).map(i => i.id))
+  const missing = archive.items.filter(i => !active.has(i.id) && !cleared.has(i.id))
+  let erased = archive.items.filter(i => cleared.has(i.id)).length
   for (const id of archiveFiles(missing)) {
     check()
     const bytes = decodeArchiveFile(archive.files[id]!)
@@ -534,13 +536,17 @@ async function restoreNotebook(archive: NotebookArchive) {
       for (const { id, data } of missing) {
         const old = current.get(id)
         if (old && !old.deleted) continue
+        if (old?.data.annualReset === true) {
+          erased++
+          continue
+        }
         current.set(id, { id, revision: (old?.revision ?? 0) + 1, deleted: false, data })
         restored++
       }
       const result = [...current.values()]
       localStorage.setItem(localKey, JSON.stringify(result))
       records.value = result
-      return restored
+      return { restored, erased }
     }
     return navigator.locks ? navigator.locks.request(localKey, merge) : merge()
   }
@@ -549,8 +555,9 @@ async function restoreNotebook(archive: NotebookArchive) {
   const encoder = new TextEncoder()
   async function send() {
     check()
-    const result = await api<{ restored: number }>('items/restore', 'POST', { items: batch })
+    const result = await api<{ restored: number, erased?: number }>('items/restore', 'POST', { items: batch })
     restored += result.restored
+    erased += result.erased ?? 0
     batch = []
     size = 0
   }
@@ -569,7 +576,7 @@ async function restoreNotebook(archive: NotebookArchive) {
       await loadRemote()
     }
   }
-  return restored
+  return { restored, erased }
 }
 
 /** Expose the shared notebook state and account-aware commands to the browser views. */
@@ -611,6 +618,8 @@ export function useWorkspace() {
     logout,
     refresh,
     save,
+    linkCourse: (lesson: PlannerItem, courseId?: string) =>
+      action(() => mutate({ ...lesson.data, courseId }, lesson.id, lesson.revision)),
     setPreparationDone,
     setLessonTypeHidden,
     saveMany,

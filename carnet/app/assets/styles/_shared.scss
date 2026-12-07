@@ -395,3 +395,25 @@
     }
   }
 }
+
+.course-form {
+  display: grid;
+  gap: 1rem;
+
+  > button {
+    justify-self: start;
+  }
+}
+
+.course-actions,
+.course-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .65rem;
+}
+
+.course-fields > label {
+  flex: 1 1 10rem;
+  min-width: 0;
+}

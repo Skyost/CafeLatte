@@ -1,3 +1,4 @@
+import { schoolYearSchedule } from '../utils/school-year'
 import type { PublicInstance } from '@cafe-latte/web/instance'
 
 export default defineEventHandler(async (event) => {
@@ -7,6 +8,7 @@ export default defineEventHandler(async (event) => {
   const mailer = codeMailer(event)
   return {
     offer: await publicOffer(event),
+    annualReset: schoolYearSchedule(Date.now(), config),
     durations: config.durations,
     operator: {
       name: config.operator.name.trim().slice(0, 200) || null,

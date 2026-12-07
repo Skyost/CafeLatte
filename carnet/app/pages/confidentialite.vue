@@ -108,9 +108,14 @@ usePublicPageSeo({
           <h2>Synchroniser les fiches et les fichiers</h2>
           <p>
             Pour fournir le carnet synchronisé, le serveur stocke vos séances, classes, devoirs, notes,
-            écrans, liens et pièces jointes pendant la vie du compte. Supprimer une fiche la masque sur vos
+            écrans, liens et pièces jointes selon les réglages de conservation de cette instance. Supprimer une fiche la masque sur vos
             appareils. Le serveur en conserve le contenu avec la marque de suppression pour synchroniser les appareils
             hors ligne. Vous pouvez demander son effacement définitif à l’exploitant.
+          </p>
+          <p v-if="instance?.annualReset?.enabled">
+            Chaque 30 août, le serveur efface les anciennes séances, réunions, conseils et tâches datées,
+            ainsi que les fichiers devenus inutilisés. La bibliothèque « Mes séances », ses documents et les autres
+            ressources permanentes restent disponibles. Vous pouvez sauvegarder votre carnet depuis « Mon compte ».
           </p>
           <p>
             Un fichier joint qui n’est plus utilisé par une fiche est effacé lors d’un nettoyage<span v-if="durations">, au plus tôt {{ durationLabel(durations.unusedFileHours, 'hour') }} après son dernier envoi</span>. L’application mobile garde une copie du carnet

@@ -10,13 +10,19 @@ import { type LessonAttachment, type TextOp, validAttachments, validDocument, we
 import { type Assignment, validAssignments } from './assignments.ts'
 
 /** Item kinds understood by both API validation and the notebook. */
-export const kinds = ['lesson', 'meeting', 'council', 'task', 'note', 'board', 'link', 'lessonVisibility'] as const
+export const kinds = ['lesson', 'meeting', 'council', 'task', 'note', 'board', 'link', 'lessonVisibility', 'course', 'courseLevel', 'courseChapter', 'courseClass'] as const
 /** Editable payload shared by the web client, mobile client and synchronization API. */
 export interface ItemData {
   /** Selects the editor, calendar behavior and validation rules. */
   kind: (typeof kinds)[number]
   /** Display title of the agenda entry or notebook item. */
   title: string
+  /** Reusable course linked to a calendar occurrence. */
+  courseId?: string
+  /** Level shared by courses, chapters and class assignments. */
+  levelId?: string
+  /** Optional chapter within the course's level. */
+  chapterId?: string
   /** Destination of a saved link. */
   url?: string
   /** Start of a scheduled item as an ISO timestamp with an explicit offset. */
@@ -116,6 +122,11 @@ export function validateItem(value: unknown): string | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return 'Fiche invalide.'
   const d = value as ItemData
   if (!kinds.includes(d.kind)) return 'Type de fiche inconnu.'
+  for (const id of [d.courseId, d.levelId, d.chapterId]) {
+    if (id !== undefined && (typeof id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)))
+      return 'Référence de classement invalide.'
+  }
+  if (['courseChapter', 'courseClass'].includes(d.kind) && !d.levelId) return 'Choisissez un niveau.'
   if (d.sourceStatusLabel !== undefined && (typeof d.sourceStatusLabel !== 'string' || d.sourceStatusLabel.length > 200))
     return 'Libellé de séance invalide.'
   if (typeof d.title !== 'string' || !d.title.trim() || d.title.length > 300)
@@ -143,6 +154,8 @@ export function validateItem(value: unknown): string | undefined {
     && (typeof d.visibilitySchool !== 'string' || d.visibilitySchool.length > 2048))
     return 'Établissement de la règle de masquage invalide.'
   if (d.assignments !== undefined && !validAssignments(d.assignments)) return 'Liste des devoirs invalide.'
+  if (d.kind === 'course' && [d, ...(d.additionalContents ?? []), ...(d.assignments ?? [])].some(part =>
+    part.attachments?.some(file => file.providerName || file.libraryId))) return 'Copiez les documents PRONOTE dans le carnet avant de conserver cette fiche de séance.'
   for (const k of ['start', 'end'] as const) {
     if (
       d[k] != null

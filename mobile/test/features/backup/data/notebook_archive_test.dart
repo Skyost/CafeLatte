@@ -44,7 +44,49 @@ void main() {
     );
     check(archive.restore(db, 'autre')).equals(1);
     check(db.get('autre', next.id)!.deleted).isFalse;
+    final Entry current = db.get('autre', next.id)!;
+    db.edit(
+      'autre',
+      next.id,
+      {'kind': 'note', 'title': 'Fiche effacée', 'annualReset': true},
+      expectedGeneration: current.generation,
+      deleted: true,
+    );
+    check(archive.erasedCount(db, 'autre')).equals(1);
+    check(archive.restore(db, 'autre')).equals(0);
+    check(db.get('autre', next.id)!.deleted).isTrue;
   });
+  for (final fromUpload in [false, true]) {
+    test('une suppression en attente conserve l’effacement annuel reçu par ${fromUpload ? 'accusé de réception' : 'synchronisation'}', () {
+      final db = AgendaStore(db: sqlite3.openInMemory());
+      addTearDown(db.db.close);
+      final archive = NotebookArchive.read(fixture);
+      final Json lesson = archive.items.first;
+      final id = lesson['id'] as String;
+      db.receive('compte', {...lesson, 'revision': 1, 'deleted': false});
+      final Entry local = db.get('compte', id)!;
+      db.edit('compte', id, local.data, deleted: true, expectedGeneration: local.generation);
+      final Json cleared = {
+        'id': id,
+        'revision': 2,
+        'deleted': true,
+        'data': {'kind': 'note', 'title': 'Fiche effacée', 'annualReset': true},
+      };
+      if (fromUpload) {
+        db.acknowledge('compte', db.get('compte', id)!, cleared);
+      } else {
+        db.receive('compte', cleared);
+      }
+
+      check(archive.erasedCount(db, 'compte')).equals(1);
+      check(archive.restore(db, 'compte')).equals(archive.items.length - 1);
+      final Entry after = db.get('compte', id)!;
+      check(after.deleted).isTrue;
+      check(after.dirty).isFalse;
+      check(after.data).deepEquals(cleared['data'] as Json);
+      check(db.fileBytes('compte', archive.files.keys.single)).isNull;
+    });
+  }
   test('une archive altérée, incomplète ou en double est rejetée avant la restauration', () {
     for (final alter in <void Function(Json)>[
       (raw) => raw['version'] = 9,

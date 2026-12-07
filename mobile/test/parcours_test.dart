@@ -478,7 +478,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      check(find.byType(FBottomNavigationBarItem)).findsExactly(4);
+      check(find.byType(FBottomNavigationBarItem)).findsExactly(5);
+      check(find.text('Séances')).findsOne();
       check(find.text('Liens')).findsOne();
       check(find.text('Cahier')).findsNothing();
       check(find.text('Matinée')).findsOne();

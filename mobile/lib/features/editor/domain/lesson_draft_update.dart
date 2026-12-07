@@ -18,6 +18,7 @@ import 'package:collection/collection.dart';
     content,
     homework,
     ['todos'],
+    ['courseId'],
     ['hidden'],
     ['reminderMinutes'],
   ]) {

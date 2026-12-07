@@ -257,9 +257,9 @@ class Workspace extends ChangeNotifier {
   }
 
   /// Snapshot the current device notebook, fetching uncached account files on demand.
-  Future<Uint8List> exportNotebook() async {
+  Future<Uint8List> exportNotebook([List<Entry>? selection]) async {
     final Session active = session!;
-    final Uint8List bytes = await NotebookArchive.export(entries, (id) async {
+    final Uint8List bytes = await NotebookArchive.export(selection ?? entries, (id) async {
       final Uint8List? cached = store.fileBytes(active.scope, id);
       if (cached != null) {
         return cached;

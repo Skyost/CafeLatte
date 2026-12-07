@@ -1,3 +1,4 @@
+import { deleteDiscardedFiles, pruneUnreferencedFiles } from './file-retention'
 import { fileStore } from '#platform'
 import type { H3Event } from 'h3'
 import type { Database } from './platform-types'
@@ -9,18 +10,9 @@ export const lessonFileLimit = 8 * 1024 * 1024
 
 /** Allow time for the client to save the item referencing an uploaded file. */
 export async function pruneLessonFiles(event: Context, db: Database, now: number, unusedFileHours: number, email?: string) {
-  const removed = await db.rows<{ object_key: string }>(
-    `DELETE FROM lesson_files WHERE created<? ${email ? 'AND email=?' : ''} AND NOT EXISTS (
-    SELECT 1 FROM items i, json_each(i.data,'$.attachments') a
-    WHERE i.email=lesson_files.email AND i.deleted=0 AND json_extract(a.value,'$.fileId')=lesson_files.file_id) AND NOT EXISTS (
-    SELECT 1 FROM items i, json_each(json_array(json_extract(i.data,'$.additionalContents'),json_extract(i.data,'$.assignments'))) lists, json_each(lists.value) b, json_each(b.value,'$.attachments') a
-    WHERE i.email=lesson_files.email AND i.deleted=0 AND json_extract(a.value,'$.fileId')=lesson_files.file_id)
-    RETURNING object_key`,
-    now - unusedFileHours * 3_600_000,
-    ...(email ? [email] : [])
-  )
-  // Each stored object has its own key, so a file uploaded again meanwhile keeps a different one.
-  if (removed.length) await fileStore(event).delete(removed.map(row => row.object_key))
+  await pruneUnreferencedFiles(db, now, unusedFileHours, email)
+  // A teacher's upload never waits on, or fails because of, the storage of other files.
+  if (!email) await deleteDiscardedFiles(db, keys => fileStore(event).delete(keys))
 }
 
 /**

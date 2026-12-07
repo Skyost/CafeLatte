@@ -52,6 +52,7 @@ class AppLocalizations with BaseTranslations<AppLocale, AppLocalizations> {
   late final AppLocalizations$bookmarks$fr bookmarks = AppLocalizations$bookmarks$fr.internal(_root);
   late final AppLocalizations$common$fr common = AppLocalizations$common$fr.internal(_root);
   late final AppLocalizations$core$fr core = AppLocalizations$core$fr.internal(_root);
+  late final AppLocalizations$courses$fr courses = AppLocalizations$courses$fr.internal(_root);
   late final AppLocalizations$deviceCalendar$fr deviceCalendar = AppLocalizations$deviceCalendar$fr.internal(_root);
   late final AppLocalizations$editor$fr editor = AppLocalizations$editor$fr.internal(_root);
   late final AppLocalizations$holidays$fr holidays = AppLocalizations$holidays$fr.internal(_root);
@@ -337,6 +338,9 @@ class AppLocalizations$backup$fr {
 
   /// fr: 'Fiches restaurées : {count}. Déjà présentes : {countCount}.'
   String restored({required Object count, required Object countCount}) => 'Fiches restaurées : ${count}. Déjà présentes : ${countCount}.';
+
+  /// fr: 'Non restaurées car effacées à la fin de l’année scolaire : {count}.'
+  String restoredErased({required Object count}) => 'Non restaurées car effacées à la fin de l’année scolaire : ${count}.';
 
   /// fr: 'Sauvegarder'
   String get save => 'Sauvegarder';
@@ -908,6 +912,153 @@ class AppLocalizations$core$fr {
   /// fr: 'En cas d’erreur, cette version mobile envoie un rapport technique à {host}, y compris en mode local. Le contenu du carnet et les identifiants en sont exclus.'
   String diagnosticsEnabled({required Object host}) =>
       'En cas d’erreur, cette version mobile envoie un rapport technique à ${host}, y compris en mode local. Le contenu du carnet et les identifiants en sont exclus.';
+}
+
+// Path: courses
+class AppLocalizations$courses$fr {
+  AppLocalizations$courses$fr.internal(this._root);
+
+  final AppLocalizations _root; // ignore: unused_field
+
+  // Translations
+
+  /// fr: 'Mes séances'
+  String get title => 'Mes séances';
+
+  /// fr: 'Nouvelle séance'
+  String get newCourse => 'Nouvelle séance';
+
+  /// fr: 'Fiche de séance'
+  String get editCourse => 'Fiche de séance';
+
+  /// fr: 'Intitulé de la séance'
+  String get courseTitle => 'Intitulé de la séance';
+
+  /// fr: 'Séances'
+  String get shortTitle => 'Séances';
+
+  /// fr: 'Séances de l’agenda'
+  String get sessionLinks => 'Séances de l’agenda';
+
+  /// fr: 'Autre fiche associée'
+  String get otherCourse => 'Autre fiche associée';
+
+  /// fr: 'Cochez les séances qui utilisent cette fiche. Leur contenu reste modifiable dans l’agenda.'
+  String get linkHint => 'Cochez les séances qui utilisent cette fiche. Leur contenu reste modifiable dans l’agenda.';
+
+  /// fr: 'Niveau'
+  String get level => 'Niveau';
+
+  /// fr: 'Chapitre'
+  String get chapter => 'Chapitre';
+
+  /// fr: 'Niveaux'
+  String get levels => 'Niveaux';
+
+  /// fr: 'Chapitres'
+  String get chapters => 'Chapitres';
+
+  /// fr: 'Classes'
+  String get classes => 'Classes';
+
+  /// fr: 'Tous les niveaux'
+  String get all => 'Tous les niveaux';
+
+  /// fr: 'Non classé'
+  String get unclassified => 'Non classé';
+
+  /// fr: 'Sans chapitre'
+  String get noChapter => 'Sans chapitre';
+
+  /// fr: 'Classement'
+  String get organization => 'Classement';
+
+  /// fr: 'Depuis l’agenda'
+  String get fromAgenda => 'Depuis l’agenda';
+
+  /// fr: 'Importer une séance'
+  String get chooseLesson => 'Importer une séance';
+
+  /// fr: 'Matière, classe ou date'
+  String get searchLessons => 'Matière, classe ou date';
+
+  /// fr: 'Déjà reliée'
+  String get linked => 'Déjà reliée';
+
+  /// fr: 'Ajouter le contenu de la fiche au cahier'
+  String get useContent => 'Ajouter le contenu de la fiche au cahier';
+
+  /// fr: 'Fiche dans Mes séances'
+  String get link => 'Fiche dans Mes séances';
+
+  /// fr: 'Aucune fiche liée'
+  String get noLink => 'Aucune fiche liée';
+
+  /// fr: 'Exporter les fiches avec leurs fichiers'
+  String get archive => 'Exporter les fiches avec leurs fichiers';
+
+  /// fr: 'Importer un export de séances'
+  String get importArchive => 'Importer un export de séances';
+
+  /// fr: 'Exporter la progression en PDF'
+  String get pdf => 'Exporter la progression en PDF';
+
+  /// fr: 'Progression pédagogique'
+  String get progression => 'Progression pédagogique';
+
+  /// fr: 'Aucune fiche dans ce classement.'
+  String get empty => 'Aucune fiche dans ce classement.';
+
+  /// fr: 'Créez une fiche ou importez une séance de votre agenda.'
+  String get emptyHint => 'Créez une fiche ou importez une séance de votre agenda.';
+
+  /// fr: 'Les classes de vos séances apparaîtront ici.'
+  String get emptyClasses => 'Les classes de vos séances apparaîtront ici.';
+
+  /// fr: 'Aucune séance correspondante.'
+  String get emptyLessons => 'Aucune séance correspondante.';
+
+  /// fr: '{count} élément(s) importé(s). Les éléments déjà présents ont été conservés.'
+  String imported({required Object count}) => '${count} élément(s) importé(s). Les éléments déjà présents ont été conservés.';
+
+  /// fr: 'Copie de la séance et de ses documents…'
+  String get importing => 'Copie de la séance et de ses documents…';
+
+  /// fr: 'Choisissez un export de Mes séances.'
+  String get onlyLibrary => 'Choisissez un export de Mes séances.';
+
+  /// fr: 'Nom'
+  String get name => 'Nom';
+
+  /// fr: 'Nouveau niveau'
+  String get newLevel => 'Nouveau niveau';
+
+  /// fr: 'Nouveau chapitre'
+  String get newChapter => 'Nouveau chapitre';
+
+  /// fr: 'Renommer'
+  String get rename => 'Renommer';
+
+  /// fr: 'Ce nom existe déjà.'
+  String get duplicate => 'Ce nom existe déjà.';
+
+  /// fr: 'Réattribuez d’abord les éléments qui utilisent ce classement.'
+  String get inUse => 'Réattribuez d’abord les éléments qui utilisent ce classement.';
+
+  /// fr: 'Déliez les séances associées depuis l’agenda avant de retirer cette fiche.'
+  String get linkedCourse => 'Déliez les séances associées depuis l’agenda avant de retirer cette fiche.';
+
+  /// fr: 'Supprimer'
+  String get delete => 'Supprimer';
+
+  /// fr: 'Pensez à sauvegarder votre année'
+  String get summer => 'Pensez à sauvegarder votre année';
+
+  /// fr: 'Le {date}, les séances et tâches datées de l’année écoulée seront effacées. Vos fiches de séance et leurs documents seront conservés.'
+  String summerHint({required Object date}) => 'Le ${date}, les séances et tâches datées de l’année écoulée seront effacées. Vos fiches de séance et leurs documents seront conservés.';
+
+  /// fr: 'Afficher la suite'
+  String get more => 'Afficher la suite';
 }
 
 // Path: deviceCalendar
@@ -2410,6 +2561,7 @@ extension on AppLocalizations {
           }) => '${itemsCount} fiche(s) et ${filesCount} fichier(s). Les fiches manquantes ou supprimées seront restaurées. Les fiches présentes garderont leur contenu actuel.',
           'backup.restoreTitle' => 'Restaurer dans ce carnet ?',
           'backup.restored' => ({required Object count, required Object countCount}) => 'Fiches restaurées : ${count}. Déjà présentes : ${countCount}.',
+          'backup.restoredErased' => ({required Object count}) => 'Non restaurées car effacées à la fin de l’année scolaire : ${count}.',
           'backup.save' => 'Sauvegarder',
           'backup.title' => 'Sauvegarde du carnet',
           'backup.unsupportedFormat' => 'Ce format de sauvegarde Café Latte n’est pas pris en charge.',
@@ -2598,6 +2750,52 @@ extension on AppLocalizations {
           'core.diagnosticsEnabled' => ({
             required Object host,
           }) => 'En cas d’erreur, cette version mobile envoie un rapport technique à ${host}, y compris en mode local. Le contenu du carnet et les identifiants en sont exclus.',
+          'courses.title' => 'Mes séances',
+          'courses.newCourse' => 'Nouvelle séance',
+          'courses.editCourse' => 'Fiche de séance',
+          'courses.courseTitle' => 'Intitulé de la séance',
+          'courses.shortTitle' => 'Séances',
+          'courses.sessionLinks' => 'Séances de l’agenda',
+          'courses.otherCourse' => 'Autre fiche associée',
+          'courses.linkHint' => 'Cochez les séances qui utilisent cette fiche. Leur contenu reste modifiable dans l’agenda.',
+          'courses.level' => 'Niveau',
+          'courses.chapter' => 'Chapitre',
+          'courses.levels' => 'Niveaux',
+          'courses.chapters' => 'Chapitres',
+          'courses.classes' => 'Classes',
+          'courses.all' => 'Tous les niveaux',
+          'courses.unclassified' => 'Non classé',
+          'courses.noChapter' => 'Sans chapitre',
+          'courses.organization' => 'Classement',
+          'courses.fromAgenda' => 'Depuis l’agenda',
+          'courses.chooseLesson' => 'Importer une séance',
+          'courses.searchLessons' => 'Matière, classe ou date',
+          'courses.linked' => 'Déjà reliée',
+          'courses.useContent' => 'Ajouter le contenu de la fiche au cahier',
+          'courses.link' => 'Fiche dans Mes séances',
+          'courses.noLink' => 'Aucune fiche liée',
+          'courses.archive' => 'Exporter les fiches avec leurs fichiers',
+          'courses.importArchive' => 'Importer un export de séances',
+          'courses.pdf' => 'Exporter la progression en PDF',
+          'courses.progression' => 'Progression pédagogique',
+          'courses.empty' => 'Aucune fiche dans ce classement.',
+          'courses.emptyHint' => 'Créez une fiche ou importez une séance de votre agenda.',
+          'courses.emptyClasses' => 'Les classes de vos séances apparaîtront ici.',
+          'courses.emptyLessons' => 'Aucune séance correspondante.',
+          'courses.imported' => ({required Object count}) => '${count} élément(s) importé(s). Les éléments déjà présents ont été conservés.',
+          'courses.importing' => 'Copie de la séance et de ses documents…',
+          'courses.onlyLibrary' => 'Choisissez un export de Mes séances.',
+          'courses.name' => 'Nom',
+          'courses.newLevel' => 'Nouveau niveau',
+          'courses.newChapter' => 'Nouveau chapitre',
+          'courses.rename' => 'Renommer',
+          'courses.duplicate' => 'Ce nom existe déjà.',
+          'courses.inUse' => 'Réattribuez d’abord les éléments qui utilisent ce classement.',
+          'courses.linkedCourse' => 'Déliez les séances associées depuis l’agenda avant de retirer cette fiche.',
+          'courses.delete' => 'Supprimer',
+          'courses.summer' => 'Pensez à sauvegarder votre année',
+          'courses.summerHint' => ({required Object date}) => 'Le ${date}, les séances et tâches datées de l’année écoulée seront effacées. Vos fiches de séance et leurs documents seront conservés.',
+          'courses.more' => 'Afficher la suite',
           'deviceCalendar.allTypes' => 'Tous les types',
           'deviceCalendar.apply' => 'Appliquer',
           'deviceCalendar.calendarFailed' => 'Le calendrier du téléphone n’a pas pu être mis à jour. Réessayez pour terminer la synchronisation.',
@@ -2822,6 +3020,9 @@ extension on AppLocalizations {
           'home.emptyBoardsHint' => 'Composez un écran avec une consigne, une horloge ou un minuteur.',
           'home.emptyDay' => 'La journée est libre',
           'home.emptyDayHint' => 'Ajoutez un cours ou un événement à votre agenda.',
+          _ => null,
+        } ??
+        switch (path) {
           'home.emptyFilteredHint' => 'Choisissez une autre date ou une autre classe.',
           'home.emptyGroup' => 'Aucune séance pour cette classe',
           'home.emptyHistory' => 'Aucune séance dans l’historique',
@@ -2877,9 +3078,6 @@ extension on AppLocalizations {
           'notebook.incompleteTransfer' => 'Le transfert du fichier est incomplet.',
           'notebook.invalidOrigin' => 'Indiquez l’adresse HTTP ou HTTPS de votre serveur, sans chemin.',
           'notebook.itemUnavailable' => 'Cet élément n’est plus disponible.',
-          _ => null,
-        } ??
-        switch (path) {
           'notebook.lessonChanged' => 'La séance a changé. Comparez les nouvelles versions.',
           'notebook.localFailed' => 'Le carnet local n’a pas pu être ouvert.',
           'notebook.note' => 'Note',

@@ -25,6 +25,8 @@ export interface PublicInstance {
   emailLoginRestricted: boolean
   /** Free access or currently configured hosted subscription. */
   offer: PublicOffer
+  /** Annual agenda retention and upcoming summer reminder, when the server supports them. */
+  annualReset?: { enabled: boolean, noticeDate: string | null }
   /** Who runs this instance, shown in the privacy policy and the terms of use. */
   operator: {
     name: string | null

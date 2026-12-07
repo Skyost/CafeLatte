@@ -1,6 +1,7 @@
 /** Public names and destinations shared by the notebook and its illustrative navigation. */
 export const sectionNames = {
   agenda: 'Agenda',
+  courses: 'Mes séances',
   notes: 'Pense-bête',
   board: 'Écran de classe',
   links: 'Mes liens',
@@ -10,6 +11,7 @@ export const sectionNames = {
 export type Section = keyof typeof sectionNames
 export const sectionPaths: Record<Section, string> = {
   agenda: '/carnet',
+  courses: '/carnet/seances',
   notes: '/carnet/notes',
   board: '/carnet/ecran',
   links: '/carnet/liens',
@@ -18,6 +20,10 @@ export const sectionPaths: Record<Section, string> = {
 }
 
 export const kindNames = {
+  course: 'Fiche de séance',
+  courseLevel: 'Niveau',
+  courseChapter: 'Chapitre',
+  courseClass: 'Classe',
   lessonVisibility: 'Règle de masquage',
   link: 'Lien',
   lesson: 'Cours',

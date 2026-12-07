@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays, Link2, Monitor, School, StickyNote } from '@lucide/vue'
+import { BookOpen, CalendarDays, Link2, Monitor, School, StickyNote } from '@lucide/vue'
 import { NuxtLink } from '#components'
 import { sectionNames, sectionPaths, type Section } from '@cafe-latte/web/notebook'
 
@@ -8,6 +8,7 @@ defineProps<{ illustration?: Section }>()
 const emit = defineEmits<{ navigate: [] }>()
 const links = [
   { id: 'agenda', icon: CalendarDays },
+  { id: 'courses', icon: BookOpen },
   { id: 'notes', icon: StickyNote },
   { id: 'board', icon: Monitor },
   { id: 'links', icon: Link2 },

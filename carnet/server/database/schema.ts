@@ -199,5 +199,23 @@ CREATE INDEX lesson_files_created ON lesson_files(created);
 CREATE TABLE teacher_device_leases (
   email TEXT NOT NULL, portal TEXT NOT NULL, nonce TEXT NOT NULL, expires INTEGER NOT NULL, PRIMARY KEY(email,portal)
 );
+` },
+  { name: '0019_school_year.sql', sql: `CREATE TABLE school_year_reset (
+  id INTEGER PRIMARY KEY CHECK(id=1), due TEXT NOT NULL, last_cutoff TEXT
+);
+CREATE INDEX items_school_year_end ON items(julianday(coalesce(json_extract(data,'$.end'),json_extract(data,'$.start'))))
+WHERE json_extract(data,'$.kind') IN ('lesson','meeting','council','task');
+CREATE TABLE discarded_files (object_key TEXT PRIMARY KEY);
+CREATE TRIGGER queue_discarded_file AFTER DELETE ON lesson_files BEGIN
+  INSERT OR IGNORE INTO discarded_files(object_key) VALUES(OLD.object_key);
+END;
+CREATE TRIGGER clear_annual_journal AFTER UPDATE ON items
+WHEN NEW.deleted=1 AND json_extract(NEW.data,'$.annualReset')=1 BEGIN
+  DELETE FROM journal_links WHERE email=NEW.email AND item_id=NEW.id;
+  DELETE FROM journal_pairs WHERE email=NEW.email AND item_id=NEW.id;
+  DELETE FROM teacher_course_pairs WHERE email=NEW.email AND item_id=NEW.id;
+  DELETE FROM teacher_pending WHERE email=NEW.email AND item_id=NEW.id;
+  DELETE FROM feed_aliases WHERE email=NEW.email AND item_id=NEW.id;
+END;
 ` }
 ] as const

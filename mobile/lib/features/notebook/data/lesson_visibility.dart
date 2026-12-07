@@ -11,8 +11,11 @@ String visibilitySchool(Json data) => [data['schoolPortal'], data['schoolId'], d
 String lessonTypeKey(Json data) => jsonEncode([visibilitySchool(data), (data['title'] as String).trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ')]);
 
 /// Reproduces the notebook's source UUID so concurrent clients address the same rule.
-String visibilityRuleId(Json lesson) {
-  final List<int> bytes = sha256.convert(utf8.encode('cafe-latte:ical:lesson-visibility:${lessonTypeKey(lesson)}')).bytes.take(16).toList();
+String visibilityRuleId(Json lesson) => notebookSourceId('lesson-visibility:${lessonTypeKey(lesson)}');
+
+/// Deterministic identity for imports and class mappings, shared with the web client.
+String notebookSourceId(String key) {
+  final List<int> bytes = sha256.convert(utf8.encode('cafe-latte:ical:$key')).bytes.take(16).toList();
   bytes[6] = bytes[6] & 15 | 128;
   bytes[8] = bytes[8] & 63 | 128;
   final String hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();

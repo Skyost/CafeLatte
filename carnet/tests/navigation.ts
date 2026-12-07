@@ -7,6 +7,7 @@ import { lessonCategoryKey } from '../shared/lesson-categories.ts'
 
 const origin = process.env.CAFELATTE_TEST_ORIGIN || 'http://localhost:3000'
 const pages = [
+  ['Mes séances', '/carnet/seances'],
   ['Pense-bête', '/carnet/notes'],
   ['Écran de classe', '/carnet/ecran'],
   ['Mes liens', '/carnet/liens'],
@@ -1351,6 +1352,42 @@ test('une sauvegarde mobile se restaure en local et se télécharge avec ses doc
   assert.deepEqual(copy, archive)
 })
 
+test('la restauration ignore les fichiers des séances effacées en fin d’année', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const buffer = await readFile(new URL('../../packages/shared/fixtures/notebook-v1.json', import.meta.url))
+  const archive = JSON.parse(buffer.toString())
+  const cleared = { id: archive.items[0].id, revision: 3, deleted: true, data: { kind: 'note', title: 'Fiche effacée', annualReset: true } }
+  let uploads = 0
+  let ids: string[] = []
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/files') {
+      uploads++
+      return route.fulfill({ status: 503, json: {} })
+    }
+    if (path === '/api/items/restore') {
+      ids = route.request().postDataJSON().items.map((item: { id: string }) => item.id)
+      return route.fulfill({ json: { restored: ids.length, erased: 0 } })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' },
+      '/api/items': { items: [cleared] },
+      '/api/integrations/teacher': { schools: [] },
+      '/api/billing': { enabled: false }
+    }
+    await route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet/compte')
+  const panel = page.locator('#sauvegarde')
+  await panel.locator('input[type=file]').setInputFiles({ name: 'archive.json', mimeType: 'application/json', buffer })
+  await panel.getByRole('button', { name: 'Restaurer dans ce carnet' }).click()
+  await panel.getByRole('status').filter({ hasText: 'Fiches restaurées : 4. Déjà présentes : 0. Non restaurées car effacées à la fin de l’année scolaire : 1.' }).waitFor()
+  assert.deepEqual(ids, archive.items.slice(1).map((item: { id: string }) => item.id))
+  assert.equal(uploads, 0)
+})
+
 test('le fichier d’un brouillon est repris puis transféré à l’enregistrement', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
@@ -2469,4 +2506,42 @@ test('le carnet attend le jeton et le compagnon reçoit uniquement la preuve de 
   await page.goto(origin + '/verification-mobile')
   await page.getByRole('button', { name: 'Valider le test' }).click()
   assert.equal(await page.title(), 'test-proof')
+})
+
+test('une fiche sans date peut être associée à deux classes et conservée après retrait des séances', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.addInitScript(() => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    if (localStorage.getItem('cafe-latte.local.v1')) return
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify(['6e A', '6e B'].map(group => ({
+      id: crypto.randomUUID(), revision: 1, deleted: false,
+      data: { kind: 'lesson', title: 'Mathématiques', group, start: '2027-01-11T08:00:00Z' }
+    }))))
+  })
+  await page.goto(origin + '/carnet/seances')
+  await page.getByText('Aucune fiche dans ce classement.').waitFor()
+  await page.getByRole('button', { name: 'Nouvelle séance' }).click()
+  await page.getByLabel('Intitulé de la séance').fill('Fractions')
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  const open = page.getByRole('button', { name: /Fractions/ })
+  await open.click()
+  await page.locator('.session-links summary').click()
+  const count = page.locator('.session-links summary small')
+  for (const [index, group] of ['6e A', '6e B'].entries()) {
+    await page.getByRole('checkbox', { name: new RegExp(group) }).click()
+    await count.filter({ hasText: String(index + 1) }).waitFor()
+  }
+  await page.reload()
+  await open.click()
+  await page.locator('.session-links summary').click()
+  assert.equal(await page.locator('.session-choice input:checked').count(), 2)
+  for (const [index, group] of ['6e A', '6e B'].entries()) {
+    await page.getByRole('checkbox', { name: new RegExp(group) }).click()
+    await count.filter({ hasText: String(1 - index) }).waitFor()
+  }
+  await page.getByRole('button', { name: 'Fermer', exact: true }).click()
+  await page.getByRole('button', { name: 'Fractions', exact: true }).waitFor()
+  assert.equal(await page.locator('.course-shelf time').count(), 0)
 })

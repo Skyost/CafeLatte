@@ -80,6 +80,11 @@ export async function applyTeacherFeed(
   window = calendarWindow()
 ) {
   const db = await database(event)
+  const [reset] = await db.rows<{ last_cutoff: string | null }>('SELECT last_cutoff FROM school_year_reset WHERE id=1')
+  if (reset?.last_cutoff) {
+    const cutoff = Date.parse(reset.last_cutoff)
+    imported = imported.filter(entry => Date.parse(entry.data.end || entry.data.start!) >= cutoff)
+  }
   const originalIds = new Set(imported.map(i => i.id))
   const saved = (await listItems(db, email)).filter(
     i =>
@@ -124,8 +129,9 @@ export async function applyTeacherFeed(
       })
     else
       changes.push({
-        sql: 'INSERT INTO items(email,id,revision,deleted,data) VALUES(?,?,1,0,?) ON CONFLICT DO NOTHING',
-        args: [email, id, JSON.stringify(data)]
+        sql: `INSERT INTO items(email,id,revision,deleted,data) SELECT ?,?,1,0,?
+          WHERE NOT EXISTS(SELECT 1 FROM school_year_reset WHERE julianday(last_cutoff)>julianday(?)) ON CONFLICT DO NOTHING`,
+        args: [email, id, JSON.stringify(data), data.end || data.start!]
       })
   }
   const aliasChanges: typeof changes = []
@@ -139,8 +145,9 @@ export async function applyTeacherFeed(
     }
     if (latest.get(item.id) !== external)
       aliasChanges.push({
-        sql: 'INSERT INTO feed_aliases(email,scope,item_id,source_id) VALUES(?,?,?,?) ON CONFLICT(email,scope,item_id) DO UPDATE SET source_id=excluded.source_id',
-        args: [email, scope, item.id, external]
+        sql: `INSERT INTO feed_aliases(email,scope,item_id,source_id) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM items WHERE email=? AND id=? AND deleted=0)
+          ON CONFLICT(email,scope,item_id) DO UPDATE SET source_id=excluded.source_id`,
+        args: [email, scope, item.id, external, email, item.id]
       })
     const incoming = old?.data.sourceId ? { ...item.data, sourceId: old.data.sourceId } : item.data
     save(item.id, {

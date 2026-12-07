@@ -94,7 +94,7 @@ List<SearchResult> searchNotebook(
   final DateTime reference = now ?? clock.now();
   final scored = <(double, SearchResult)>[];
   for (final entry in entries) {
-    if (entry.deleted || entry.kind == 'lessonVisibility' || entry.data['sourceCalendarKind'] == 'excluded') {
+    if (entry.deleted || const {'lessonVisibility', 'courseClass', 'courseChapter', 'courseLevel'}.contains(entry.kind) || entry.data['sourceCalendarKind'] == 'excluded') {
       continue;
     }
     final Json data = entry.data;
@@ -105,7 +105,7 @@ List<SearchResult> searchNotebook(
       data['location'],
     ].whereType<String>().where((s) => s.isNotEmpty).join(' ');
     final String body = [
-      if (entry.kind == 'lesson') lessonBody(data) else data['content'],
+      if (entry.kind == 'lesson' || entry.kind == 'course') lessonBody(data) else data['content'],
       data['homework'],
       for (final todo in data['todos'] as List? ?? [])
         if (todo is Map) todo['text'],

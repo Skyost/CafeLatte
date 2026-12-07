@@ -1,0 +1,307 @@
+<script setup lang="ts">
+import { Archive, BookOpen, CalendarPlus, ChevronRight, FileText, ListTree, Plus, Upload } from '@lucide/vue'
+import { orderedCourses } from '#shared/course-library'
+import type { PlannerItem } from '#shared/planner'
+import { errorText, formatDate } from '~/utils/planner'
+import { openDocumentTab } from '~/utils/document-tab'
+import { fold } from '~/utils/search'
+
+const { items, notebookSession } = useWorkspace()
+const { importLesson, exportLevel, importArchive } = useCourseLibrary()
+const { tell } = useNotice()
+const route = useRoute()
+const dialog = ref<'edit' | 'organize' | 'import'>(), current = ref<PlannerItem>()
+const filter = ref(''), query = ref(''), limit = ref(40), agendaLimit = ref(30)
+const busy = ref(false), error = ref('')
+const chooser = useTemplateRef('chooser')
+const courses = computed(() => orderedCourses(items.value))
+const levels = computed(() => items.value.filter(i => i.data.kind === 'courseLevel'))
+const selected = computed(() => courses.value.filter(i => !filter.value || i.data.levelId === filter.value))
+const label = computed(() => levels.value.find(i => i.id === filter.value)?.data.title || 'Tous les niveaux')
+const chapters = computed(() => new Map(items.value.filter(i => i.data.kind === 'courseChapter').map(i => [i.id, i.data.title])))
+function courseDetails(row: PlannerItem) {
+  return [levels.value.find(l => l.id === row.data.levelId)?.data.title, chapters.value.get(row.data.chapterId || '')].filter(Boolean).join(' · ')
+}
+const lessons = computed(() => items.value.filter(i => i.data.kind === 'lesson' && fold([i.data.title, i.data.lessonTitle, i.data.start?.slice(0, 10), i.data.group].join(' ')).includes(fold(query.value)))
+  .sort((a, b) => b.data.start!.localeCompare(a.data.start!)))
+function edit(course?: PlannerItem) {
+  current.value = course
+  dialog.value = 'edit'
+}
+watch(() => [route.query.fiche, courses.value] as const, ([id, rows]) => {
+  const row = rows.find(i => i.id === id)
+  if (row && current.value?.id !== id) edit(row)
+}, { immediate: true })
+watch(filter, () => {
+  limit.value = 40
+})
+watch(query, () => {
+  agendaLimit.value = 30
+})
+async function run(action: () => Promise<void>) {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  try {
+    await action()
+  }
+  catch (issue) { error.value = errorText(issue) }
+  finally { busy.value = false }
+}
+function importOne(lesson: PlannerItem) {
+  return run(async () => {
+    const saved = await importLesson(lesson)
+    tell('Séance de l’agenda associée à la fiche.')
+    edit(saved)
+  })
+}
+async function fromFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file) await run(async () => {
+    const count = await importArchive(file)
+    tell(count ? count + ' élément(s) importé(s). Les éléments déjà présents ont été conservés.' : 'Cet export figure déjà dans votre bibliothèque.')
+  })
+}
+function pdf() {
+  const { check } = notebookSession()
+  return run(() => openDocumentTab(label.value, async () => {
+    const { coursePdf } = await import('~/utils/course-pdf')
+    check()
+    return coursePdf(label.value, selected.value, items.value)
+  }))
+}
+</script>
+
+<template>
+  <section class="course-library">
+    <div class="course-actions">
+      <button
+        class="button primary"
+        @click="edit()"
+      >
+        <Plus :size="17" />Nouvelle séance
+      </button>
+      <button
+        class="button"
+        @click="query = ''; error = ''; dialog = 'import'"
+      >
+        <CalendarPlus :size="17" />Depuis l’agenda
+      </button>
+      <button
+        class="button"
+        @click="dialog = 'organize'"
+      >
+        <ListTree :size="17" />Classement
+      </button>
+    </div>
+    <div class="course-shelf">
+      <header class="shelf-head">
+        <label>Niveau<select v-model="filter">
+          <option value="">Tous les niveaux</option>
+          <option
+            v-for="level in levels"
+            :key="level.id"
+            :value="level.id"
+          >{{ level.data.title }}</option>
+        </select></label>
+        <div class="course-actions">
+          <button
+            class="icon-button"
+            title="Exporter la progression en PDF"
+            aria-label="Exporter la progression en PDF"
+            :disabled="busy || !selected.length"
+            @click="pdf"
+          >
+            <FileText :size="18" />
+          </button>
+          <button
+            class="icon-button"
+            title="Exporter les fiches avec leurs fichiers"
+            aria-label="Exporter les fiches avec leurs fichiers"
+            :disabled="busy || !selected.length"
+            @click="run(() => exportLevel(filter || undefined))"
+          >
+            <Archive :size="18" />
+          </button>
+          <button
+            class="icon-button"
+            title="Importer un export de séances"
+            aria-label="Importer un export de séances"
+            :disabled="busy"
+            @click="chooser?.click()"
+          >
+            <Upload :size="18" />
+          </button>
+          <input
+            ref="chooser"
+            hidden
+            type="file"
+            accept=".json,application/json"
+            @change="fromFile"
+          >
+        </div>
+      </header>
+      <SheetEmptyMessage
+        v-if="!selected.length"
+        :icon="BookOpen"
+        title="Aucune fiche dans ce classement."
+      >
+        Créez une fiche ou choisissez une séance de l’agenda à conserver.
+      </SheetEmptyMessage>
+      <button
+        v-for="row in selected.slice(0, limit)"
+        :key="row.id"
+        class="course-entry"
+        @click="edit(row)"
+      >
+        <i
+          class="course-symbol"
+          aria-hidden="true"
+        ><BookOpen :size="19" /></i>
+        <span><strong>{{ row.data.title }}</strong><small v-if="courseDetails(row)">{{ courseDetails(row) }}</small></span>
+        <ChevronRight
+          :size="17"
+          aria-hidden="true"
+        />
+      </button>
+      <button
+        v-if="selected.length > limit"
+        class="button"
+        @click="limit += 40"
+      >
+        Afficher la suite
+      </button>
+    </div>
+    <p
+      v-if="error && dialog !== 'import'"
+      role="alert"
+      class="alert"
+    >
+      {{ error }}
+    </p>
+    <CourseEditor
+      v-if="dialog === 'edit'"
+      :course="current"
+      :initial-level="filter || undefined"
+      @close="dialog = undefined"
+    />
+    <CourseClassification
+      v-if="dialog === 'organize'"
+      @close="dialog = undefined"
+    />
+    <LatteDialog
+      v-if="dialog === 'import'"
+      :visible="true"
+      title="Importer depuis l’agenda"
+      @update:visible="!busy && (dialog = undefined)"
+    >
+      <label>Rechercher une séance<input
+        v-model.trim="query"
+        type="search"
+        placeholder="Matière, classe ou date"
+      ></label>
+      <p>Les documents de la séance seront copiés dans votre bibliothèque.</p>
+      <p
+        v-if="busy"
+        role="status"
+      >
+        Copie de la séance et de ses documents…
+      </p>
+      <p
+        v-if="error"
+        role="alert"
+        class="alert"
+      >
+        {{ error }}
+      </p>
+      <p v-if="!lessons.length">
+        Aucune séance correspondante.
+      </p>
+      <button
+        v-for="row in lessons.slice(0, agendaLimit)"
+        :key="row.id"
+        class="course-entry"
+        :disabled="busy || courses.some(c => c.id === row.data.courseId)"
+        @click="importOne(row)"
+      >
+        <CalendarPlus :size="20" /><span><strong>{{ row.data.lessonTitle || row.data.title }}</strong><small>{{ formatDate(row.data.start!, { dateStyle: 'medium', timeStyle: 'short' }) }} · {{ row.data.group || row.data.title }}</small></span>
+        <small v-if="courses.some(c => c.id === row.data.courseId)">Déjà reliée</small><Plus
+          v-else
+          :size="16"
+        />
+      </button>
+      <button
+        v-if="lessons.length > agendaLimit"
+        class="button"
+        @click="agendaLimit += 30"
+      >
+        Afficher la suite
+      </button>
+    </LatteDialog>
+  </section>
+</template>
+
+<style scoped lang="scss">
+.course-library {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.course-shelf {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  background: var(--page);
+  border-radius: 12px;
+}
+
+.shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: .75rem;
+  padding-bottom: 1rem;
+
+  select {
+    min-width: 12rem;
+  }
+}
+
+.course-entry {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  padding: .8rem .35rem;
+
+  &:enabled:hover {
+    background: var(--foam);
+  }
+
+  .course-symbol {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 8px;
+    background: var(--foam);
+    color: var(--crema);
+  }
+
+  span {
+    display: grid;
+    flex: 1;
+    gap: .25rem;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: var(--muted);
+  }
+}
+</style>

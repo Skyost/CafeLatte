@@ -29,10 +29,10 @@ export function searchNotebook(items: PlannerItem[], query: string, now = Date.n
   const scored: (SearchResult & { score: number })[] = []
   for (const item of items) {
     const { data } = item
-    if (data.sourceCalendarKind === 'excluded') continue
+    if (data.sourceCalendarKind === 'excluded' || ['courseLevel', 'courseChapter', 'courseClass'].includes(data.kind)) continue
     const heading = [data.title, data.lessonTitle, data.group, data.location].filter(Boolean).join(' ')
     const body = [
-      data.kind === 'lesson' ? lessonBody(data) : data.content,
+      (data.kind === 'lesson' || data.kind === 'course') ? lessonBody(data) : data.content,
       data.homework,
       ...(data.todos || []).map(todo => todo.text),
       data.url

@@ -60,7 +60,8 @@ export async function storeItem(
           json
         )
       : await db.rows<Row>(
-          'UPDATE items SET revision=revision+1,deleted=?,data=? WHERE email=? AND id=? AND revision=? RETURNING '
+          'UPDATE items SET revision=revision+1,deleted=?,data=? WHERE email=? AND id=? AND revision=?'
+          + ` AND NOT (deleted=1 AND json_extract(data,'$.annualReset') IS 1) RETURNING `
           + columns,
           flag,
           json,
@@ -72,5 +73,9 @@ export async function storeItem(
   const [current] = await db.rows<Row>('SELECT ' + columns + ' FROM items WHERE email=? AND id=?', email, id)
   if (current && current.revision === base + 1 && current.data === json && current.deleted === flag)
     return unpack(current)
+  if (current?.deleted && JSON.parse(current.data).annualReset === true) {
+    if (deleted) return unpack(current)
+    problem(409, 'Cette fiche a été effacée lors du changement d’année scolaire.')
+  }
   problem(409, 'Cette fiche a changé sur un autre appareil. Actualisez avant de reprendre la modification.')
 }

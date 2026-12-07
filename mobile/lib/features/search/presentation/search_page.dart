@@ -12,6 +12,7 @@ import 'package:intl/intl.dart';
 
 const Map<String, IconData> _icons = {
   'lesson': FLucideIcons.calendarDays,
+  'course': FLucideIcons.bookOpen,
   'meeting': FLucideIcons.users,
   'council': FLucideIcons.users,
   'task': FLucideIcons.squareCheck,
@@ -38,6 +39,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   }
 
   String detail(Entry entry) {
+    if (entry.kind == 'course') {
+      return translations.courses.editCourse;
+    }
     if (entry.kind == 'link') {
       return entry.data['url'] as String? ?? '';
     }
@@ -93,7 +97,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       title: Text(
                         [
                           result.entry.title,
-                          result.entry.data['lessonTitle'],
+                          if (result.entry.data['lessonTitle'] != result.entry.title) result.entry.data['lessonTitle'],
                         ].whereType<String>().where((s) => s.isNotEmpty).join(', '),
                       ),
                       subtitle: Text(

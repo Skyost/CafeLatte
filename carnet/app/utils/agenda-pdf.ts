@@ -1,6 +1,6 @@
 import { palette } from '@cafe-latte/shared/palette'
 import signature from '@cafe-latte/shared/brand/logo.svg?raw'
-import displayFont from '@fontsource/dm-serif-text/files/dm-serif-text-latin-400-normal.woff?inline'
+import { notebookPdf } from './notebook-pdf'
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces'
 import { timetableNotice } from '#shared/planner'
 import { assignmentDue, lessonBody } from '#shared/journal-blocks'
@@ -133,13 +133,7 @@ function weekTable(days: Date[], items: PlannerItem[], compact: boolean, keepCol
 
 /** Export the filtered agenda, tightening spacing only when it saves the second sheet. */
 export async function createAgendaPdf(range: 'day' | 'week', day: Date, items: PlannerItem[], filter: string, weekColumns?: Date[]) {
-  const [{ default: pdf }, { default: fonts }] = await Promise.all([
-    import('pdfmake/build/pdfmake.min'), import('pdfmake/build/vfs_fonts')
-  ])
-  const fontFile = 'dm-serif-text.woff'
-  pdf.addVirtualFileSystem({ ...fonts, [fontFile]: displayFont.split(',')[1]! })
-  pdf.addFonts({ Display: { normal: fontFile } })
-
+  const pdf = await notebookPdf()
   const week = range === 'week', days = weekColumns ?? weekDays(day)
   const date = week
     // The embedded fonts have no thin space, which Intl puts around the dash of a range.

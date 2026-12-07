@@ -17,11 +17,14 @@ export default defineEventHandler(async (event) => {
     problem(400, 'Révision de fiche invalide.')
   if (!body.deleted) await requireSubscription(event, email)
   const db = await database(event)
+  let annuallyCleared = false
   if (body.data && typeof body.data === 'object') {
-    const [row] = await db.rows<{ data: string }>('SELECT data FROM items WHERE email=? AND id=?', email, id)
+    const [row] = await db.rows<{ data: string, deleted: number }>('SELECT data,deleted FROM items WHERE email=? AND id=?', email, id)
     const original: ItemData | undefined = row && JSON.parse(row.data)
+    annuallyCleared = row?.deleted === 1 && original?.annualReset === true
     delete body.data.schoolId
     delete body.data.schoolPortal
+    delete body.data.annualReset
     if (original && hasPronoteTimetable(original)) {
       const protectedKeys: string[] = [
         ...timetableFields, 'kind', 'schoolId', 'schoolPortal', 'teacherSubject', 'fromFeed',
@@ -41,7 +44,7 @@ export default defineEventHandler(async (event) => {
   }
   const message = validateItem(body.data)
   if (message) problem(400, message)
-  if (!body.deleted && (body.data.attachments || body.data.additionalContents || body.data.assignments)) {
+  if (!body.deleted && !annuallyCleared && (body.data.attachments || body.data.additionalContents || body.data.assignments)) {
     const data = body.data as ItemData
     const nested = [...(data.additionalContents || []), ...(data.assignments || [])]
     const documents = [...(data.attachments || []), ...nested.flatMap(block => block.attachments || [])]

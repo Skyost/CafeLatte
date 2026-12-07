@@ -1,3 +1,4 @@
+import { resetSchoolYear } from '../../utils/school-year'
 import { database } from '#platform'
 
 export default defineTask({
@@ -11,7 +12,9 @@ export default defineTask({
       sql: 'DELETE FROM ' + table + ' WHERE expires<=?',
       args: [now]
     })))
-    await pruneLessonFiles({ context }, db, now, instanceConfig({ context }).durations.unusedFileHours)
+    const config = instanceConfig({ context })
+    await resetSchoolYear(db, now, config)
+    await pruneLessonFiles({ context }, db, now, config.durations.unusedFileHours)
     return { result: 'ok' }
   }
 })

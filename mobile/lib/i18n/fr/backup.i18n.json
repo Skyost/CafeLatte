@@ -11,6 +11,7 @@
   "restoreSummary": "{itemsCount} fiche(s) et {filesCount} fichier(s). Les fiches manquantes ou supprimées seront restaurées. Les fiches présentes garderont leur contenu actuel.",
   "restoreTitle": "Restaurer dans ce carnet ?",
   "restored": "Fiches restaurées : {count}. Déjà présentes : {countCount}.",
+  "restoredErased": "Non restaurées car effacées à la fin de l’année scolaire : {count}.",
   "save": "Sauvegarder",
   "title": "Sauvegarde du carnet",
   "unsupportedFormat": "Ce format de sauvegarde Café Latte n’est pas pris en charge."

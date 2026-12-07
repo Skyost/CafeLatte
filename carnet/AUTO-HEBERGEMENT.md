@@ -177,3 +177,12 @@ pnpm db:prepare
 Créez la base D1 de votre instance. Dans votre manifeste Wrangler, renseignez le nom du Worker, sa date de compatibilité et l’identifiant de votre base. Indiquez le point d’entrée `carnet/.output/server/index.mjs`, les assets `carnet/.output/public` (liaison `ASSETS`), le drapeau `nodejs_compat` et la liaison D1 `DATABASE` avec `migrations_dir` pointant vers `carnet/migrations`. Ces chemins sont relatifs à un manifeste placé à la racine. Créez un bucket R2 privé et liez-le sous le nom `FILES` : il reçoit les documents déposés par les enseignants. Sans cette liaison, les dépôts de fichiers sont refusés. Ajoutez un déclencheur cron identique à `cleanupCron` (en UTC), et un second identique à `calendar.refreshCron` si vous l’avez réglé.
 
 Définissez les paramètres publics dans `vars` et enregistrez le secret du carnet et les clés privées avec `pnpm exec wrangler secret put NOM`. Avec le manifeste de votre instance, appliquez `pnpm exec wrangler d1 migrations apply DATABASE --remote` avant `pnpm exec wrangler deploy`, puis vérifiez la première connexion. Le dépôt fournit aussi un [essai entièrement local avec D1](README.md#développer-et-tester).
+
+### Passage à la rentrée
+
+Chaque année, le nettoyage efface les séances, réunions, conseils et tâches datées
+qui ont pris fin avant le 30 août à 0 h dans le fuseau horaire de l’agenda. Les fichiers encore utilisés
+dans « Mes séances » sont conservés, ainsi que les niveaux, chapitres, notes, liens et écrans.
+Du 1er juin au 29 août inclus, le carnet invite les enseignants à sauvegarder leurs données.
+La première exécution programme la prochaine rentrée. Pour conserver tout l’historique,
+réglez `annualReset: false` dans `cafe-latte.config.ts` ou `CAFELATTE_ANNUAL_RESET=false`.

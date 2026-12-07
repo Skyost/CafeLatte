@@ -66,6 +66,7 @@ function entryFields(data: Partial<ItemData>) {
     location: data.location ?? '',
     start: data.start ? localInput(data.start) : scheduled ? localInput(initialStart) : '',
     end: data.end ? localInput(data.end) : scheduled ? localInput(new Date(initialStart.getTime() + 3600000)) : '',
+    courseId: data.courseId ?? '',
     primaryId: data.contentId,
     primaryCategory: data.plannedCategory,
     lessonTitle: data.lessonTitle ?? '',
@@ -79,6 +80,8 @@ function entryFields(data: Partial<ItemData>) {
   }
 }
 const fields = reactive(entryFields(original.value))
+const libraryCourses = computed(() => items.value.filter(row => row.data.kind === 'course'))
+const selectedCourse = computed(() => libraryCourses.value.find(row => row.id === fields.courseId)?.data)
 const {
   kind, title, group, location, start, end, primaryId, primaryCategory, lessonTitle, content, contentOps,
   attachments, todos, hidden, reminder, assignments
@@ -229,7 +232,7 @@ const creationSlot = (props.initialKind === 'note' || props.initialKind === 'tas
   + (props.template ? ':copy' : '')
 const draftKey = entryDraftPrefix(owner) + (props.item?.id || creationSlot)
 const draft = useEntryDraft(draftKey, reactive({
-  kind, title, group, location, start, end, reminder, content, contentOps, lessonTitle,
+  courseId: toRef(fields, 'courseId'), kind, title, group, location, start, end, reminder, content, contentOps, lessonTitle,
   primaryId, primaryCategory, primaryLegacyKey, attachments, todos, todoInput, hidden,
   // Focusing a new, empty homework row is not an edit to the saved lesson.
   assignments: computed({
@@ -354,12 +357,12 @@ async function copyContent() {
 }
 
 /** Apply a copy to the open draft. Publishing remains an explicit teacher action. */
-async function pasteContent(replace = false) {
-  if (!copiedEvent.value || clipboardDisabled.value || (kind.value === 'lesson' && readOnlyJournal.value)) return
+async function pasteContent(replace = false, course?: ItemData) {
+  if ((!course && !copiedEvent.value) || clipboardDisabled.value || (kind.value === 'lesson' && readOnlyJournal.value)) return
   trackTransfer(true)
   try {
     const { check } = notebookSession()
-    const clip = await currentEventCopy()
+    const clip = course ? { content: eventContent({ ...course, kind: 'lesson' }), files: new Map<string, Blob>() } : await currentEventCopy()
     check()
     if (!clip) return
     const snapshot = structuredClone(clip.content)
@@ -520,7 +523,10 @@ async function persist(deleting = false, exchange = false) {
         }
         data.todos = todos.value
       }
-      if (kind.value === 'lesson') data.hidden = hidden.value
+      if (kind.value === 'lesson') {
+        data.hidden = hidden.value
+        data.courseId = fields.courseId || undefined
+      }
       else data.content = content.value.trim()
       if (kind.value === 'lesson' && !readOnlyJournal.value) {
         data.contentId = primaryId.value
@@ -579,6 +585,7 @@ async function persist(deleting = false, exchange = false) {
           : scheduled
             ? 'Ajouter à l’agenda'
             : {
+              ...kindNames,
               lesson: 'Nouveau cours',
               meeting: 'Nouvel événement',
               task: 'Nouvelle tâche',
@@ -681,6 +688,27 @@ async function persist(deleting = false, exchange = false) {
         <strong v-if="original.sourceStatus === 'absent'">Cours absent du dernier calendrier PRONOTE. Vérifiez la séance.</strong>
         <strong v-else>{{ timetableNotice(original) }}</strong>
       </p>
+      <label v-if="kind === 'lesson' && libraryCourses.length">Fiche dans Mes séances
+        <select v-model="fields.courseId">
+          <option value="">Aucune fiche liée</option>
+          <option
+            v-for="course in libraryCourses"
+            :key="course.id"
+            :value="course.id"
+          >
+            {{ course.data.title }}
+          </option>
+        </select>
+      </label>
+      <button
+        v-if="selectedCourse && kind === 'lesson' && !readOnlyJournal"
+        type="button"
+        class="text-button"
+        :disabled="clipboardDisabled"
+        @click="pasteContent(false, selectedCourse)"
+      >
+        <Plus :size="15" />Ajouter le contenu de la fiche au cahier
+      </button>
       <div
         v-if="linkedTimetable"
         class="timetable-source"

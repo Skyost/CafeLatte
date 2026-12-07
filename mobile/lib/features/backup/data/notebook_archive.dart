@@ -12,6 +12,9 @@ import 'package:crypto/crypto.dart';
 
 /// Fields that remain meaningful in another notebook, independently of its linked accounts.
 const _fields = {
+  'courseId',
+  'levelId',
+  'chapterId',
   'kind',
   'title',
   'url',
@@ -98,13 +101,14 @@ void _document(dynamic ops) {
   _require((ops.last['insert'] as String).endsWith('\n'));
 }
 
-void _attachments(dynamic rows) {
+void _attachments(dynamic rows, {bool portableOnly = false}) {
   _require(rows is List && rows.length <= 100);
   for (final a in rows as List<dynamic>) {
     _require(
       a is Json && a['label'] is String && a['label'].trim().isNotEmpty as bool && (a['label'].length <= 500) as bool,
     );
     _require([a['fileId'], a['url'], a['providerName']].nonNulls.length == 1);
+    _require(!portableOnly || a['providerName'] == null && a['libraryId'] == null);
     if (a['fileId'] != null) {
       _require(a['fileId'] is String && _digest.hasMatch(a['fileId'] as String));
     }
@@ -124,7 +128,13 @@ void _attachments(dynamic rows) {
 
 void _validate(Json data) {
   final dynamic kind = data['kind'];
-  _require(kinds.containsKey(kind) || kind == 'link' || kind == 'lessonVisibility');
+  _require(kinds.containsKey(kind) || kind == 'link' || kind == 'lessonVisibility' || const {'course', 'courseClass', 'courseChapter', 'courseLevel'}.contains(kind));
+  for (final key in ['courseId', 'levelId', 'chapterId']) {
+    _require(data[key] == null || data[key] is String && _uuid.hasMatch(data[key] as String));
+  }
+  if (kind == 'courseChapter' || kind == 'courseClass') {
+    _require(data['levelId'] != null);
+  }
   if (kind == 'lessonVisibility' || data['visibilitySchool'] != null) {
     _require(data['visibilitySchool'] is String && (data['visibilitySchool'] as String).length <= 2048);
   }
@@ -180,7 +190,7 @@ void _validate(Json data) {
     _document(data['contentOps']);
   }
   if (data['attachments'] != null) {
-    _attachments(data['attachments']);
+    _attachments(data['attachments'], portableOnly: kind == 'course');
   }
   const limits = {
     'additionalContents': 99,
@@ -203,7 +213,7 @@ void _validate(Json data) {
     );
     _require(block['plannedCategory'] == null || validName(block['plannedCategory']));
     _document(block['ops']);
-    _attachments(block['attachments']);
+    _attachments(block['attachments'], portableOnly: kind == 'course');
   }
   for (final work in (data['assignments'] ?? []) as List<dynamic>) {
     _require(
@@ -214,7 +224,7 @@ void _validate(Json data) {
           (work['id'] == null || (work['id'] is String && (work['id'].length <= 300) as bool)),
     );
     if (work['attachments'] != null) {
-      _attachments(work['attachments']);
+      _attachments(work['attachments'], portableOnly: kind == 'course');
     }
   }
   for (final todo in (data['todos'] ?? []) as List<dynamic>) {
@@ -391,13 +401,19 @@ class NotebookArchive {
     return NotebookArchive._(items: items, files: files);
   }
 
+  /// Entries cleared at the end of a school year are never brought back by an older backup.
+  static bool _erased(Entry? old) => old != null && old.deleted && old.data['annualReset'] == true;
+
+  /// Counts the archived entries that the server cleared at the end of a school year.
+  int erasedCount(AgendaStore store, String scope) => items.where((i) => _erased(store.get(scope, i['id'] as String))).length;
+
   /// Merge into the device's normal offline queue. A failed restore rolls back files and entries together.
   int restore(AgendaStore store, String scope) {
     store.db.execute('BEGIN IMMEDIATE');
     try {
       final List<Json> missing = items.where((i) {
         final Entry? old = store.get(scope, i['id'] as String);
-        return old == null || (old.deleted && old.conflict == null);
+        return old == null || (old.deleted && old.conflict == null && !_erased(old));
       }).toList();
       for (final String id in notebookFileIds(missing)) {
         store.cacheFile(scope, id, files[id]!);

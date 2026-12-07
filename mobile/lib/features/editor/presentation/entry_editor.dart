@@ -10,6 +10,8 @@ import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
+import 'package:cafe_latte/features/courses/presentation/course_select.dart';
+import 'package:cafe_latte/features/courses/presentation/course_session_links.dart';
 import 'package:cafe_latte/features/editor/domain/due_date.dart';
 import 'package:cafe_latte/features/editor/domain/event_content.dart';
 import 'package:cafe_latte/features/editor/domain/lesson_draft_update.dart';
@@ -222,6 +224,9 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
 
   /// Inline feedback for the content toolbar, keeping the save button available.
   String clipboardNotice = '';
+  late String courseId = old['courseId'] as String? ?? '';
+  late String levelId = old['levelId'] as String? ?? '';
+  late String chapterId = old['chapterId'] as String? ?? '';
   late bool hidden = old['hidden'] == true;
   bool connectionRestored = false;
   bool get linkedTimetable => old['fromFeed'] == true || old['schoolId'] != null || old['teacherSubject'] != null || (old['sourceId'] != null && old['sourceSnapshot'] == null);
@@ -279,6 +284,11 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   /// Includes local controls and the journal in the same representation used on save.
   Json lessonForm() {
     final Json data = {...old, 'hidden': hidden, 'todos': todos};
+    if (courseId.isEmpty) {
+      data.remove('courseId');
+    } else {
+      data['courseId'] = courseId;
+    }
     if (minutes == null) {
       data.remove('reminderMinutes');
     } else {
@@ -368,6 +378,26 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     final Workspace w = ref.read(workspaceProvider);
     setState(() => saving = true);
     try {
+      if (w.session != notebookAtOpen) {
+        throw StateError(translations.common.notebookChanged);
+      }
+      if (kind == 'course') {
+        final Json course = {...old, 'kind': 'course', 'title': title.text.trim()};
+        if (levelId.isEmpty) {
+          course.remove('levelId');
+        } else {
+          course['levelId'] = levelId;
+        }
+        if (chapterId.isEmpty) {
+          course.remove('chapterId');
+        } else {
+          course['chapterId'] = chapterId;
+        }
+        journal.write(course);
+        w.save(widget.entry?.id ?? const Uuid().v4(), course, before: widget.entry);
+        Navigator.pop(context);
+        return;
+      }
       addTodo();
       final data = <String, dynamic>{
         ...old,
@@ -399,6 +429,11 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         data['todos'] = todos;
       }
       if (kind == 'lesson') {
+        if (courseId.isEmpty) {
+          data.remove('courseId');
+        } else {
+          data['courseId'] = courseId;
+        }
         data['hidden'] = hidden;
       }
       if (kind == 'lesson' && !journal.readOnly) {
@@ -494,6 +529,9 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     final Workspace w = ref.read(workspaceProvider);
     final String id = widget.entry!.id;
     try {
+      if (kind == 'course' && w.entries.any((e) => !e.deleted && e.data['courseId'] == id)) {
+        throw FormatException(translations.courses.linkedCourse);
+      }
       w.save(id, old, before: widget.entry, deleted: true);
       // Shown before leaving: the toast belongs to the app, not to this page.
       undoableFeedback(context, translations.editor.deleted, () {
@@ -615,10 +653,65 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       ? translations.editor.reminderHours(n: n ~/ 60)
       : translations.editor.reminderMinutes(n: n);
 
+  /// A freestanding course shares the full agenda journal editor and file controls.
+  Widget _courseForm(List<Entry> entries) => SubPage(
+    title: widget.entry == null ? translations.courses.newCourse : translations.courses.editCourse,
+    actions: [if (widget.entry != null) IconAction(icon: FLucideIcons.trash2, label: translations.courses.delete, onPress: remove)],
+    children: [
+      _EditorField(controller: title, label: translations.courses.courseTitle),
+      PaperPanel(
+        child: Column(
+          spacing: 12,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CourseSelect(
+              label: translations.courses.level,
+              empty: translations.courses.unclassified,
+              rows: entries.where((e) => !e.deleted && e.kind == 'courseLevel').toList(),
+              value: levelId,
+              onChanged: (id) => setState(() {
+                levelId = id;
+                chapterId = '';
+              }),
+            ),
+            CourseSelect(
+              label: translations.courses.chapter,
+              empty: translations.courses.noChapter,
+              rows: entries.where((e) => !e.deleted && e.kind == 'courseChapter' && e.data['levelId'] == levelId).toList(),
+              value: chapterId,
+              onChanged: (id) => setState(() => chapterId = id),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      if (widget.entry case final Entry sheet)
+        FButton(
+          variant: FButtonVariant.outline,
+          prefix: const Icon(FLucideIcons.calendarDays),
+          onPress: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CourseSessionLinks(courseId: sheet.id))),
+          child: Text(translations.courses.sessionLinks),
+        ),
+      const SizedBox(height: 8),
+      _LessonJournalSection(
+        draft: journal,
+        heading: SectionLabel(text: translations.common.lessonContent),
+        start: null,
+        itemId: null,
+        onBusy: (v) => setState(() => fileBusy = v),
+      ),
+      const SizedBox(height: 12),
+      FButton(onPress: fileBusy || saving ? null : save, child: Text(translations.common.save)),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final Workspace workspace = ref.watch(workspaceProvider);
     final List<Entry> entries = workspace.entries;
+    if (kind == 'course') {
+      return _courseForm(entries);
+    }
     final Entry? current = entries.where((e) => e.id == widget.entry?.id && !e.deleted).firstOrNull;
     final List<String> groups =
         entries
@@ -680,6 +773,38 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             value: kind,
             onChanged: (value) => setState(() => kind = value),
           ),
+          const SizedBox(height: 14),
+        ],
+        if (kind == 'lesson' && entries.any((e) => !e.deleted && e.kind == 'course')) ...[
+          CourseSelect(
+            label: translations.courses.link,
+            empty: translations.courses.noLink,
+            rows: entries.where((e) => !e.deleted && e.kind == 'course').toList(),
+            value: courseId,
+            onChanged: (id) => setState(() => courseId = id),
+          ),
+          if (entries.where((e) => !e.deleted && e.id == courseId).firstOrNull case final Entry sheet when !journal.readOnly)
+            FButton(
+              variant: FButtonVariant.ghost,
+              prefix: const Icon(FLucideIcons.plus),
+              onPress: fileBusy || saving
+                  ? null
+                  : () async {
+                      final draft = _LessonJournalDraft(old: sheet.data);
+                      try {
+                        final EventContent copy = await draft.snapshot(sheet.title, workspace, null);
+                        if (mounted && workspace.session == notebookAtOpen) {
+                          setState(() {
+                            journal.paste(copy, replace: false);
+                            clipboardNotice = translations.editor.contentPasted;
+                          });
+                        }
+                      } finally {
+                        draft.dispose();
+                      }
+                    },
+              child: Text(translations.courses.useContent),
+            ),
           const SizedBox(height: 14),
         ],
         if (linkedTimetable) ...[

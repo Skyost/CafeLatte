@@ -209,7 +209,7 @@ class AgendaStore {
     if (revision <= entry.revision) {
       return;
     }
-    if (!entry.dirty) {
+    if (!entry.dirty || _isAnnualDeletion(remote)) {
       _replace(scope, remote);
       return;
     }
@@ -227,12 +227,20 @@ class AgendaStore {
 
   /// Acknowledge the transmitted generation while preserving subsequent offline edits.
   void acknowledge(String scope, Entry sent, Json remote) {
+    if (_isAnnualDeletion(remote)) {
+      // The server may already have cleared this entry while the offline deletion was in flight.
+      receive(scope, remote);
+      return;
+    }
     db.execute(
       '''UPDATE entries SET revision=?, dirty=CASE WHEN generation=? THEN 0 ELSE 1 END,
       conflict=NULL WHERE scope=? AND id=?''',
       [remote['revision'], sent.generation, scope, sent.id],
     );
   }
+
+  /// The server's annual deletion permanently replaces the expired entry and its contents.
+  static bool _isAnnualDeletion(Json remote) => remote['deleted'] == true && remote['data'] is Json && (remote['data'] as Json)['annualReset'] == true;
 
   /// Choose a local or remote version after verifying the conflict is still current.
   void resolve(String scope, Entry entry, {required bool useLocal}) {
