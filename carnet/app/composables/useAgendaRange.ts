@@ -1,3 +1,8 @@
+export const agendaRangeOptions = [
+  { label: 'Jour', value: 'day' },
+  { label: 'Semaine', value: 'week' }
+]
+
 const preference = 'cafe-latte.agenda.range'
 
 /** Share the selected day or week view between agenda controls. */

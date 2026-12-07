@@ -14,7 +14,7 @@ const fields = useTemplateRef('fields')
 async function close() {
   open.value = false
   await nextTick()
-  const target = trigger.value?.getClientRects().length ? trigger.value : fields.value?.querySelector('select')
+  const target = trigger.value?.getClientRects().length ? trigger.value : fields.value?.querySelector<HTMLElement>('select, [role="combobox"]')
   target?.focus()
 }
 </script>
@@ -59,40 +59,33 @@ async function close() {
             >{{ schoolName(portal) }}</option>
           </select>
         </label>
-        <label v-if="hasClasses">Classe
-          <select
-            v-model="group"
-            aria-label="Classe"
-            :disabled="!groups.length"
-          >
-            <option value="">{{ groups.length ? 'Toutes les classes' : 'Aucune classe' }}</option>
-            <option
-              v-for="name in groups"
-              :key="name"
-              :value="name"
-            >{{ name }}</option>
-          </select>
-        </label>
+        <LatteSearchSelect
+          v-if="hasClasses"
+          v-model="group"
+          label="Classe"
+          :empty-label="groups.length ? 'Toutes les classes' : 'Aucune classe'"
+          :options="groups.map(name => ({ label: name, value: name }))"
+          :disabled="!groups.length"
+        />
       </div>
       <div
         v-if="open"
         class="filter-actions"
       >
-        <button
+        <Button
           v-if="summary"
           type="button"
-          class="text-button"
+          variant="link"
           @click="school = ''; group = ''"
         >
           Réinitialiser
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          class="button primary"
           @click="close"
         >
           Voir l’agenda
-        </button>
+        </Button>
       </div>
     </component>
   </div>

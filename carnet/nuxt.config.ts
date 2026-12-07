@@ -6,7 +6,6 @@ const config = loadConfig()
 
 export default defineNuxtConfig({
   extends: ['@cafe-latte/web'],
-  modules: ['@openvue/nuxt-module'],
   app: {
     head: {
       script: [{
@@ -41,8 +40,6 @@ export default defineNuxtConfig({
       }
     }
   },
-  // Serve font faces in the stylesheet. The inline font hook expects every head entry to be a string.
-  features: { inlineStyles: false },
   nitro: {
     experimental: {
       tasks: true
@@ -65,12 +62,6 @@ export default defineNuxtConfig({
         '@js-temporal/polyfill', '@lucide/vue', 'entities', 'htmlparser2', 'ical.js', 'jsqr',
         'pdfmake/build/pdfmake.min', 'pdfmake/build/vfs_fonts', 'quill'
       ]
-    }
-  },
-  primevue: {
-    autoImport: false,
-    options: {
-      unstyled: true
     }
   },
   // The isolated dev workspace serves the original sources and their TypeScript project.

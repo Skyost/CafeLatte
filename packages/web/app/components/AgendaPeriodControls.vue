@@ -8,32 +8,37 @@ defineEmits<{ step: [direction: number], today: [] }>()
 <template>
   <div class="agenda-controls">
     <div class="arrows">
-      <button
+      <Button
         type="button"
-        class="icon-button"
+        variant="text"
         aria-label="Période précédente"
         :disabled="first"
         @click="$emit('step', -1)"
       >
-        <ChevronLeft :size="18" />
-      </button>
-      <button
+        <template #icon>
+          <ChevronLeft :size="18" />
+        </template>
+      </Button>
+      <Button
         type="button"
-        class="icon-button"
+        variant="text"
         aria-label="Période suivante"
         :disabled="last"
         @click="$emit('step', 1)"
       >
-        <ChevronRight :size="18" />
-      </button>
+        <template #icon>
+          <ChevronRight :size="18" />
+        </template>
+      </Button>
     </div>
-    <button
+    <Button
       type="button"
-      class="button quiet today-button"
+      variant="outlined"
+      class="quiet today-button"
       @click="$emit('today')"
     >
       Aujourd’hui
-    </button>
+    </Button>
     <slot />
   </div>
 </template>
@@ -42,8 +47,8 @@ defineEmits<{ step: [direction: number], today: [] }>()
 .agenda-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
 }
 
 .arrows {
@@ -69,7 +74,7 @@ defineEmits<{ step: [direction: number], today: [] }>()
 
   .agenda-controls .today-button {
     font-size: 0.83rem;
-    padding-inline: 8px;
+    padding-inline: var(--space-2);
   }
 }
 </style>

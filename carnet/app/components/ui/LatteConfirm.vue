@@ -1,8 +1,5 @@
 <script setup lang="ts">
 const { current } = useAsk()
-const confirmButton = ref<HTMLButtonElement>()
-const cancelButton = ref<HTMLButtonElement>()
-watch([confirmButton, cancelButton], () => (current.value?.focusCancel ? cancelButton : confirmButton).value?.focus())
 </script>
 
 <template>
@@ -18,24 +15,23 @@ watch([confirmButton, cancelButton], () => (current.value?.focusCancel ? cancelB
     >
       {{ current.message }}
     </p>
-    <div class="confirm-actions">
-      <button
-        ref="cancelButton"
+    <div class="actions confirm-actions">
+      <Button
+        :autofocus="current.focusCancel"
         type="button"
-        class="button"
+        variant="outlined"
         @click="current.answer(false)"
       >
         {{ current.cancel || 'Annuler' }}
-      </button>
-      <button
-        ref="confirmButton"
+      </Button>
+      <Button
+        :autofocus="!current.focusCancel"
         type="button"
-        class="button"
-        :class="current.danger ? 'danger' : 'primary'"
+        :severity="current.danger ? 'danger' : undefined"
         @click="current.answer(true)"
       >
         {{ current.confirm }}
-      </button>
+      </Button>
     </div>
   </LatteDialog>
 </template>
@@ -50,10 +46,7 @@ watch([confirmButton, cancelButton], () => (current.value?.focusCancel ? cancelB
 }
 
 .confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: .5rem;
+  margin-top: var(--space-2);
 }
 </style>

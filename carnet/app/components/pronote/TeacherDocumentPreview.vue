@@ -30,18 +30,21 @@ watch(() => props.file, (file, _, onCleanup) => {
     <p v-else>
       {{ pdf ? 'Le lecteur PDF de ce navigateur est désactivé ou indisponible.' : 'Ce format de fichier ne dispose pas d’un aperçu.' }}
     </p>
-    <a
-      class="text-button"
+    <Button
+      as="a"
+      variant="link"
       :href="url"
       :download="file.name"
-    ><Download :size="15" />Télécharger</a>
+    >
+      <Download :size="15" />Télécharger
+    </Button>
   </div>
 </template>
 
 <style scoped lang="scss">
 .document-preview {
   display: grid;
-  gap: .5rem;
+  gap: var(--space-2);
   min-width: 0;
 
   img, iframe {

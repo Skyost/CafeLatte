@@ -37,19 +37,25 @@ function move(n: number) {
   <div class="month-card">
     <div class="month-heading">
       <h3>{{ formatDate(shown, { month: 'long', year: 'numeric' }) }}</h3>
-      <button
-        class="icon-button small"
+      <Button
+        variant="text"
+        size="small"
         aria-label="Mois précédent"
         @click="move(-1)"
       >
-        <ChevronLeft :size="17" />
-      </button><button
-        class="icon-button small"
+        <template #icon>
+          <ChevronLeft :size="17" />
+        </template>
+      </Button><Button
+        variant="text"
+        size="small"
         aria-label="Mois suivant"
         @click="move(1)"
       >
-        <ChevronRight :size="17" />
-      </button>
+        <template #icon>
+          <ChevronRight :size="17" />
+        </template>
+      </Button>
     </div>
     <div class="month-grid">
       <span

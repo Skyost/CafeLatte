@@ -120,21 +120,26 @@ onMounted(async () => {
             class="open-icon"
             aria-hidden="true"
           />
-          <button
-            class="icon-button"
+          <Button
+            variant="text"
             :aria-label="'Modifier ' + item.data.title"
             @click="edit(item)"
           >
-            <Pencil :size="16" />
-          </button>
-          <button
-            class="icon-button danger-icon"
+            <template #icon>
+              <Pencil :size="16" />
+            </template>
+          </Button>
+          <Button
+            severity="danger"
+            variant="text"
             :aria-label="'Supprimer ' + item.data.title"
             :disabled="pending"
             @click="erase(item)"
           >
-            <Trash2 :size="16" />
-          </button>
+            <template #icon>
+              <Trash2 :size="16" />
+            </template>
+          </Button>
         </li>
       </ul>
     </template>
@@ -148,24 +153,24 @@ onMounted(async () => {
         class="entry-form"
         @submit.prevent="submit"
       >
-        <label>Nom du lien<input
+        <label>Nom du lien<InputText
           v-model="title"
           required
           maxlength="300"
           autofocus
-        ></label><label>Adresse du site<input
+        /></label><label>Adresse du site<InputText
           v-model="url"
           required
           type="url"
           maxlength="4096"
           placeholder="https://…"
-        ></label>
-        <button
-          class="button primary"
+        /></label>
+        <Button
+          type="submit"
           :disabled="pending"
         >
           Enregistrer
-        </button>
+        </Button>
         <ActionFeedback
           :message="message"
           failed
@@ -184,7 +189,7 @@ onMounted(async () => {
 
 .bookmark-list {
   > p {
-    margin: 0 0 1.5rem;
+    margin: 0 0 var(--space-6);
   }
 
   ul {

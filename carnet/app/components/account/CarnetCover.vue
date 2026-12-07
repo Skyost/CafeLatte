@@ -218,7 +218,7 @@ onUnmounted(() => obs?.disconnect())
     border-right: 0;
     border-bottom: 2px solid var(--chrome);
     border-radius: 11px 17px 0 0;
-    padding: 29px 28px 24px 35px;
+    padding: 29px 28px var(--space-6) 35px;
   }
 
   .cover-date {

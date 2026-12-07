@@ -5,19 +5,17 @@ defineProps<{
   todo: NonNullable<ItemData['todos']>[number]
   context?: string
   busy: boolean
+  save: (done: boolean, input: HTMLInputElement) => Promise<void>
 }>()
-const emit = defineEmits<{ change: [event: Event] }>()
 </script>
 
 <template>
   <label class="preparation-task">
-    <input
-      type="checkbox"
-      :checked="todo.done"
-      :aria-disabled="busy"
-      @click="busy && $event.preventDefault()"
-      @change="emit('change', $event)"
-    >
+    <TaskCheckbox
+      :done="todo.done"
+      :busy="busy"
+      :save="save"
+    />
     <span>
       <span :class="{ struck: todo.done }">{{ todo.text }}</span>
       <small v-if="context">{{ context }}</small>
@@ -42,13 +40,8 @@ const emit = defineEmits<{ change: [event: Event] }>()
     background: var(--panel-tint);
   }
 
-  input {
+  .latte-checkbox {
     // Align the checkbox to the first line, including when a task wraps.
-    --check-size: 1.0625rem;
-
-    width: var(--check-size);
-    height: var(--check-size);
-    margin: 0;
     margin-block-start: max(0px, (1lh - var(--check-size)) / 2);
     font: inherit;
   }

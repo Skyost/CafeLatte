@@ -25,7 +25,7 @@ defineProps<{ icon: LucideIcon, title: string }>()
   display: flex;
   align-items: center;
   gap: 14px;
-  padding-block: 6px 4px;
+  padding-block: 6px var(--space-1);
 
   p {
     margin: 0;

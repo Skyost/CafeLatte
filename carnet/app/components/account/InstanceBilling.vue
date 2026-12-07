@@ -69,32 +69,31 @@ onMounted(() => run(new URLSearchParams(location.search).get('subscription') ===
       v-if="!status?.exempt"
       class="billing-actions"
     >
-      <button
+      <Button
         v-if="status?.enabled"
         type="button"
-        class="button"
+        variant="outlined"
         :disabled="!!pending"
         @click="run(status.active ? 'portal' : 'checkout')"
       >
         {{ status.active ? 'Gérer l’abonnement' : 'Consulter l’offre' }}
-      </button>
-      <button
+      </Button>
+      <Button
         v-if="!status?.active"
         type="button"
-        class="button"
+        variant="outlined"
         :disabled="!!pending"
         @click="run('refresh')"
       >
         <RefreshCw :size="16" />{{ pending === 'refresh' ? 'Vérification en cours…' : 'Vérifier le paiement' }}
-      </button>
+      </Button>
     </div>
-    <p
+    <Message
       v-if="error"
-      class="alert"
-      role="alert"
+      severity="error"
     >
       {{ error }}
-    </p>
+    </Message>
   </section>
 </template>
 

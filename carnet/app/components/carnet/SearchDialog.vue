@@ -148,7 +148,7 @@ function choose(index = active.value) {
   gap: 2px;
   max-height: min(55svh, 460px);
   margin: 0 -8px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   overflow: auto;
   list-style: none;
 }
@@ -156,7 +156,7 @@ function choose(index = active.value) {
 li {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-3);
   padding: 10px;
   border-radius: 9px;
   cursor: pointer;
@@ -201,7 +201,7 @@ li {
 }
 
 .search-empty {
-  margin: 4px 2px;
+  margin: var(--space-1) 2px;
   color: var(--muted);
   font-size: 0.9rem;
   line-height: 1.5;

@@ -61,13 +61,13 @@ async function submit(erase = false) {
       class="course-form"
       @submit.prevent="submit()"
     >
-      <label>Intitulé de la séance<input
+      <label>Intitulé de la séance<InputText
         v-model.trim="form.title"
         required
         maxlength="300"
         autofocus
         placeholder="Ex. Partager une fraction"
-      ></label>
+      /></label>
       <div class="course-fields">
         <label>Niveau<select
           v-model="form.levelId"
@@ -80,17 +80,14 @@ async function submit(erase = false) {
             :value="level.id"
           >{{ level.data.title }}</option>
         </select></label>
-        <label>Chapitre<select
-          v-model="form.chapterId"
+        <LatteSearchSelect
+          :model-value="form.chapterId || ''"
+          label="Chapitre"
+          empty-label="Sans chapitre"
+          :options="chapters.map(chapter => ({ label: chapter.data.title, value: chapter.id }))"
           :disabled="!chapters.length"
-        >
-          <option :value="undefined">Sans chapitre</option>
-          <option
-            v-for="chapter in chapters"
-            :key="chapter.id"
-            :value="chapter.id"
-          >{{ chapter.data.title }}</option>
-        </select></label>
+          @update:model-value="form.chapterId = $event || undefined"
+        />
       </div>
       <CourseSessionLinks
         v-if="course"
@@ -129,29 +126,32 @@ async function submit(erase = false) {
           v-model="block.attachments"
           @busy="transfer"
         />
-        <button
+        <Button
           type="button"
-          class="icon-button danger-icon"
+          severity="danger"
+          variant="text"
           :aria-label="'Retirer le contenu ' + (index + 2)"
           :disabled="!!filesBusy"
           @click="form.additionalContents!.splice(index, 1)"
         >
-          <Trash2 :size="16" />
-        </button>
+          <template #icon>
+            <Trash2 :size="16" />
+          </template>
+        </Button>
       </section>
-      <button
+      <Button
         type="button"
-        class="text-button"
+        variant="link"
         @click="form.additionalContents!.push({ title: '', ops: plainDocument(''), attachments: [] })"
       >
         <Plus :size="15" />Ajouter un contenu
-      </button>
+      </Button>
       <section
         v-for="(work, index) in form.assignments"
         :key="rowKey(work)"
         class="course-form"
       >
-        <label>Travail à faire {{ index + 1 }}<textarea
+        <label>Travail à faire {{ index + 1 }}<Textarea
           v-model="work.text"
           rows="2"
         /></label>
@@ -159,47 +159,52 @@ async function submit(erase = false) {
           v-model="work.attachments!"
           @busy="transfer"
         />
-        <button
+        <Button
           type="button"
-          class="icon-button danger-icon"
+          severity="danger"
+          variant="text"
           :aria-label="'Retirer le travail ' + (index + 1)"
           :disabled="!!filesBusy"
           @click="form.assignments!.splice(index, 1)"
         >
-          <Trash2 :size="16" />
-        </button>
+          <template #icon>
+            <Trash2 :size="16" />
+          </template>
+        </Button>
       </section>
-      <button
+      <Button
         type="button"
-        class="text-button"
+        variant="link"
         @click="form.assignments!.push({ text: '', attachments: [] })"
       >
         <Plus :size="15" />Ajouter du travail
-      </button>
-      <p
+      </Button>
+      <Message
         v-if="error"
-        class="alert"
-        role="alert"
+        severity="error"
       >
         {{ error }}
-      </p>
+      </Message>
       <div class="course-actions">
-        <button
-          class="button primary"
+        <Button
+          type="submit"
           :disabled="!!filesBusy || busy"
         >
           Enregistrer
-        </button>
-        <button
+        </Button>
+        <Button
           v-if="course"
           type="button"
-          class="icon-button danger-icon"
+          severity="danger"
+          variant="text"
           aria-label="Supprimer la fiche"
           :disabled="busy || !!filesBusy"
           @click="submit(true)"
         >
-          <Trash2 :size="17" />
-        </button>
+          <template #icon>
+            <Trash2 :size="17" />
+          </template>
+        </Button>
       </div>
     </form>
   </LatteDialog>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import { ArrowRight, Check, CodeXml } from '@lucide/vue'
 
 const carnetLinks = useCarnetLinks()
@@ -62,13 +63,18 @@ usePublicPageSeo({
         <h1>{{ tagline }}.</h1>
         <p>{{ introduction }}</p>
         <div class="public-actions">
-          <a
+          <Button
             :href="carnetLinks.signUp"
-            class="button primary"
-          >Créer mon carnet<ArrowRight :size="17" /></a><NuxtLink
-            class="text-button"
+            as="a"
+          >
+            Créer mon carnet<ArrowRight :size="17" />
+          </Button><Button
+            :as="NuxtLink"
+            variant="link"
             to="/tarifs"
-          >Voir les formules</NuxtLink>
+          >
+            Voir les formules
+          </Button>
         </div>
         <ul class="hero-points">
           <li
@@ -130,12 +136,15 @@ usePublicPageSeo({
         <strong>Logiciel libre sous licence MIT.</strong>
         <br>Sans publicité, sans mesure d’audience, et auto-hébergeable.
       </p>
-      <a
-        class="button"
+      <Button
+        as="a"
+        variant="outlined"
         :href="sourceCode.url"
         target="_blank"
         rel="noopener"
-      >Voir le code source</a>
+      >
+        Voir le code source
+      </Button>
     </section>
   </PublicFrame>
 </template>
@@ -175,7 +184,7 @@ usePublicPageSeo({
 .public-actions {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: var(--space-5);
   flex-wrap: wrap;
 
   .button {
@@ -194,7 +203,7 @@ usePublicPageSeo({
   margin: 26px 0 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: var(--space-2) var(--space-5);
 
   li {
     display: inline-flex;
@@ -227,7 +236,7 @@ usePublicPageSeo({
     padding-bottom: 0;
 
     p {
-      margin: 16px 0 19px;
+      margin: var(--space-4) 0 19px;
     }
   }
 }
@@ -308,7 +317,7 @@ usePublicPageSeo({
     font-size: clamp(1.9rem, 3.2vw, 2.7rem);
     line-height: 1.05;
     color: var(--espresso);
-    margin: 4px 0 12px;
+    margin: var(--space-1) 0 var(--space-3);
   }
 
   p {
@@ -322,13 +331,13 @@ usePublicPageSeo({
 .scene-tags {
   list-style: none;
   padding: 0;
-  margin: 20px 0 0;
+  margin: var(--space-5) 0 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 
   li {
-    padding: 5px 12px;
+    padding: 5px var(--space-3);
     border-radius: 99px;
     background: var(--page);
     border: 1px solid var(--line);
@@ -370,7 +379,7 @@ usePublicPageSeo({
   .scene,
   .scene:nth-of-type(even) {
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: var(--space-5);
 
     .scene-art {
       order: 0;

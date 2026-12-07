@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import { clearEventClipboard } from '~/utils/event-clipboard'
 import { ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, Copy, HardDrive, LogOut, School, Smartphone } from '@lucide/vue'
 
@@ -18,7 +19,11 @@ const range = useAgendaRange()
 const zone = useHolidayZone()
 const calendarOpen = ref(false)
 const theme = useTheme()
-const themes = { auto: 'Automatique', light: 'Clair', dark: 'Sombre' } as const
+const themes = [
+  { label: 'Automatique', value: 'auto' },
+  { label: 'Clair', value: 'light' },
+  { label: 'Sombre', value: 'dark' }
+]
 const url = useRequestURL()
 const origin = url.origin
 const loopback = ['localhost', '[::1]'].includes(url.hostname) || url.hostname.startsWith('127.')
@@ -64,21 +69,14 @@ async function copyOrigin() {
             <h3>Vue de l’agenda</h3>
             <p>Le carnet retient la dernière vue choisie dans ce navigateur.</p>
           </div>
-          <div
-            class="seg"
-            role="group"
+          <SelectButton
+            v-model="range"
+            :options="agendaRangeOptions"
+            option-label="label"
+            option-value="value"
+            :allow-empty="false"
             aria-label="Vue de l’agenda"
-          >
-            <button
-              v-for="choice in (['day', 'week'] as const)"
-              :key="choice"
-              :class="{ selected: range === choice }"
-              :aria-pressed="range === choice"
-              @click="range = choice"
-            >
-              {{ choice === 'day' ? 'Jour' : 'Semaine' }}
-            </button>
-          </div>
+          />
         </div>
         <div class="preference">
           <button
@@ -113,21 +111,14 @@ async function copyOrigin() {
             <h3>Apparence</h3>
             <p>Automatique suit le réglage clair ou sombre de l’appareil.</p>
           </div>
-          <div
-            class="seg"
-            role="group"
+          <SelectButton
+            v-model="theme"
+            :options="themes"
+            option-label="label"
+            option-value="value"
+            :allow-empty="false"
             aria-label="Apparence"
-          >
-            <button
-              v-for="(label, choice) in themes"
-              :key="choice"
-              :class="{ selected: theme === choice }"
-              :aria-pressed="theme === choice"
-              @click="theme = choice"
-            >
-              {{ label }}
-            </button>
-          </div>
+          />
         </div>
       </section>
 
@@ -162,12 +153,13 @@ async function copyOrigin() {
         <p v-else>
           Reliez votre établissement pour retrouver vos cours et votre cahier de textes.
         </p>
-        <NuxtLink
-          class="text-button"
+        <Button
+          :as="NuxtLink"
+          variant="link"
           to="/carnet/pronote"
         >
           {{ schools?.length || teacherFailed || !schools ? 'Ouvrir PRONOTE' : 'Relier un établissement' }}<ArrowRight :size="16" />
-        </NuxtLink>
+        </Button>
       </section>
 
       <section
@@ -181,18 +173,22 @@ async function copyOrigin() {
           <li><Check :size="15" />Des rappels avant vos cours dans l’application mobile</li>
           <li><Check :size="15" />La liaison facultative avec le cahier de textes PRONOTE</li>
         </ul>
-        <NuxtLink
+        <Button
           v-if="instance?.emailLogin"
-          class="text-button"
+          :as="NuxtLink"
+          variant="link"
           :to="{ path: signIn, query: { suivant: '/carnet/compte' } }"
         >
           Se connecter par e-mail<ArrowRight :size="16" />
-        </NuxtLink>
-        <a
+        </Button>
+        <Button
           v-else-if="siteOrigin"
-          class="text-button"
+          as="a"
+          variant="link"
           :href="siteOrigin + '/faq'"
-        >Consulter la FAQ<ArrowRight :size="16" /></a>
+        >
+          Consulter la FAQ<ArrowRight :size="16" />
+        </Button>
       </section>
     </div>
 
@@ -211,13 +207,13 @@ async function copyOrigin() {
       </div>
       <div class="address-row">
         <code>{{ origin }}</code>
-        <button
+        <Button
           v-if="!loopback"
-          class="button"
+          variant="outlined"
           @click="copyOrigin"
         >
           <Copy :size="16" />Copier l’adresse
-        </button>
+        </Button>
       </div>
       <small
         v-if="copyNotice"
@@ -231,9 +227,8 @@ async function copyOrigin() {
 
 <style scoped lang="scss">
 .account-overview {
-  max-width: 66rem;
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .account-identity {
@@ -241,7 +236,7 @@ async function copyOrigin() {
   align-items: center;
   flex-wrap: wrap;
   gap: .85rem 1.15rem;
-  padding: clamp(1.25rem, 3vw, 2.1rem);
+  padding: clamp(var(--space-5), 3vw, 2.1rem);
   border-radius: 12px;
   background: var(--chrome);
   color: var(--on-chrome-strong);
@@ -291,7 +286,7 @@ async function copyOrigin() {
 .account-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .account-card {
@@ -299,7 +294,7 @@ async function copyOrigin() {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1rem;
+  gap: var(--space-4);
   padding: clamp(1.15rem, 2.6vw, 1.75rem);
   background: var(--page);
   border: 1px solid var(--line);
@@ -357,7 +352,7 @@ async function copyOrigin() {
   width: 100%;
 
   & + & {
-    padding-top: 1rem;
+    padding-top: var(--space-4);
     border-top: 1px solid var(--line);
   }
 }
@@ -366,7 +361,7 @@ async function copyOrigin() {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: .75rem;
+  gap: var(--space-3);
   padding: .65rem .85rem;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -416,7 +411,7 @@ async function copyOrigin() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .65rem 1rem;
+  gap: .65rem var(--space-4);
 
   code {
     user-select: all;

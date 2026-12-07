@@ -37,22 +37,21 @@ async function confirm() {
 
 <template>
   <section class="account-card account-deletion">
-    <div class="deletion-copy">
-      <h2>
-        <Trash2
-          :size="20"
-          aria-hidden="true"
-        />{{ local ? 'Suppression du carnet local' : 'Suppression du compte' }}
-      </h2>
-      <p>{{ local ? 'Effacer les fiches, brouillons et fichiers de ce carnet dans ce navigateur.' : 'Effacer votre carnet sur cette instance, ses fichiers et ses liaisons PRONOTE.' }}</p>
-    </div>
-    <button
-      class="text-button delete-action"
+    <h2>
+      <Trash2
+        :size="20"
+        aria-hidden="true"
+      />{{ local ? 'Suppression du carnet local' : 'Suppression du compte' }}
+    </h2>
+    <p>{{ local ? 'Effacer les fiches, brouillons et fichiers de ce carnet dans ce navigateur.' : 'Effacer votre carnet sur cette instance, ses fichiers et ses liaisons PRONOTE.' }}</p>
+    <Button
       :disabled="busy"
+      severity="danger"
+      variant="link"
       @click="confirm"
     >
       {{ label }}
-    </button>
+    </Button>
     <p
       v-if="issue"
       role="alert"
@@ -64,28 +63,8 @@ async function confirm() {
 
 <style scoped lang="scss">
 .account-card.account-deletion {
-  display: flex;
   flex-flow: row wrap;
   align-items: center;
   justify-content: space-between;
-
-  .deletion-copy {
-    flex: 1 1 22rem;
-
-    p {
-      margin-top: .35rem;
-    }
-  }
-
-  .delete-action {
-    align-self: center;
-    margin: 0;
-    min-height: 2.75rem;
-    color: var(--danger);
-  }
-
-  .delete-action:active {
-    scale: .96;
-  }
 }
 </style>

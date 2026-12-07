@@ -49,32 +49,36 @@ const groups = computed(() => {
         :key="place.step"
         class="digit"
       >
-        <button
+        <Button
           type="button"
-          class="icon-button"
+          variant="text"
           :aria-label="'Ajouter ' + place.label"
           :title="'Ajouter ' + place.label"
           @click="emit('adjust', place.step)"
         >
-          <Plus
-            :size="16"
-            aria-hidden="true"
-          />
-        </button>
+          <template #icon>
+            <Plus
+              :size="16"
+              aria-hidden="true"
+            />
+          </template>
+        </Button>
         <span aria-hidden="true">{{ place.digit }}</span>
-        <button
+        <Button
           type="button"
-          class="icon-button"
+          variant="text"
           :aria-label="'Retirer ' + place.label"
           :title="'Retirer ' + place.label"
           :disabled="time === '0:00'"
           @click="emit('adjust', -place.step)"
         >
-          <Minus
-            :size="16"
-            aria-hidden="true"
-          />
-        </button>
+          <template #icon>
+            <Minus
+              :size="16"
+              aria-hidden="true"
+            />
+          </template>
+        </Button>
       </div>
     </template>
   </div>

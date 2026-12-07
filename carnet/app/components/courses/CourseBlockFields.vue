@@ -10,10 +10,10 @@ const options = computed(() => [...new Set([...commonLessonCategories, ...(categ
 <template>
   <div class="course-fields">
     <label>{{ number ? 'Titre du contenu ' + number : 'Titre du contenu' }}
-      <input
+      <InputText
         v-model="title"
         maxlength="1000"
-      >
+      />
     </label>
     <label>{{ number ? 'Type du contenu ' + number : 'Type de contenu' }}
       <select v-model="category">

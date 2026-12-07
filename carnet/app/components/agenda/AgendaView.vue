@@ -7,7 +7,7 @@ import { openDocumentTab } from '~/utils/document-tab'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, occupiedWeekendDay, plusDays, schoolName, weekDays } from '~/utils/planner'
 
-const props = defineProps<{ selectedDay?: Date, items: PlannerItem[] }>()
+const props = defineProps<{ selectedDay?: Date, items: PlannerItem[], toggleTask: (item: PlannerItem, done: boolean) => Promise<void> }>()
 const emit = defineEmits<{
   select: [Date | undefined]
   edit: [PlannerItem, addHomework?: boolean]
@@ -16,7 +16,6 @@ const emit = defineEmits<{
   prepare: [PlannerItem]
   add: [ItemData['kind'], Date?]
   notes: []
-  toggle: [PlannerItem]
 }>()
 const lessonMenu = useTemplateRef('lessonMenu')
 function showLessonMenu(event: MouseEvent | KeyboardEvent) {
@@ -183,21 +182,15 @@ function openDay(day: Date) {
         @step="step"
         @today="openToday"
       >
-        <div class="seg range">
-          <button
-            :class="{ selected: range === 'day' }"
-            :aria-pressed="range === 'day'"
-            @click="range = 'day'"
-          >
-            Jour
-          </button><button
-            :class="{ selected: range === 'week' }"
-            :aria-pressed="range === 'week'"
-            @click="range = 'week'"
-          >
-            Semaine
-          </button>
-        </div>
+        <SelectButton
+          v-model="range"
+          :options="agendaRangeOptions"
+          option-label="label"
+          option-value="value"
+          :allow-empty="false"
+          aria-label="Vue de l’agenda"
+          class="range"
+        />
       </AgendaPeriodControls>
       <AgendaDayStrip
         v-if="range === 'day'"
@@ -227,41 +220,47 @@ function openDay(day: Date) {
       >
         <template #actions>
           <div class="sheet-actions">
-            <button
+            <Button
               type="button"
-              class="icon-button visibility-toggle"
+              variant="text"
+              class="visibility-toggle"
               aria-label="Afficher les cours masqués"
               :aria-pressed="showHidden"
               :title="showHidden ? 'Cacher les cours masqués' : hasHidden ? 'Afficher les cours masqués' : 'Aucun cours masqué'"
               :disabled="!hasHidden && !showHidden"
               @click="showHidden = !showHidden"
             >
-              <component
-                :is="showHidden ? Eye : EyeOff"
-                :size="19"
-                aria-hidden="true"
-              />
-            </button>
-            <button
+              <template #icon>
+                <component
+                  :is="showHidden ? Eye : EyeOff"
+                  :size="19"
+                  aria-hidden="true"
+                />
+              </template>
+            </Button>
+            <Button
               type="button"
-              class="icon-button agenda-pdf"
+              variant="text"
+              class="agenda-pdf"
               aria-label="Ouvrir l’agenda en PDF dans un nouvel onglet"
               :title="exporting ? 'Préparation du PDF…' : 'Ouvrir l’agenda en PDF dans un nouvel onglet'"
               :disabled="exporting"
               :aria-busy="exporting"
               @click="exportPdf"
             >
-              <FileIcon
-                :size="23"
-                :stroke-width="1.5"
-                aria-hidden="true"
-              >
-                <path
-                  d="M6.5 18v-6h1.4a1.5 1.5 0 0 1 0 3H6.5 M11 12v6h1c2.6 0 2.6-6 0-6z M16 18v-6h2 M16 15h1.7"
-                  stroke-width="1.15"
-                />
-              </FileIcon>
-            </button>
+              <template #icon>
+                <FileIcon
+                  :size="23"
+                  :stroke-width="1.5"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M6.5 18v-6h1.4a1.5 1.5 0 0 1 0 3H6.5 M11 12v6h1c2.6 0 2.6-6 0-6z M16 18v-6h2 M16 15h1.7"
+                    stroke-width="1.15"
+                  />
+                </FileIcon>
+              </template>
+            </Button>
           </div>
         </template>
         <template #notice>
@@ -276,22 +275,21 @@ function openDay(day: Date) {
             />
             {{ agendaHolidayLabel(dayHoliday) }}
           </p>
-          <p
+          <Message
             v-if="exportError"
-            class="alert"
-            role="alert"
+            severity="error"
           >
             {{ exportError }}
-          </p>
+          </Message>
         </template>
         <template #empty>
           <p>Ajoutez un cours ou un événement à votre agenda.</p>
-          <button
-            class="button"
+          <Button
+            variant="outlined"
             @click="emit('add', 'lesson', day)"
           >
             <Plus :size="16" />Ajouter à l’agenda
-          </button>
+          </Button>
         </template>
         <DayTimeline
           v-if="range === 'day'"
@@ -354,13 +352,16 @@ function openDay(day: Date) {
           <div class="memo-head">
             <StickyNote :size="19" />
             <h3>Pense-bête</h3>
-            <button
-              class="icon-button small"
+            <Button
+              variant="text"
+              size="small"
               aria-label="Ajouter une tâche"
               @click="emit('add', 'task')"
             >
-              <Plus :size="17" />
-            </button>
+              <template #icon>
+                <Plus :size="17" />
+              </template>
+            </Button>
           </div>
           <div
             v-if="tasks.length"
@@ -370,10 +371,10 @@ function openDay(day: Date) {
               v-for="task in tasks"
               :key="task.id"
             >
-              <button
-                class="check-toggle"
-                :aria-label="'Terminer ' + task.data.title"
-                @click="emit('toggle', task)"
+              <TaskCheckbox
+                :done="!!task.data.done"
+                :label="task.data.title"
+                :save="done => toggleTask(task, done)"
               /><button
                 class="note-link"
                 @click="emit('edit', task)"
@@ -392,12 +393,12 @@ function openDay(day: Date) {
           <p v-if="!tasks.length && !note">
             Gardez vos tâches et vos notes à portée de main.
           </p>
-          <button
-            class="text-button"
+          <Button
+            variant="link"
             @click="emit('notes')"
           >
             Ouvrir le pense-bête<Next :size="15" />
-          </button>
+          </Button>
         </section>
         <div
           v-if="range === 'week' || upcoming"
@@ -426,10 +427,14 @@ function openDay(day: Date) {
 </template>
 
 <style scoped lang="scss">
+.range {
+  margin-inline-start: auto;
+}
+
 .agenda-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(218px, 22vw, 290px);
-  gap: clamp(16px, 2vw, 30px);
+  gap: clamp(var(--space-4), 2vw, 30px);
   align-items: start;
 
   // Keep the side column whenever the visible teaching days fit alongside it.
@@ -458,7 +463,7 @@ function openDay(day: Date) {
 .agenda-tools {
   min-width: 0;
   display: grid;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .agenda-aside {
@@ -483,7 +488,7 @@ function openDay(day: Date) {
   color: var(--roast);
 
   p {
-    margin: 13px 0 8px;
+    margin: 13px 0 var(--space-2);
     color: var(--muted);
     font-size: 0.9rem;
   }
@@ -500,7 +505,7 @@ function openDay(day: Date) {
 }
 
 .quick-tasks {
-  padding: 8px 0;
+  padding: var(--space-2) 0;
 
   > div {
     padding: 5px 0;
@@ -530,8 +535,8 @@ function openDay(day: Date) {
 .day-holiday {
   display: flex;
   align-items: center;
-  gap: .5rem;
-  padding: .65rem 1.25rem;
+  gap: var(--space-2);
+  padding: .65rem var(--space-5);
   background: var(--accent-tint);
   color: var(--roast);
   font-size: .875rem;
@@ -571,7 +576,7 @@ function openDay(day: Date) {
 
 @media (width <= 720px) {
   .agenda-layout {
-    gap: 16px;
+    gap: var(--space-4);
   }
 }
 
@@ -586,7 +591,7 @@ function openDay(day: Date) {
       margin-bottom: 13px;
 
       button {
-        padding: 8px 1px 5px;
+        padding: var(--space-2) 1px 5px;
         border-radius: 6px;
       }
 
@@ -603,7 +608,7 @@ function openDay(day: Date) {
 }
 
 .class-history {
-  margin: 1rem 0;
+  margin: var(--space-4) 0;
 
   summary {
     cursor: pointer;
@@ -611,7 +616,7 @@ function openDay(day: Date) {
 
   button {
     display: block;
-    padding: 0.5rem 0;
+    padding: var(--space-2) 0;
   }
 
   small {

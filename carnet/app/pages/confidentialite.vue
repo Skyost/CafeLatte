@@ -22,13 +22,13 @@ usePublicPageSeo({
         role="alert"
       >
         Les réglages de ce serveur sont momentanément indisponibles.
-        <button
+        <Button
           type="button"
-          class="text-button"
+          variant="link"
           @click="refresh()"
         >
           Réessayer
-        </button>
+        </Button>
       </p>
       <aside
         class="legal-summary"

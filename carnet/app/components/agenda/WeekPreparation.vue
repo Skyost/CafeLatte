@@ -48,20 +48,23 @@ const remaining = computed(() => preparations.value.length - completed.value)
 const periodLabel = computed(() => period.value === 'tomorrow'
   ? nextDayLabel.value
   : currentWeek.value ? 'Cette semaine' : 'Semaine affichée')
+const periods = computed(() => [
+  { label: nextDayLabel.value, value: 'tomorrow' },
+  { label: currentWeek.value ? 'Cette semaine' : 'Semaine affichée', value: 'week' }
+])
 const groups = computed(() => dates.value.map((date) => {
   const day = dateKey(date)
   return { day, date, rows: preparations.value.filter(row => row.day === day && (showDone.value || !row.todo.done)) }
 }).filter(group => group.rows.length))
 
 /** When a completed row disappears, keep keyboard users on the next available task. */
-async function check(event: Event, row: typeof preparations.value[number]) {
-  const input = event.currentTarget as HTMLInputElement
+async function check(row: typeof preparations.value[number], done: boolean, input: HTMLInputElement) {
   const checkboxes = () => Array.from(list.value?.querySelectorAll('input') ?? [])
   const index = checkboxes().indexOf(input)
   saving.add(row.itemId)
   error.value = ''
   try {
-    await setPreparationDone(row.itemId, row.todo.id, input.checked)
+    await setPreparationDone(row.itemId, row.todo.id, done)
     await nextTick()
     if (!input.isConnected && document.activeElement === document.body) {
       const remaining = checkboxes()
@@ -70,8 +73,6 @@ async function check(event: Event, row: typeof preparations.value[number]) {
     }
   }
   catch (issue) {
-    const stored = props.items.find(item => item.id === row.itemId)?.data.todos?.find(todo => todo.id === row.todo.id)
-    input.checked = stored?.done ?? false
     acknowledgeError(issue)
     error.value = errorText(issue)
   }
@@ -94,35 +95,20 @@ async function check(event: Event, row: typeof preparations.value[number]) {
     <template #summary>
       <span role="status">{{ remaining ? remaining + ' à faire' : completed ? 'Tout est prêt' : 'Rien à préparer' }}</span>
     </template>
-    <div
-      class="seg"
-      role="group"
+    <SelectButton
+      v-model="period"
+      :options="periods"
+      option-label="label"
+      option-value="value"
+      :allow-empty="false"
       aria-label="Période de préparation"
-    >
-      <button
-        type="button"
-        :class="{ selected: period === 'tomorrow' }"
-        :aria-pressed="period === 'tomorrow'"
-        @click="period = 'tomorrow'"
-      >
-        {{ nextDayLabel }}
-      </button>
-      <button
-        type="button"
-        :class="{ selected: period === 'week' }"
-        :aria-pressed="period === 'week'"
-        @click="period = 'week'"
-      >
-        {{ currentWeek ? 'Cette semaine' : 'Semaine affichée' }}
-      </button>
-    </div>
-    <p
+    />
+    <Message
       v-if="error"
-      role="alert"
-      class="alert"
+      severity="error"
     >
       {{ error }}
-    </p>
+    </Message>
     <div ref="list">
       <div
         v-for="group in groups"
@@ -141,7 +127,7 @@ async function check(event: Event, row: typeof preparations.value[number]) {
               :todo="row.todo"
               :context="row.context"
               :busy="saving.has(row.itemId)"
-              @change="check($event, row)"
+              :save="(done, input) => check(row, done, input)"
             />
           </li>
         </ul>
@@ -169,7 +155,7 @@ async function check(event: Event, row: typeof preparations.value[number]) {
   display: flex;
   width: 100%;
 
-  button {
+  :deep(button) {
     flex: 1;
     min-width: 0;
     padding-inline: .35rem;
@@ -194,7 +180,7 @@ async function check(event: Event, row: typeof preparations.value[number]) {
   margin-block-start: .45rem;
 
   & + & {
-    margin-block-start: 1rem;
+    margin-block-start: var(--space-4);
   }
 
   ul {
@@ -205,7 +191,7 @@ async function check(event: Event, row: typeof preparations.value[number]) {
 }
 
 .completed-toggle {
-  margin-block-start: .75rem;
+  margin-block-start: var(--space-3);
   font-size: .85rem;
 
   &[aria-expanded='true'] svg {

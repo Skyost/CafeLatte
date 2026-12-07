@@ -31,29 +31,27 @@ const target = computed(() => {
         <li>À côté de votre nom, ouvrez le QR d’ajout de compte mobile et choisissez un code à quatre chiffres.</li>
         <li>Revenez dans Café Latte, scannez le QR ou importez son image, puis saisissez ce code.</li>
       </ol>
-      <label v-if="portals?.length">Portail de l’établissement
-        <select v-model="ent">
-          <option value="">Espace Professeurs PRONOTE</option>
-          <option
-            v-for="provider in portals"
-            :key="provider.id"
-            :value="provider.id"
-          >{{ provider.name }}</option>
-        </select>
-      </label>
+      <LatteSearchSelect
+        v-if="portals?.length"
+        v-model="ent"
+        label="Portail de l’établissement"
+        empty-label="Espace Professeurs PRONOTE"
+        :options="portals.map(provider => ({ label: provider.name, value: provider.id }))"
+      />
       <label v-if="!ent && !linked">Code UAI ou adresse du portail PRONOTE
-        <input
+        <InputText
           v-model="address"
           type="text"
           autocapitalize="none"
           spellcheck="false"
           placeholder="0000001A"
-        >
+        />
       </label>
-      <a
+      <Button
         v-if="target"
         :href="target"
-        class="button"
+        as="a"
+        variant="outlined"
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -62,7 +60,7 @@ const target = computed(() => {
           :size="16"
           aria-hidden="true"
         />
-      </a>
+      </Button>
     </div>
   </details>
 </template>
@@ -74,7 +72,7 @@ const target = computed(() => {
 
   summary {
     width: fit-content;
-    padding-block: 0.75rem;
+    padding-block: var(--space-3);
     font-weight: 600;
     cursor: pointer;
   }
@@ -92,7 +90,7 @@ const target = computed(() => {
     display: grid;
     gap: 0.35rem;
     margin: 0;
-    padding-inline-start: 1.5rem;
+    padding-inline-start: var(--space-6);
   }
 
   a {

@@ -4,7 +4,7 @@ La vitrine et le carnet étendent la couche Nuxt `@cafe-latte/web`. Modifiez ce 
 
 | Élément | Fichiers de référence |
 | --- | --- |
-| Couleurs, typographie, champs et boutons | [Palette commune](../shared/palette.ts), [styles de base](app/assets/styles/_base.scss) et [typographie](app/assets/styles/_typography.scss) |
+| Couleurs, espacements, typographie et contrôles | [Palette commune](../shared/palette.ts), [styles de base](app/assets/styles/_base.scss), [thème OpenVue](openvue.ts) et [typographie](app/assets/styles/_typography.scss) |
 | Navigation, menu mobile et pied de page | [PublicShell.vue](app/components/PublicShell.vue) et [styles publics](app/assets/styles/_public.scss) |
 | Agenda du carnet et aperçu de la vitrine | [Navigation du carnet](app/components/NotebookNavigation.vue), [feuille du jour](app/components/AgendaSheet.vue) et [séances](app/components/AgendaDayTimeline.vue) |
 | Logo, icônes et image de partage | [SVG communs](../shared/assets/brand/), [visuels web](public/brand/) et [LatteBrand.vue](app/components/LatteBrand.vue) |

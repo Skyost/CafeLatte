@@ -16,6 +16,11 @@ const pages = [
   ['Agenda', '/carnet']
 ]
 
+async function selectClass(page: Page, name: string) {
+  await page.getByRole('combobox', { name: 'Classe', exact: true }).click()
+  await page.getByRole('listbox').getByRole('option', { name, exact: true }).click()
+}
+
 async function mockSignIn(page: Page, offerMode: 'free' | 'revenuecat') {
   const email = 'prof@example.invalid'
   let signedIn = false
@@ -688,7 +693,9 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
   const ownPortal = page.getByRole('link', { name: 'Ouvrir mon portail professeur' })
   assert.equal(await ownPortal.getAttribute('href'), 'https://0352318e.index-education.net/pronote/professeur.html')
   await portalInput.fill('')
-  await page.getByLabel('Portail de l’établissement').selectOption('toutatice')
+  await page.getByRole('combobox', { name: 'Portail de l’établissement' }).click()
+  await page.getByRole('searchbox', { name: 'Rechercher · Portail de l’établissement' }).fill('breta')
+  await page.getByRole('option', { name: 'Toutatice · Bretagne' }).click()
   const ent = page.getByRole('link', { name: 'Ouvrir mon ENT' })
   assert.equal(await ent.getAttribute('href'), 'https://www.toutatice.fr/')
   assert.equal(await ent.getAttribute('target'), '_blank')
@@ -1002,18 +1009,26 @@ test('les filtres partagent une ligne ou un dialogue selon la largeur disponible
   const group = page.getByRole('combobox', { name: 'Classe', exact: true })
   const filters = page.getByRole('button', { name: /^Filtres/ })
   await group.waitFor()
-  assert.equal((await school.boundingBox())?.y, (await group.boundingBox())?.y)
+  assert.ok(Math.abs((await school.boundingBox())!.y - (await group.boundingBox())!.y) <= 2)
   await school.selectOption(schools[0]!)
-  await group.selectOption('6e 2')
+  await selectClass(page, '6e 2')
   assert.equal(await page.locator('.timeline-row').count(), 1)
   await page.setViewportSize({ width: 320, height: 850 })
   await filters.click()
   const dialog = page.getByRole('dialog', { name: 'Filtres de l’agenda' })
-  assert.equal(await group.inputValue(), '6e 2')
+  assert.equal(await group.innerText(), '6e 2')
   await school.selectOption(schools[1]!)
-  assert.deepEqual(await group.locator('option').allTextContents(), ['Toutes les classes', '4e 3'])
-  assert.equal(await group.inputValue(), '')
-  await group.selectOption('4e 3')
+  assert.equal(await group.innerText(), 'Toutes les classes')
+  await group.click()
+  const search = page.getByRole('searchbox', { name: 'Rechercher · Classe' })
+  await search.fill('inconnue')
+  await page.getByRole('option', { name: 'Aucun résultat.' }).waitFor()
+  await search.press('Escape')
+  await dialog.waitFor()
+  await group.click()
+  const list = page.getByRole('listbox')
+  assert.deepEqual(await list.getByRole('option').allTextContents(), ['Toutes les classes', '4e 3'])
+  await list.getByRole('option', { name: '4e 3' }).click()
   await dialog.getByRole('button', { name: 'Voir l’agenda' }).click()
   assert.match(await filters.innerText(), /4e 3/)
   assert.equal(await filters.evaluate(el => el === document.activeElement), true)
@@ -1025,7 +1040,7 @@ test('les filtres partagent une ligne ou un dialogue selon la largeur disponible
   await dialog.waitFor({ state: 'hidden' })
   await page.setViewportSize({ width: 1280, height: 900 })
   assert.equal(await school.inputValue(), '')
-  assert.equal(await group.inputValue(), '')
+  assert.equal(await group.innerText(), 'Toutes les classes')
 })
 
 test('chaque contenu conserve son type après modification, suppression et réouverture', async (t) => {
@@ -1675,9 +1690,9 @@ test('À préparer passe du vendredi au lundi lorsque le week-end est masqué et
   assert.match(await panel.locator('.period-label').innerText(), /27 mars/)
   await page.getByRole('button', { name: 'Période suivante' }).click()
   assert.deepEqual(await panel.getByRole('heading', { level: 4 }).allTextContents(), ['lundi 30 mars', 'mardi 31 mars'])
-  await page.getByRole('combobox', { name: 'Classe' }).selectOption('5e 1')
+  await selectClass(page, '5e 1')
   assert.equal(await room.count(), 0)
-  await page.getByRole('combobox', { name: 'Classe' }).selectOption('')
+  await selectClass(page, 'Toutes les classes')
   await copies.focus()
   await copies.press('Space')
   await copies.waitFor({ state: 'detached' })
@@ -2110,7 +2125,7 @@ test('Prochaine séance lit le cahier PRONOTE avant la première ouverture et su
   await page.clock.fastForward(10_000)
   assert.deepEqual(reads, ['premier'])
   await page.getByRole('link', { name: 'Agenda', exact: true }).click()
-  await page.getByRole('combobox', { name: 'Classe', exact: true }).selectOption('4e B')
+  await selectClass(page, '4e B')
   await card.getByText('PRONOTE momentanément indisponible.').waitFor()
   await card.getByRole('button', { name: 'Relire le cahier' }).click()
   await card.getByText('Les triangles', { exact: true }).first().waitFor()
@@ -2693,8 +2708,21 @@ test('le carnet local se supprime après confirmation en préservant les brouill
     })
   })
   const action = page.getByRole('button', { name: 'Supprimer le carnet local' })
+  for (const theme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: theme })
+    assert.equal(await action.evaluate((button) => {
+      const expected = document.createElement('span')
+      expected.style.color = 'var(--danger)'
+      button.after(expected)
+      const matches = getComputedStyle(button).color === getComputedStyle(expected).color
+      expected.remove()
+      return matches
+    }), true, theme)
+  }
   await action.click()
-  await page.getByRole('button', { name: 'Annuler' }).click()
+  const cancel = page.getByRole('button', { name: 'Annuler' })
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Annuler')
+  await cancel.click()
   assert.equal(await page.evaluate(() => localStorage.getItem('cafe-latte.local.created')), '1')
   await action.click()
   await page.getByRole('button', { name: 'Supprimer définitivement' }).click()

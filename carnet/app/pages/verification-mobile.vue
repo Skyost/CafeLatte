@@ -21,13 +21,13 @@ function complete(token: string) {
       role="alert"
     >
       Impossible de joindre le carnet.
-      <button
-        class="text-button"
+      <Button
+        variant="link"
         type="button"
         @click="refresh()"
       >
         Réessayer
-      </button>
+      </Button>
     </p>
     <p v-else-if="instance">
       La vérification est désactivée. Revenez dans l’application et redemandez votre code.

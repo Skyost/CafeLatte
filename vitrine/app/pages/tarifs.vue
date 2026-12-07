@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import { ArrowRight, Check, HardDrive, Info, Layers3, Minus, Server } from '@lucide/vue'
 
 const { refresh, paid, status, price, period, notice } = usePublicOffer()
@@ -54,10 +55,13 @@ usePublicPageSeo({
             <li><Check />Import d’un fichier iCal</li>
             <li><Check />Aucun compte, données dans ce navigateur</li>
           </ul>
-          <a
+          <Button
             :href="carnetLinks.local"
-            class="button"
-          >Ouvrir en local<ArrowRight :size="16" /></a>
+            as="a"
+            variant="outlined"
+          >
+            Ouvrir en local<ArrowRight :size="16" />
+          </Button>
         </section>
         <section class="plan featured">
           <span class="plan-icon"><Layers3 /></span>
@@ -79,20 +83,23 @@ usePublicPageSeo({
           >
             {{ notice }}
           </p>
-          <a
+          <Button
             v-if="status === 'loading' || status === 'open'"
             :href="carnetLinks.signUp"
-            class="button"
-          >{{
-            status === 'loading' ? 'Consulter l’offre' : paid ? 'Choisir cette offre' : 'Créer mon carnet'
-          }}<ArrowRight :size="16" /></a>
-          <button
+            as="a"
+            variant="outlined"
+          >
+            {{
+              status === 'loading' ? 'Consulter l’offre' : paid ? 'Choisir cette offre' : 'Créer mon carnet'
+            }}<ArrowRight :size="16" />
+          </Button>
+          <Button
             v-if="status === 'error'"
-            class="button"
+            variant="outlined"
             @click="refresh()"
           >
             Actualiser
-          </button>
+          </Button>
         </section>
         <section class="plan">
           <span class="plan-icon"><Server /></span>
@@ -106,12 +113,15 @@ usePublicPageSeo({
             <li><Check />Logiciel sous licence MIT</li>
             <li><Check />Serveur, sauvegardes et données à votre charge</li>
           </ul>
-          <a
+          <Button
             :href="sourceCode.url"
             target="_blank"
             rel="noopener"
-            class="button"
-          >Voir le code source<ArrowRight :size="16" /></a>
+            as="a"
+            variant="outlined"
+          >
+            Voir le code source<ArrowRight :size="16" />
+          </Button>
         </section>
       </div>
       <p
@@ -229,10 +239,13 @@ usePublicPageSeo({
             le service évolue. Vous pouvez toujours préparer vos séances, projeter vos consignes et exporter votre agenda.
           </span>
         </p>
-        <NuxtLink
+        <Button
           to="/faq"
-          class="text-button"
-        >Toutes les questions fréquentes<ArrowRight :size="15" /></NuxtLink>
+          :as="NuxtLink"
+          variant="link"
+        >
+          Toutes les questions fréquentes<ArrowRight :size="15" />
+        </Button>
       </section>
     </div>
   </PublicFrame>
@@ -245,7 +258,7 @@ usePublicPageSeo({
 .pricing-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .plan {
@@ -272,7 +285,7 @@ usePublicPageSeo({
 
   > p {
     font-size: 0.91rem;
-    margin: 8px 0 0;
+    margin: var(--space-2) 0 0;
     min-height: 3.1em;
   }
 }
@@ -285,7 +298,7 @@ usePublicPageSeo({
   background: var(--foam);
   color: var(--roast);
   border-radius: 10px;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 
   svg {
     width: 21px;
@@ -297,13 +310,13 @@ usePublicPageSeo({
 
   font-size: clamp(1.8rem, 3vw, 2.7rem);
   line-height: 1.12;
-  margin: 22px 0 12px;
+  margin: 22px 0 var(--space-3);
   overflow-wrap: anywhere;
 
   small {
     font: 500 0.82rem var(--sans);
     letter-spacing: 0;
-    margin-left: 8px;
+    margin-left: var(--space-2);
     color: var(--muted);
   }
 }
@@ -322,7 +335,7 @@ usePublicPageSeo({
   li {
     display: flex;
     align-items: start;
-    gap: 8px;
+    gap: var(--space-2);
     font-size: 0.88rem;
     line-height: 1.45;
   }
@@ -418,7 +431,7 @@ usePublicPageSeo({
 
   th,
   td {
-    padding: 12px 16px;
+    padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--line);
     text-align: center;
   }
@@ -450,7 +463,7 @@ usePublicPageSeo({
   > div {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px 32px;
+    gap: var(--space-4) var(--space-8);
   }
 
   h3 {
@@ -521,7 +534,7 @@ usePublicPageSeo({
     }
 
     tbody th {
-      padding-left: 12px;
+      padding-left: var(--space-3);
     }
   }
 }

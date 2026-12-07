@@ -83,7 +83,7 @@ function select(event: Event) {
 <style scoped lang="scss">
 .reminder-field {
   display: grid;
-  gap: .75rem;
+  gap: var(--space-3);
 }
 
 .reminder-hint {

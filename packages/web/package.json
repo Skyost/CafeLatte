@@ -8,6 +8,7 @@
     ".": "./nuxt.config.ts",
     "./instance": "./instance.ts",
     "./notebook": "./notebook.ts",
+    "./openvue": "./openvue.ts",
     "./origin": "./origin.ts",
     "./styles/*": "./app/assets/styles/_*.scss"
   },
@@ -16,7 +17,9 @@
     "@lucide/vue": "catalog:",
     "@nuxt/eslint": "^1.17.0",
     "@nuxt/fonts": "^1.2.0",
+    "@openvue/nuxt-module": "1.1.1",
     "nuxt": "catalog:",
+    "openvue": "catalog:",
     "vue": "catalog:"
   }
 }

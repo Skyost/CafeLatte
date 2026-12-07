@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import { ArrowRight, CodeXml, Menu, X } from '@lucide/vue'
 
 /** The website uses its own root. A standalone notebook passes null. */
@@ -73,12 +74,15 @@ watch(() => route.fullPath, () => {
             :external="onWebsite"
             @click="menu = false"
           >Connexion</NuxtLink>
-          <NuxtLink
-            class="bordered button primary"
+          <Button
+            :as="NuxtLink"
+            class="bordered"
             :to="carnetLinks.signUp"
             :external="onWebsite"
             @click="menu = false"
-          >Créer mon carnet<ArrowRight :size="15" /></NuxtLink>
+          >
+            Créer mon carnet<ArrowRight :size="15" />
+          </Button>
         </nav>
       </div>
     </header>
@@ -228,7 +232,7 @@ watch(() => route.fullPath, () => {
     display: grid;
     grid-template-columns: repeat(3, auto);
     align-items: start;
-    gap: 20px 56px;
+    gap: var(--space-5) 56px;
 
     > div {
       display: grid;
@@ -261,7 +265,7 @@ watch(() => route.fullPath, () => {
 
 .footer-about {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 
   p {
     color: var(--muted);
@@ -286,7 +290,7 @@ watch(() => route.fullPath, () => {
   }
 
   .public-footer nav {
-    gap: 20px 32px;
+    gap: var(--space-5) var(--space-8);
   }
 }
 
@@ -314,8 +318,8 @@ watch(() => route.fullPath, () => {
       display: none;
       flex-direction: column;
       align-items: stretch;
-      gap: 4px;
-      padding-bottom: 12px;
+      gap: var(--space-1);
+      padding-bottom: var(--space-3);
     }
 
     nav.open {
@@ -351,7 +355,7 @@ watch(() => route.fullPath, () => {
   z-index: 10;
   top: 8px;
   left: 8px;
-  padding: 12px;
+  padding: var(--space-3);
   background: var(--page);
 }
 </style>

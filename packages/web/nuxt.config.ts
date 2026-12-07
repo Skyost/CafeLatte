@@ -4,7 +4,7 @@ import { palette } from '@cafe-latte/shared/palette'
 import { introduction, tagline } from './app/utils/project'
 
 export default defineNuxtConfig({
-  modules: ['@nuxt/fonts', '@nuxt/eslint'],
+  modules: ['@nuxt/fonts', '@nuxt/eslint', '@openvue/nuxt-module'],
   devtools: {
     enabled: false
   },
@@ -36,6 +36,8 @@ export default defineNuxtConfig({
     siteOrigin: '',
     carnetOrigin: ''
   },
+  // Serve font faces in the stylesheet. The inline font hook expects string-only head entries.
+  features: { inlineStyles: false },
   compatibilityDate: '2026-03-01',
   nitro: {
     // The logos come from the shared package, wherever the package manager installs it.
@@ -74,5 +76,13 @@ export default defineNuxtConfig({
         }
       }
     ]
+  },
+  primevue: {
+    autoImport: false,
+    components: { include: ['Button', 'InputText', 'Textarea', 'Message', 'Checkbox', 'SelectButton'] },
+    directives: { include: [] },
+    composables: { include: [] },
+    options: { unstyled: true },
+    importPT: { as: 'latte', from: '@cafe-latte/web/openvue' }
   }
 })

@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
+import Accordion from 'openvue/accordion'
+import AccordionPanel from 'openvue/accordionpanel'
+import AccordionHeader from 'openvue/accordionheader'
+import AccordionContent from 'openvue/accordioncontent'
 import { ArrowRight, ChevronDown, Search } from '@lucide/vue'
 
 const carnetLinks = useCarnetLinks()
@@ -319,11 +324,6 @@ function openHash(hash: string) {
     expanded.value.push(id)
 }
 watch(() => route.hash, openHash, { immediate: true })
-function toggle(id: string) {
-  expanded.value = expanded.value.includes(id)
-    ? expanded.value.filter(v => v !== id)
-    : [...expanded.value, id]
-}
 usePublicPageSeo({
   title: 'Questions fréquentes · Café Latte',
   description:
@@ -345,20 +345,20 @@ usePublicPageSeo({
             aria-hidden="true"
           />
           <span class="sr-only">Rechercher une question</span>
-          <input
+          <InputText
             v-model="search"
             type="search"
             placeholder="Rechercher : ENT, rappels, hors ligne…"
-          >
+          />
         </label>
-        <button
+        <Button
           type="button"
-          class="text-button"
+          variant="link"
           :disabled="!allIds.length"
           @click="toggleAll"
         >
           {{ allOpen ? 'Tout replier' : 'Tout déplier' }}
-        </button>
+        </Button>
       </div>
       <nav
         v-if="!search"
@@ -369,6 +369,7 @@ usePublicPageSeo({
           v-for="g in groups"
           :key="g.title"
           :href="'#' + g.questions[0]!.id"
+          @click="openHash('#' + g.questions[0]!.id)"
         >{{ g.title }}</a>
       </nav>
       <p
@@ -384,42 +385,49 @@ usePublicPageSeo({
         class="faq-group"
       >
         <h2>{{ g.title }}</h2>
-        <div>
-          <article
+        <Accordion
+          v-model:value="expanded"
+          multiple
+        >
+          <AccordionPanel
             v-for="q in g.questions"
             :id="q.id"
             :key="q.id"
-            class="faq-item"
+            as="article"
+            :value="q.id"
           >
             <h3>
-              <button
-                :aria-expanded="expanded.includes(q.id)"
-                :aria-controls="'answer-' + q.id"
-                @click="toggle(q.id)"
-              >
-                {{ q.q }}<ChevronDown :size="20" />
-              </button>
+              <AccordionHeader>
+                {{ q.q }}
+                <template #toggleicon>
+                  <ChevronDown
+                    :size="20"
+                    class="faq-chevron"
+                    aria-hidden="true"
+                  />
+                </template>
+              </AccordionHeader>
             </h3>
-            <div
-              v-show="expanded.includes(q.id)"
-              :id="'answer-' + q.id"
-            >
+            <AccordionContent>
               <p
                 v-for="(paragraph, index) in q.a"
                 :key="index"
               >
                 {{ paragraph }}
               </p>
-              <NuxtLink
+              <Button
                 v-if="q.link"
                 :to="q.link.to"
                 :external="q.link.external"
                 :target="q.link.newTab ? '_blank' : undefined"
-                class="text-button"
-              >{{ q.link.label }}<ArrowRight :size="15" /></NuxtLink>
-            </div>
-          </article>
-        </div>
+                :as="NuxtLink"
+                variant="link"
+              >
+                {{ q.link.label }}<ArrowRight :size="15" />
+              </Button>
+            </AccordionContent>
+          </AccordionPanel>
+        </Accordion>
       </section>
     </div>
   </PublicFrame>
@@ -443,57 +451,16 @@ usePublicPageSeo({
     line-height: 1.08;
     color: var(--espresso);
   }
-}
 
-.faq-item {
-  border-top: 1px solid var(--line);
-  scroll-margin: 20px;
-
-  &:last-child {
-    border-bottom: 1px solid var(--line);
-  }
-
-  h3 button {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    padding: 16px 1px;
-    text-align: left;
-    font-size: 1.02rem;
-    line-height: 1.4;
-    font-weight: 600;
-  }
-
-  h3 button[aria-expanded='true'] svg {
+  :deep([aria-expanded='true'] .faq-chevron) {
     transform: rotate(180deg);
-  }
-
-  > div {
-    padding: 0 6px 18px 0;
-  }
-
-  p {
-    max-width: 73ch;
-    color: var(--roast);
-    line-height: 1.6;
-    font-size: 0.96rem;
-  }
-
-  > div p + p {
-    margin-top: 10px;
-  }
-
-  .text-button {
-    margin-top: 8px;
   }
 }
 
 .faq-tools {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
   flex-wrap: wrap;
 }
 
@@ -529,11 +496,11 @@ usePublicPageSeo({
 .faq-index {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   margin-top: 18px;
 
   a {
-    padding: 6px 12px;
+    padding: 6px var(--space-3);
     border: 1px solid var(--line);
     border-radius: 99px;
     font-size: 0.86rem;

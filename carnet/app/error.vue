@@ -18,15 +18,20 @@ useHead({
     <h1>{{ title }}</h1>
     <p>{{ missing ? 'Vérifiez l’adresse ou retrouvez votre agenda.' : 'Le carnet n’a pas pu ouvrir cette page. Réessayez dans un instant.' }}</p>
     <div class="actions">
-      <a
+      <Button
         v-if="!missing"
-        class="button primary"
+        as="a"
         href=""
-      >Recharger la page</a>
-      <a
-        class="button"
+      >
+        Recharger la page
+      </Button>
+      <Button
+        as="a"
+        variant="outlined"
         href="/carnet"
-      >Revenir à l’agenda</a>
+      >
+        Revenir à l’agenda
+      </Button>
     </div>
   </main>
 </template>

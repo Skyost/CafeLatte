@@ -387,12 +387,12 @@ async function chooseScreen(event: Event) {
           :value="s.id"
         >{{ s.data.title }}</option>
       </select></label>
-      <button
-        class="button"
+      <Button
+        variant="outlined"
         @click="switchTo('')"
       >
         <Plus :size="16" />Nouveau
-      </button>
+      </Button>
       <div
         class="seg board-mode"
         role="group"
@@ -465,12 +465,12 @@ async function chooseScreen(event: Event) {
       <div class="board-settings-grid">
         <section class="board-appearance">
           <h3>Apparence</h3>
-          <label>Nom de l’écran<input
+          <label>Nom de l’écran<InputText
             v-model="title"
             required
             maxlength="160"
             @input="edit"
-          ></label>
+          /></label>
           <fieldset
             v-if="mode === 'grid'"
             class="board-columns"
@@ -570,30 +570,39 @@ async function chooseScreen(event: Event) {
                 <component
                   :is="icons[w.type]"
                   :size="18"
-                /><strong>{{ labels[w.type] }}</strong><button
+                /><strong>{{ labels[w.type] }}</strong><Button
                   type="button"
-                  class="icon-button small"
+                  variant="text"
+                  size="small"
                   aria-label="Déplacer vers le haut"
                   :disabled="index === 0"
                   @click="move(index, -1)"
                 >
-                  <ArrowUp :size="16" />
-                </button><button
+                  <template #icon>
+                    <ArrowUp :size="16" />
+                  </template>
+                </Button><Button
                   type="button"
-                  class="icon-button small"
+                  variant="text"
+                  size="small"
                   aria-label="Déplacer vers le bas"
                   :disabled="index === widgets.length - 1"
                   @click="move(index, 1)"
                 >
-                  <ArrowDown :size="16" />
-                </button><button
+                  <template #icon>
+                    <ArrowDown :size="16" />
+                  </template>
+                </Button><Button
                   type="button"
-                  class="icon-button small"
+                  variant="text"
+                  size="small"
                   aria-label="Retirer le module"
                   @click="removeWidget(index)"
                 >
-                  <X :size="16" />
-                </button>
+                  <template #icon>
+                    <X :size="16" />
+                  </template>
+                </Button>
               </div>
               <label
                 v-if="w.type === 'clock' || w.type === 'analog'"
@@ -603,7 +612,7 @@ async function chooseScreen(event: Event) {
                 type="checkbox"
                 @change="edit"
               > Afficher les secondes</label>
-              <label v-if="w.type === 'instruction'">Consigne à projeter<textarea
+              <label v-if="w.type === 'instruction'">Consigne à projeter<Textarea
                 v-model="w.text"
                 rows="2"
                 maxlength="3000"
@@ -628,12 +637,12 @@ async function chooseScreen(event: Event) {
                 @input="updateRoster(w, ($event.target as HTMLTextAreaElement).value)"
               /></label>
               <template v-if="w.type === 'countdown'">
-                <label>Événement<input
+                <label>Événement<InputText
                   v-model="w.text"
                   maxlength="120"
                   placeholder="le contrôle de géométrie"
                   @input="edit"
-                ></label>
+                /></label>
                 <label>Date<input
                   v-model="w.date"
                   type="date"
@@ -673,14 +682,14 @@ async function chooseScreen(event: Event) {
                   placeholder="https://"
                   @input="setUrl(w, ($event.target as HTMLInputElement).value)"
                 ></label>
-                <label>Légende · facultative<input
+                <label>Légende · facultative<InputText
                   v-model="w.text"
                   maxlength="120"
                   @input="edit"
-                ></label>
+                /></label>
               </template>
               <template v-if="w.type === 'groups'">
-                <label>Liste des élèves · un nom par ligne<textarea
+                <label>Liste des élèves · un nom par ligne<Textarea
                   v-model="w.text"
                   rows="4"
                   maxlength="3000"
@@ -766,10 +775,10 @@ async function chooseScreen(event: Event) {
               :aria-label="'Ajouter un module · ' + family.name"
             >
               <span class="family-name">{{ family.name }}</span>
-              <button
+              <Button
                 v-for="type in family.types"
                 :key="type"
-                class="button"
+                variant="outlined"
                 :class="'module-' + type"
                 type="button"
                 :aria-label="'Ajouter un module ' + labels[type]"
@@ -779,28 +788,30 @@ async function chooseScreen(event: Event) {
                   :is="icons[type]"
                   :size="15"
                 />{{ labels[type] }}
-              </button>
+              </Button>
             </div>
           </div>
         </section>
       </div>
       <div class="dialog-actions">
-        <button
+        <Button
           v-if="activeId"
           type="button"
-          class="icon-button danger-icon"
+          severity="danger"
+          variant="text"
           aria-label="Supprimer cet écran"
           @click="erase"
         >
-          <Trash2 :size="17" />
-        </button>
-        <button
-          class="button primary"
+          <template #icon>
+            <Trash2 :size="17" />
+          </template>
+        </Button>
+        <Button
           type="submit"
           :disabled="busy"
         >
           <Save :size="16" />Enregistrer
-        </button>
+        </Button>
       </div>
       <ActionFeedback
         :message="notice"

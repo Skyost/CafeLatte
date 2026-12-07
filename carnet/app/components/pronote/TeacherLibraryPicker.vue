@@ -106,14 +106,14 @@ onMounted(refresh)
       v-if="managing"
       class="manage-resource"
     >
-      <button
+      <Button
         type="button"
-        class="text-button"
+        variant="link"
         :disabled="saving"
         @click="managing = undefined"
       >
         <ArrowLeft :size="16" /> Bibliothèque
-      </button>
+      </Button>
       <strong class="resource-title"><component
         :is="link ? Link2 : FileText"
         :size="19"
@@ -133,22 +133,23 @@ onMounted(refresh)
         :failed="true"
       />
       <div class="edit-actions">
-        <button
+        <Button
           type="button"
-          class="button"
+          variant="outlined"
           :disabled="saving || !name.trim() || targetName === managing.attachment.label"
           @click="apply('rename')"
         >
           <Pencil :size="15" /> Renommer
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          class="text-button danger-icon"
+          severity="danger"
+          variant="link"
           :disabled="saving"
           @click="apply('delete')"
         >
           <Trash2 :size="15" /> Supprimer
-        </button>
+        </Button>
       </div>
     </div>
     <div
@@ -159,16 +160,17 @@ onMounted(refresh)
         v-if="notice"
         :message="notice"
       />
-      <button
+      <Button
         type="button"
-        class="button direct"
+        variant="outlined"
+        class="direct"
         @click="emit('direct')"
       >
         <component
           :is="link ? Link2 : Upload"
           :size="17"
         />{{ link ? 'Saisir une adresse web' : 'Choisir sur mon appareil' }}
-      </button>
+      </Button>
       <section>
         <h3><BookOpen :size="18" /> Ma bibliothèque PRONOTE</h3>
         <label class="search">
@@ -176,12 +178,12 @@ onMounted(refresh)
             :size="17"
             aria-hidden="true"
           />
-          <input
+          <InputText
             v-model="search"
             type="search"
             :aria-label="link ? 'Rechercher un lien' : 'Rechercher un fichier'"
             :placeholder="link ? 'Rechercher un lien…' : 'Rechercher un fichier…'"
-          >
+          />
         </label>
         <details class="filters">
           <summary><SlidersHorizontal :size="15" /> Filtres</summary>
@@ -213,14 +215,14 @@ onMounted(refresh)
           class="selection-tools"
         >
           <small role="status">{{ visible.length }} sur {{ matches.length }}</small>
-          <button
+          <Button
             type="button"
-            class="text-button"
+            variant="link"
             :aria-pressed="multiple"
             @click="toggleMultiple"
           >
             <ListChecks :size="16" />{{ multiple ? 'Annuler la sélection' : 'Sélection multiple' }}
-          </button>
+          </Button>
         </div>
         <p
           v-if="loading"
@@ -233,13 +235,13 @@ onMounted(refresh)
           role="alert"
         >
           <p>{{ error }}</p>
-          <button
+          <Button
             type="button"
-            class="button"
+            variant="outlined"
             @click="refresh"
           >
             Réessayer
-          </button>
+          </Button>
         </div>
         <SheetEmptyMessage
           v-else-if="!visible.length"
@@ -275,28 +277,30 @@ onMounted(refresh)
                   :aria-label="attached(row.attachment) ? 'Déjà joint' : 'Sélectionné'"
                 />
               </button>
-              <button
+              <Button
                 v-if="row.manageable"
                 type="button"
-                class="icon-button"
+                variant="text"
                 :aria-label="'Gérer ' + row.attachment.label"
                 title="Gérer la ressource"
                 @click="manage(row)"
               >
-                <Ellipsis :size="18" />
-              </button>
+                <template #icon>
+                  <Ellipsis :size="18" />
+                </template>
+              </Button>
             </li>
           </ul>
         </template>
-        <button
+        <Button
           v-if="multiple"
           type="button"
-          class="button primary confirm-selection"
+          class="confirm-selection"
           :disabled="!selection.length"
           @click="emit('select', selection.map(file => ({ ...file })))"
         >
           <Paperclip :size="16" />Joindre la sélection ({{ selection.length }})
-        </button>
+        </Button>
       </section>
     </div>
   </LatteDialog>
@@ -305,7 +309,7 @@ onMounted(refresh)
 <style scoped lang="scss">
 .library, .library section {
   display: grid;
-  gap: .75rem;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -314,14 +318,14 @@ onMounted(refresh)
 }
 
 .library section {
-  padding-top: 1rem;
+  padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 }
 
 h3, summary, .search, .check {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: var(--space-2);
 }
 
 h3, p, ul {
@@ -351,8 +355,8 @@ summary {
 .fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-  gap: .65rem 1rem;
-  padding-block: .75rem .25rem;
+  gap: .65rem var(--space-4);
+  padding-block: var(--space-3) var(--space-1);
 
   label:not(.check) {
     display: grid;
@@ -375,7 +379,7 @@ ul {
   li {
     display: flex;
     align-items: center;
-    padding-inline-end: .25rem;
+    padding-inline-end: var(--space-1);
   }
 
   .pick-resource {
@@ -412,7 +416,7 @@ ul {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: .5rem;
+  gap: var(--space-2);
 }
 
 .pick-resource[aria-pressed="true"] {

@@ -93,14 +93,14 @@ const listId = useId()
           />
           <h2>Cahier de textes</h2>
         </div>
-        <button
+        <Button
           type="button"
-          class="text-button"
+          variant="link"
           :disabled="working"
           @click="run(verifyJournal, () => rows.length ? 'Les différences à examiner figurent ci-dessous.' : 'Votre cahier est à jour avec PRONOTE.')"
         >
           <RefreshCw :size="15" />Actualiser le cahier
-        </button>
+        </Button>
       </div>
       <p
         v-if="rows.length"
@@ -168,35 +168,35 @@ const listId = useId()
                 class="review-actions"
               >
                 <p>Choisissez la version à conserver pour les rubriques à départager.</p>
-                <button
+                <Button
                   type="button"
-                  class="button"
+                  variant="outlined"
                   :disabled="working || reading"
                   @click="keep('local')"
                 >
                   Garder Café Latte
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  class="button"
+                  variant="outlined"
                   :disabled="working || reading"
                   @click="keep('remote')"
                 >
                   Garder PRONOTE
-                </button>
+                </Button>
               </div>
               <div
                 v-else-if="row.item"
                 class="review-actions"
               >
                 <p>Ces modifications sont enregistrées dans votre carnet.</p>
-                <button
+                <Button
                   type="button"
-                  class="button"
+                  variant="outlined"
                   @click="$emit('open', row.item)"
                 >
                   <Pencil :size="15" />Ouvrir la séance
-                </button>
+                </Button>
               </div>
             </template>
           </template>
@@ -217,7 +217,7 @@ const listId = useId()
   .review-heading, .review-actions, .text-button {
     display: flex;
     align-items: center;
-    gap: .5rem;
+    gap: var(--space-2);
   }
 
   .review-heading {
@@ -236,12 +236,12 @@ const listId = useId()
   }
 
   .review-body p {
-    margin: .45rem 0 1rem;
+    margin: .45rem 0 var(--space-4);
   }
 
   .review-list {
     display: grid;
-    gap: .5rem;
+    gap: var(--space-2);
   }
 }
 
@@ -260,7 +260,7 @@ const listId = useId()
   align-items: center;
   width: 100%;
   gap: .8rem;
-  padding: .8rem 1rem;
+  padding: .8rem var(--space-4);
   text-align: start;
   border-radius: inherit;
   background: var(--page);
@@ -277,7 +277,7 @@ const listId = useId()
     display: grid;
     place-items: center;
     min-width: 2.8rem;
-    padding: .25rem;
+    padding: var(--space-1);
     border: 1px solid var(--line);
     border-radius: .45rem;
     line-height: 1.1;
@@ -325,13 +325,13 @@ const listId = useId()
 }
 
 .review-body {
-  padding: 1rem;
+  padding: var(--space-4);
   border-top: 1px solid var(--line);
 }
 
 .review-actions {
   flex-wrap: wrap;
-  margin-top: 1rem;
+  margin-top: var(--space-4);
 
   p {
     flex-basis: 100%;
@@ -343,7 +343,7 @@ const listId = useId()
   .review-toggle {
     display: grid;
     grid-template-columns: auto 1fr auto;
-    gap: .25rem .65rem;
+    gap: var(--space-1) .65rem;
 
     time, > svg {
       grid-row: 1 / 3;

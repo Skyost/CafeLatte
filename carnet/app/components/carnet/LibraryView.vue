@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Check, CheckSquare, ListTodo, NotebookText, Plus, Search, StickyNote } from '@lucide/vue'
+import { CheckSquare, ListTodo, NotebookText, Plus, Search, StickyNote } from '@lucide/vue'
 import type { PlannerItem, ItemData } from '~/composables/useWorkspace'
 import { formatDate } from '~/utils/planner'
 import { fold } from '~/utils/search'
 
-const props = defineProps<{ items: PlannerItem[] }>()
-const emit = defineEmits<{ edit: [PlannerItem], add: [ItemData['kind']], toggle: [PlannerItem] }>()
+const props = defineProps<{ items: PlannerItem[], toggleTask: (item: PlannerItem, done: boolean) => Promise<void> }>()
+const emit = defineEmits<{ edit: [PlannerItem], add: [ItemData['kind']] }>()
 const search = ref('')
 const showDone = ref(false)
 const matches = (i: PlannerItem) =>
@@ -23,12 +23,12 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 <template>
   <div class="library">
     <div class="library-search">
-      <label class="input-with-icon"><Search :size="17" /><input
+      <label class="input-with-icon"><Search :size="17" /><InputText
         v-model="search"
         type="search"
         aria-label="Rechercher un pense-bête"
         placeholder="Rechercher une tâche ou une note…"
-      ></label>
+      /></label>
     </div>
     <div class="notebook-columns">
       <section class="task-sheet">
@@ -47,17 +47,11 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
           :key="task.id"
           class="memo-task"
         >
-          <button
-            class="check-toggle"
-            :class="{ checked: task.data.done }"
-            :aria-label="(task.data.done ? 'Rouvrir ' : 'Terminer ') + task.data.title"
-            @click="emit('toggle', task)"
-          >
-            <Check
-              v-if="task.data.done"
-              :size="13"
-            />
-          </button><button
+          <TaskCheckbox
+            :done="!!task.data.done"
+            :label="task.data.title"
+            :save="done => toggleTask(task, done)"
+          /><button
             class="note-link"
             :class="{ struck: task.data.done }"
             @click="emit('edit', task)"
@@ -134,8 +128,8 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 <style scoped lang="scss">
 .library-search {
   display: flex;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
 
   label {
     width: min(100%, 380px);
@@ -150,7 +144,7 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 .notebook-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  gap: var(--space-5);
   align-items: start;
 }
 
@@ -180,7 +174,7 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
   align-items: center;
   gap: 5px;
   min-height: 32px;
-  padding: 5px 11px 5px 8px;
+  padding: 5px 11px 5px var(--space-2);
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--page);
@@ -218,7 +212,7 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
   width: 100%;
   gap: 3px;
   text-align: left;
-  padding: 12px 0;
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--latte);
 
   &:last-child {
@@ -234,7 +228,7 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 
 @media (width <= 960px) {
   .notebook-columns {
-    gap: 12px;
+    gap: var(--space-3);
   }
 }
 

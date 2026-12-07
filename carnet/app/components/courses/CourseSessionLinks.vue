@@ -39,18 +39,17 @@ async function toggle(row: PlannerItem, input: HTMLInputElement) {
     <summary><CalendarDays :size="17" />Séances de l’agenda <small>{{ count }}</small></summary>
     <div class="session-choices">
       <p>Cochez les séances qui utilisent cette fiche. Leur contenu reste modifiable dans l’agenda.</p>
-      <label>Rechercher une séance<input
+      <label>Rechercher une séance<InputText
         v-model="query"
         type="search"
         placeholder="Matière, classe ou date"
-      ></label>
-      <p
+      /></label>
+      <Message
         v-if="error"
-        class="alert"
-        role="alert"
+        severity="error"
       >
         {{ error }}
-      </p>
+      </Message>
       <p v-if="!choices.length">
         Aucune séance correspondante.
       </p>
@@ -69,14 +68,14 @@ async function toggle(row: PlannerItem, input: HTMLInputElement) {
           <small>{{ [formatDate(row.data.start!, { dateStyle: 'medium', timeStyle: 'short' }), row.data.group, row.data.courseId && row.data.courseId !== courseId ? 'Autre fiche associée' : ''].filter(Boolean).join(' · ') }}</small>
         </span>
       </label>
-      <button
+      <Button
         v-if="choices.length > limit"
         type="button"
-        class="button"
+        variant="outlined"
         @click="limit += 20"
       >
         Afficher la suite
-      </button>
+      </Button>
     </div>
   </details>
 </template>
@@ -89,7 +88,7 @@ async function toggle(row: PlannerItem, input: HTMLInputElement) {
 
   summary {
     cursor: pointer;
-    padding: .8rem 1rem;
+    padding: .8rem var(--space-4);
     font-weight: 600;
 
     svg {
@@ -106,7 +105,7 @@ async function toggle(row: PlannerItem, input: HTMLInputElement) {
 
 .session-choices {
   display: grid;
-  padding: 0 1rem 1rem;
+  padding: 0 var(--space-4) var(--space-4);
   gap: .6rem;
   max-height: 23rem;
   overflow-y: auto;
@@ -119,7 +118,7 @@ async function toggle(row: PlannerItem, input: HTMLInputElement) {
 .session-choice {
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: var(--space-3);
 
   small {
     display: block;

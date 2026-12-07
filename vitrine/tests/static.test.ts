@@ -19,6 +19,7 @@ test('les trois pages de la vitrine se lisent sur un simple serveur de fichiers'
     const html = artifact((route && route + '/') + 'index.html')
     assert.match(html, /<h1\b[^>]*>[^<]+<\/h1>/)
     assert.match(html, /property="og:image"/)
+    assert.match(html, /<a\b[^>]*href="[^"]*\/inscription"[^>]*>(?:<!--.*?-->)*\s*Créer mon carnet/)
     assert.ok(html.includes('href="/favicon.svg"'))
     assert.ok(html.includes('href="/favicon.ico"'))
   }
@@ -32,6 +33,15 @@ test('les trois pages de la vitrine se lisent sur un simple serveur de fichiers'
   }
   for (const path of ['server/', 'public/api/', 'public/carnet/', 'public/connexion/', 'public/inscription/'])
     assert.equal(existsSync(new URL(path, output)), false, path)
+})
+
+test('les questions et leurs réponses sont présentes dans le HTML statique de la FAQ', () => {
+  const html = artifact('faq/index.html')
+  const panel = html.match(/<article\b[^>]*id="code"[^>]*>([\s\S]*?)<\/article>/)?.[1]
+  assert.ok(panel)
+  const answer = panel.match(/aria-controls="([^"]+)"/)?.[1]
+  assert.ok(answer && panel.includes('id="' + answer + '"'))
+  assert.ok(panel.includes('Un nouveau code peut être demandé'))
 })
 
 test('les mentions légales appartiennent au carnet et les anciennes adresses restent accessibles', () => {

@@ -55,9 +55,10 @@ const homework = computed(() => data.value ? assignmentsOf(data.value).map(row =
         </li>
       </ul>
     </section>
-    <button
+    <Button
       v-if="lesson"
-      class="button open-lesson"
+      variant="outlined"
+      class="open-lesson"
       type="button"
       @click="emit('open', lesson.item)"
     >
@@ -65,7 +66,7 @@ const homework = computed(() => data.value ? assignmentsOf(data.value).map(row =
         :size="15"
         aria-hidden="true"
       />Ouvrir
-    </button>
+    </Button>
   </article>
 </template>
 

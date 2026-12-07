@@ -136,17 +136,20 @@ async function open(a: LessonAttachment, inline = false) {
           <strong>{{ a.label || 'Nouveau lien' }}</strong><small>{{ a.providerName ? 'Document PRONOTE' : a.url !== undefined ? 'Lien web' : 'Fichier joint' }}</small>
         </div>
         <div class="attachment-actions">
-          <a
+          <Button
             v-if="webUrl(a.url)"
-            class="button"
+            as="a"
+            variant="outlined"
             :href="a.url"
             target="_blank"
             rel="noopener noreferrer"
-          ><ExternalLink :size="15" />Ouvrir</a>
-          <button
+          >
+            <ExternalLink :size="15" />Ouvrir
+          </Button>
+          <Button
             v-else-if="a.fileId || (a.providerName && itemId && mode === 'account')"
             type="button"
-            class="button"
+            variant="outlined"
             :title="a.providerName ? 'Ouvrir dans un nouvel onglet' : undefined"
             :disabled="busy"
             @click="open(a)"
@@ -157,30 +160,34 @@ async function open(a: LessonAttachment, inline = false) {
             <template v-else>
               <ExternalLink :size="15" />Ouvrir
             </template>
-          </button>
-          <button
+          </Button>
+          <Button
             v-if="a.providerName && itemId && mode === 'account'"
             type="button"
-            class="icon-button"
+            variant="text"
             :aria-label="'Aperçu de ' + a.label"
             title="Aperçu"
             :aria-expanded="preview?.attachment === a"
             :disabled="busy"
             @click="open(a, true)"
           >
-            <Eye :size="16" />
-          </button>
-          <button
+            <template #icon>
+              <Eye :size="16" />
+            </template>
+          </Button>
+          <Button
             v-if="!readOnly"
             type="button"
-            class="icon-button"
+            variant="text"
             :aria-label="'Modifier ' + (a.label || 'le lien')"
             :aria-expanded="editing === i"
             :disabled="busy"
             @click="editing === i ? finishEdit() : editRow(i)"
           >
-            <Pencil :size="15" />
-          </button>
+            <template #icon>
+              <Pencil :size="15" />
+            </template>
+          </Button>
         </div>
       </div>
       <template v-if="preview?.attachment === a">
@@ -188,66 +195,72 @@ async function open(a: LessonAttachment, inline = false) {
           v-if="typeof preview.document !== 'string'"
           :file="preview.document"
         />
-        <a
+        <Button
           v-else
-          class="text-button"
+          as="a"
+          variant="link"
           :href="preview.document"
           target="_blank"
           rel="noopener noreferrer"
-        >Ouvrir le lien du cours <ExternalLink :size="15" /></a>
+        >
+          Ouvrir le lien du cours <ExternalLink :size="15" />
+        </Button>
       </template>
       <div
         v-if="editing === i"
         class="file-edit"
       >
-        <label>Nom du document<input
+        <label>Nom du document<InputText
           v-model.trim="a.label"
           :readonly="!!a.libraryId"
           required
           maxlength="500"
-        ></label>
-        <label v-if="a.url !== undefined">Adresse du lien<input
+        /></label>
+        <label v-if="a.url !== undefined">Adresse du lien<InputText
           v-model.trim="a.url"
           :readonly="!!a.libraryId"
           type="url"
           required
           placeholder="https://"
-        ></label>
+        /></label>
         <div class="file-actions">
-          <button
+          <Button
             type="button"
-            class="button"
+            variant="outlined"
             :disabled="busy"
             @click="finishEdit"
           >
             <Check :size="15" />Terminer
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            class="text-button"
+            variant="link"
             :disabled="busy"
             @click="pick(i)"
           >
             Remplacer par un fichier
-          </button>
-          <button
+          </Button>
+          <Button
             v-if="a.url === undefined"
             type="button"
-            class="text-button"
+            variant="link"
             :disabled="busy"
             @click="rows.splice(i, 1, { label: a.label, url: '' })"
           >
             Remplacer par un lien
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            class="icon-button danger-icon"
+            severity="danger"
+            variant="text"
             :aria-label="'Retirer ' + a.label"
             :disabled="busy"
             @click="removeRow(i)"
           >
-            <Trash2 :size="16" />
-          </button>
+            <template #icon>
+              <Trash2 :size="16" />
+            </template>
+          </Button>
         </div>
       </div>
     </article>
@@ -262,9 +275,9 @@ async function open(a: LessonAttachment, inline = false) {
       v-if="!readOnly"
       class="file-actions"
     >
-      <button
+      <Button
         type="button"
-        class="button"
+        variant="outlined"
         :disabled="busy || rows.length >= 100"
         @click="choose('file')"
       >
@@ -272,10 +285,10 @@ async function open(a: LessonAttachment, inline = false) {
           :size="16"
           aria-hidden="true"
         />Joindre un fichier
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        class="button"
+        variant="outlined"
         :disabled="busy || rows.length >= 100"
         @click="choose('link')"
       >
@@ -283,7 +296,7 @@ async function open(a: LessonAttachment, inline = false) {
           :size="16"
           aria-hidden="true"
         />Ajouter un lien
-      </button>
+      </Button>
     </div>
     <TeacherLibraryPicker
       v-if="libraryKind && loadLibrary"
@@ -344,7 +357,7 @@ async function open(a: LessonAttachment, inline = false) {
 .file-actions a {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .files input[hidden] {
@@ -355,13 +368,13 @@ async function open(a: LessonAttachment, inline = false) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: .5rem;
+  gap: var(--space-2);
 }
 
 .attachment-actions {
   display: flex;
   align-items: center;
-  gap: .25rem;
+  gap: var(--space-1);
 
   [aria-expanded="true"] {
     background: var(--foam);

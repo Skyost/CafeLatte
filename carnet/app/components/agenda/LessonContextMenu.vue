@@ -43,7 +43,7 @@ defineExpose({ show })
     ref="menu"
     :model="actions"
     aria-label="Actions de la séance"
-    :pt="{ root: { class: 'agenda-action-menu', onKeydown: restoreFocus } }"
+    :pt="{ root: { onKeydown: restoreFocus } }"
   >
     <template #itemicon="{ item }">
       <component

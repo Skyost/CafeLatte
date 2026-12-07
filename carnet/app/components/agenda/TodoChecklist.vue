@@ -21,35 +21,40 @@ function addTodo() {
       :key="todo.id"
       class="todo-row"
     >
-      <label><input
+      <label><Checkbox
         v-model="todo.done"
-        type="checkbox"
-      ><span :class="{ struck: todo.done }">{{
+        binary
+      /><span :class="{ struck: todo.done }">{{
         todo.text
-      }}</span></label><button
+      }}</span></label><Button
         type="button"
-        class="icon-button small"
+        variant="text"
+        size="small"
         :aria-label="'Retirer ' + todo.text"
         @click="todos.splice(index, 1)"
       >
-        <X :size="16" />
-      </button>
+        <template #icon>
+          <X :size="16" />
+        </template>
+      </Button>
     </div>
     <div class="inline-input">
-      <input
+      <InputText
         v-model="pending"
         maxlength="300"
         aria-label="Tâche à prévoir"
         placeholder="Ajouter une tâche…"
         @keydown.enter.prevent="addTodo"
-      ><button
+      /><Button
         type="button"
-        class="icon-button"
+        variant="text"
         aria-label="Ajouter la tâche"
         @click="addTodo"
       >
-        <Plus :size="18" />
-      </button>
+        <template #icon>
+          <Plus :size="18" />
+        </template>
+      </Button>
     </div>
   </section>
 </template>

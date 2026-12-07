@@ -39,14 +39,16 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
       <h2 :id="labelId">
         {{ title }}
       </h2>
-      <button
+      <Button
         type="button"
-        class="icon-button"
+        variant="text"
         aria-label="Fermer"
         @click="emit('update:visible', false)"
       >
-        <X :size="20" />
-      </button>
+        <template #icon>
+          <X :size="20" />
+        </template>
+      </Button>
     </template>
     <slot />
   </Dialog>
@@ -80,8 +82,8 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 17px 22px;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
   border-bottom: 1px solid var(--line);
 
   h2 {
@@ -92,10 +94,10 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
 .body {
   display: grid;
   align-content: start;
-  gap: .85rem;
+  gap: var(--space-4);
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 21px 22px;
+  padding: var(--space-5) var(--space-6);
 
   > :is(:global(.button), :global(.text-button)) {
     justify-self: start;
@@ -110,20 +112,20 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
   width: min(920px, 100%);
 
   .body {
-    padding: clamp(14px, 3vw, 32px);
+    padding: clamp(14px, 3vw, var(--space-8));
   }
 
   h3 {
     display: flex;
     align-items: center;
-    gap: .5rem;
+    gap: var(--space-2);
     font-size: 1rem;
   }
 }
 
 @media (width <= 720px) {
   .mask {
-    padding: 8px;
+    padding: var(--space-2);
   }
 
   .panel {
@@ -131,11 +133,11 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
   }
 
   .head {
-    padding: 12px 16px;
+    padding: var(--space-3) var(--space-4);
   }
 
   .body {
-    padding: 16px;
+    padding: var(--space-4);
   }
 }
 

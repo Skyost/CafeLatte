@@ -1,4 +1,5 @@
 @use 'palette' as palette;
+@use 'openvue';
 
 // Daytime palette, also applied to surfaces that must keep it, such as a projected classroom screen.
 @mixin light-palette {
@@ -19,6 +20,15 @@
 
 :root {
   @include light-palette;
+
+  // Layout rhythm used by both the notebook and the public website.
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
 
   // Shared size of the serif titles that head each card.
   --card-title: 1.45rem;
@@ -211,7 +221,7 @@ textarea {
   background: var(--page);
   border: 1px solid var(--control-border);
   border-radius: 7px;
-  padding: 10px 12px;
+  padding: .625rem var(--space-3);
   min-height: 42px;
   width: 100%;
   min-width: 0;
@@ -242,7 +252,7 @@ label,
 
 label {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 select {
@@ -276,7 +286,7 @@ button .lucide {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   line-height: 1.25;
   font-weight: 600;
 }
@@ -286,7 +296,7 @@ button .lucide {
   border-radius: 99px;
   background: var(--page);
   color: var(--espresso);
-  padding: 10px 18px;
+  padding: .625rem var(--space-5);
   min-height: 41px;
   text-align: center;
 }
@@ -338,7 +348,7 @@ button .lucide {
 .actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -370,7 +380,7 @@ button .lucide {
 
 .alert,
 .notice {
-  padding: 12px 15px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel-tint);
@@ -388,7 +398,7 @@ button .lucide {
   &:has(> svg) {
     display: flex;
     align-items: flex-start;
-    gap: 11px;
+    gap: var(--space-3);
   }
 
   > svg {

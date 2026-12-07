@@ -28,33 +28,34 @@ const pasteHint = computed(() => {
     <div class="content-heading">
       <slot />
       <div class="content-actions">
-        <button
+        <Button
           type="button"
-          class="text-button"
+          variant="link"
           aria-label="Copier le contenu"
           title="Copier le contenu"
           :disabled="disabled"
           @click="$emit('copy')"
         >
           <ClipboardCopy :size="15" />Copier
-        </button>
+        </Button>
         <div
           v-if="!readOnly"
           class="paste-actions"
         >
-          <button
+          <Button
             type="button"
-            class="text-button"
+            variant="link"
             aria-label="Coller le contenu"
             :title="pasteHint"
             :disabled="pasteDisabled"
             @click="emit('paste', false)"
           >
             <ClipboardPaste :size="15" />Coller
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            class="text-button paste-options"
+            variant="link"
+            class="paste-options"
             aria-label="Options de collage"
             title="Options de collage"
             aria-haspopup="menu"
@@ -67,14 +68,13 @@ const pasteHint = computed(() => {
               :size="15"
               aria-hidden="true"
             />
-          </button>
+          </Button>
           <Menu
             :id="optionsId"
             ref="options"
             popup
             aria-label="Options de collage"
             :model="choices"
-            :pt="{ root: { class: 'agenda-action-menu' } }"
             @show="expanded = true"
             @hide="expanded = false"
           >
@@ -104,7 +104,7 @@ const pasteHint = computed(() => {
 
 .content-heading {
   justify-content: space-between;
-  gap: .35rem 1rem;
+  gap: .35rem var(--space-4);
 }
 
 .content-actions .text-button {

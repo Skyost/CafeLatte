@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import { Link2, RotateCw } from '@lucide/vue'
 // `connect` links a school for the first time; otherwise the existing connection is renewed.
 defineProps<{ portal: string, connect?: boolean }>()
 </script>
 
 <template>
-  <NuxtLink
-    class="button reconnect"
+  <Button
+    :as="NuxtLink"
+    variant="outlined"
+    class="reconnect"
     :to="{
       path: '/carnet/pronote',
       query: {
@@ -23,5 +26,5 @@ defineProps<{ portal: string, connect?: boolean }>()
     />{{
       connect ? 'Relier le compte professeur' : 'Renouveler la connexion'
     }}
-  </NuxtLink>
+  </Button>
 </template>

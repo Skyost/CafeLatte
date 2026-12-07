@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import { BookOpen, CalendarDays, FileUp, Link2, RefreshCw, Unlink } from '@lucide/vue'
 import type { PlannerItem } from '#shared/planner'
 import { isJournalBusy } from '~/utils/api-response'
@@ -58,10 +59,12 @@ function upload(event: Event) {
         <h2>Relier mon espace professeur</h2>
       </header>
       <p>Connectez-vous à votre compte Café Latte pour y relier votre établissement.</p>
-      <NuxtLink
+      <Button
         :to="{ path: signIn, query: { suivant: '/carnet/pronote' } }"
-        class="button primary"
-      >Se connecter par e-mail</NuxtLink>
+        :as="NuxtLink"
+      >
+        Se connecter par e-mail
+      </Button>
     </div>
     <details class="connection-card">
       <summary>
@@ -86,13 +89,13 @@ function upload(event: Event) {
         aria-label="Fichier iCal"
         @change="upload"
       >
-      <button
-        class="button"
+      <Button
+        variant="outlined"
         :disabled="active"
         @click="picker?.click()"
       >
         <FileUp :size="17" />Importer un fichier .ics
-      </button>
+      </Button>
       <div class="connection-sub">
         <h3>Abonnement au calendrier</h3>
         <template v-if="mode === 'account'">
@@ -102,14 +105,14 @@ function upload(event: Event) {
           <template v-else-if="feedConnected">
             <p>Votre calendrier PRONOTE est abonné. Il s’actualise lorsque le carnet est ouvert.</p>
             <div class="actions">
-              <button
-                class="button"
+              <Button
+                variant="outlined"
                 :disabled="active"
                 @click="action(async () => (await refreshFeed()) + ' événement(s) actualisé(s).')"
               >
                 <RefreshCw :size="15" />Actualiser
-              </button><button
-                class="text-button"
+              </Button><Button
+                variant="link"
                 :disabled="active"
                 @click="
                   action(async () => {
@@ -119,7 +122,7 @@ function upload(event: Event) {
                 "
               >
                 <Unlink :size="15" />Retirer l’abonnement
-              </button>
+              </Button>
             </div>
           </template>
           <form
@@ -132,23 +135,23 @@ function upload(event: Event) {
               })
             "
           >
-            <label>Lien iCal fourni par PRONOTE<input
+            <label>Lien iCal fourni par PRONOTE<InputText
               v-model="feedUrl"
               required
               type="url"
               autocomplete="off"
               placeholder="https://…"
-            ></label>
+            /></label>
             <p class="help">
               Le serveur Café Latte doit autoriser le domaine de votre établissement.
             </p>
-            <button
+            <Button
               type="submit"
-              class="button"
+              variant="outlined"
               :disabled="active"
             >
               <Link2 :size="16" />S’abonner
-            </button>
+            </Button>
           </form>
         </template>
         <p v-else>
@@ -166,7 +169,7 @@ function upload(event: Event) {
 <style scoped lang="scss">
 .connection-sub {
   border-top: 1px solid var(--line);
-  margin-top: 20px;
+  margin-top: var(--space-5);
   padding-top: 18px;
 
   h3 {
@@ -174,7 +177,7 @@ function upload(event: Event) {
   }
 
   form {
-    margin-top: 12px;
+    margin-top: var(--space-3);
   }
 }
 
@@ -184,12 +187,12 @@ function upload(event: Event) {
 
 details > .notice,
 details > .alert {
-  margin-block-start: 1rem;
+  margin-block-start: var(--space-4);
 }
 
 .pronote-settings {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 summary {

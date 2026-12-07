@@ -77,24 +77,23 @@ function pdf() {
 <template>
   <section class="course-library">
     <div class="course-actions">
-      <button
-        class="button primary"
+      <Button
         @click="edit()"
       >
         <Plus :size="17" />Nouvelle séance
-      </button>
-      <button
-        class="button"
+      </Button>
+      <Button
+        variant="outlined"
         @click="query = ''; error = ''; dialog = 'import'"
       >
         <CalendarPlus :size="17" />Depuis l’agenda
-      </button>
-      <button
-        class="button"
+      </Button>
+      <Button
+        variant="outlined"
         @click="dialog = 'organize'"
       >
         <ListTree :size="17" />Classement
-      </button>
+      </Button>
     </div>
     <div class="course-shelf">
       <header class="shelf-head">
@@ -107,33 +106,39 @@ function pdf() {
           >{{ level.data.title }}</option>
         </select></label>
         <div class="course-actions">
-          <button
-            class="icon-button"
+          <Button
+            variant="text"
             title="Exporter la progression en PDF"
             aria-label="Exporter la progression en PDF"
             :disabled="busy || !selected.length"
             @click="pdf"
           >
-            <FileText :size="18" />
-          </button>
-          <button
-            class="icon-button"
+            <template #icon>
+              <FileText :size="18" />
+            </template>
+          </Button>
+          <Button
+            variant="text"
             title="Exporter les fiches avec leurs fichiers"
             aria-label="Exporter les fiches avec leurs fichiers"
             :disabled="busy || !selected.length"
             @click="run(() => exportLevel(filter || undefined))"
           >
-            <Archive :size="18" />
-          </button>
-          <button
-            class="icon-button"
+            <template #icon>
+              <Archive :size="18" />
+            </template>
+          </Button>
+          <Button
+            variant="text"
             title="Importer un export de séances"
             aria-label="Importer un export de séances"
             :disabled="busy"
             @click="chooser?.click()"
           >
-            <Upload :size="18" />
-          </button>
+            <template #icon>
+              <Upload :size="18" />
+            </template>
+          </Button>
           <input
             ref="chooser"
             hidden
@@ -166,21 +171,20 @@ function pdf() {
           aria-hidden="true"
         />
       </button>
-      <button
+      <Button
         v-if="selected.length > limit"
-        class="button"
+        variant="outlined"
         @click="limit += 40"
       >
         Afficher la suite
-      </button>
+      </Button>
     </div>
-    <p
+    <Message
       v-if="error && dialog !== 'import'"
-      role="alert"
-      class="alert"
+      severity="error"
     >
       {{ error }}
-    </p>
+    </Message>
     <CourseEditor
       v-if="dialog === 'edit'"
       :course="current"
@@ -197,11 +201,11 @@ function pdf() {
       title="Importer depuis l’agenda"
       @update:visible="!busy && (dialog = undefined)"
     >
-      <label>Rechercher une séance<input
+      <label>Rechercher une séance<InputText
         v-model.trim="query"
         type="search"
         placeholder="Matière, classe ou date"
-      ></label>
+      /></label>
       <p>Les documents de la séance seront copiés dans votre bibliothèque.</p>
       <p
         v-if="busy"
@@ -209,13 +213,12 @@ function pdf() {
       >
         Copie de la séance et de ses documents…
       </p>
-      <p
+      <Message
         v-if="error"
-        role="alert"
-        class="alert"
+        severity="error"
       >
         {{ error }}
-      </p>
+      </Message>
       <p v-if="!lessons.length">
         Aucune séance correspondante.
       </p>
@@ -232,13 +235,13 @@ function pdf() {
           :size="16"
         />
       </button>
-      <button
+      <Button
         v-if="lessons.length > agendaLimit"
-        class="button"
+        variant="outlined"
         @click="agendaLimit += 30"
       >
         Afficher la suite
-      </button>
+      </Button>
     </LatteDialog>
   </section>
 </template>
@@ -250,7 +253,7 @@ function pdf() {
 }
 
 .course-shelf {
-  padding: clamp(1rem, 3vw, 2rem);
+  padding: clamp(var(--space-4), 3vw, var(--space-8));
   border: 1px solid var(--line);
   background: var(--page);
   border-radius: 12px;
@@ -261,8 +264,8 @@ function pdf() {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: end;
-  gap: .75rem;
-  padding-bottom: 1rem;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
 
   select {
     min-width: 12rem;
@@ -272,7 +275,7 @@ function pdf() {
 .course-entry {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-4);
   width: 100%;
   text-align: left;
   border-top: 1px solid var(--line);
@@ -296,7 +299,7 @@ function pdf() {
   span {
     display: grid;
     flex: 1;
-    gap: .25rem;
+    gap: var(--space-1);
     overflow-wrap: anywhere;
   }
 

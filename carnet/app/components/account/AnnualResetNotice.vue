@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import { Archive } from '@lucide/vue'
 
 const { data } = usePublicInstance()
@@ -21,10 +22,13 @@ const deadline = computed(() => {
     <div>
       <strong>Pensez à sauvegarder votre année</strong>
       <p>Le {{ deadline }}, les séances et tâches datées de l’année écoulée seront effacées. Vos fiches de séance et leurs documents seront conservés.</p>
-      <NuxtLink
-        class="text-button"
+      <Button
+        :as="NuxtLink"
+        variant="link"
         to="/carnet/compte#sauvegarde"
-      >Sauvegarder mon carnet</NuxtLink>
+      >
+        Sauvegarder mon carnet
+      </Button>
     </div>
   </aside>
 </template>
@@ -34,8 +38,8 @@ const deadline = computed(() => {
   display: flex;
   align-items: flex-start;
   gap: .85rem;
-  padding: 1rem 1.2rem;
-  margin-bottom: 1.25rem;
+  padding: var(--space-4) 1.2rem;
+  margin-bottom: var(--space-5);
   background: var(--foam);
   border-inline-start: 3px solid var(--caramel);
   border-radius: 8px;

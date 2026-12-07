@@ -113,19 +113,19 @@ async function scan() {
 <template>
   <div>
     <div class="actions">
-      <button
+      <Button
         type="button"
-        class="button"
+        variant="outlined"
         @click="camera ? stop() : scan()"
       >
         <Camera :size="16" />{{ camera ? 'Arrêter la caméra' : 'Scanner le QR' }}
-      </button><button
+      </Button><Button
         type="button"
-        class="button"
+        variant="outlined"
         @click="picker?.click()"
       >
         <FileImage :size="16" />Importer une image
-      </button>
+      </Button>
     </div>
     <input
       ref="picker"

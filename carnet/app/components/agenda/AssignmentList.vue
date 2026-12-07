@@ -55,16 +55,18 @@ onMounted(() => {
         v-else
         class="assignment-due"
       ><small>Échéance</small><strong>{{ assignmentDue(task.due) || 'Non précisée' }}</strong></span>
-      <button
+      <Button
         v-if="!readOnly"
         type="button"
-        class="icon-button"
+        variant="text"
         :aria-label="'Retirer le devoir ' + (index + 1)"
         :disabled="fileBusy"
         @click="assignments.splice(index, 1)"
       >
-        <Trash2 :size="16" />
-      </button>
+        <template #icon>
+          <Trash2 :size="16" />
+        </template>
+      </Button>
       <LessonAttachments
         v-if="!readOnly || task.attachments.length"
         v-model="task.attachments"
@@ -77,21 +79,21 @@ onMounted(() => {
         @busy="emit('busy', $event)"
       />
     </div>
-    <button
+    <Button
       v-if="!readOnly"
       type="button"
-      class="button"
+      variant="outlined"
       @click="addAssignment"
     >
       <Plus :size="16" />Ajouter un devoir
-    </button>
+    </Button>
   </section>
 </template>
 
 <style scoped lang="scss">
 .assignment-editor {
   display: grid;
-  gap: .75rem;
+  gap: var(--space-3);
 }
 
 .assignment-editor > button {
@@ -102,7 +104,7 @@ onMounted(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem) auto;
   align-items: start;
-  gap: .75rem;
+  gap: var(--space-3);
   padding: .85rem;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -111,7 +113,7 @@ onMounted(() => {
 
 .work-attachments {
   grid-column: 1 / -1;
-  padding: .75rem 0 0;
+  padding: var(--space-3) 0 0;
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;

@@ -65,13 +65,13 @@ onBeforeUnmount(clear)
       role="alert"
     >
       La vérification anti-robot n’a pas abouti.
-      <button
+      <Button
         type="button"
-        class="text-button"
+        variant="link"
         @click="start"
       >
         Réessayer
-      </button>
+      </Button>
     </div>
   </div>
 </template>

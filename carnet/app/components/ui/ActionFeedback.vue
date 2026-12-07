@@ -3,24 +3,11 @@ defineProps<{ message: string, failed?: boolean }>()
 </script>
 
 <template>
-  <div
+  <Message
     v-if="message"
-    :class="failed ? 'alert' : 'notice'"
-    :role="failed ? 'alert' : 'status'"
+    :severity="failed ? 'error' : 'info'"
   >
     <p>{{ message }}</p>
     <slot />
-  </div>
+  </Message>
 </template>
-
-<style scoped lang="scss">
-div {
-  display: grid;
-  gap: .65rem;
-  justify-items: start;
-}
-
-p {
-  margin: 0;
-}
-</style>

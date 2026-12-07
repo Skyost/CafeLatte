@@ -126,50 +126,55 @@ function assign(key: string, data: ItemData, level: string) {
         class="classification-row"
       >
         <strong>{{ row.data.title }}</strong>
-        <button
-          class="icon-button"
+        <Button
+          variant="text"
           :aria-label="'Renommer ' + row.data.title"
           @click="editing = row; label = row.data.title"
         >
-          <Pencil :size="16" />
-        </button>
-        <button
-          class="icon-button danger-icon"
+          <template #icon>
+            <Pencil :size="16" />
+          </template>
+        </Button>
+        <Button
+          severity="danger"
+          variant="text"
           :aria-label="'Retirer ' + row.data.title"
           :disabled="busy"
           @click="erase(row)"
         >
-          <Trash2 :size="16" />
-        </button>
+          <template #icon>
+            <Trash2 :size="16" />
+          </template>
+        </Button>
       </div>
       <form
         class="course-form"
         @submit.prevent="submit"
       >
-        <label>{{ editing ? 'Nouveau nom' : tab === 'Niveaux' ? 'Nouveau niveau' : 'Nouveau chapitre' }}<input
+        <label>{{ editing ? 'Nouveau nom' : tab === 'Niveaux' ? 'Nouveau niveau' : 'Nouveau chapitre' }}<InputText
           v-model.trim="label"
           required
           maxlength="200"
           :placeholder="tab === 'Niveaux' ? 'Ex. 4e' : 'Ex. Les fractions'"
-        ></label>
-        <button
-          class="button"
+        /></label>
+        <Button
+          variant="outlined"
+          type="submit"
           :disabled="busy || !label || (tab === 'Chapitres' && !levelId)"
         >
           <component
             :is="editing ? Check : Plus"
             :size="16"
           />{{ editing ? 'Renommer' : 'Ajouter' }}
-        </button>
+        </Button>
       </form>
     </template>
-    <p
+    <Message
       v-if="error"
-      role="alert"
-      class="alert"
+      severity="error"
     >
       {{ error }}
-    </p>
+    </Message>
   </LatteDialog>
 </template>
 

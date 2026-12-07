@@ -38,15 +38,13 @@ const documents = computed(() => blocks.value.flatMap(block => block.attachments
 const busy = ref(false), error = ref('')
 
 /** Change only the selected preparation on the saved lesson, preserving edits from other devices. */
-async function checkTodo(event: Event, id: string) {
-  const input = event.currentTarget as HTMLInputElement
+async function checkTodo(done: boolean, id: string) {
   busy.value = true
   error.value = ''
   try {
-    await setPreparationDone(props.item.id, id, input.checked)
+    await setPreparationDone(props.item.id, id, done)
   }
   catch (issue) {
-    input.checked = data.value.todos?.find(todo => todo.id === id)?.done ?? false
     acknowledgeError(issue)
     error.value = errorText(issue)
   }
@@ -77,18 +75,21 @@ async function checkTodo(event: Event, id: string) {
       </span>
     </template>
     <template #action>
-      <button
+      <Button
         type="button"
-        class="icon-button small"
+        variant="text"
+        size="small"
         title="Modifier la séance"
         aria-label="Modifier la séance"
         @click="emit('edit')"
       >
-        <Pencil
-          :size="16"
-          aria-hidden="true"
-        />
-      </button>
+        <template #icon>
+          <Pencil
+            :size="16"
+            aria-hidden="true"
+          />
+        </template>
+      </Button>
     </template>
     <div class="lesson-body">
       <div
@@ -96,13 +97,13 @@ async function checkTodo(event: Event, id: string) {
         role="status"
       >
         <p>{{ readIssue }}</p>
-        <button
+        <Button
           type="button"
-          class="text-button"
+          variant="link"
           @click="retryRead"
         >
           Relire le cahier
-        </button>
+        </Button>
       </div>
       <div
         v-if="data.location || timetableNotice(data)"
@@ -118,15 +119,14 @@ async function checkTodo(event: Event, id: string) {
           :key="todo.id"
           :todo="todo"
           :busy="busy"
-          @change="checkTodo($event, todo.id)"
+          :save="done => checkTodo(done, todo.id)"
         />
-        <p
+        <Message
           v-if="error"
-          role="alert"
-          class="alert"
+          severity="error"
         >
           {{ error }}
-        </p>
+        </Message>
       </div>
       <div v-if="expected.length">
         <h4>Travail pour cette séance</h4>
@@ -156,15 +156,16 @@ async function checkTodo(event: Event, id: string) {
             {{ expanded ? block.text : excerpt }}
           </p>
         </div>
-        <button
+        <Button
           v-if="canExpand"
           type="button"
-          class="text-button expand"
+          variant="link"
+          class="expand"
           :aria-expanded="expanded"
           @click="expanded = !expanded"
         >
           {{ expanded ? 'Réduire le contenu' : 'Lire la suite' }}
-        </button>
+        </Button>
       </div>
       <div
         v-if="documents.length || homework.length || !readOnly"
@@ -196,25 +197,26 @@ async function checkTodo(event: Event, id: string) {
               />
             </li>
           </ul>
-          <button
+          <Button
             v-if="!readOnly"
-            class="button add-homework"
+            variant="outlined"
+            class="add-homework"
             type="button"
             @click="emit('edit', true)"
           >
             <Plus :size="15" />Ajouter du travail
-          </button>
+          </Button>
         </details>
       </div>
       <small v-if="readOnly">Cahier en lecture seule dans PRONOTE.</small>
-      <button
+      <Button
         v-else-if="mode === 'account' && data.schoolId"
-        class="button primary publish"
+        class="publish"
         type="button"
         @click="emit('publish')"
       >
         <Send :size="15" />Envoyer vers PRONOTE
-      </button>
+      </Button>
     </div>
   </AgendaDisclosure>
 </template>
@@ -224,7 +226,7 @@ async function checkTodo(event: Event, id: string) {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: .2rem .5rem;
+  gap: .2rem var(--space-2);
 }
 
 .schedule time {
@@ -248,7 +250,7 @@ async function checkTodo(event: Event, id: string) {
 
 .lesson-body {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .lesson-meta {
@@ -286,7 +288,7 @@ async function checkTodo(event: Event, id: string) {
   }
 
   details:first-child > summary {
-    padding-block-start: .25rem;
+    padding-block-start: var(--space-1);
   }
 
   summary {

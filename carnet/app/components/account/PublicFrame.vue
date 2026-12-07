@@ -23,12 +23,15 @@ const about = ref(false)
         Café Latte est un carnet libre pour les enseignants. Il réunit l’agenda, le cahier de textes et les outils de classe.
       </p>
       <p>Ce serveur Café Latte peut être géré par un établissement ou par un enseignant. Le logiciel est disponible sous licence MIT.</p>
-      <a
-        class="text-button"
+      <Button
+        as="a"
+        variant="link"
         :href="sourceCode.url"
         target="_blank"
         rel="noopener"
-      ><CodeXml :size="16" />Voir le code sur La Forge</a>
+      >
+        <CodeXml :size="16" />Voir le code sur La Forge
+      </Button>
     </LatteDialog>
   </PublicShell>
 </template>

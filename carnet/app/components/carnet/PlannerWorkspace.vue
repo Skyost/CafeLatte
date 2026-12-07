@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components'
 import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
 import type { EventClipboardAction } from '~/utils/event-content'
 import { observeEventClipboard } from '~/utils/event-clipboard'
@@ -250,9 +251,9 @@ function publishFromAgenda(item: PlannerItem) {
   }
   journalItemId.value = item.id
 }
-async function toggle(i: PlannerItem) {
+async function toggle(i: PlannerItem, done: boolean) {
   try {
-    await save({ ...i.data, done: !i.data.done }, i.id, i.revision)
+    await save({ ...i.data, done }, i.id, i.revision)
   }
   catch (e) {
     reportIssue(e)
@@ -319,22 +320,24 @@ useHead({
     class="loading"
   >
     <LatteBrand />
-    <p
-      class="alert"
-      role="alert"
+    <Message
+      severity="error"
     >
       {{ error }}
-    </p>
-    <button
-      class="button"
+    </Message>
+    <Button
+      variant="outlined"
       @click="restoreSession"
     >
       Réessayer
-    </button>
-    <NuxtLink
+    </Button>
+    <Button
       :to="{ path: signIn, query: { carnet: 'local' } }"
-      class="text-button"
-    >Ouvrir le carnet local</NuxtLink>
+      :as="NuxtLink"
+      variant="link"
+    >
+      Ouvrir le carnet local
+    </Button>
   </div>
   <p
     v-else-if="mode === 'signed-out'"
@@ -368,9 +371,10 @@ useHead({
           :today="today"
         />
         <div class="head-actions">
-          <button
+          <Button
             v-if="mode === 'account'"
-            class="icon-button sync"
+            variant="text"
+            class="sync"
             :aria-label="
               section === 'agenda' && feedConnected
                 ? 'Rafraîchir la liste des cours PRONOTE'
@@ -384,20 +388,20 @@ useHead({
             :disabled="busy"
             @click="reload"
           >
-            <RefreshCw :size="17" />
-          </button><button
+            <template #icon>
+              <RefreshCw :size="17" />
+            </template>
+          </Button><Button
             v-if="section === 'agenda'"
-            class="button primary"
             @click="add('lesson')"
           >
             <Plus :size="17" />Ajouter
-          </button><button
+          </Button><Button
             v-else-if="section === 'links'"
-            class="button primary"
             @click="savedLinks?.add()"
           >
             <Plus :size="17" />Lien
-          </button>
+          </Button>
         </div>
       </header>
       <div
@@ -409,28 +413,30 @@ useHead({
           :size="17"
           aria-hidden="true"
         /><span>{{ error }}</span>
-        <button
+        <Button
           v-if="connectionLost && mode === 'account'"
-          class="text-button"
+          variant="link"
           :disabled="busy"
           @click="retryConnection"
         >
           Vérifier la connexion
-        </button>
+        </Button>
       </div>
-      <button
+      <Button
         v-if="section === 'agenda' && teacher && !teacher.label"
-        class="button import-courses"
+        variant="outlined"
+        class="import-courses"
         @click="showConnections"
       >
         <Link2 :size="16" />Relier mon compte professeur pour importer mes cours
-      </button>
+      </Button>
       <AnnualResetNotice v-if="mode === 'account'" />
       <AgendaView
         v-if="section === 'agenda'"
         ref="agenda"
         :selected-day="selectedDay"
         :items="visibleItems"
+        :toggle-task="toggle"
         @select="selectedDay = $event"
         @edit="edit"
         @clipboard="(item, action) => edit(item, false, action)"
@@ -438,15 +444,14 @@ useHead({
         @prepare="prepare"
         @add="add"
         @notes="go('notes')"
-        @toggle="toggle"
       />
       <CourseLibrary v-else-if="section === 'courses'" />
       <LibraryView
         v-else-if="section === 'notes'"
         :items="visibleItems"
+        :toggle-task="toggle"
         @edit="edit"
         @add="add"
-        @toggle="toggle"
       />
       <ClassBoard
         v-else-if="section === 'board'"
@@ -536,13 +541,13 @@ useHead({
 
 .workspace-notice,
 .import-courses {
-  margin-block-end: clamp(1rem, 2vw, 1.5rem);
+  margin-block-end: clamp(var(--space-4), 2vw, var(--space-6));
 }
 
 .workspace-notice {
   display: flex;
   align-items: center;
-  gap: .5rem .7rem;
+  gap: var(--space-2) .7rem;
   flex-wrap: wrap;
 
   span {
@@ -559,14 +564,14 @@ useHead({
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   margin-bottom: 30px;
 }
 
 .head-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 @media (width <= 1180px) {
@@ -575,7 +580,7 @@ useHead({
   }
 
   .work-content {
-    padding-inline: 24px;
+    padding-inline: var(--space-6);
   }
 }
 
@@ -595,11 +600,11 @@ useHead({
   }
 
   .work-content {
-    padding: 25px 16px 40px;
+    padding: 25px var(--space-4) 40px;
   }
 
   .page-head {
-    margin-bottom: 20px;
+    margin-bottom: var(--space-5);
 
     h1 {
       font-size: clamp(2.1rem, 7vw, 3rem);

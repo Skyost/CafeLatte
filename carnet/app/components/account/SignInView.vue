@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import Button from 'openvue/button'
-import InputText from 'openvue/inputtext'
+import { NuxtLink } from '#components'
 import { ArrowLeft, ArrowRight, BookOpen, Info, KeyRound, Mail } from '@lucide/vue'
 import { errorText } from '~/utils/planner'
 import { durationLabel, rememberedWebSessionDays } from '@cafe-latte/web/instance'
@@ -181,14 +180,13 @@ function checkout() {
           <Info aria-hidden="true" />{{ erasedNotice }}
         </p>
         <template v-if="localOnly">
-          <button
-            class="button primary"
+          <Button
             :disabled="disabled || mode === 'loading'"
             @click="local"
           >
             {{ account ? 'Quitter ma session et ouvrir le carnet local' : 'Ouvrir le carnet local'
             }}<ArrowRight :size="16" />
-          </button>
+          </Button>
         </template>
         <template v-else-if="account">
           <template v-if="checkoutPath && !billing?.active">
@@ -209,13 +207,12 @@ function checkout() {
                 <span>Hébergement du carnet synchronisé</span><strong>{{ price }}
                   <small v-if="period">{{ period }}</small></strong>
               </div>
-              <button
-                class="button primary"
+              <Button
                 :disabled="disabled"
                 @click="checkout"
               >
                 Souscrire à l’abonnement<ArrowRight :size="16" />
-              </button>
+              </Button>
               <p class="auth-caption">
                 L’abonnement contribue aux frais du serveur. Vous vérifierez le montant et la périodicité avant de confirmer le paiement. <NuxtLink to="/conditions">Conditions d’utilisation</NuxtLink>
               </p>
@@ -226,18 +223,21 @@ function checkout() {
             >
               <Info aria-hidden="true" /><span>{{ notice }}</span>
             </p>
-            <button
+            <Button
               v-else
-              class="button"
+              variant="outlined"
               :disabled="disabled"
               @click="loadBilling"
             >
               Réessayer
-            </button>
-            <NuxtLink
+            </Button>
+            <Button
               :to="nextPage"
-              class="text-button"
-            >Consulter mon carnet<ArrowRight :size="15" /></NuxtLink>
+              :as="NuxtLink"
+              variant="link"
+            >
+              Consulter mon carnet<ArrowRight :size="15" />
+            </Button>
           </template>
           <p
             v-else-if="status === 'loading' && props.signup"
@@ -250,24 +250,27 @@ function checkout() {
             class="notice"
           >
             <Info aria-hidden="true" /><span>{{ notice }}
-              <button
-                class="text-button"
+              <Button
+                variant="link"
                 @click="reloadInstance()"
-              >Réessayer</button></span>
+              >Réessayer</Button></span>
           </p>
-          <NuxtLink
+          <Button
             v-else-if="!openingCarnet"
             :to="nextPage"
-            class="button primary"
-          >Ouvrir mon carnet<ArrowRight :size="16" /></NuxtLink>
-          <button
+            :as="NuxtLink"
+          >
+            Ouvrir mon carnet<ArrowRight :size="16" />
+          </Button>
+          <Button
             v-if="!openingCarnet"
-            class="text-button switch-account"
+            variant="link"
+            class="switch-account"
             :disabled="disabled"
             @click="chooseAccount"
           >
             Utiliser une autre adresse
-          </button>
+          </Button>
         </template>
         <form
           v-else-if="canUseAccount"
@@ -325,7 +328,6 @@ function checkout() {
           <Button
             type="submit"
             :disabled="disabled || mode === 'loading' || (!sent && !!instance?.turnstileSiteKey && !challengeToken)"
-            class="button primary"
           >
             {{ sent ? 'Vérifier le code' : 'Recevoir un code' }}<ArrowRight :size="16" />
           </Button>
@@ -336,27 +338,27 @@ function checkout() {
             Consultez la <NuxtLink to="/confidentialite">politique de confidentialité</NuxtLink> et
             <NuxtLink to="/conditions">les conditions d’utilisation</NuxtLink>.
           </p>
-          <button
+          <Button
             v-if="sent"
-            class="text-button"
+            variant="link"
             type="button"
             @click="resetCode"
           >
             <ArrowLeft :size="15" />Modifier l’adresse ou redemander un code
-          </button>
+          </Button>
         </form>
         <p
           v-else-if="notice"
           class="notice"
         >
           <Info aria-hidden="true" /><span>{{ notice }} Le carnet local reste accessible sur ce navigateur.
-            <button
+            <Button
               v-if="status === 'error'"
-              class="text-button"
+              variant="link"
               @click="reloadInstance()"
             >
               Réessayer
-            </button></span>
+            </Button></span>
         </p>
         <p
           v-else
@@ -365,13 +367,12 @@ function checkout() {
         >
           Vérification de la connexion…
         </p>
-        <p
+        <Message
           v-if="message"
-          role="alert"
-          class="alert"
+          severity="error"
         >
           {{ message }}
-        </p>
+        </Message>
         <div
           v-if="!localOnly && !account && hasLocalNotebook !== undefined"
           class="auth-local"
@@ -400,7 +401,7 @@ function checkout() {
   display: grid;
   grid-template-columns: 1fr 1.05fr;
   max-width: 1030px;
-  margin: clamp(20px, 6vh, 85px) auto 0;
+  margin: clamp(var(--space-5), 6vh, 85px) auto 0;
   isolation: isolate;
   border: 1px solid var(--control-border);
   border-radius: 12px 19px 19px 12px;
@@ -414,7 +415,7 @@ function checkout() {
 }
 
 .auth-page {
-  padding: clamp(32px, 5vw, 68px);
+  padding: clamp(var(--space-8), 5vw, 68px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -433,7 +434,7 @@ function checkout() {
   }
 
   p {
-    margin: 12px 0 25px;
+    margin: var(--space-3) 0 25px;
     color: var(--muted);
     max-width: 38ch;
     overflow-wrap: anywhere;
@@ -469,7 +470,7 @@ function checkout() {
 }
 
 .local-explainer {
-  padding: 12px 15px;
+  padding: var(--space-3) 15px;
   border-left: 3px solid var(--caramel);
   color: var(--muted);
   font-size: 0.9rem;
@@ -485,7 +486,7 @@ function checkout() {
 
 .local-first .button {
   justify-content: space-between;
-  padding-block: 12px;
+  padding-block: var(--space-3);
 }
 
 @media (width <= 960px) {
@@ -497,7 +498,7 @@ function checkout() {
 @media (width <= 720px) {
   .auth-book {
     grid-template-columns: 1fr;
-    margin: 8px auto 0;
+    margin: var(--space-2) auto 0;
     max-width: 470px;
   }
 
@@ -515,7 +516,7 @@ function checkout() {
     }
 
     p {
-      margin: 8px 0 20px;
+      margin: var(--space-2) 0 var(--space-5);
     }
   }
 
@@ -542,7 +543,7 @@ function checkout() {
   }
 
   .auth-page > .alert {
-    margin-top: 12px;
+    margin-top: var(--space-3);
   }
 }
 

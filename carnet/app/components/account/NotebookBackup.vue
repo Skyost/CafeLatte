@@ -76,45 +76,44 @@ function restore() {
     >
       <strong>{{ pending.items.length }} fiche{{ pending.items.length > 1 ? 's' : '' }} · {{ Object.keys(pending.files).length }} fichier{{ Object.keys(pending.files).length > 1 ? 's' : '' }}</strong>
       <p>Les fiches manquantes ou supprimées seront restaurées. Les fiches présentes garderont leur contenu actuel.</p>
-      <div class="backup-actions">
-        <button
+      <div class="actions">
+        <Button
           type="button"
-          class="button primary"
           :disabled="!!progress"
           @click="restore"
         >
           Restaurer dans ce carnet
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          class="text-button"
+          variant="link"
           :disabled="!!progress"
           @click="pending = undefined"
         >
           Annuler
-        </button>
+        </Button>
       </div>
     </div>
     <div
       v-else
-      class="backup-actions"
+      class="actions"
     >
-      <button
+      <Button
         type="button"
-        class="button"
+        variant="outlined"
         :disabled="!!progress"
         @click="download"
       >
         <Download :size="16" />Sauvegarder
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        class="button"
+        variant="outlined"
         :disabled="!!progress"
         @click="chooser?.click()"
       >
         <Upload :size="16" />Choisir une sauvegarde
-      </button>
+      </Button>
     </div>
     <p
       v-if="progress || notice"
@@ -128,12 +127,6 @@ function restore() {
 <style scoped lang="scss">
 .backup-preview {
   display: grid;
-  gap: .65rem;
-}
-
-.backup-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .65rem;
+  gap: var(--space-3);
 }
 </style>

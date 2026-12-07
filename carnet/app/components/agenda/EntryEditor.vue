@@ -11,8 +11,6 @@ import { hasPronoteTimetable, timetableNotice } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import { commonLessonCategories, lessonCategoryKey } from '#shared/lesson-categories'
 import { assignmentsOf, homeworkText } from '#shared/assignments'
-import Button from 'openvue/button'
-import InputText from 'openvue/inputtext'
 import { CalendarClock, Check, Copy, NotebookPen, Plus, Repeat, Send, Trash2 } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { errorText, formatDate, kindNames, localInput } from '~/utils/planner'
@@ -609,14 +607,14 @@ async function persist(deleting = false, exchange = false) {
         role="status"
       >
         <p>La séance a été actualisée pendant votre saisie. Vos modifications sont conservées en brouillon.</p>
-        <button
-          class="button"
+        <Button
+          variant="outlined"
           type="button"
           :disabled="fileBusy || working || pendingRule !== undefined"
           @click="emit('review')"
         >
           Revoir la fiche actualisée
-        </button>
+        </Button>
       </div>
       <div
         v-if="draft.conflicting.value"
@@ -624,28 +622,27 @@ async function persist(deleting = false, exchange = false) {
         role="alert"
       >
         <p>La fiche a changé depuis votre brouillon. La version enregistrée est affichée.</p>
-        <button
-          class="button"
+        <Button
+          variant="outlined"
           type="button"
           @click="resolveDraft(true)"
         >
           Reprendre mes modifications
-        </button>
-        <button
-          class="text-button"
+        </Button>
+        <Button
+          variant="link"
           type="button"
           @click="resolveDraft(false)"
         >
           Écarter mon brouillon
-        </button>
+        </Button>
       </div>
-      <p
+      <Message
         v-else-if="draft.unavailable.value && draft.dirty.value"
-        role="alert"
-        class="alert"
+        severity="error"
       >
         Le navigateur ne peut pas conserver le brouillon. Gardez cette fiche ouverte jusqu’à son enregistrement.
-      </p>
+      </Message>
       <p
         v-else-if="draft.restored.value"
         class="source-info"
@@ -700,15 +697,15 @@ async function persist(deleting = false, exchange = false) {
           </option>
         </select>
       </label>
-      <button
+      <Button
         v-if="selectedCourse && kind === 'lesson' && !readOnlyJournal"
         type="button"
-        class="text-button"
+        variant="link"
         :disabled="clipboardDisabled"
         @click="pasteContent(false, selectedCourse)"
       >
         <Plus :size="15" />Ajouter le contenu de la fiche au cahier
-      </button>
+      </Button>
       <div
         v-if="linkedTimetable"
         class="timetable-source"
@@ -941,10 +938,11 @@ async function persist(deleting = false, exchange = false) {
             :load-library="loadLibrary"
             @busy="trackTransfer"
           />
-          <button
+          <Button
             v-if="extraBlocks.length && !readOnlyJournal"
             type="button"
-            class="text-button danger-icon"
+            severity="danger"
+            variant="link"
             :disabled="fileBusy"
             @click="removeBlock(i)"
           >
@@ -952,16 +950,17 @@ async function persist(deleting = false, exchange = false) {
               :size="15"
               aria-hidden="true"
             />Retirer ce contenu
-          </button>
+          </Button>
         </section>
-        <button
+        <Button
           v-if="!readOnlyJournal"
           type="button"
-          class="text-button add-content"
+          variant="link"
+          class="add-content"
           @click="addBlock"
         >
           <Plus :size="16" />Ajouter un contenu
-        </button>
+        </Button>
       </section>
       <section
         v-else-if="scheduled || (kind === 'task' && start)"
@@ -977,14 +976,14 @@ async function persist(deleting = false, exchange = false) {
         >
           <label for="event-notes">Notes</label>
         </EventContentActions>
-        <textarea
+        <Textarea
           id="event-notes"
           v-model="content"
           rows="3"
           maxlength="16000"
         />
       </section>
-      <label v-else>Notes<textarea
+      <label v-else>Notes<Textarea
         v-model="content"
         rows="3"
         maxlength="16000"
@@ -1039,56 +1038,60 @@ async function persist(deleting = false, exchange = false) {
         </div>
       </details>
       <div class="dialog-actions">
-        <button
+        <Button
           v-if="item"
           type="button"
-          class="icon-button danger-icon"
+          severity="danger"
+          variant="text"
           aria-label="Supprimer"
           title="Supprimer"
           :disabled="working || fileBusy"
           @click="persist(true)"
         >
-          <Trash2 :size="18" />
-        </button>
-        <button
+          <template #icon>
+            <Trash2 :size="18" />
+          </template>
+        </Button>
+        <Button
           v-if="item && !linkedTimetable && kind !== 'board' && kind !== 'link'"
           type="button"
-          class="icon-button"
+          variant="text"
           aria-label="Dupliquer"
           title="Dupliquer"
           :disabled="working || fileBusy || draft.dirty.value"
           @click="emit('duplicate', item.data)"
         >
-          <Copy :size="18" />
-        </button>
-        <button
+          <template #icon>
+            <Copy :size="18" />
+          </template>
+        </Button>
+        <Button
           v-if="draft.dirty.value"
           type="button"
-          class="text-button"
+          variant="link"
           @click="discardDraft"
         >
           Abandonner le brouillon
-        </button>
+        </Button>
         <div class="save-actions">
           <Button
             type="submit"
-            class="button primary"
             :disabled="working || fileBusy || draft.conflicting.value"
           >
             <Check :size="17" />{{ repeats.length ? 'Ajouter ' + (repeats.length + 1) + ' ' + (kind === 'lesson' ? 'cours' : 'événements') : 'Enregistrer' }}
           </Button>
-          <button
+          <Button
             v-if="canPublish"
             type="submit"
             value="publish"
-            class="button"
+            variant="outlined"
             :disabled="working || fileBusy || draft.conflicting.value"
           >
             <Send
               :size="16"
               aria-hidden="true"
             /><span>Enregistrer et publier dans PRONOTE</span>
-          </button>
+          </Button>
         </div>
       </div>
       <ActionFeedback
@@ -1119,11 +1122,11 @@ async function persist(deleting = false, exchange = false) {
 
 .event-fields {
   display: grid;
-  gap: .75rem;
+  gap: var(--space-3);
 }
 
 .entry-form {
-  gap: 1.25rem;
+  gap: var(--space-5);
 
   > .seg {
     width: 100%;
@@ -1152,20 +1155,20 @@ async function persist(deleting = false, exchange = false) {
   summary {
     display: flex;
     align-items: center;
-    gap: .5rem;
+    gap: var(--space-2);
     cursor: pointer;
     padding: .9rem 0;
     font-weight: 600;
   }
 
   .event-fields {
-    padding-bottom: .5rem;
+    padding-bottom: var(--space-2);
   }
 }
 
 .when-fields {
   display: grid;
-  gap: .75rem;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   border: 0;
@@ -1175,7 +1178,7 @@ async function persist(deleting = false, exchange = false) {
 .repeat-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .75rem 13px;
+  gap: var(--space-3) 13px;
 
   @media (width <= 465px) {
     grid-template-columns: 1fr;
@@ -1196,7 +1199,7 @@ async function persist(deleting = false, exchange = false) {
 .repeat-summary {
   grid-column: 1 / -1;
   margin: 0;
-  padding: 10px 12px;
+  padding: 10px var(--space-3);
   border-radius: 8px;
   background: var(--panel-tint);
   border: 1px solid var(--line);
@@ -1220,10 +1223,10 @@ async function persist(deleting = false, exchange = false) {
 
 .content-block {
   display: grid;
-  gap: .75rem;
+  gap: var(--space-3);
 
   & + & {
-    padding-top: 1rem;
+    padding-top: var(--space-4);
     border-top: 1px solid var(--line);
   }
 }
@@ -1231,7 +1234,7 @@ async function persist(deleting = false, exchange = false) {
 .content-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: .75rem;
+  gap: var(--space-3);
 
   label {
     min-width: 0;
@@ -1245,7 +1248,7 @@ async function persist(deleting = false, exchange = false) {
 .form-section {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: var(--space-2);
   margin: 0;
   font-family: var(--serif);
   font-size: 1.25rem;
@@ -1256,7 +1259,7 @@ async function persist(deleting = false, exchange = false) {
 .timetable-source {
   background: var(--paper);
   border-radius: 8px;
-  padding: 1rem;
+  padding: var(--space-4);
 
   strong {
     font-size: 1.12rem;
@@ -1275,7 +1278,7 @@ async function persist(deleting = false, exchange = false) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  gap: .85rem 1.25rem;
+  gap: .85rem var(--space-5);
   margin: .8rem 0 0;
 
   dt {
@@ -1294,7 +1297,7 @@ async function persist(deleting = false, exchange = false) {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: .5rem;
+  gap: var(--space-2);
   margin-inline-start: auto;
 
   .button {

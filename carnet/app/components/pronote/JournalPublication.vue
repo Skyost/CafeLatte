@@ -225,20 +225,19 @@ onMounted(publish)
           v-if="comparison"
           class="actions"
         >
-          <button
+          <Button
             type="button"
-            class="button"
+            variant="outlined"
             @click="keep('remote')"
           >
             Publier la version PRONOTE
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            class="button primary"
             @click="keep('local')"
           >
             Garder et publier ma version
-          </button>
+          </Button>
         </div>
       </section>
     </template>
@@ -253,14 +252,14 @@ onMounted(publish)
     </ActionFeedback>
     <ActionFeedback :message="refreshWarning" />
     <div class="dialog-actions">
-      <button
+      <Button
         v-if="!busy && (message || outcome?.declined || outcome?.unknownTypes.length)"
         type="button"
-        class="text-button"
+        variant="link"
         @click="publish"
       >
         Réessayer
-      </button>
+      </Button>
       <button
         type="button"
         :class="conflicting.length ? 'button' : 'button primary'"
@@ -312,7 +311,7 @@ onMounted(publish)
 
 .publication-conflict {
   display: grid;
-  gap: .75rem;
+  gap: var(--space-3);
   padding-top: .9rem;
   border-top: 1px solid var(--line);
 
@@ -323,7 +322,7 @@ onMounted(publish)
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: .5rem;
+    gap: var(--space-2);
   }
 }
 </style>

@@ -224,7 +224,7 @@ onMounted(() => {
           v-if="challenge"
           @submit.prevent="action('pair')"
         >
-          <label>PIN de sécurité du compte PRONOTE<input
+          <label>PIN de sécurité du compte PRONOTE<InputText
             v-model="pin"
             type="password"
             inputmode="numeric"
@@ -232,23 +232,24 @@ onMounted(() => {
             autocomplete="off"
             required
             autofocus
-          ></label>
+          /></label>
           <p>PRONOTE demande le PIN personnel de votre compte pour autoriser Café Latte.</p>
           <div class="actions">
-            <button
-              class="button primary"
+            <Button
+              type="submit"
               :disabled="busy"
             >
               Vérifier le PIN
-            </button>
-            <button
-              class="button pairing-secondary"
+            </Button>
+            <Button
+              variant="outlined"
+              class="pairing-secondary"
               type="button"
               :disabled="busy"
               @click="restartPairing"
             >
               Recommencer
-            </button>
+            </Button>
           </div>
         </form>
         <form
@@ -263,9 +264,10 @@ onMounted(() => {
             <template v-else>
               <div class="qr-summary">
                 <p><strong>QR professeur lu</strong><br>{{ hostOf(qr.url) }}</p>
-                <button
+                <Button
                   type="button"
-                  class="button pairing-secondary"
+                  variant="outlined"
+                  class="pairing-secondary"
                   :disabled="busy"
                   @click="restartPairing"
                 >
@@ -273,9 +275,9 @@ onMounted(() => {
                     :size="14"
                     aria-hidden="true"
                   />Choisir un autre QR
-                </button>
+                </Button>
               </div>
-              <label>Code temporaire du QR<input
+              <label>Code temporaire du QR<InputText
                 v-model="qrCode"
                 type="password"
                 inputmode="numeric"
@@ -284,56 +286,54 @@ onMounted(() => {
                 required
                 autocomplete="off"
                 autofocus
-              ></label>
+              /></label>
             </template>
           </template>
           <template v-else>
-            <label v-if="!selectedSchool">Code UAI ou adresse du portail PRONOTE<input
+            <label v-if="!selectedSchool">Code UAI ou adresse du portail PRONOTE<InputText
               v-model="portal"
               type="text"
               autocapitalize="none"
               spellcheck="false"
               required
               placeholder="0000001A"
-            ></label>
-            <label>Identifiant PRONOTE<input
+            /></label>
+            <label>Identifiant PRONOTE<InputText
               v-model="username"
               required
               autocomplete="username"
               autocapitalize="none"
               spellcheck="false"
-            ></label><label>Mot de passe PRONOTE<input
+            /></label><label>Mot de passe PRONOTE<InputText
               v-model="password"
               type="password"
               required
               autocomplete="current-password"
-            ></label><p>
+            /></label><p>
               Avec ce mode, votre identifiant et votre mot de passe transitent par le serveur Café Latte.
               Vérifiez que cet usage est autorisé avant de les saisir.
             </p>
           </template>
-          <button
+          <Button
             v-if="qr || method === 'password'"
             type="submit"
-            class="button primary"
             :disabled="busy"
           >
             {{ busy ? 'Connexion en cours…' : 'Relier mon compte professeur' }}
-          </button>
+          </Button>
         </form>
       </template>
       <div
         v-if="selectedSchool && !reconnect"
         class="teacher-actions"
       >
-        <button
-          class="button primary"
+        <Button
           type="button"
           :disabled="busy"
           @click="action('calendar')"
         >
           <RefreshCw :size="16" />Rafraîchir la liste des cours
-        </button>
+        </Button>
       </div>
     </template>
     <p v-else-if="state">
@@ -354,37 +354,38 @@ onMounted(() => {
       v-if="state?.native && selectedSchool"
       class="teacher-tools"
     >
-      <button
+      <Button
         type="button"
-        class="text-button"
+        variant="link"
         :aria-expanded="reconnect"
         :disabled="busy"
         @click="toggleReconnect"
       >
         <RotateCw :size="15" />{{ reconnect ? 'Masquer les modes de connexion' : 'Renouveler la connexion' }}
-      </button>
-      <button
+      </Button>
+      <Button
         v-if="!confirmUnlink"
-        class="text-button unlink"
+        severity="danger"
+        variant="link"
         :disabled="busy"
         @click="confirmUnlink = true"
       >
         <Unlink :size="15" />Dissocier cet établissement
-      </button>
+      </Button>
       <template v-if="confirmUnlink">
         <p>Les cours resteront dans le carnet. Leur synchronisation sera interrompue.</p>
-        <button
-          class="button danger"
+        <Button
+          severity="danger"
           :disabled="busy"
           @click="action('unlink')"
         >
           Confirmer la dissociation
-        </button><button
-          class="text-button"
+        </Button><Button
+          variant="link"
           @click="confirmUnlink = false"
         >
           Annuler
-        </button>
+        </Button>
       </template>
     </div>
   </div>
@@ -393,7 +394,7 @@ onMounted(() => {
 <style scoped lang="scss">
 .teacher-link {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--space-5);
   min-width: 0;
 
   form {
@@ -412,7 +413,7 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .5rem 1rem;
+  gap: var(--space-2) var(--space-4);
 
   p {
     margin: 0;
@@ -436,7 +437,7 @@ onMounted(() => {
   display: flex;
   gap: 0.85rem;
   align-items: center;
-  padding: 1rem 1.15rem;
+  padding: var(--space-4) 1.15rem;
   background: var(--panel-tint);
   color: var(--espresso);
   border-radius: 0.75rem;
@@ -486,10 +487,6 @@ onMounted(() => {
     padding: 0.45rem 0;
     text-align: left;
   }
-
-  .unlink {
-    color: var(--danger);
-  }
 }
 
 @media (width <= 540px) {
@@ -511,7 +508,7 @@ onMounted(() => {
 
   legend {
     font-weight: 600;
-    margin-bottom: 0.5rem;
+    margin-bottom: var(--space-2);
   }
 
   // The modes share the agenda's segmented control: a choice, distinct from the action buttons.
@@ -524,7 +521,7 @@ onMounted(() => {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.5rem 0.85rem;
+    padding: var(--space-2) 0.85rem;
     min-height: 38px;
   }
 }
