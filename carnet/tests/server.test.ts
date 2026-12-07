@@ -115,7 +115,8 @@ for (const paid of [false, true])
       assert.equal(instance.emailLoginRestricted, !paid)
       assert.equal(instance.privacy.diagnostics, false)
       assert.equal(instance.durations.loginCodeMinutes, 4)
-      assert.deepEqual(Object.keys(instance).sort(), ['durations', 'emailLogin', 'emailLoginRestricted', 'offer', 'operator', 'privacy'])
+      assert.equal(instance.turnstileSiteKey, null)
+      assert.deepEqual(Object.keys(instance).sort(), ['durations', 'emailLogin', 'emailLoginRestricted', 'offer', 'operator', 'privacy', 'turnstileSiteKey'])
       assert.ok(!JSON.stringify(instance).includes('@example.invalid'))
       if (!paid) await t.test('une adresse retirée ne reçoit plus de code et perd ses accès web et mobile', async () => {
         const email = 'enseignant+externe@example.invalid'
