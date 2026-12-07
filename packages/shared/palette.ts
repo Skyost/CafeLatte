@@ -73,7 +73,11 @@ const dark = {
   shadow: '#000000'
 } as const satisfies Record<keyof typeof light, string>
 
-/** Named colors shared by the web, PDF and native renderers. */
+/**
+ * Theme colors shared by the web and native notebook. After changing a value,
+ * run `pnpm generate:shared` to update the SCSS properties and Dart colors.
+ * Use `pnpm check:shared` to verify the generated files without rewriting them.
+ */
 export const palette = { light, dark } as const
 
 /** Backgrounds of the class screen, which imitate a real board whatever the theme. */

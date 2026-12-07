@@ -1,12 +1,16 @@
 import { holidayZones } from '@cafe-latte/shared/calendar'
 
 export { holidayZones }
+/** School calendar selection. Its spelling is shared with the mobile app and the ministry dataset. */
 export type HolidayZone = (typeof holidayZones)[number]
 
 /** A period without lessons. Classes stop at `start` and resume at `end`, both ISO instants. */
 export interface SchoolHoliday {
+  /** Ministry label shown on the calendar. */
   name: string
+  /** First instant included in the break. */
   start: string
+  /** First instant back in class, excluded from the break. */
   end: string
 }
 

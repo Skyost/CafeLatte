@@ -2,7 +2,10 @@ import { database, fileStore } from '#platform'
 import { deleteDiscardedFiles } from '../../utils/file-retention'
 import { eraseAccount } from '../../utils/account-deletion'
 
-/** Delete only the authenticated notebook explicitly confirmed by its owner, including after a subscription expires. */
+/**
+ * Erase the authenticated notebook after the submitted confirmation matches its
+ * email. The owner can still request deletion after their subscription expires.
+ */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event)
   if (event.context.input?.confirmEmail !== email) problem(400, 'Confirmez l’adresse du compte à supprimer.')

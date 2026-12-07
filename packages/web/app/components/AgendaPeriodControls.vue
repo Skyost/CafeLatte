@@ -2,6 +2,10 @@
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 
 defineProps<{ first?: boolean, last?: boolean }>()
+/**
+ * Emit a relative step of -1 or +1, or request a return to today. The parent owns the selected day
+ * or week.
+ */
 defineEmits<{ step: [direction: number], today: [] }>()
 </script>
 

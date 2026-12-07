@@ -100,7 +100,10 @@ async function accountStatus(event: H3Event, email: string, force: boolean) {
   return { appUserId: row.account_key, ...result }
 }
 
-/** Report the verified entitlement to web and mobile clients. */
+/**
+ * Entitlement lookup for the authenticated account. Free and exempt accounts return active access
+ * with billing disabled. Set force after purchase to bypass the cached provider result.
+ */
 export async function subscription(event: H3Event, email: string, force = false) {
   if (!paidInstance(event)) return { enabled: false, active: true }
   const { appUserId, active, exempt } = await accountStatus(event, email, force)

@@ -1,6 +1,10 @@
 import { resetSchoolYear } from '../../utils/school-year'
 import { database } from '#platform'
 
+/**
+ * Expire sign-in state, advance annual agenda cleanup, then prune unreferenced files. The file
+ * grace period comes from this instance’s effective retention settings.
+ */
 export default defineTask({
   meta: {
     description: 'Supprimer les entrées expirées et les pièces jointes inutilisées du carnet.'

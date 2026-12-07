@@ -8,6 +8,10 @@ const holidays = defineCachedFunction(async (zone: HolidayZone) => {
   return readHolidays(body.results)
 }, { maxAge: 86_400, name: 'school-holiday-periods', getKey: (zone: string) => zone })
 
+/**
+ * Return school-break intervals for one recognized school zone. The one-day cache is shared across
+ * accounts. An unknown zone returns 400 and a source failure returns 503.
+ */
 export default defineEventHandler(async (event) => {
   const zone = getQuery(event).zone
   if (typeof zone !== 'string' || !holidayZones.includes(zone as HolidayZone))

@@ -2,6 +2,10 @@ import type { H3Event } from 'h3'
 import { database } from '#platform'
 import { accountEmail } from '../email/address'
 
+/**
+ * Browser session cookie shared by verification, session lookup, sign-out and deletion. The mobile
+ * app uses a bearer token.
+ */
 export const cookieName = 'cafe_session'
 const encoder = new TextEncoder()
 /** Raise an HTTP error with a message consumable by both notebook clients. */

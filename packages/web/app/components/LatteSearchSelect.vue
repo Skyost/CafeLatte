@@ -2,11 +2,16 @@
 import Select from 'openvue/select'
 
 defineProps<{
+  /** Visible field name, also used to label the combobox and its search box. */
   label: string
+  /** Label for the empty-string choice, for example “Toutes les classes”. */
   emptyLabel: string
+  /** Selectable nonempty values. The control prepends the empty choice itself. */
   options: { label: string, value: string }[]
+  /** Disable opening and changing the selection. */
   disabled?: boolean
 }>()
+/** Selected option value, or an empty string to clear the filter. */
 const value = defineModel<string>({ required: true })
 const labelId = useId()
 </script>

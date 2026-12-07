@@ -1,5 +1,9 @@
 import { database } from '#platform'
 
+/**
+ * Revoke the presented session and its pending teacher challenges, then clear the browser cookie.
+ * Other sessions for the same account remain valid.
+ */
 export default defineEventHandler(async (event) => {
   if (getHeader(event, 'x-cafe-account')) await currentEmail(event)
   const token = tokenFor(event)

@@ -4,8 +4,11 @@ import { journalFields, type JournalField, type JournalText } from '../../shared
 
 /** State of one journal section, as compared by the server. */
 export interface JournalFieldState {
+  /** Comparison result for this section. Only the write state is eligible for publication. */
   state: string
+  /** Plain-text value associated with the proposed section change, when supplied. */
   value?: string
+  /** Explanation for a section requiring manual intervention. */
   reason?: string
   /** Publishing this section would also publish the other drafts of the PRONOTE journal. */
   whole?: boolean
@@ -13,19 +16,31 @@ export interface JournalFieldState {
 
 /** Server reply to a read or a write of a lesson journal. */
 export interface JournalReply {
+  /** Portal to reconnect when the saved teacher link cannot access this journal. */
   connectPortal?: string
+  /** Editability reported for this occurrence by the provider. */
   journalAccess?: JournalAccess
+  /** The provider reported that no journal was found for this occurrence. */
   journalMissing?: boolean
+  /** A write was confirmed by the provider on this request. */
   published?: boolean
+  /** Provider-suggested homework due date when one is available. */
   nextDue?: string
+  /** Publication date as returned by the teacher journal. */
   publication?: string
+  /** Source of this comparison. Device reads can also offer per-block type changes. */
   provider?: string
+  /** Content blocks and types observed on the provider, in provider order. */
   categories?: LessonCategory[]
   /** Pending types reconciled with the provider identifiers during this read. */
   categoryDrafts?: Record<string, string>
+  /** Opaque comparison version to send back on the next write. A subsequent read can replace it. */
   key: string
+  /** Per-section actions and reasons driving the publication UI. */
   fields: Partial<Record<JournalField, JournalFieldState>>
+  /** Provider text present in the comparison. A missing section has no value here. */
   remote: Partial<JournalText>
+  /** Notebook text present in the same comparison. */
   local: Partial<JournalText>
 }
 
@@ -34,6 +49,7 @@ export type PublicationStep = 'read' | 'type' | JournalField
 
 /** What a publication changed in PRONOTE, with the journal as read at the end. */
 export interface PublicationOutcome {
+  /** Most recent journal reply available when the publication operation completed. */
   reply: JournalReply
   /** Sections sent and confirmed by PRONOTE. */
   published: JournalField[]
@@ -50,8 +66,18 @@ export interface PublicationOutcome {
 type Request = <T>(body: Record<string, unknown>) => Promise<T>
 
 /**
- * Publish a saved lesson in one go: read PRONOTE, apply the prepared content types, then send each section ready to be sent.
- * Every write carries the version just read, so the server rejects it if PRONOTE changed in the meantime.
+ * Publish an already-saved lesson through the linked teacher account. Start
+ * with a detailed read, apply available per-block types and send each writable
+ * section with the version just observed.
+ *
+ * @param request - Teacher API transport for the active account and school.
+ * @param itemId - ID of the saved notebook lesson to read and publish.
+ * @param drafts - Requested type names keyed by block, with `single` for a lone block.
+ * @param confirmWhole - Ask before a section write would publish other drafts.
+ * @param progress - Called before a read, category step or section write.
+ * @returns Confirmed changes and the latest reply. Check `declined` and
+ * `writeError` before reporting that all requested sections were published.
+ * @throws If the initial read fails or a section write fails before any section is confirmed.
  */
 export async function publishLesson(
   request: Request,

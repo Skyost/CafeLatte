@@ -2,10 +2,15 @@
 import { agendaHolidayLabel, type AgendaHoliday } from '@cafe-latte/web/notebook'
 
 const props = defineProps<{
+  /** Visible dates, already ordered and filtered by the parent view. */
   dates: Date[]
+  /** Date whose button is marked as selected. */
   selected: Date
+  /** Reference day to highlight independently of the current selection. */
   today?: Date
+  /** Optional lookup supplying separate vacation and public-holiday names. */
   holidayFor?: (date: Date) => AgendaHoliday
+  /** Whether this day should carry the occupied-day marker. */
   occupied: (date: Date) => boolean
 }>()
 defineEmits<{ select: [Date] }>()

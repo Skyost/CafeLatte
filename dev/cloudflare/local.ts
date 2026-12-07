@@ -1,3 +1,8 @@
+/**
+ * Start the website and notebook against local Cloudflare bindings. Dev mode runs the Nuxt
+ * development servers. Preview builds the deployable assets before launching Wrangler
+ * locally. Both use the same local D1 migration source.
+ */
 import { randomBytes } from 'node:crypto'
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'

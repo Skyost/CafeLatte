@@ -1,6 +1,10 @@
 import { defineCafeLatteConfig } from './server/config.ts'
 
-// Set instance-specific values here. Omitted fields use the environment and then application defaults.
+/**
+ * Self-hosted instance overrides. The exported loader combines these values
+ * with CAFELATTE_ environment settings and built-in defaults for each runtime.
+ * Keep optional overrides omitted to use the deployment environment.
+ */
 export default defineCafeLatteConfig({
   // Keep previous years in the agenda by setting CAFELATTE_ANNUAL_RESET=false or uncommenting this option.
   // annualReset: false,

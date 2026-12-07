@@ -602,6 +602,12 @@ async function exportNotebook() {
   check()
   return result
 }
+/**
+ * Merge an archive into the notebook selected at the start of the operation.
+ * Restore attachment bytes before their referencing items. Existing active
+ * items win, and annual-reset tombstones prevent old lessons from returning.
+ * Remote pages commit independently, so retrying can complete a partial restore.
+ */
 async function restoreNotebook(archive: NotebookArchive) {
   const { local, check } = notebookSession()
   const { decodeArchiveFile } = await import('~/utils/notebook-archive')
@@ -668,7 +674,14 @@ async function restoreNotebook(archive: NotebookArchive) {
   return { restored, erased }
 }
 
-/** Expose the shared notebook state and account-aware commands to the browser views. */
+/**
+ * Return the browser’s shared notebook state and commands. Initialization is
+ * scheduled once after Nuxt is ready. Multiple views observe the same records,
+ * session, pending operations and connection state.
+ *
+ * Use the returned commands for writes. They select local storage or the
+ * authenticated API according to the active notebook and handle revision checks.
+ */
 export function useWorkspace() {
   if (import.meta.client && !initialized) {
     initialized = true

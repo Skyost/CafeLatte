@@ -1,7 +1,13 @@
 import type { PlannerItem } from '#shared/planner'
 import { errorText } from '~/utils/planner'
 
-/** Load only the displayed lesson. Timetable ticks and notebook updates keep the same read. */
+/**
+ * Fetch journal details for the selected school lesson once the account timetable
+ * has loaded. The watcher is keyed by lesson ID, account and explicit retries.
+ * Selecting a different lesson keeps late failures out of the new card.
+ *
+ * @returns The current read error and a refresh function, also called on reconnect.
+ */
 export function useUpcomingJournal(selected: () => PlannerItem | undefined) {
   const { mode, email, timetableLoaded, previewLesson } = useWorkspace()
   const id = computed(() => {

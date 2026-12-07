@@ -1,3 +1,7 @@
+/**
+ * Launch the notebook with local settings. The teacher test workspace shares the source
+ * while keeping its session data and generated Nuxt files separate.
+ */
 import { spawn } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import {

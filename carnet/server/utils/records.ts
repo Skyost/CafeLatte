@@ -22,7 +22,14 @@ export async function listItems(db: Database, email: string) {
     unpack
   )
 }
-/** The sequence is shared by all writers, including bulk calendar imports and tombstones. */
+/**
+ * Read one account’s sync feed after an exclusive change cursor. Item revisions
+ * belong to individual records. The cursor orders changes across the notebook.
+ *
+ * @returns Up to 100 current records including tombstones. Continue with
+ * `cursor` while `more` is true. If the supplied cursor exceeds the latest
+ * sequence, `reset` is true and the page starts from the beginning.
+ */
 export async function changedItems(db: Database, email: string, after: number) {
   const [last] = await db.rows<{ seq: number }>('SELECT coalesce(max(sequence),0) seq FROM item_changes WHERE email=?', email)
   const reset = after > last!.seq
@@ -38,7 +45,13 @@ export async function changedItems(db: Database, email: string, after: number) {
   }
 }
 
-/** Write only against the supplied revision and return the committed item. */
+/**
+ * Create at base revision zero or update the exact revision previously read.
+ * A retry of an identical next revision returns the committed record. Annual
+ * cleanup tombstones accept a repeated deletion and prevent resurrection.
+ *
+ * @throws HTTP 409 when a competing write prevents this revision from being saved.
+ */
 export async function storeItem(
   db: Database,
   email: string,

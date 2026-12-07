@@ -19,6 +19,7 @@ import type { BoardWidget } from '#shared/board-layout'
 
 type WidgetType = BoardWidget['type']
 
+/** French module names used by the board editor and card headings. */
 export const labels = {
   clock: 'Horloge numérique',
   analog: 'Horloge analogique',
@@ -34,6 +35,7 @@ export const labels = {
   groups: 'Groupes'
 } as const satisfies Record<WidgetType, string>
 
+/** Default glyph for each persisted module type in the picker and its card heading. */
 export const icons = {
   clock: RectangleEllipsis,
   analog: Clock3,
@@ -56,6 +58,7 @@ export const families: { name: string, types: WidgetType[] }[] = [
   { name: 'Vie de classe', types: ['voice', 'draw', 'groups'] }
 ]
 
+/** Presentation of the three expected classroom voice levels. The stored value is the key. */
 export const voices = {
   silent: { label: 'Silence', icon: VolumeX },
   whisper: { label: 'Chuchotement', icon: MessageCircle },

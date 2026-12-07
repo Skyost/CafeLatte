@@ -12,6 +12,10 @@ export const libraryKinds = ['course', 'courseLevel', 'courseChapter', 'courseCl
 export function classKey(data: ItemData) {
   return JSON.stringify([visibilitySchool(data), (data.kind === 'courseClass' ? data.title : data.group || '').trim()])
 }
+/**
+ * Stable ID of a class-to-level assignment, derived from school and class. Reassigning that class
+ * updates the same record.
+ */
 export function classAssignmentId(data: ItemData) {
   return sourceUuid('course-class:' + classKey(data))
 }
@@ -20,7 +24,14 @@ export function importedCourseId(lessonId: string) {
   return sourceUuid('course-from:' + lessonId)
 }
 
-/** Take a detached copy. Resolve every school attachment before returning any publishable course. */
+/**
+ * Build a reusable library session from teaching material in an agenda entry.
+ * Copies blocks, types and homework instructions. Occurrence dates, homework
+ * deadlines and PRONOTE block IDs are left out so another class can reuse it.
+ *
+ * @param materialize - Resolve each PRONOTE resource to a portable attachment.
+ * A failed resolution rejects the collection before the caller can save the course.
+ */
 export async function collectCourse(data: ItemData, levelId: string | undefined, materialize: (file: LessonAttachment) => Promise<LessonAttachment>) {
   async function files(rows: LessonAttachment[] = []) {
     const result: LessonAttachment[] = []

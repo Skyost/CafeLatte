@@ -14,8 +14,16 @@ export interface Database {
 }
 /** Private storage for attachment bytes, addressed by keys generated on the server. */
 export interface FileStore {
+  /**
+   * Write the attachment bytes under a server-assigned storage key. Database ownership and
+   * references are recorded separately.
+   */
   put(key: string, bytes: Uint8Array): Promise<void>
   /** Resolve to undefined when the object no longer exists. */
   get(key: string): Promise<Uint8Array<ArrayBuffer> | undefined>
+  /**
+   * Remove the listed storage objects during cleanup or account deletion. Callers supply storage
+   * keys, not attachment labels.
+   */
   delete(keys: string[]): Promise<void>
 }

@@ -1,5 +1,9 @@
 import { database } from '#platform'
-// The web client asks for the raw file. The mobile app reads it as base64 JSON.
+/**
+ * Read an attachment by its digest within the authenticated notebook. Request
+ * `application/octet-stream` in Accept for raw bytes. Otherwise the response is
+ * JSON with a base64 `bytes` field. Missing or inaccessible files return 404.
+ */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event),
     id = getRouterParam(event, 'id')

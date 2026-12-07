@@ -16,7 +16,12 @@ async function verifyFile(id: string, bytes: Uint8Array<ArrayBuffer>) {
   if (!bytes.length || bytes.length > maxFile || Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('') !== id)
     throw Error('Une pièce jointe de la sauvegarde est incomplète ou endommagée.')
 }
-/** Export a consistent item snapshot. A missing file fails the export. */
+/**
+ * Export active, portable records and read each referenced attachment once.
+ * Excluded timetable entries and deletion markers stay out of the archive.
+ * @returns A JSON Blob once every referenced file has passed size and digest checks.
+ * @throws If an attachment is missing or its bytes do not match the stored digest.
+ */
 export async function createArchive(rows: PlannerItem[], readFile: (id: string) => Promise<Blob>) {
   const items = rows.filter(row => !row.deleted && row.data.sourceCalendarKind !== 'excluded')
     .map(({ id, data }) => ({ id, data: portable(data) }))
@@ -30,7 +35,11 @@ export async function createArchive(rows: PlannerItem[], readFile: (id: string) 
   }
   return new Blob([JSON.stringify(archive)], { type: 'application/json' })
 }
-/** Validate all items, unique IDs, referenced files and digests before starting a restore. */
+/**
+ * Parse and validate a v1 backup before starting any writes. Validate records,
+ * require the exact set of referenced files, then check each decoded digest.
+ * Callers can inspect the resulting portable data before choosing to restore it.
+ */
 export async function readArchive(file: File): Promise<NotebookArchive> {
   let archive: NotebookArchive
   try {

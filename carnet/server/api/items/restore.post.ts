@@ -1,7 +1,12 @@
 import { database } from '#platform'
 import { archiveFiles, validateArchiveItems, type NotebookArchive } from '../../../shared/notebook-archive'
 
-/** Merge one bounded archive page atomically, preserving active items and advancing change cursors. */
+/**
+ * Restore up to 100 portable records in one request. Referenced bytes must
+ * already belong to this account. Active records take precedence, ordinary
+ * deletions can be restored, and annual-reset tombstones are counted as erased.
+ * A retry of an already restored page leaves those records intact.
+ */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event)
   await requireSubscription(event, email)

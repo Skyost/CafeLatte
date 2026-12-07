@@ -3,7 +3,10 @@ import { fileURLToPath } from 'node:url'
 const localPath = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const dev = process.env.NODE_ENV === 'development'
 
-// Local Worker build: kept in dist/ so that `pnpm build` output stays untouched.
+/**
+ * Build the local Worker into dist and use a persisted local binding adapter in development. Normal
+ * notebook build output is kept separate.
+ */
 export default defineNuxtConfig({
   buildDir: '.cloudflare/nuxt',
   nitro: {

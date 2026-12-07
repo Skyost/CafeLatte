@@ -1,7 +1,10 @@
 /** Resource returned by the teacher's own timetable. */
 export interface PlanningClass {
+  /** Opaque resource ID used for timetable lookups in this provider session. */
   N: string
+  /** Display label returned with the resource. */
   L: string
+  /** Provider resource kind passed back with the ID when requesting a timetable. */
   G: number
 }
 
@@ -17,12 +20,14 @@ const rows = (value: unknown) => {
 export class RecentReads<T> {
   private entries = new Map<string, { value: T, until: number }>()
 
+  /** Look up an unexpired selection in this session. Missing and expired keys return undefined. */
   get(key: string) {
     const entry = this.entries.get(key)
     if (entry && entry.until > Date.now()) return entry.value
     this.entries.delete(key)
   }
 
+  /** Refresh the lifetime for this key, evicting the oldest insertion when the cache is full. */
   put(key: string, value: T) {
     this.entries.delete(key)
     if (this.entries.size >= 8) this.entries.delete(this.entries.keys().next().value!)
@@ -99,7 +104,9 @@ export function planningJournal(courses: ReturnType<typeof planningCourses>, cou
 
 /** Last provider version stored for one journal section. */
 export interface ObservedSection {
+  /** Stored journal section name, used to match the corresponding remote section. */
   field: string
+  /** Serialized last native observation, or null when no comparison baseline is available. */
   native_observed: string | null
 }
 

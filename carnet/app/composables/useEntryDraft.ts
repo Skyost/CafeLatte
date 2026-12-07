@@ -5,13 +5,21 @@ export function entryDraftPrefix(account: string) {
 
 /** A draft can move to a newer baseline in memory even when browser storage is unavailable. */
 export interface EntryDraftSnapshot {
+  /** Stable ID of the edited item, including one allocated to an unsaved entry. */
   id: string
+  /** Edited fields with their original baseline and draft values, used to detect overlapping edits. */
   changes: Record<string, { before: unknown, after: unknown }>
 }
 
 /**
- * Keep only edited fields. Unrelated changes received from another device survive
- * recovery. If both versions changed the same field, ask before applying the draft.
+ * Keep a field-level draft for the editor. Recovery can reapply an edit when
+ * its baseline still matches and ask before overwriting a competing edit.
+ *
+ * @param key - Browser storage key scoped to the notebook and editor.
+ * @param form - Reactive form from which the initial baseline is taken.
+ * @param itemId - Existing item ID. A new editor receives a stable UUID.
+ * @param isCurrent - Checks that the editor still belongs to the active notebook.
+ * @param transferred - In-memory draft carried across an editor refresh.
  */
 export function useEntryDraft<T extends Record<string, unknown>>(key: string, form: T, itemId: string | undefined, isCurrent: () => boolean, transferred?: EntryDraftSnapshot) {
   type Changes = EntryDraftSnapshot['changes']

@@ -4,7 +4,15 @@ type ScheduledItem = Pick<Partial<PlannerItem>, 'deleted' | 'hiddenByRule'> & {
   data: { kind: string, start?: string, end?: string, hidden?: boolean, sourceStatus?: string }
 }
 
-/** Find the ongoing or next visible lesson in the displayed local calendar days. */
+/**
+ * Select the ongoing visible lesson first, then the earliest upcoming lesson
+ * intersecting the displayed local days. Deleted, hidden and cancelled lessons
+ * are ignored. A lesson without an end is treated as lasting one hour.
+ *
+ * @param firstDay - First displayed civil day (defaults to today).
+ * @param lastDay - Last displayed civil day, inclusive.
+ * @returns The original item and whether it is in progress, or undefined if none qualify.
+ */
 export function nextLesson<T extends ScheduledItem>(items: T[], now: Date, firstDay = now, lastDay = firstDay) {
   const first = new Date(firstDay).setHours(0, 0, 0, 0)
   const until = new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate() + 1).getTime()

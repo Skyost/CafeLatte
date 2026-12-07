@@ -1,5 +1,9 @@
 import { database } from '#platform'
 
+/**
+ * Import a standalone calendar feed before saving its sealed URL. A linked teacher account owns its
+ * feed and must be managed through the teacher connection.
+ */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event)
   await requireSubscription(event, email)

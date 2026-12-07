@@ -1,6 +1,14 @@
 import type { Database } from './platform-types'
 
-/** Queue unreferenced binaries. A trigger moves their object keys to the deletion outbox. */
+/**
+ * Queue removal of stored files with no references in live items, including
+ * homework and additional content blocks. The grace period is measured from
+ * file creation so an upload can finish before its item is saved.
+ *
+ * @param now - Current Unix time in milliseconds.
+ * @param email - Limit the scan to this account during upload. Scheduled cleanup
+ * can omit it to scan all accounts.
+ */
 export async function pruneUnreferencedFiles(db: Database, now: number, unusedFileHours: number, email?: string) {
   await db.run(
     `DELETE FROM lesson_files WHERE created<? ${email ? 'AND email=?' : ''} AND NOT EXISTS (
@@ -14,7 +22,12 @@ export async function pruneUnreferencedFiles(db: Database, now: number, unusedFi
   )
 }
 
-/** Retry physical deletion until the storage provider confirms it. Object keys are never reused. */
+/**
+ * Drain queued physical deletions in batches. Remove a queue entry only after
+ * the object store accepts the deletion. Failed work is available for a retry.
+ * @param budgetMs - Time budget checked between batches.
+ * @param ownerPrefix - Restrict draining to the storage namespace of one account.
+ */
 export async function deleteDiscardedFiles(db: Database, deleteObjects: (keys: string[]) => Promise<void>, budgetMs = 20_000, ownerPrefix?: string) {
   const started = Date.now()
   do {

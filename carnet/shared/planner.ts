@@ -85,6 +85,10 @@ export interface ItemData {
   sourceStatus?: string
   /** Timetable notice displayed by the school, independently of cancellation. */
   sourceStatusLabel?: string
+  /**
+   * Additional synchronization and provider metadata. The archive exporter selects explicitly
+   * portable fields.
+   */
   [key: string]: unknown
 }
 /** Account-scoped item envelope used for optimistic writes and incremental synchronization. */

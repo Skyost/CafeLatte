@@ -2,6 +2,10 @@ import { database } from '#platform'
 import { timingSafeEqual } from 'node:crypto'
 import { Buffer } from 'node:buffer'
 
+/**
+ * Run the scheduled calendar refresh from an external scheduler using the instance maintenance
+ * credential. An unconfigured endpoint returns 404.
+ */
 export default defineEventHandler(async (event) => {
   const key = instanceConfig(event).calendar.cronSecret
   if (!key || key.length < 32) problem(404, 'Actualisation planifiée désactivée.')

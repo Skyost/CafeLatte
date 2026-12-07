@@ -34,13 +34,17 @@ export type JournalField = (typeof journalFields)[number]
 
 /** One differing property, using editor operations when typography matters. */
 export interface JournalDifference {
+  /** Display label identifying the property that differs between snapshots. */
   label: string
+  /** Value from the notebook. Rich text keeps its formatting operations. */
   local: string | TextOp[]
+  /** Corresponding value from the stored provider observation. */
   remote: string | TextOp[]
 }
 
 /** The stored versions actually displayed when a teacher chooses which one to keep. */
 export interface JournalComparison extends Pick<JournalConflict, 'itemId' | 'revision' | 'remoteVersion'> {
+  /** Comparisons grouped by lesson content or homework. Each section carries its own conflict flag. */
   sections: {
     field: JournalField
     conflict: boolean

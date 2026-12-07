@@ -1,5 +1,9 @@
 import { database } from '#platform'
-// The web client sends the raw file. The mobile app sends it as base64 JSON.
+/**
+ * Store a nonempty attachment for the authenticated account and return its
+ * content digest. Accept raw octets from the web or JSON with base64 `bytes`
+ * from the companion. Both representations enforce the same decoded size limit.
+ */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event)
   await requireSubscription(event, email)

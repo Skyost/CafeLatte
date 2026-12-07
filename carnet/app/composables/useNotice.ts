@@ -2,8 +2,11 @@ import { errorText } from '~/utils/planner'
 
 /** A short message shown at the bottom of the notebook, optionally with one action such as Annuler. */
 export interface Notice {
+  /** Feedback shown after an operation in the current notebook. */
   text: string
+  /** Selects the toast icon and whether assistive technology announces an error. */
   tone: 'success' | 'info' | 'error'
+  /** Optional command offered alongside the message, such as undoing a deletion. */
   action?: { label: string, run: () => Promise<unknown> | unknown }
 }
 

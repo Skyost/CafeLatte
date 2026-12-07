@@ -1,6 +1,7 @@
 /** Storage key also read by the inline script in nuxt.config.ts before the first paint. */
 export const themePreference = 'cafe-latte.theme'
 
+/** Appearance saved on this browser. In auto mode the system color scheme selects the palette. */
 export type ThemeChoice = 'auto' | 'light' | 'dark'
 
 function apply(choice: ThemeChoice) {

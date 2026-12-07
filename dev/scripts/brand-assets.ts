@@ -1,3 +1,7 @@
+/**
+ * Build web icons, social previews and native launcher artwork from the shared brand SVGs.
+ * Run after editing the source art to update the platform assets together.
+ */
 // Regenerate the platform assets from the two approved SVGs with node dev/scripts/brand-assets.ts.
 // Requires rsvg-convert, ImageMagick and the Flutter companion’s Dart dependencies.
 import { execFileSync } from 'node:child_process'

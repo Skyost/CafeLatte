@@ -7,7 +7,11 @@ export function accountWriteGuard(id: unknown) {
     : []
 }
 
-/** Revoke every session and remove the notebook atomically. File deletion is retried by db:cleanup. */
+/**
+ * Revoke the account’s sessions and erase its notebook records in one database
+ * batch. Old session digests are retained until expiry so devices can identify
+ * an erased notebook. Physical attachment removal is queued for cleanup.
+ */
 export async function eraseAccount(db: Database, email: string) {
   const tables = [
     'teacher_pending', 'teacher_windows', 'teacher_course_pairs', 'teacher_device_leases', 'teacher_links',

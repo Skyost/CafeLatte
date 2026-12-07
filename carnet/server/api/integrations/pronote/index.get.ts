@@ -1,5 +1,9 @@
 import { database } from '#platform'
 
+/**
+ * Report whether calendar sources are connected and the oldest refresh time across them. A zero
+ * timestamp means no recorded refresh.
+ */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event),
     db = await database(event)

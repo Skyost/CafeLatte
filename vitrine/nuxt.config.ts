@@ -9,6 +9,12 @@ if (carnetOrigin && carnetOrigin !== origin) {
   for (const path of ['/conditions', '/confidentialite']) legalRedirects.set(path, carnetOrigin + path)
 }
 
+/**
+ * Generate the public site as static files. A separate notebook origin enables
+ * static redirects for the legal pages. On a shared origin the reverse proxy
+ * can route those paths directly to the notebook. A configured website origin
+ * also enables canonical URLs and the sitemap.
+ */
 export default defineNuxtConfig({
   extends: ['@cafe-latte/web'],
   modules: ['@nuxtjs/robots', ...(origin ? ['@nuxtjs/sitemap'] : [])],

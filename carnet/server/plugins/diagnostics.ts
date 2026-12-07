@@ -3,6 +3,10 @@ import { ServerRuntimeClient, nodeStackLineParser } from '@sentry/core/server'
 import { diagnosticCollection, diagnosticEvent } from '../../shared/diagnostics'
 import loadConfig from '../../cafe-latte.config'
 
+/**
+ * Expose the effective public DSN on page requests and report eligible server failures through the
+ * sanitized diagnostic transport when configured.
+ */
 export default defineNitroPlugin((nitro) => {
   // Nuxt serializes this request's public config for both SSR and client-only notebook routes.
   nitro.hooks.hook('request', (event) => {

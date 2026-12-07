@@ -1,6 +1,11 @@
 import { schoolYearSchedule } from '../utils/school-year'
 import type { PublicInstance } from '@cafe-latte/web/instance'
 
+/**
+ * Expose the effective public configuration to the carnet and static vitrine.
+ * This endpoint accepts cross-origin reads without authentication. Report mail
+ * and billing availability while keeping recipient lists and credentials private.
+ */
 export default defineEventHandler(async (event) => {
   // The static website may run on a different origin. This response contains only public settings.
   setHeader(event, 'Access-Control-Allow-Origin', '*')

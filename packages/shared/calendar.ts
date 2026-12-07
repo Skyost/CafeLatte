@@ -1,10 +1,17 @@
-/** School zones published by the French education ministry, in the wording of its open data. */
+/**
+ * Source of truth for school-calendar selections on the web and in generated
+ * Dart data. These strings are also ministry query values. Preserve the dataset
+ * spelling when changing a display label elsewhere.
+ */
 export const holidayZones = [
   'Zone A', 'Zone B', 'Zone C', 'Corse', 'Guadeloupe', 'Guyane', 'Martinique', 'Mayotte',
   'Nouvelle Calédonie', 'Polynésie', 'Réunion', 'Saint Pierre et Miquelon', 'Wallis et Futuna'
 ] as const
 
-/** Territories covered by the French government's public holiday calendar. */
+/**
+ * Government calendar slugs mapped to their French display labels. Clients
+ * store the slug as a preference and use it to request the territory’s civil dates.
+ */
 export const publicHolidayTerritories = {
   'metropole': 'Métropole',
   'alsace-moselle': 'Alsace-Moselle',

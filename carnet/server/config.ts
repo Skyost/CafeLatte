@@ -166,7 +166,15 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[], exemptEmai
 export type InstanceConfig = ReturnType<typeof defaults>
 type Overrides = { [K in keyof InstanceConfig]?: InstanceConfig[K] extends object ? Partial<InstanceConfig[K]> : InstanceConfig[K] }
 
-/** Define per-field overrides. Resolve at runtime so secrets can come from Worker bindings or Node's environment. */
+/**
+ * Create the instance configuration loader used at build time and per request.
+ * The returned function reads the supplied environment, or the process
+ * environment by default. Explicit TypeScript settings take precedence over
+ * environment defaults, including empty access and billing exemption lists.
+ *
+ * @throws When the loader encounters invalid durations, driver names, scheduling
+ * or access settings. An invalid optional diagnostics DSN disables reporting.
+ */
 export function defineCafeLatteConfig({ access, billing, ...overrides }: Overrides) {
   const { exemptEmails, ...billingOverrides } = billing ?? {}
   return (env: InstanceEnvironment = process.env): InstanceConfig => {

@@ -3,6 +3,11 @@ import { dirname } from 'node:path'
 import { palette } from '@cafe-latte/shared/palette'
 import { introduction, tagline } from './app/utils/project'
 
+/**
+ * Nuxt layer extended by the static vitrine and the interactive carnet.
+ * Provides public asset URLs, typography, component names and the OpenVue
+ * preset. Each application supplies its own routes and deployment origin.
+ */
 export default defineNuxtConfig({
   modules: ['@nuxt/fonts', '@nuxt/eslint', '@openvue/nuxt-module'],
   devtools: {
@@ -32,8 +37,11 @@ export default defineNuxtConfig({
   },
   // Each application states its own public origin and, when the other one runs elsewhere, how to reach it.
   appConfig: {
+    /** Public origin of this application for canonical and social links. */
     origin: '',
+    /** Public website linked from the carnet. An empty value selects its standalone navigation. */
     siteOrigin: '',
+    /** Notebook origin used for public API calls and links. Empty uses same-origin paths. */
     carnetOrigin: ''
   },
   // Serve font faces in the stylesheet. The inline font hook expects string-only head entries.

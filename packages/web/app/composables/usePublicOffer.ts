@@ -1,4 +1,9 @@
-/** Whether the synchronised notebook can be opened on this instance, as both applications explain it. */
+/**
+ * Availability of **account sign-up**. The device-only notebook is independent.
+ * `loading` and `error` apply before settings are available. With a response,
+ * disabled email login takes precedence (`closed`), then billing readiness
+ * distinguishes `unavailable` from `open`.
+ */
 export type OfferStatus = 'loading' | 'error' | 'closed' | 'unavailable' | 'open'
 
 const notices: Partial<Record<OfferStatus, string>> = {
@@ -7,7 +12,15 @@ const notices: Partial<Record<OfferStatus, string>> = {
   unavailable: 'La formule synchronisée est temporairement indisponible.'
 }
 
-/** Read the synchronised offer once, with the price and the explanation shown by the pricing and sign-up pages. */
+/**
+ * Derive signup status and price labels from the shared public instance response.
+ * An available offer can still advertise its price when sign-in is closed.
+ * If a paid offer omits an amount, the UI directs the teacher to checkout for
+ * the price. A period is shown only when the paid offer includes an amount.
+ *
+ * @returns Reactive status, labels and the underlying request’s data, error and
+ * retry function. This composable makes no account-level entitlement check.
+ */
 export function usePublicOffer() {
   const { data: instance, error, refresh } = usePublicInstance()
   const paid = computed(() => instance.value?.offer.mode === 'revenuecat')

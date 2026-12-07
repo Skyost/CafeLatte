@@ -1,4 +1,9 @@
-/** Set a public page's metadata and resolve share links against this application's origin. */
+/**
+ * Set the current public page’s title, description and social preview during setup.
+ * The canonical URL uses the configured origin and route path, dropping the
+ * query and fragment. With no public origin the preview image stays relative
+ * and the page supplies neither a canonical link nor an Open Graph URL.
+ */
 export function usePublicPageSeo({ title, description }: {
   title: string
   description: string

@@ -1,5 +1,9 @@
 import { database } from '#platform'
 
+/**
+ * Disconnect the standalone calendar feed. Linked teacher accounts must be unpaired through the
+ * teacher endpoint first.
+ */
 export default defineEventHandler(async (event) => {
   const db = await database(event),
     email = await currentEmail(event)

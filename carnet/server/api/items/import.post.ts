@@ -4,6 +4,10 @@ import { validateItem } from '../../../shared/planner'
 import type { Val } from '../../utils/platform-types'
 
 // Imports an iCal file into the account in one request instead of one per lesson.
+/**
+ * Merge a one-off iCal upload into the notebook. Reimport matches existing occurrences, respects
+ * deletions and skips lessons managed by a linked school.
+ */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event)
   await requireSubscription(event, email)

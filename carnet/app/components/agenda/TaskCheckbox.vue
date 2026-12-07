@@ -1,8 +1,12 @@
 <script setup lang="ts">
 const props = defineProps<{
+  /** Last stored completion state. Shown again once the pending save settles. */
   done: boolean
+  /** Temporarily prevent changes, including while another operation updates this item. */
   busy?: boolean
+  /** Accessible name when the calling view does not supply a wrapping label. */
   label?: string
+  /** Persist the requested state. The triggering input is available for focus management. */
   save: (done: boolean, input: HTMLInputElement) => Promise<void>
 }>()
 const pending = ref<boolean>()

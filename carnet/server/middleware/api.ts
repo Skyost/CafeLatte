@@ -1,5 +1,10 @@
 import { calendarLimit } from '../../shared/calendar'
 
+/**
+ * Apply the origin and body-size checks shared by API writes. JSON payloads are
+ * parsed into `event.context.input` and binary file uploads into `context.upload`.
+ * File, archive and calendar upload requests are authenticated before buffering.
+ */
 export default defineEventHandler(async (event) => {
   if (!event.path.startsWith('/api/')) return
   setHeader(event, 'Cache-Control', 'no-store')

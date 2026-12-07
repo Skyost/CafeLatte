@@ -8,6 +8,7 @@ export function fold(text: string) {
 
 /** A notebook entry matching every word of the query, with the passage to display. */
 export interface SearchResult {
+  /** Original matching notebook record used to open the corresponding editor. */
   item: PlannerItem
   /** Short extract around the first match in the body, when the title alone does not match. */
   excerpt?: string

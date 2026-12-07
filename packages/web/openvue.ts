@@ -1,7 +1,11 @@
 import type { ButtonPassThroughOptions } from 'openvue/button'
 import type { MessagePassThroughOptions } from 'openvue/message'
 
-/** Connect OpenVue's semantic buttons to the shared Café Latte surfaces. */
+/**
+ * Map OpenVue variants and icon slots to the existing action styles. A text
+ * button is icon-only when it supplies an icon and has neither label nor badge.
+ * Severity colors are applied by the shared SCSS using OpenVue’s DOM attributes.
+ */
 const button: ButtonPassThroughOptions = {
   root({ props, instance }) {
     const text = props.variant === 'text' || props.text
@@ -33,8 +37,17 @@ const message: MessagePassThroughOptions = {
   text: 'message-body'
 }
 
+/**
+ * Shared surface for popup and context menus, including overlays teleported outside their invoking
+ * component.
+ */
 const menu = { root: 'latte-menu' }
 
+/**
+ * Style the trigger and the teleported options panel separately. The decorative
+ * search icon is hidden from assistive technology. The field supplies the
+ * accessible name for the filter input.
+ */
 const select = {
   root: 'latte-select',
   overlay: 'latte-select-overlay',
@@ -42,6 +55,11 @@ const select = {
   pcFilterIconContainer: { root: { 'class': 'select-filter-icon', 'aria-hidden': true } }
 }
 
+/**
+ * Pass-through preset loaded by the Nuxt layer in unstyled mode. Keys identify
+ * OpenVue components and their rendered parts. Their classes are defined in the
+ * shared base and OpenVue stylesheets so both applications render the same controls.
+ */
 export default {
   button,
   message,

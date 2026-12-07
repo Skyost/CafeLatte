@@ -5,6 +5,10 @@ import { DomUtils, parseDocument } from 'htmlparser2'
 /** The artwork changes at midnight in France, like the other photos of the day. */
 const artworkDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date())
 
+/**
+ * Return the daily background URL, credit and source page. Museum selections use the Paris calendar
+ * date and a local catalogue. Bing and NASA use cached provider responses.
+ */
 export default defineCachedEventHandler(
   async (event) => {
     const source = getRouterParam(event, 'source')

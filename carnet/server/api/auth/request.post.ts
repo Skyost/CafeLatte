@@ -1,6 +1,11 @@
 import { checkLoginChallenge } from '../../security/turnstile'
 import { clientAddress, database } from '#platform'
 
+/**
+ * Request a single-use sign-in code subject to the instance access policy and
+ * request limits. A successful response also covers an excluded address or
+ * a suppressed repeat request. It does not confirm delivery.
+ */
 export default defineEventHandler(async (event) => {
   const email = normalizeEmail(event.context.input?.email)
   const mailer = codeMailer(event)

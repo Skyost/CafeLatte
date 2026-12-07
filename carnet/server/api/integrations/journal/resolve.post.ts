@@ -1,5 +1,9 @@
 import { database } from '#platform'
 
+/**
+ * Apply the teacher’s local or remote choice under the account journal lock. The supplied item
+ * revision protects a newer edit from a stale resolution.
+ */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event),
     db = await database(event),

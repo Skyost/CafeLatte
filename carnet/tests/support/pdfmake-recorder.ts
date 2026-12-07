@@ -13,6 +13,10 @@ const pdfmake = require('pdfmake') as {
 
 /** Definition of the PDF selected after any layout adjustments. */
 let selected: TDocumentDefinitions
+/**
+ * Return the document definition captured by the most recent getBlob call so tests can inspect the
+ * chosen print layout.
+ */
 export function selectedDocument() {
   return selected
 }
@@ -29,6 +33,10 @@ pdfmake.addFonts({
   }
 })
 
+/**
+ * Browser-compatible PDF test adapter. Register in-memory fonts and produce a real PDF buffer or
+ * Blob without fetching external resources.
+ */
 export default {
   addVirtualFileSystem(files: Record<string, string>) {
     for (const [name, content] of Object.entries(files))

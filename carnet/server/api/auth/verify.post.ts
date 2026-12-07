@@ -1,6 +1,11 @@
 import { database } from '#platform'
 import { rememberedWebSessionDays } from '@cafe-latte/web/instance'
 
+/**
+ * Consume the email challenge and create its session atomically. Browser
+ * clients receive an HTTP-only cookie. A request with `client: 'mobile'`
+ * receives the bearer token in the response alongside the notebook account ID.
+ */
 export default defineEventHandler(async (event) => {
   const body = event.context.input
   const email = normalizeEmail(body?.email)

@@ -2,6 +2,11 @@ import { database } from '#platform'
 import { journalIsReadOnly } from '../../../shared/teacher-journal'
 import { hasPronoteTimetable, type ItemData, timetableFields, validateItem } from '../../../shared/planner'
 
+/**
+ * Write an entry against its base revision. Upload referenced notebook files
+ * first. School-owned timetable fields and locked journal content retain their
+ * server values. The response carries the committed revision for the next edit.
+ */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event)
   const id = getRouterParam(event, 'id') || ''

@@ -1,3 +1,7 @@
+/**
+ * Display labels paired with the persisted day/week keys. The agenda and account preferences edit
+ * the same choice.
+ */
 export const agendaRangeOptions = [
   { label: 'Jour', value: 'day' },
   { label: 'Semaine', value: 'week' }

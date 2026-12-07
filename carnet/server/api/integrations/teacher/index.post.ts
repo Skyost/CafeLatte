@@ -1,3 +1,7 @@
+/**
+ * Dispatch a supported pairing, journal or resource action for this notebook. Unlinking a school
+ * remains available after subscription expiry.
+ */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event),
     input = event.context.input

@@ -1,3 +1,7 @@
+/**
+ * Regenerate shared palette and calendar outputs for SCSS and Dart, and check compiled
+ * brand assets. Pass --check to detect drift without updating tracked outputs.
+ */
 // Build the platform-specific files from the shared sources without loading Nuxt or Flutter.
 // Only recompiling a changed logo requires the Flutter companion's Dart dependencies.
 import { execFileSync } from 'node:child_process'

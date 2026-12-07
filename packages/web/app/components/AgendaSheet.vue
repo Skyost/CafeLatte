@@ -2,14 +2,19 @@
 import { CalendarDays, CalendarPlus } from '@lucide/vue'
 
 const props = defineProps<{
+  /** Local day used to build the default heading. */
   day: Date
   /** A week supplies its own title and subtitle. Days use their date and event count. */
   title?: string
+  /** Override the count line, for example with the year in a weekly view. */
   subtitle?: string
+  /** Number of visible entries. Supplying zero also shows the empty-state slot. */
   count?: number
+  /** Heading for the empty state when this view uses different wording. */
   emptyTitle?: string
   /** Local YYYY-MM-DD value when the calendar picker is available. */
   dateInput?: string
+  /** Heading level for embedding the sheet inside a broader page or preview. */
   headingTag?: 'h2' | 'h3'
 }>()
 const emit = defineEmits<{ select: [Date] }>()

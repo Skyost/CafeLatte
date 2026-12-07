@@ -1,6 +1,10 @@
 import type { H3Event } from 'h3'
 import { database } from '#platform'
 
+/**
+ * Refresh calendars whose polling interval has elapsed. The scheduler supplies runtime bindings
+ * through task context, independently of any browser session.
+ */
 export default defineTask({
   meta: {
     description: 'Actualiser les emplois du temps arrivés à échéance.'

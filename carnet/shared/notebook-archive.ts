@@ -11,9 +11,13 @@ const fields = [
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 /** Wire format used by both clients. File keys are SHA-256 hex digests. */
 export interface NotebookArchive {
+  /** Archive discriminator checked before parsing imported notebook records. */
   format: 'cafe-latte'
+  /** Wire-format version shared by the browser and the mobile companion. */
   version: 1
+  /** Notebook IDs and portable data. Destination revisions are assigned during restoration. */
   items: Pick<PlannerItem, 'id' | 'data'>[]
+  /** Base64 file contents indexed by the SHA-256 digest referenced by attachments. */
   files: Record<string, string>
 }
 /** Copy the notebook content independently of its account and provider configuration. */
@@ -28,7 +32,12 @@ export function archiveFiles(items: NotebookArchive['items']) {
     [data, ...(data.additionalContents ?? []), ...(data.assignments ?? [])]
       .flatMap(part => part.attachments?.flatMap(a => a.fileId ? [a.fileId] : []) ?? [])))
 }
-/** Only unique, valid notebook records may cross the archive boundary. */
+/**
+ * Validate unique IDs and field shapes before a restore or library import.
+ * Each row’s data is replaced in place by its portable subset. File-byte
+ * integrity is checked separately by the archive reader.
+ * @throws On the first invalid record, duplicate ID or invalid notebook field.
+ */
 export function validateArchiveItems(items: NotebookArchive['items']) {
   const ids = new Set<string>()
   for (const row of items) {

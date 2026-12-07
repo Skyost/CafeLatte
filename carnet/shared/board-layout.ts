@@ -1,8 +1,12 @@
 /** A rectangle in thousandths of the board's width and height, independent of the projector. */
 export interface BoardFrame {
+  /** Left edge measured from the left side of the board. */
   x: number
+  /** Top edge measured from the top of the board. */
   y: number
+  /** Horizontal span in the same 0–1000 coordinate system. */
   width: number
+  /** Vertical span relative to board height. */
   height: number
 }
 
@@ -13,7 +17,12 @@ export const widgetTypes = [
 
 /** Each module keeps its grid and free settings when the teacher switches modes. */
 export interface BoardWidget {
+  /**
+   * Instance identifier for moving a module or updating its state independently of other modules of
+   * the same type.
+   */
   id: string
+  /** Selects the module renderer and its configuration fields. */
   type: typeof widgetTypes[number]
   /** Display seconds on this clock. Older layouts display hours and minutes. */
   showSeconds?: boolean
@@ -39,8 +48,11 @@ export interface BoardWidget {
   minutes?: number
   /** Additional seconds of a timer's starting duration (zero by default). */
   seconds?: number
+  /** Number of grid columns occupied by the module. Defaults to one. */
   span?: number
+  /** Start a fresh grid row before this module when the current row already has content. */
   newRow?: boolean
+  /** Free-placement rectangle. Missing positions can be seeded from the grid. */
   frame?: BoardFrame
 }
 
@@ -52,11 +64,14 @@ export function timerSeconds(widget: BoardWidget) {
 /** Changes a module makes during class, which are not edits of the screen. */
 export type BoardPlay = Pick<BoardWidget, 'voice' | 'drawn' | 'step' | 'groups'>
 
+/** Grid mode lays out modules in reading order. Free mode uses each module’s saved rectangle. */
 export type BoardMode = 'grid' | 'free'
 
 /** Stored layouts predate placement modes and default to the regular grid. */
 export interface BoardLayout {
+  /** Omitted by older layouts, which use grid placement. */
   mode?: BoardMode
+  /** Chalkboard color or daily image source selected for this screen. */
   background?: 'chalk' | 'slate' | 'bing' | 'nasa' | 'met' | 'cleveland'
   /** How a daily image fits its viewport, independently of module placement. */
   backgroundFit?: 'cover' | 'contain'
@@ -66,7 +81,9 @@ export interface BoardLayout {
   showModuleTitles?: boolean
   /** Align dragged handles to nearby guides in the free editor by default. */
   snap?: boolean
+  /** Number of equal tracks used to calculate grid cells. */
   columns: number
+  /** Saved module order used for grid placement and when initializing free positions. */
   widgets: BoardWidget[]
 }
 
@@ -123,8 +140,14 @@ export function adjustFrame(start: BoardFrame, dx: number, dy: number, resize: b
   }
 }
 
+/**
+ * Coordinates of the vertical and horizontal alignment guides to draw during a drag, in thousandths
+ * of the board.
+ */
 export interface BoardGuides {
+  /** Horizontal position of the vertical guide. Omitted when no horizontal alignment was found. */
   x?: number
+  /** Vertical position of the horizontal guide. Omitted when no vertical alignment was found. */
   y?: number
 }
 

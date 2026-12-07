@@ -1,4 +1,7 @@
-// Keep local Cloudflare builds separate from both normal development and publishable HTML.
+/**
+ * Use a separate local build directory for the static website while keeping the TypeScript
+ * references on .nuxt.
+ */
 export default defineNuxtConfig({
   buildDir: '.cloudflare/nuxt',
   nitro: {

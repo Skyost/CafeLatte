@@ -22,8 +22,17 @@ export function schoolYearSchedule(now: number, config: Settings) {
   return { enabled: config.annualReset, noticeDate: showNotice ? cutoff.toString() : null }
 }
 
-/** Arm the next term on first use. A missed scheduled run is caught up transactionally.
- * Keep a minimal tombstone to invalidate offline copies, removing the journal and its private payload.
+/**
+ * Advance the stored school-year deadline in the instance calendar timezone.
+ * First use arms the next deadline. A previously armed deadline can be caught
+ * up after downtime. Only dated lessons, meetings, councils and tasks ending
+ * before that cutoff are cleared (using the start when no end is supplied).
+ *
+ * Each batch replaces old payloads with revisioned tombstones for offline
+ * clients. The saved deadline advances once no matching rows remain. Disabling
+ * the feature disarms the schedule.
+ * @param now - Unix time in milliseconds used to select the local school date.
+ * @param budgetMs - Time budget checked after each committed batch.
  */
 export async function resetSchoolYear(db: Database, now: number, config: Settings, budgetMs = 20_000) {
   if (!config.annualReset) {

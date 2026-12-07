@@ -1,4 +1,7 @@
-// SQLite and D1 persist these filenames. Append new revisions after the last entry.
+/**
+ * Ordered schema used by SQLite and D1. Both record the filenames, so append revisions with new
+ * names.
+ */
 export const revisions = [
   { name: '0001_initial.sql', sql: `CREATE TABLE IF NOT EXISTS challenges (
   email TEXT PRIMARY KEY, digest TEXT NOT NULL, issued INTEGER NOT NULL,

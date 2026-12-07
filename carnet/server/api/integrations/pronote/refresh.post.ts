@@ -1,5 +1,10 @@
 import { database } from '#platform'
 
+/**
+ * Refresh calendars for the requested portal, or all connected sources when
+ * omitted. A forced refresh bypasses the freshness check. In a multi-source
+ * refresh, successful imports remain committed if another source fails.
+ */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event),
     db = await database(event)

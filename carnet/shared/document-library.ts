@@ -20,7 +20,7 @@ export interface LibraryResource {
 export interface LessonLibrary {
   /** All reusable files and links returned for this lesson. */
   resources: LibraryResource[]
-  /** Additional warning returned by PRONOTE before deleting a resource in use. */
+  /** Warning text returned by the provider on a previous delete attempt and accepted by the teacher. */
   confirmation?: string
   /** Subset already referenced by this lesson, for resolving older imports. */
   attached: LessonAttachment[]
@@ -28,8 +28,11 @@ export interface LessonLibrary {
 
 /** Compare the resource the teacher saw with the one currently on the server. */
 export interface LibraryEdit {
+  /** Rename or remove the selected resource in the teacher’s PRONOTE catalogue. */
   operation: 'rename' | 'delete'
+  /** Reference returned by the catalogue, including its library ID. */
   file: LibraryResource['attachment']
+  /** Requested resource label for a rename. */
   name?: string
   confirmation?: string
 }

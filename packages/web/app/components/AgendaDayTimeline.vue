@@ -3,7 +3,9 @@ import { BookOpen, CalendarDays, Check, ChevronRight, MapPin } from '@lucide/vue
 import { kindNames, type AgendaEntry } from '@cafe-latte/web/notebook'
 
 const props = defineProps<{
+  /** Local day defining the morning boundary for events that span midnight. */
   day: Date
+  /** Rows for the selected day in the order to preserve within each part of the day. */
   entries: T[]
   /** Supplied by the editable notebook. Demo rows are ordinary text. */
   open?: (entry: T) => void

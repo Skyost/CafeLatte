@@ -10,6 +10,10 @@ const dates = defineCachedFunction(async (territory: HolidayTerritory) => {
   return Object.fromEntries(Object.entries(records).filter(([day, label]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && typeof label === 'string'))
 }, { maxAge: 86_400, name: 'public-holidays', getKey: (territory: string) => territory })
 
+/**
+ * Return a map of civil dates (YYYY-MM-DD) to holiday names for one territory. This calendar is
+ * cached independently of school breaks.
+ */
 export default defineEventHandler(async (event) => {
   const territory = getQuery(event).territory
   if (typeof territory !== 'string' || !Object.hasOwn(publicHolidayTerritories, territory))

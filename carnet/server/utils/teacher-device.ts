@@ -26,24 +26,52 @@ import type { Database } from './platform-types'
 import { createSessionCache } from './session-cache'
 import { type ObservedSection, repeatsLastRead } from '../pronote/weekly-planning'
 
-export type DeviceCredentials = { deviceUUID: string, refresh: RefreshInformation }
+/**
+ * Refresh information paired with the device UUID used at login. Persist this payload only through
+ * the teacher-device vault.
+ */
+export type DeviceCredentials = {
+  /** Device identifier supplied alongside the rotating refresh token. */
+  deviceUUID: string
+  /** Most recently confirmed login information returned by PRONOTE. */
+  refresh: RefreshInformation
+}
+/**
+ * Database projection for one account’s linked establishment. Portal and teacher identity scope
+ * session reuse.
+ */
 export type DeviceSchool = {
+  /** Optional display name recorded when linking the teacher. */
   label?: string
+  /** Persistent link identity retained when renewing a connection. */
   identity: string
+  /** PRONOTE portal whose origin the device transport may contact. */
   portal: string
+  /** Instance-keyed identifier derived from the portal and PRONOTE username when available. */
   native_id: string | null
+  /** Sealed device credentials, or null until device pairing succeeds. */
   device: string | null
+  /** Sealed teacher calendar export URL, when the link includes a feed. */
   url: string | null
 }
 
 const rateLimitMessage = 'PRONOTE limite temporairement les connexions. Réessayez dans quelques minutes.'
 
+/**
+ * Translate PRONOTE throttling or a suspended IP into HTTP 429. An existing
+ * 429 is rethrown unchanged. Other failures return to the caller for handling.
+ */
 export function propagateRateLimit(error: unknown, sdk: Pawnote) {
   if (isError(error) && error.statusCode === 429) throw error
   if (error instanceof sdk.RateLimitedError || error instanceof sdk.SuspendedIPError)
     problem(429, rateLimitMessage)
 }
 
+/**
+ * Create an unauthenticated SDK session for one portal. Requests are restricted to
+ * that origin, use a timeout, and bound the response size. Callers perform the
+ * appropriate login before requesting teacher data.
+ */
 export async function pronoteClient(portal: string) {
   const sdk = await import('../pronote/pawnote')
   const session = sdk.createSessionHandle(async (req) => {
@@ -65,6 +93,10 @@ export async function pronoteClient(portal: string) {
   })
   return { sdk, session }
 }
+/**
+ * Serialize the account and portal as an unambiguous key for sealing credentials and caching
+ * sessions.
+ */
 export const deviceStorageOwner = (email: string, portal: string) => JSON.stringify([email, portal])
 
 type Pawnote = typeof import('../pronote/pawnote')

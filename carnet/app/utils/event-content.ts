@@ -3,9 +3,20 @@ import { assignmentDue, blocksOf, type JournalBlock } from '../../shared/journal
 import { documentText, type LessonAttachment, plainDocument, validAttachments } from '../../shared/lesson-document.ts'
 import type { ItemData } from '../../shared/planner.ts'
 
+/**
+ * Agenda clipboard commands. Append and replace apply the copied teaching material to the
+ * destination editor.
+ */
 export type EventClipboardAction = 'copy' | 'append' | 'replace'
 
-/** Independent snapshot of the transferable contents of an open agenda entry. */
+/**
+ * Build an independent clipboard payload from a lesson or an event’s notes.
+ * PRONOTE attachments need a school and either a library ID or one unambiguous
+ * matching resource. `omitted` signals attachments that could not be resolved.
+ *
+ * @param attached - Known provider resources to match by name when the source has no library ID.
+ * @returns Detached content blocks, homework, and a plain-text rendition for events.
+ */
 export function eventContent(data: Partial<ItemData>, attached: LessonAttachment[] = []) {
   let omitted = false
   const portable = (rows: LessonAttachment[] = []) => rows.flatMap((row) => {
@@ -52,4 +63,8 @@ export function eventContent(data: Partial<ItemData>, attached: LessonAttachment
   }
 }
 
+/**
+ * Snapshot passed between copy and paste. The source school identifies school-bound resources in
+ * the snapshot.
+ */
 export type EventContent = ReturnType<typeof eventContent>

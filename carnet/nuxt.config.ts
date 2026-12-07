@@ -4,6 +4,10 @@ import loadConfig from './cafe-latte.config'
 
 const config = loadConfig()
 
+/**
+ * Notebook application built on the shared web layer. Public links are fixed at build time. Nitro
+ * serves the API and scheduled tasks on the chosen platform.
+ */
 export default defineNuxtConfig({
   extends: ['@cafe-latte/web'],
   app: {
