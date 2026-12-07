@@ -58,6 +58,8 @@ export type BoardMode = 'grid' | 'free'
 export interface BoardLayout {
   mode?: BoardMode
   background?: 'chalk' | 'slate' | 'bing' | 'nasa' | 'met' | 'cleveland'
+  /** How a daily image fits its viewport, independently of module placement. */
+  backgroundFit?: 'cover' | 'contain'
   /** Opacity of card surfaces as a percentage, fully opaque by default. */
   cardOpacity?: number
   /** Show module headings in the editor preview and in projection by default. */

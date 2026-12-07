@@ -194,6 +194,7 @@ export function validateItem(value: unknown): string | undefined {
     if (board.mode !== undefined && !['grid', 'free'].includes(board.mode)) return 'Mode de placement inconnu.'
     if (board.background !== undefined && !['chalk', 'slate', 'bing', 'nasa', 'met', 'cleveland'].includes(board.background))
       return 'Fond d’écran inconnu.'
+    if (board.backgroundFit !== undefined && !['cover', 'contain'].includes(board.backgroundFit)) return 'Ajustement du fond inconnu.'
     if (board.cardOpacity !== undefined && (!Number.isInteger(board.cardOpacity) || board.cardOpacity < 40 || board.cardOpacity > 100))
       return 'Opacité des cartes invalide.'
     if (board.showModuleTitles !== undefined && typeof board.showModuleTitles !== 'boolean') return 'Affichage des titres de modules invalide.'

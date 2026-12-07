@@ -266,6 +266,7 @@ void _validate(Json data) {
     _require(
       layout['background'] == null || ['bing', 'nasa', 'met', 'cleveland', 'chalk', 'slate'].contains(layout['background']),
     );
+    _require(!layout.containsKey('backgroundFit') || ['cover', 'contain'].contains(layout['backgroundFit']));
     _require(!layout.containsKey('showModuleTitles') || layout['showModuleTitles'] is bool);
     _require(!layout.containsKey('snap') || layout['snap'] is bool);
     _require(

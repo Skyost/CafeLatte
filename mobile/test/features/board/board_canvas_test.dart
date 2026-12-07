@@ -7,6 +7,7 @@ import 'package:cafe_latte/features/backup/data/notebook_archive.dart';
 import 'package:cafe_latte/features/board/data/board_photo.dart';
 import 'package:cafe_latte/features/board/domain/board_draw.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
+import 'package:cafe_latte/features/board/presentation/board_background.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
 import 'package:cafe_latte/features/board/presentation/board_timer_dial.dart';
@@ -42,6 +43,23 @@ void main() {
     final BoardPhoto photo = await fetchBoardPhoto('cleveland', '');
     check(Uri.parse(photo.url).host).equals('openaccess-cdn.clevelandart.org');
     check(photo.credit.startsWith('Cleveland Museum of Art · ')).isTrue;
+  });
+
+  testWidgets('afficher l’image entière utilise la même photo pour flouter les marges', (tester) async {
+    final image = MemoryImage(base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6zJ0AAAAASUVORK5CYII='));
+    Future<void> render(BoxFit fit) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: BoardPhotoSurface(image: image, fit: fit, tint: const Color(0x66203930)),
+      ),
+    );
+
+    await render(BoxFit.cover);
+    check(tester.widget<Image>(find.byType(Image)).fit).equals(BoxFit.cover);
+    await render(BoxFit.contain);
+    check(tester.widgetList<Image>(find.byType(Image)).map((item) => item.fit)).deepEquals([BoxFit.cover, BoxFit.contain]);
+    check(tester.widgetList<Image>(find.byType(Image)).every((item) => item.image == image)).isTrue;
+    check(find.byType(ImageFiltered).evaluate().length).equals(1);
   });
 
   test('les bords et centres sont magnétiques à six pixels pendant le placement', () {
@@ -121,6 +139,10 @@ void main() {
         }),
       ),
     );
+    check(NotebookArchive.read(archive()).items.single['data']['layout']).isA<Json>().deepEquals(layout);
+    layout['backgroundFit'] = 'stretch';
+    check(() => NotebookArchive.read(archive())).throws<FormatException>();
+    layout['backgroundFit'] = 'contain';
     check(NotebookArchive.read(archive()).items.single['data']['layout']).isA<Json>().deepEquals(layout);
     layout['showModuleTitles'] = 'false';
     check(() => NotebookArchive.read(archive())).throws<FormatException>();

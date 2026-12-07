@@ -398,6 +398,15 @@ class AppLocalizations$board$fr {
   /// fr: 'Fond de l’écran'
   String get background => 'Fond de l’écran';
 
+  /// fr: 'Ajustement du fond'
+  String get backgroundFit => 'Ajustement du fond';
+
+  /// fr: 'Remplir l’écran'
+  String get fillScreen => 'Remplir l’écran';
+
+  /// fr: 'Afficher l’image entière'
+  String get entireImage => 'Afficher l’image entière';
+
   /// fr: 'Photo Bing'
   String get bing => 'Photo Bing';
 
@@ -2616,6 +2625,9 @@ extension on AppLocalizations {
           'backup.title' => 'Sauvegarde du carnet',
           'backup.unsupportedFormat' => 'Ce format de sauvegarde Café Latte n’est pas pris en charge.',
           'board.background' => 'Fond de l’écran',
+          'board.backgroundFit' => 'Ajustement du fond',
+          'board.fillScreen' => 'Remplir l’écran',
+          'board.entireImage' => 'Afficher l’image entière',
           'board.bing' => 'Photo Bing',
           'board.chalk' => 'Tableau vert',
           'board.clock' => 'Horloge numérique',
@@ -3056,12 +3068,12 @@ extension on AppLocalizations {
           'holidays.unavailable' => 'Le calendrier des vacances scolaires est momentanément indisponible.',
           'holidays.calendar' => 'Calendrier scolaire',
           'holidays.chooseZone' => 'Choisir ma zone de vacances',
-          'holidays.vacations' => 'Vacances scolaires',
-          'holidays.publicDays' => 'Jours fériés',
-          'holidays.dayLabel' => ({required Object name}) => 'Jour férié · ${name}',
           _ => null,
         } ??
         switch (path) {
+          'holidays.vacations' => 'Vacances scolaires',
+          'holidays.publicDays' => 'Jours fériés',
+          'holidays.dayLabel' => ({required Object name}) => 'Jour férié · ${name}',
           'holidays.off' => 'Ne pas afficher',
           'holidays.automatic' => ({required Object territory}) => 'Automatique · ${territory}',
           'holidays.publicUnavailable' => 'Le calendrier des jours fériés est momentanément indisponible.',

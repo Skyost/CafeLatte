@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/features/board/data/board_photo.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -13,6 +15,7 @@ class BoardBackground extends StatefulWidget {
     required this.origin,
     required this.child,
     this.expand = true,
+    this.fit = BoxFit.cover,
   });
 
   /// Background identifier.
@@ -23,6 +26,9 @@ class BoardBackground extends StatefulWidget {
 
   /// Fill the projection, or fit the preview to its contents.
   final bool expand;
+
+  /// How the daily photo fits the full background surface.
+  final BoxFit fit;
 
   /// Screen content.
   final Widget child;
@@ -51,13 +57,11 @@ class _BoardBackgroundState extends State<BoardBackground> {
           children: [
             if (snapshot.hasData)
               Positioned.fill(
-                child: Image.network(
-                  snapshot.data!.url,
-                  fit: BoxFit.cover,
+                child: BoardPhotoSurface(
+                  image: NetworkImage(snapshot.data!.url),
+                  fit: widget.fit,
                   // Artworks get a lighter veil than photos.
-                  color: ['met', 'cleveland'].contains(widget.source) ? const Color(0x2e203930) : const Color(0x66203930),
-                  colorBlendMode: BlendMode.darken,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  tint: ['met', 'cleveland'].contains(widget.source) ? const Color(0x2e203930) : const Color(0x66203930),
                 ),
               ),
             Column(
@@ -73,6 +77,50 @@ class _BoardBackgroundState extends State<BoardBackground> {
       ),
     );
   }
+}
+
+/// Paints a single daily image across the viewport, extending it into soft margins when it is shown whole.
+class BoardPhotoSurface extends StatelessWidget {
+  /// Creates the photo surface beneath the modules.
+  const BoardPhotoSurface({super.key, required this.image, required this.fit, required this.tint});
+
+  /// Both layers reuse the same decoded image.
+  final ImageProvider image;
+
+  /// Whether to crop or show the entire image.
+  final BoxFit fit;
+
+  /// Overlay that keeps headings legible.
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      if (fit == BoxFit.contain)
+        ClipRect(
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16, tileMode: TileMode.clamp),
+            child: Image(
+              image: image,
+              fit: BoxFit.cover,
+              color: const Color(0x73000000),
+              colorBlendMode: BlendMode.srcATop,
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      Image(
+        image: image,
+        fit: fit,
+        color: tint,
+        colorBlendMode: BlendMode.darken,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      ),
+    ],
+  );
 }
 
 /// A neutral high-contrast caption on a plain or illustrated board.

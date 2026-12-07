@@ -396,6 +396,55 @@ test('l’aperçu reproduit la composition projetée en grille et en placement l
   }
 })
 
+test('le fond remplit toute la projection et le cadrage de la photo reste propre à chaque écran', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1440, height: 640 }, screen: { width: 1280, height: 960 } })
+  await page.addInitScript(() => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    if (!localStorage.getItem('cafe-latte.local.v1')) localStorage.setItem('cafe-latte.local.v1', JSON.stringify([{
+      id: 'fit', revision: 1, deleted: false, data: { kind: 'board', title: 'Projection', layout: {
+        columns: 1, background: 'bing', widgets: [{ id: 'clock', type: 'clock' }]
+      } }
+    }]))
+    Object.defineProperty(Element.prototype, 'requestFullscreen', { value: async () => {} })
+  })
+  const photo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="250"><rect width="100" height="250" fill="coral"/></svg>')
+  await page.route('**/api/backgrounds/bing', route => route.fulfill({ json: { url: photo, page: 'https://example.org/', credit: 'Portrait' } }))
+  await page.goto(origin + '/carnet/ecran')
+  const fit = page.getByLabel('Ajustement du fond')
+  const shell = page.locator('.board-shell')
+  await page.getByText('Portrait', { exact: true }).waitFor()
+  assert.equal(await fit.inputValue(), 'cover')
+  const project = () => page.getByRole('button', { name: 'Projeter', exact: true }).click()
+  const leave = () => page.getByRole('button', { name: 'Quitter la projection' }).click()
+  await project()
+  const card = shell.locator('.module-clock')
+  const position = await card.boundingBox()
+  assert.ok(await shell.evaluate(el => el.clientWidth > el.querySelector('.board-scene')!.getBoundingClientRect().width + 50))
+  const layer = () => shell.evaluate((el) => {
+    const css = getComputedStyle(el, '::after')
+    return { fit: css.backgroundSize, fullWidth: css.width === el.clientWidth + 'px', blur: getComputedStyle(el, '::before').filter }
+  })
+  assert.deepEqual(await layer(), { fit: 'cover, cover', fullWidth: true, blur: 'none' })
+  await leave()
+  await fit.selectOption('contain')
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await page.getByText('Écran enregistré.').waitFor()
+  await page.reload()
+  await page.getByText('Portrait', { exact: true }).waitFor()
+  assert.equal(await fit.inputValue(), 'contain')
+  await project()
+  const entire = await layer()
+  assert.equal(entire.fit, 'cover, contain')
+  assert.equal(entire.fullWidth, true)
+  assert.match(entire.blur, /blur/)
+  assert.deepEqual(await card.boundingBox(), position)
+  await leave()
+  await page.getByLabel('Ardoise bleue', { exact: true }).check()
+  assert.equal(await fit.count(), 0)
+})
+
 test('les cadrans restent lisibles avec des colonnes inégales et des cadres libres peu hauts', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

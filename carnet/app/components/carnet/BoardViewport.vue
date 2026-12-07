@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { CalendarClock, Maximize2, X } from '@lucide/vue'
-import type { CSSProperties } from 'vue'
+import type { BoardLayout } from '#shared/board-layout'
 
 const props = defineProps<{
   title: string
   projected: boolean
   empty: boolean
-  background?: CSSProperties
-  photo?: { page: string, credit: string }
+  background: NonNullable<BoardLayout['background']>
+  backgroundFit: NonNullable<BoardLayout['backgroundFit']>
+  photo?: { url: string, page: string, credit: string }
 }>()
 defineEmits<{ toggle: [] }>()
 
@@ -46,13 +47,21 @@ defineExpose({ focusAction: () => action.value?.focus({ preventScroll: true }) }
   <div
     ref="viewport"
     class="board-shell light-surface"
-    :class="{ presenting: projected }"
-    :style="{ aspectRatio: dimensions.width + ' / ' + dimensions.height }"
+    :class="{
+      presenting: projected,
+      slate: background === 'slate',
+      illustrated: photo,
+      artwork: background === 'met' || background === 'cleveland',
+      letterbox: photo && backgroundFit === 'contain',
+    }"
+    :style="{
+      'aspectRatio': dimensions.width + ' / ' + dimensions.height,
+      '--board-photo': photo && 'url(' + JSON.stringify(photo.url) + ')',
+    }"
   >
     <div
       class="board-scene"
       :style="{
-        ...background,
         '--board-vw': dimensions.width / 100 + 'px',
         '--board-vh': dimensions.height / 100 + 'px',
         '--board-scale': scale,
@@ -93,12 +102,50 @@ defineExpose({ focusAction: () => action.value?.focus({ preventScroll: true }) }
 
 <style scoped lang="scss">
 .board-shell {
+  --photo-shade: color-mix(in srgb, var(--shadow) 65%, transparent);
+  --photo-veil: var(--photo-shade);
+  --photo-fit: cover;
+
   position: relative;
   width: 100%;
   overflow: hidden;
   border-radius: 12px;
-  background: var(--board-green);
+  background-color: var(--board-green);
+  background-image: radial-gradient(color-mix(in srgb, var(--page) 9%, transparent) .75px, transparent .75px);
+  background-size: 14px 14px;
   color: var(--page);
+
+  &.slate {
+    background: var(--board-slate);
+  }
+
+  &.artwork {
+    --photo-veil: color-mix(in srgb, var(--shadow) 22%, transparent);
+  }
+
+  &.illustrated::after, &.letterbox::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  &.illustrated::after {
+    background-image: linear-gradient(var(--photo-shade), var(--photo-veil) 9rem), var(--board-photo);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover, var(--photo-fit);
+  }
+
+  &.letterbox {
+    --photo-fit: contain;
+
+    &::before {
+      inset: -24px;
+      background: var(--board-photo) center / cover no-repeat;
+      filter: blur(16px) brightness(.55);
+    }
+  }
 
   &.presenting {
     height: 100%;
@@ -107,11 +154,10 @@ defineExpose({ focusAction: () => action.value?.focus({ preventScroll: true }) }
 }
 
 .board-scene {
-  --photo-shade: color-mix(in srgb, var(--shadow) 65%, transparent);
-  --artwork-shade: color-mix(in srgb, var(--shadow) 22%, transparent);
   --board-vmin: min(var(--board-vw), var(--board-vh));
 
   position: absolute;
+  z-index: 1;
   top: 50%;
   left: 50%;
   width: calc(100 * var(--board-vw));
@@ -122,9 +168,6 @@ defineExpose({ focusAction: () => action.value?.focus({ preventScroll: true }) }
   gap: clamp(.5rem, calc(1.4 * var(--board-vmin)), 1rem);
   padding: clamp(.75rem, calc(2 * var(--board-vmin)), 1.75rem);
   container: board-scene / size;
-  background: var(--board-green);
-  background-image: radial-gradient(color-mix(in srgb, var(--page) 9%, transparent) .75px, transparent .75px);
-  background-size: 14px 14px;
 }
 
 .board-title {

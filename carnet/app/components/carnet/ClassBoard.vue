@@ -34,6 +34,7 @@ const cardOpacity = ref(100)
 const showModuleTitles = ref(true)
 const snap = ref(true)
 const background = ref<Background>('chalk')
+const backgroundFit = ref<NonNullable<BoardLayout['backgroundFit']>>('cover')
 const photo = ref<{ url: string, credit: string, page: string }>()
 const photoStatus = ref('')
 const now = ref(new Date())
@@ -59,15 +60,6 @@ watch([background, photoDay], async ([source], _, onCleanup) => {
   }
   catch { if (active) photoStatus.value = 'Photo indisponible. Le tableau utilise son fond uni.' }
 })
-const boardStyle = computed(() => photo.value
-  ? {
-      // Artworks get a lighter veil, kept dark behind the title only.
-      backgroundImage: (['met', 'cleveland'].includes(background.value)
-        ? 'linear-gradient(var(--photo-shade), var(--artwork-shade) 9rem)'
-        : 'linear-gradient(var(--photo-shade), var(--photo-shade))') + ', url(' + JSON.stringify(photo.value.url) + ')',
-      backgroundSize: 'cover', backgroundPosition: 'center'
-    }
-  : background.value === 'slate' ? { background: 'var(--board-slate)' } : undefined)
 const backgrounds = [
   { value: 'chalk', label: 'Tableau vert', icon: null }, { value: 'slate', label: 'Ardoise bleue', icon: null },
   { value: 'bing', label: 'Photo Bing', icon: Mountain }, { value: 'nasa', label: 'Image de la NASA', icon: Orbit },
@@ -116,6 +108,7 @@ function load(item?: PlannerItem) {
   showModuleTitles.value = layout?.showModuleTitles ?? true
   snap.value = layout?.snap ?? true
   background.value = layout?.background || 'chalk'
+  backgroundFit.value = layout?.backgroundFit ?? 'cover'
   columns.value = [1, 2, 3].includes(layout?.columns ?? 0) ? layout!.columns : 2
   widgets.value = Array.isArray(layout?.widgets)
     ? JSON.parse(JSON.stringify(layout.widgets.filter(w => w && Object.hasOwn(labels, w.type))))
@@ -206,6 +199,7 @@ async function persist() {
         layout: {
           mode: mode.value,
           background: background.value,
+          backgroundFit: backgroundFit.value,
           cardOpacity: cardOpacity.value,
           showModuleTitles: showModuleTitles.value,
           snap: snap.value,
@@ -428,7 +422,8 @@ async function chooseScreen(event: Event) {
         :title="title"
         :projected="projecting"
         :empty="!widgets.length"
-        :background="boardStyle"
+        :background="background"
+        :background-fit="backgroundFit"
         :photo="photo"
         @toggle="projecting ? leave() : project()"
       >
@@ -531,6 +526,15 @@ async function chooseScreen(event: Event) {
               /></span>
             </label>
           </fieldset>
+          <label v-if="background !== 'chalk' && background !== 'slate'">Ajustement du fond
+            <select
+              v-model="backgroundFit"
+              @change="edit"
+            >
+              <option value="cover">Remplir l’écran</option>
+              <option value="contain">Afficher l’image entière</option>
+            </select>
+          </label>
           <small
             v-if="photoStatus"
             role="status"

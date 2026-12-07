@@ -1,5 +1,8 @@
 {
   "background": "Fond de l’écran",
+  "backgroundFit": "Ajustement du fond",
+  "fillScreen": "Remplir l’écran",
+  "entireImage": "Afficher l’image entière",
   "bing": "Photo Bing",
   "chalk": "Tableau vert",
   "clock": "Horloge numérique",

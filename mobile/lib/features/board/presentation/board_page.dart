@@ -89,6 +89,9 @@ class _BoardPageState extends ConsumerState<BoardPage> {
   late final name = TextEditingController(text: old['title'] as String? ?? '');
   late String background = old['layout']?['background'] as String? ?? 'chalk';
 
+  /// Fit of daily images, stored independently of the placement of modules.
+  late BoxFit backgroundFit = old['layout']?['backgroundFit'] == 'contain' ? BoxFit.contain : BoxFit.cover;
+
   /// Common opacity of all module surfaces on this screen.
   late int cardOpacity = old['layout']?['cardOpacity'] as int? ?? 100;
 
@@ -172,6 +175,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
           'columns': columns,
           'mode': free ? 'free' : 'grid',
           'background': background,
+          'backgroundFit': backgroundFit.name,
           'cardOpacity': cardOpacity,
           'showModuleTitles': showModuleTitles,
           'snap': snap,
@@ -219,6 +223,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
           columns: columns,
           free: free,
           background: background,
+          backgroundFit: backgroundFit,
           cardOpacity: cardOpacity,
           showModuleTitles: showModuleTitles,
           origin: ref.read(workspaceProvider).session?.origin ?? '',
@@ -262,6 +267,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
         borderRadius: BorderRadius.circular(12),
         child: BoardBackground(
           source: background,
+          fit: backgroundFit,
           origin: ref.read(workspaceProvider).session?.origin ?? '',
           expand: false,
           child: Padding(
@@ -377,6 +383,17 @@ class _BoardPageState extends ConsumerState<BoardPage> {
               ),
             ),
             const SizedBox(height: 16),
+            if (background != 'chalk' && background != 'slate') ...[
+              FSelect<BoxFit>(
+                label: Text(translations.board.backgroundFit),
+                items: {translations.board.fillScreen: BoxFit.cover, translations.board.entireImage: BoxFit.contain},
+                control: FSelectControl.managed(
+                  initial: backgroundFit,
+                  onChange: (value) => setState(() => backgroundFit = value ?? backgroundFit),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             FSlider(
               label: Text('${translations.board.cardOpacity} · $cardOpacity %'),
               semanticValueFormatterCallback: (value) => '${(40 + value * 60).round()} %',
@@ -852,6 +869,7 @@ class _Projection extends StatefulWidget {
     required this.columns,
     required this.free,
     required this.background,
+    required this.backgroundFit,
     required this.cardOpacity,
     required this.showModuleTitles,
     required this.origin,
@@ -866,6 +884,9 @@ class _Projection extends StatefulWidget {
   /// Uses saved free placement in projection.
   final bool free;
   final String background;
+
+  /// Fit of the photo beneath the projected modules.
+  final BoxFit backgroundFit;
   final int cardOpacity;
 
   /// Includes the visual heading above each module.
@@ -936,6 +957,7 @@ class _ProjectionState extends State<_Projection> {
     ),
     child: BoardBackground(
       source: widget.background,
+      fit: widget.backgroundFit,
       origin: widget.origin,
       child: SafeArea(
         child: LayoutBuilder(
