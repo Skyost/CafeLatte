@@ -75,6 +75,11 @@ const sessions = createSessionCache<{ sdk: Pawnote, session: SessionHandle }>({
   limit: 200
 })
 
+/** Release this process's teacher sessions when the notebook is erased. */
+export function forgetTeacherSessions(email: string) {
+  sessions.forget(key => JSON.parse(key)[0] === email)
+}
+
 /**
  * PRONOTE accepts concurrent sign-ins with one device token but keeps only the token issued last.
  * Serialize rotations per account and portal across servers, and always start from the stored token.

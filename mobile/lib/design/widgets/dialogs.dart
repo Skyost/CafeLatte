@@ -22,7 +22,7 @@ Future<T?> showLatteDialog<T>(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(title, style: display.copyWith(fontSize: 24)),
-          if (body != null) ...[const SizedBox(height: 14), body],
+          if (body != null) ...[const SizedBox(height: 14), Flexible(child: SingleChildScrollView(child: body))],
           const SizedBox(height: 20),
           Wrap(
             alignment: WrapAlignment.end,

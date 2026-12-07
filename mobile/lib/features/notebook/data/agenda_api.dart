@@ -45,6 +45,7 @@ class AgendaApi {
           throw ApiException(
             status: response.statusCode,
             message: detail['message'] as String,
+            accountDeleted: response.statusCode == 410 && detail['code'] == 'account_deleted',
             reconnectPortal: detail['code'] == 'teacher_login_required' ? detail['portal'] as String? : null,
           );
         }
@@ -109,7 +110,7 @@ class AgendaApi {
         'client': 'mobile',
       },
     );
-    return Session(origin: origin, email: data['email'] as String, token: data['token'] as String);
+    return Session(origin: origin, email: data['email'] as String, token: data['token'] as String, accountId: data['accountId'] as String?);
   }
 
   /// Apply incremental server pages until the device reaches the newest cursor.
@@ -121,6 +122,9 @@ class AgendaApi {
         'items?after=$after',
         token: session.token,
       );
+      if (page['accountId'] case final String id when store.accountId(session.scope) == null) {
+        store.bindAccount(session.scope, id);
+      }
       store.receivePage(session.scope, page, after);
       if (page['more'] != true) {
         return;

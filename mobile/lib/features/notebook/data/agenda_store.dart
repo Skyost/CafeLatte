@@ -30,6 +30,27 @@ class AgendaStore {
   /// SQLite connection owning the cached items and their synchronization cursors.
   final Database db;
 
+  /// Identity last associated with this private cache.
+  String? accountId(String scope) => db.select('SELECT value FROM preferences WHERE key=?', ['account.id.$scope']).firstOrNull?['value'] as String?;
+
+  /// Bind this cache to a registration independently of its email address.
+  void bindAccount(String scope, String id) => db.execute('INSERT OR REPLACE INTO preferences VALUES(?,?)', ['account.id.$scope', id]);
+
+  /// Erase this notebook's rows, pending uploads and preferences together.
+  void eraseNotebook(String scope) {
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      for (final table in ['entries', 'lesson_files', 'sync_positions']) {
+        db.execute('DELETE FROM $table WHERE scope=?', [scope]);
+      }
+      db.execute('DELETE FROM preferences WHERE key IN (?,?,?)', ['account.id.$scope', 'calendar.types.$scope', 'calendar.warning.$scope']);
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
   /// Instance selected for sign-in on this device, independent of the active account.
   String? get preferredInstance => db.select("SELECT value FROM preferences WHERE key='auth.instance'").firstOrNull?['value'] as String?;
 

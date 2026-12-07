@@ -84,6 +84,9 @@ class AppLocalizations$account$fr {
   /// fr: 'Autoriser les rappels'
   String get allowReminders => 'Autoriser les rappels';
 
+  /// fr: 'Votre carnet a été supprimé. Vérifiez les copies dans l’application Calendrier du téléphone, à laquelle Café Latte n’a pas pu accéder.'
+  String get calendarRemaining => 'Votre carnet a été supprimé. Vérifiez les copies dans l’application Calendrier du téléphone, à laquelle Café Latte n’a pas pu accéder.';
+
   /// fr: 'Vérifiez les autorisations dans les réglages du téléphone.'
   String get checkPermissions => 'Vérifiez les autorisations dans les réglages du téléphone.';
 
@@ -92,6 +95,38 @@ class AppLocalizations$account$fr {
 
   /// fr: 'Fiche supprimée'
   String get deletedEntry => 'Fiche supprimée';
+
+  /// fr: 'Supprimer mon compte'
+  String get eraseAction => 'Supprimer mon compte';
+
+  /// fr: 'Supprimer définitivement'
+  String get eraseConfirm => 'Supprimer définitivement';
+
+  /// fr: 'Effacer votre carnet sur cette instance, ses fichiers et ses liaisons PRONOTE.'
+  String get eraseHint => 'Effacer votre carnet sur cette instance, ses fichiers et ses liaisons PRONOTE.';
+
+  /// fr: 'Supprimer le carnet local'
+  String get eraseLocalAction => 'Supprimer le carnet local';
+
+  /// fr: 'Effacer les fiches et les fichiers de ce carnet sur ce téléphone.'
+  String get eraseLocalHint => 'Effacer les fiches et les fichiers de ce carnet sur ce téléphone.';
+
+  /// fr: 'Les fiches, fichiers et rappels de ce carnet seront effacés de ce téléphone. Pour conserver une copie, sauvegardez d’abord votre carnet. Cette action est définitive.'
+  String get eraseLocalPrompt =>
+      'Les fiches, fichiers et rappels de ce carnet seront effacés de ce téléphone. Pour conserver une copie, sauvegardez d’abord votre carnet. Cette action est définitive.';
+
+  /// fr: 'Suppression du carnet local'
+  String get eraseLocalTitle => 'Suppression du carnet local';
+
+  /// fr: 'Les données du compte {email} sur {origin} seront effacées et ses sessions seront révoquées. Pour conserver une copie, sauvegardez d’abord votre carnet. Si vous avez un abonnement, résiliez-le auprès du service d’achat pour arrêter les prélèvements.'
+  String erasePrompt({required Object email, required Object origin}) =>
+      'Les données du compte ${email} sur ${origin} seront effacées et ses sessions seront révoquées. Pour conserver une copie, sauvegardez d’abord votre carnet.\n\nSi vous avez un abonnement, résiliez-le auprès du service d’achat pour arrêter les prélèvements.';
+
+  /// fr: 'Suppression du compte'
+  String get eraseTitle => 'Suppression du compte';
+
+  /// fr: 'Votre carnet a été supprimé.'
+  String get erased => 'Votre carnet a été supprimé.';
 
   /// fr: 'Rapports d’erreur'
   String get errorReports => 'Rapports d’erreur';
@@ -2480,9 +2515,24 @@ extension on AppLocalizations {
           'account.agendaViewHint' => 'Le carnet retient la dernière vue choisie sur ce téléphone.',
           'account.allowNotifications' => 'Autorisez les notifications dans les réglages du téléphone.',
           'account.allowReminders' => 'Autoriser les rappels',
+          'account.calendarRemaining' => 'Votre carnet a été supprimé. Vérifiez les copies dans l’application Calendrier du téléphone, à laquelle Café Latte n’a pas pu accéder.',
           'account.checkPermissions' => 'Vérifiez les autorisations dans les réglages du téléphone.',
           'account.closeLocalNotebook' => 'Fermer le carnet local',
           'account.deletedEntry' => 'Fiche supprimée',
+          'account.eraseAction' => 'Supprimer mon compte',
+          'account.eraseConfirm' => 'Supprimer définitivement',
+          'account.eraseHint' => 'Effacer votre carnet sur cette instance, ses fichiers et ses liaisons PRONOTE.',
+          'account.eraseLocalAction' => 'Supprimer le carnet local',
+          'account.eraseLocalHint' => 'Effacer les fiches et les fichiers de ce carnet sur ce téléphone.',
+          'account.eraseLocalPrompt' =>
+            'Les fiches, fichiers et rappels de ce carnet seront effacés de ce téléphone. Pour conserver une copie, sauvegardez d’abord votre carnet. Cette action est définitive.',
+          'account.eraseLocalTitle' => 'Suppression du carnet local',
+          'account.erasePrompt' => ({
+            required Object email,
+            required Object origin,
+          }) => 'Les données du compte ${email} sur ${origin} seront effacées et ses sessions seront révoquées. Pour conserver une copie, sauvegardez d’abord votre carnet.\n\nSi vous avez un abonnement, résiliez-le auprès du service d’achat pour arrêter les prélèvements.',
+          'account.eraseTitle' => 'Suppression du compte',
+          'account.erased' => 'Votre carnet a été supprimé.',
           'account.errorReports' => 'Rapports d’erreur',
           'account.keepPhoneVersion' => 'Garder la version du téléphone',
           'account.keepServerVersion' => 'Garder la version du serveur',
@@ -3009,6 +3059,9 @@ extension on AppLocalizations {
           'holidays.vacations' => 'Vacances scolaires',
           'holidays.publicDays' => 'Jours fériés',
           'holidays.dayLabel' => ({required Object name}) => 'Jour férié · ${name}',
+          _ => null,
+        } ??
+        switch (path) {
           'holidays.off' => 'Ne pas afficher',
           'holidays.automatic' => ({required Object territory}) => 'Automatique · ${territory}',
           'holidays.publicUnavailable' => 'Le calendrier des jours fériés est momentanément indisponible.',
@@ -3020,9 +3073,6 @@ extension on AppLocalizations {
           'home.emptyBoardsHint' => 'Composez un écran avec une consigne, une horloge ou un minuteur.',
           'home.emptyDay' => 'La journée est libre',
           'home.emptyDayHint' => 'Ajoutez un cours ou un événement à votre agenda.',
-          _ => null,
-        } ??
-        switch (path) {
           'home.emptyFilteredHint' => 'Choisissez une autre date ou une autre classe.',
           'home.emptyGroup' => 'Aucune séance pour cette classe',
           'home.emptyHistory' => 'Aucune séance dans l’historique',

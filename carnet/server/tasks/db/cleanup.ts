@@ -8,7 +8,7 @@ export default defineTask({
   async run({ context }) {
     const db = await database({ context })
     const now = Date.now()
-    await db.batch(['throttles', 'challenges', 'sessions', 'teacher_challenges'].map(table => ({
+    await db.batch(['throttles', 'challenges', 'sessions', 'teacher_challenges', 'erased_sessions'].map(table => ({
       sql: 'DELETE FROM ' + table + ' WHERE expires<=?',
       args: [now]
     })))

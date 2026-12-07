@@ -15,10 +15,13 @@ export async function pruneUnreferencedFiles(db: Database, now: number, unusedFi
 }
 
 /** Retry physical deletion until the storage provider confirms it. Object keys are never reused. */
-export async function deleteDiscardedFiles(db: Database, deleteObjects: (keys: string[]) => Promise<void>, budgetMs = 20_000) {
+export async function deleteDiscardedFiles(db: Database, deleteObjects: (keys: string[]) => Promise<void>, budgetMs = 20_000, ownerPrefix?: string) {
   const started = Date.now()
   do {
-    const queued = await db.rows<{ object_key: string }>('SELECT object_key FROM discarded_files LIMIT 500')
+    const queued = await db.rows<{ object_key: string }>(
+      'SELECT object_key FROM discarded_files' + (ownerPrefix ? ' WHERE object_key GLOB ?' : '') + ' LIMIT 500',
+      ...(ownerPrefix ? [ownerPrefix + '/*'] : [])
+    )
     if (!queued.length) return
     const keys = queued.map(row => row.object_key)
     await deleteObjects(keys)

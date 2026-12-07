@@ -1,5 +1,5 @@
 import { deleteDiscardedFiles, pruneUnreferencedFiles } from './file-retention'
-import { fileStore } from '#platform'
+import { database, fileStore } from '#platform'
 import type { H3Event } from 'h3'
 import type { Database } from './platform-types'
 
@@ -27,12 +27,20 @@ export async function storeLessonFile(event: Context, db: Database, email: strin
   const key = (await digest(email)) + '/' + id + '/' + crypto.randomUUID()
   const store = fileStore(event)
   await store.put(key, bytes)
-  const [kept] = await db.rows<{ object_key: string }>(
-    `INSERT INTO lesson_files(email,file_id,object_key,size,created) VALUES(?,?,?,?,?)
-    ON CONFLICT(email,file_id) DO UPDATE SET created=excluded.created RETURNING object_key`,
-    email, id, key, bytes.length, now
-  )
-  if (kept?.object_key !== key) await store.delete([key])
+  try {
+    const [kept] = await db.rows<{ object_key: string }>(
+      `INSERT INTO lesson_files(email,file_id,object_key,size,created) VALUES(?,?,?,?,?)
+      ON CONFLICT(email,file_id) DO UPDATE SET created=excluded.created RETURNING object_key`,
+      email, id, key, bytes.length, now
+    )
+    if (kept?.object_key !== key) await store.delete([key])
+  }
+  catch (error) {
+    // Deletion can win while bytes are in transit. A lost database reply can also mean the file was committed.
+    const maintenance = await database({ context: { ...event.context, notebookId: undefined } })
+    await maintenance.run('INSERT OR IGNORE INTO discarded_files SELECT ? WHERE NOT EXISTS(SELECT 1 FROM lesson_files WHERE object_key=?)', key, key)
+    throw error
+  }
   return id
 }
 

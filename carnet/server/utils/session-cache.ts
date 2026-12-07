@@ -116,6 +116,12 @@ export function createSessionCache<S>({ idle, lifetime, limit, now = Date.now }:
         if (opening.get(key) === pending) opening.delete(key)
       }
     },
+    /** Drop stored credentials and prevent an in-flight sign-in from repopulating them. */
+    forget(matches: (key: string) => boolean) {
+      for (const map of [entries, opening, rateLimits]) {
+        for (const key of map.keys()) if (matches(key)) map.delete(key)
+      }
+    },
     get size() {
       return entries.size
     }

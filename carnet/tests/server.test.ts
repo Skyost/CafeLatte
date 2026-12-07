@@ -681,7 +681,39 @@ for (const paid of [false, true])
         assert.match((await revived.json()).message, /changement d’année scolaire/)
         assert.equal((await api('items/restore', 'POST', { items: archive.items }, second)).status, 400)
       }
-      assert.equal((await api('auth/logout', 'POST', {}, teacher)).status, 200)
-      assert.equal((await api('items', 'GET', undefined, teacher)).status, 401)
+      await t.test('la suppression révoque les sessions, efface les données et isole les autres carnets', async () => {
+        const owner = 'enseignant@example.invalid'
+        const original = (await (await api('auth/me', 'GET', undefined, teacher)).json()).accountId
+        const phone = await login(owner, true)
+        const erase = (confirmEmail: string, headers = teacher) => api('auth/account', 'DELETE', { confirmEmail }, headers)
+        assert.equal((await erase('collegue@example.invalid')).status, 400)
+        assert.equal((await erase(owner, {})).status, 401)
+        const file = Buffer.from('document privé du carnet')
+        const id = createHash('sha256').update(file).digest('hex')
+        const db = new DatabaseSync(join(dir, 'db'))
+        try {
+          const key = createHash('sha256').update(owner).digest('hex') + '/' + id + '/' + randomUUID()
+          db.prepare('INSERT INTO lesson_files VALUES(?,?,?,?,?)').run(owner, id, key, file.length, Date.now())
+          db.prepare('INSERT INTO lesson_files VALUES(?,?,?,?,?)').run('collegue@example.invalid', id, 'another-key', file.length, Date.now())
+          assert.equal((await erase(owner)).status, 200)
+          assert.equal((await api('auth/me', 'GET', undefined, teacher)).status, 410)
+          const removed = await api('items', 'GET', undefined, phone)
+          assert.equal(removed.status, 410)
+          assert.equal((await removed.json()).data.code, 'account_deleted')
+          assert.equal((await api('auth/me', 'GET', undefined, second)).status, 200)
+          for (const { name } of db.prepare('SELECT name FROM sqlite_master WHERE type=\'table\'').all()) {
+            const columns = db.prepare('SELECT name FROM pragma_table_info(?)').all(name)
+            if (columns.some(column => column.name === 'email'))
+              assert.equal(db.prepare('SELECT count(*) AS n FROM ' + name + ' WHERE email=?').get(owner)?.n, 0, String(name))
+          }
+          assert.ok(db.prepare('SELECT 1 FROM lesson_files WHERE object_key=?').get('another-key'))
+          const fresh = await login(owner, false)
+          assert.notEqual((await (await api('auth/me', 'GET', undefined, fresh)).json()).accountId, original)
+          assert.deepEqual((await (await api('items', 'GET', undefined, fresh)).json()).items, [])
+          assert.equal((await erase(owner, phone)).status, 410)
+          assert.equal((await api('auth/me', 'GET', undefined, fresh)).status, 200)
+        }
+        finally { db.close() }
+      })
     }
   )

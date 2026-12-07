@@ -6,5 +6,5 @@ export default defineEventHandler(async (event) => {
   if (after === undefined) return { items: await listItems(db, email) }
   if (typeof after !== 'string' || !/^\d+$/.test(after) || !Number.isSafeInteger(Number(after)))
     problem(400, 'Position de synchronisation invalide.')
-  return changedItems(db, email, Number(after))
+  return { ...await changedItems(db, email, Number(after)), accountId: event.context.notebookId }
 })

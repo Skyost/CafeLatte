@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const { current } = useAsk()
 const confirmButton = ref<HTMLButtonElement>()
-watch(confirmButton, button => button?.focus())
+const cancelButton = ref<HTMLButtonElement>()
+watch([confirmButton, cancelButton], () => (current.value?.focusCancel ? cancelButton : confirmButton).value?.focus())
 </script>
 
 <template>
@@ -19,6 +20,7 @@ watch(confirmButton, button => button?.focus())
     </p>
     <div class="confirm-actions">
       <button
+        ref="cancelButton"
         type="button"
         class="button"
         @click="current.answer(false)"
@@ -43,6 +45,8 @@ watch(confirmButton, button => button?.focus())
   margin: 0;
   color: var(--muted);
   line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .confirm-actions {

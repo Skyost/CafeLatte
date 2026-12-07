@@ -135,6 +135,13 @@ class Workspace extends ChangeNotifier {
 
   /// Persist a new session and switch to the corresponding notebook.
   Future<void> open(Session next) async {
+    if (next.accountId case final String id) {
+      final String? previous = store.accountId(next.scope);
+      if (previous != null && previous != id) {
+        await _eraseCache(next);
+      }
+      store.bindAccount(next.scope, id);
+    }
     await SimpleSecureStorage.write('session', jsonEncode(next.toJson()));
     eventClipboard.clear();
     session = next;
@@ -170,6 +177,49 @@ class Workspace extends ChangeNotifier {
         }
       }
     }
+    await _forgetSession();
+  }
+
+  /// Delete the selected notebook, including locally queued edits and cached files.
+  Future<void> eraseNotebook(Session owner) async {
+    if (session != owner || syncing) {
+      throw StateError(translations.common.notebookChanged);
+    }
+    _saveTimer?.cancel();
+    syncing = true;
+    notifyListeners();
+    try {
+      if (!owner.local) {
+        try {
+          await api.call(owner.origin, 'auth/account', method: 'DELETE', token: owner.token, body: {'confirmEmail': owner.email});
+        } on ApiException catch (error) {
+          if (!error.accountDeleted) {
+            rethrow;
+          }
+        }
+      }
+      await _finishErasure(owner);
+    } finally {
+      syncing = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> _eraseCache(Session owner) async {
+    final bool calendarCleared = await calendarSync.erase(owner.scope);
+    await SimpleSecureStorage.delete('portal-${owner.scope}');
+    store.eraseNotebook(owner.scope);
+    return calendarCleared;
+  }
+
+  Future<void> _finishErasure(Session owner) async {
+    final bool calendarCleared = await _eraseCache(owner);
+    await _forgetSession();
+    notice = calendarCleared ? translations.account.erased : translations.account.calendarRemaining;
+    notifyListeners();
+  }
+
+  Future<void> _forgetSession() async {
     await SimpleSecureStorage.delete('session');
     eventClipboard.clear();
     session = null;
@@ -368,7 +418,11 @@ class Workspace extends ChangeNotifier {
         }
       }
     } on ApiException catch (e) {
-      notice = e.message;
+      if (e.accountDeleted && session == active) {
+        await _finishErasure(active);
+      } else {
+        notice = e.message;
+      }
     } catch (_) {
       notice = translations.notebook.syncUnavailable;
     } finally {

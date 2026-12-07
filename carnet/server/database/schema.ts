@@ -217,5 +217,24 @@ WHEN NEW.deleted=1 AND json_extract(NEW.data,'$.annualReset')=1 BEGIN
   DELETE FROM teacher_pending WHERE email=NEW.email AND item_id=NEW.id;
   DELETE FROM feed_aliases WHERE email=NEW.email AND item_id=NEW.id;
 END;
+` },
+  { name: '0020_account_deletion.sql', sql: `CREATE TABLE notebook_accounts (
+  email TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16))))
+);
+INSERT INTO notebook_accounts(email)
+  SELECT email FROM sessions UNION SELECT email FROM items UNION SELECT email FROM feeds
+  UNION SELECT email FROM teacher_links UNION SELECT email FROM revenuecat_accounts;
+CREATE TRIGGER notebook_account_on_login AFTER INSERT ON sessions BEGIN
+  INSERT INTO notebook_accounts(email) VALUES(NEW.email) ON CONFLICT(email) DO NOTHING;
+END;
+CREATE TABLE erased_sessions (digest TEXT PRIMARY KEY, expires INTEGER NOT NULL);
+CREATE INDEX erased_sessions_expiry ON erased_sessions(expires);
+-- A failed precondition rolls back the entire write batch, including delayed uploads and calendar refreshes.
+CREATE TABLE notebook_write_guard (missing INTEGER NOT NULL CHECK(missing=0));
+-- Earlier pairing challenges cannot be attributed to an account once their session is gone.
+DELETE FROM teacher_challenges;
+CREATE TRIGGER forget_session_challenge AFTER DELETE ON sessions BEGIN
+  DELETE FROM teacher_challenges WHERE owner=OLD.digest;
+END;
 ` }
 ] as const

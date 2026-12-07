@@ -7,7 +7,7 @@ import { durationLabel, rememberedWebSessionDays } from '@cafe-latte/web/instanc
 
 const { purchase } = useNotebookBilling()
 const props = defineProps<{ signup?: boolean }>()
-const { mode, hasLocalNotebook, email, requestCode, verifyCode, openLocal, logout, accountRequest, busy } = useWorkspace()
+const { mode, hasLocalNotebook, erasedNotice, email, requestCode, verifyCode, openLocal, logout, accountRequest, busy } = useWorkspace()
 const { instance, refresh: reloadInstance, paid, status, price, period, notice } = usePublicOffer()
 const challengeToken = ref(''), challengeAttempt = ref(0)
 const rememberMe = ref(false)
@@ -173,6 +173,13 @@ function checkout() {
             Recevez un code temporaire pour ouvrir votre carnet.
           </p>
         </div>
+        <p
+          v-if="erasedNotice"
+          class="notice"
+          role="status"
+        >
+          <Info aria-hidden="true" />{{ erasedNotice }}
+        </p>
         <template v-if="localOnly">
           <button
             class="button primary"

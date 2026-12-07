@@ -2545,3 +2545,98 @@ test('une fiche sans date peut être associée à deux classes et conservée apr
   await page.getByRole('button', { name: 'Fractions', exact: true }).waitFor()
   assert.equal(await page.locator('.course-shelf time').count(), 0)
 })
+
+test('le carnet local se supprime après confirmation en préservant les brouillons des comptes', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  let deletions = 0
+  page.on('request', (request) => {
+    if (request.method() === 'DELETE') deletions++
+  })
+  await page.goto(origin + '/connexion?carnet=local')
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  await page.waitForURL(origin + '/carnet')
+  await page.goto(origin + '/carnet/compte')
+  await page.evaluate(async () => {
+    localStorage.setItem('cafe-latte.draft.v1:local:one', 'local')
+    localStorage.setItem('cafe-latte.draft.v1:other:two', 'other')
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const open = indexedDB.open('cafe-latte-documents', 1)
+      open.onupgradeneeded = () => open.result.createObjectStore('files')
+      open.onsuccess = () => resolve(open.result)
+    })
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction('files', 'readwrite')
+      tx.objectStore('files').put(new Blob(['local']), 'd'.repeat(64))
+      tx.objectStore('files').put(new Blob(['autre']), 'cafe-latte.draft.v1:other:two/file')
+      tx.oncomplete = () => {
+        db.close()
+        resolve()
+      }
+    })
+  })
+  const action = page.getByRole('button', { name: 'Supprimer le carnet local' })
+  await action.click()
+  await page.getByRole('button', { name: 'Annuler' }).click()
+  assert.equal(await page.evaluate(() => localStorage.getItem('cafe-latte.local.created')), '1')
+  await action.click()
+  await page.getByRole('button', { name: 'Supprimer définitivement' }).click()
+  await page.getByRole('status').filter({ hasText: 'Votre carnet local a été supprimé.' }).waitFor()
+  const result = await page.evaluate(async () => {
+    const keys = await new Promise<IDBValidKey[]>((resolve) => {
+      const open = indexedDB.open('cafe-latte-documents')
+      open.onsuccess = () => {
+        const db = open.result
+        const request = db.transaction('files').objectStore('files').getAllKeys()
+        request.onsuccess = () => {
+          db.close()
+          resolve(request.result)
+        }
+      }
+    })
+    return [keys, localStorage.getItem('cafe-latte.draft.v1:local:one'), localStorage.getItem('cafe-latte.draft.v1:other:two'), localStorage.getItem('cafe-latte.local.created')]
+  })
+  assert.deepEqual(result, [['cafe-latte.draft.v1:other:two/file'], null, 'other', null])
+  assert.equal(deletions, 0)
+})
+
+test('supprimer le compte en ligne conserve le carnet local de ce navigateur', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const owner = 'prof@example.invalid'
+  let deleted = false
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/account') {
+      assert.equal(route.request().method(), 'DELETE')
+      assert.deepEqual(route.request().postDataJSON(), { confirmEmail: owner })
+      assert.equal(route.request().headers()['x-cafe-account'], owner)
+      deleted = true
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: owner, accountId: 'original' },
+      '/api/items': { items: [] },
+      '/api/integrations/teacher': { schools: [] },
+      '/api/billing': { enabled: false }
+    }
+    await route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet/compte')
+  await page.getByRole('button', { name: 'Supprimer mon compte' }).waitFor()
+  await page.evaluate(() => {
+    localStorage.setItem('cafe-latte.local.created', '1')
+    localStorage.setItem('cafe-latte.draft.v1:prof%40example.invalid:test', 'brouillon')
+  })
+  await page.getByRole('button', { name: 'Supprimer mon compte' }).click()
+  const dialog = page.getByRole('dialog')
+  assert.ok((await dialog.innerText()).includes(owner))
+  await dialog.getByRole('button', { name: 'Supprimer définitivement' }).click()
+  await page.getByRole('status').filter({ hasText: 'Votre compte a été supprimé.' }).waitFor()
+  assert.equal(deleted, true)
+  assert.deepEqual(await page.evaluate(() => [
+    localStorage.getItem('cafe-latte.local.created'),
+    localStorage.getItem('cafe-latte.draft.v1:prof%40example.invalid:test')
+  ]), ['1', null])
+})

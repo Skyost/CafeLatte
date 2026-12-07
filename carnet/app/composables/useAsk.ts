@@ -8,6 +8,8 @@ export interface ConfirmRequest {
   cancel?: string
   /** Present the action as destructive. */
   danger?: boolean
+  /** Initially focus the safe choice for irreversible operations. */
+  focusCancel?: boolean
   answer: (accepted: boolean) => void
 }
 

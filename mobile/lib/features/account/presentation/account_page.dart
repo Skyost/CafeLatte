@@ -1,5 +1,7 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
@@ -37,6 +39,29 @@ class AccountPage extends ConsumerWidget {
             (route) => route.isFirst,
           );
         } else if (context.mounted) {
+          Navigator.popUntil(context, (route) => route.isFirst);
+        }
+      } catch (e) {
+        if (context.mounted) {
+          feedback(context, message(e));
+        }
+      }
+    }
+
+    /// Confirm the notebook at the time the dialog opened, even if the session changes.
+    Future<void> erase() async {
+      final bool confirmed = await confirmAction(
+        context,
+        title: s.local ? translations.account.eraseLocalAction : translations.account.eraseAction,
+        text: s.local ? translations.account.eraseLocalPrompt : translations.account.erasePrompt(email: s.email, origin: s.origin),
+        confirm: translations.account.eraseConfirm,
+      );
+      if (!confirmed || !context.mounted) {
+        return;
+      }
+      try {
+        await w.eraseNotebook(s);
+        if (context.mounted) {
           Navigator.popUntil(context, (route) => route.isFirst);
         }
       } catch (e) {
@@ -118,6 +143,23 @@ class AccountPage extends ConsumerWidget {
                   child: Text(translations.account.signInToServer),
                 ),
               ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        PaperPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              CardTitle(icon: FLucideIcons.trash2, text: s.local ? translations.account.eraseLocalTitle : translations.account.eraseTitle),
+              Text(s.local ? translations.account.eraseLocalHint : translations.account.eraseHint),
+              FButton(
+                variant: FButtonVariant.outline,
+                mainAxisSize: MainAxisSize.min,
+                onPress: w.syncing ? null : erase,
+                child: Text(s.local ? translations.account.eraseLocalAction : translations.account.eraseAction, style: TextStyle(color: context.theme.colors.destructive)),
+              ),
             ],
           ),
         ),

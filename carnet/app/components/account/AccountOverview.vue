@@ -225,6 +225,7 @@ async function copyOrigin() {
       >{{ copyNotice }}</small>
     </section>
     <NotebookBackup />
+    <AccountDeletion />
   </div>
 </template>
 

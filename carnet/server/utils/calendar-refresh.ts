@@ -1,3 +1,4 @@
+import { database } from '#platform'
 import { type H3Event, isError } from 'h3'
 import type { Database } from './platform-types'
 
@@ -34,8 +35,8 @@ export async function refreshCalendar(event: H3Event, db: Database, email: strin
 export async function refreshNextCalendar(event: H3Event, db: Database, interval: number) {
   const cutoff = Date.now() - interval
   const { allowedEmails } = instanceConfig(event).access
-  const [candidate] = await db.rows<{ email: string, scope: string }>(`
-    SELECT s.email,coalesce(s.portal,'') scope FROM (${sources}) s LEFT JOIN calendar_attempts a
+  const [candidate] = await db.rows<{ email: string, scope: string, id: string }>(`
+    SELECT s.email,coalesce(s.portal,'') scope,n.id FROM (${sources}) s JOIN notebook_accounts n ON n.email=s.email LEFT JOIN calendar_attempts a
     ON a.email=s.email AND a.scope=coalesce(s.portal,'')
     WHERE max(s.last_refresh,coalesce(a.attempted,0))<=?
     AND (? OR s.email IN (SELECT value FROM json_each(?)))
@@ -43,6 +44,9 @@ export async function refreshNextCalendar(event: H3Event, db: Database, interval
   cutoff, Number(!allowedEmails.length), JSON.stringify(allowedEmails))
   if (!candidate) return { processed: 0, idle: true }
   const { email, scope } = candidate
+  // Each parallel job keeps the identity it selected before contacting the school.
+  event = Object.create(event, { context: { value: { ...event.context, notebookId: candidate.id } } }) as H3Event
+  db = await database(event)
   const claimed = await db.rows(`INSERT INTO calendar_attempts(email,scope,attempted) VALUES(?,?,?)
     ON CONFLICT(email,scope) DO UPDATE SET attempted=excluded.attempted WHERE attempted<=? RETURNING attempted`,
   email, scope, Date.now(), cutoff)

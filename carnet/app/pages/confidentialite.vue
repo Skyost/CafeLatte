@@ -237,8 +237,10 @@ usePublicPageSeo({
             Cette copie lisible reste à l’emplacement que vous choisissez, sous votre contrôle.
           </p>
           <p>
-            Pour toute autre demande de copie ou pour la suppression complète du compte, adressez votre demande
-            à <LegalOperator />. La résiliation d’un abonnement laisse le compte ouvert. Lors de sa suppression,
+            Dans « Mon compte », choisissez « Supprimer mon compte » pour effacer les données du carnet synchronisé et révoquer ses sessions.
+            Les documents deviennent immédiatement inaccessibles. Le nettoyage du serveur reprend leur effacement si le stockage est indisponible.
+            Un carnet local se supprime sur l’appareil qui le conserve. Les sauvegardes déjà exportées restent sous votre contrôle.
+            Pour arrêter un abonnement, résiliez-le auprès du service d’achat. Pour toute autre demande, contactez <LegalOperator />. Lors de la suppression du compte,
             les justificatifs soumis à une obligation légale de conservation suivent les durées applicables.
           </p>
           <p v-if="instance?.privacy?.retention">

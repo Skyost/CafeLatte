@@ -2,13 +2,14 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
+import { accountWriteGuard } from '../utils/account-deletion'
 import { revisions } from '../database/schema'
 import type { H3Event } from 'h3'
 import type { Database, FileStore, Val } from '../utils/platform-types'
 
 export { smtpSender } from './nodemailer'
 
-let connection: Promise<Database> | undefined
+let connection: Promise<DatabaseSync> | undefined
 
 /** Source used for per-address login throttling. Behind trusted proxies, read the address the outermost one received. */
 export function clientAddress(event: H3Event) {
@@ -20,7 +21,7 @@ export function clientAddress(event: H3Event) {
   return forwarded.at(-hops) || forwarded[0] || socket
 }
 /** Open SQLite and apply outstanding schema revisions transactionally. */
-async function connect(file: string): Promise<Database> {
+async function connect(file: string): Promise<DatabaseSync> {
   mkdirSync(dirname(file), { recursive: true })
   const db = new DatabaseSync(file)
   db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000')
@@ -40,25 +41,7 @@ async function connect(file: string): Promise<Database> {
         throw error
       }
     }
-    return {
-      async batch(statements) {
-        db.exec('BEGIN IMMEDIATE')
-        try {
-          for (const { sql, args } of statements) db.prepare(sql).run(...args)
-          db.exec('COMMIT')
-        }
-        catch (error) {
-          db.exec('ROLLBACK')
-          throw error
-        }
-      },
-      async rows<T>(sql: string, ...args: Val[]) {
-        return db.prepare(sql).all(...args) as T[]
-      },
-      async run(sql: string, ...args: Val[]) {
-        db.prepare(sql).run(...args)
-      }
-    }
+    return db
   }
   catch (error) {
     db.close()
@@ -66,11 +49,40 @@ async function connect(file: string): Promise<Database> {
   }
 }
 /** Share a migrated SQLite connection across requests and retry a failed first open. */
-export function database(event: Pick<H3Event, 'context'>) {
-  return (connection ??= connect(instanceConfig(event).sqlitePath).catch((error) => {
+export async function database(event: Pick<H3Event, 'context'>): Promise<Database> {
+  const db = await (connection ??= connect(instanceConfig(event).sqlitePath).catch((error) => {
     connection = undefined
     throw error
   }))
+  function transaction<T>(work: () => T) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      for (const { sql, args } of accountWriteGuard(event.context.notebookId)) db.prepare(sql).run(...args)
+      const result = work()
+      db.exec('COMMIT')
+      return result
+    }
+    catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+  return {
+    async batch(statements) {
+      transaction(() => {
+        for (const { sql, args } of statements) db.prepare(sql).run(...args)
+      })
+    },
+    async rows<T>(sql: string, ...args: Val[]) {
+      const read = () => db.prepare(sql).all(...args) as T[]
+      return event.context.notebookId && !/^\s*SELECT\b/i.test(sql) ? transaction(read) : read()
+    },
+    async run(sql: string, ...args: Val[]) {
+      const run = () => db.prepare(sql).run(...args)
+      if (event.context.notebookId) transaction(run)
+      else run()
+    }
+  }
 }
 /** Keep attachments in a `files` directory beside the SQLite database, so one volume holds the whole instance. */
 export function fileStore(event: Pick<H3Event, 'context'>): FileStore {

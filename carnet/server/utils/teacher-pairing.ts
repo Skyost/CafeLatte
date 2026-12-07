@@ -45,7 +45,7 @@ export async function pairTeacherDevice(
   qr?: TeacherQr
 ) {
   const db = await database(event),
-    owner = await digest('teacher-challenge:' + tokenFor(event))
+    owner = await digest(tokenFor(event))
   await limit(event, 'prof-device:' + email, 10, 600000)
   await db.run('DELETE FROM teacher_challenges WHERE expires<=?', Date.now())
   const [prior] = await db.rows<DeviceSchool>(

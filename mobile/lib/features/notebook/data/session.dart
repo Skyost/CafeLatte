@@ -6,10 +6,10 @@ import 'package:cafe_latte/i18n/strings.g.dart';
 /// Connection details for one hosted notebook or the device-only notebook.
 class Session {
   /// Restore an authenticated session for an instance.
-  const Session({required this.origin, required this.email, required this.token});
+  const Session({required this.origin, required this.email, required this.token, this.accountId});
 
   /// Open the device-only notebook without credentials.
-  const Session.local() : origin = '', email = '', token = '';
+  const Session.local() : origin = '', email = '', token = '', accountId = null;
 
   /// Whether this notebook can be used without contacting an instance.
   bool get local => origin.isEmpty;
@@ -26,11 +26,14 @@ class Session {
   /// Bearer credential issued to this device.
   final String token;
 
+  /// Server identity distinguishes two registrations using the same address.
+  final String? accountId;
+
   /// Serialize this session for the device's credential store.
-  Json toJson() => {'origin': origin, 'email': email, 'token': token};
+  Json toJson() => {'origin': origin, 'email': email, 'token': token, if (accountId != null) 'accountId': accountId};
 
   /// Restore a session previously written by the mobile client.
-  factory Session.fromJson(Json data) => Session(origin: data['origin'] as String, email: data['email'] as String, token: data['token'] as String);
+  factory Session.fromJson(Json data) => Session(origin: data['origin'] as String, email: data['email'] as String, token: data['token'] as String, accountId: data['accountId'] as String?);
 }
 
 /// Default sign-in destination for this build, also used by the settings reset.

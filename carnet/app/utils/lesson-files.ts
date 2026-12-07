@@ -37,6 +37,26 @@ export async function clearDraftFiles(prefix: string) {
   }
   finally { db.close() }
 }
+/** Local notebook documents use bare SHA-256 keys. Preserve staged uploads belonging to online accounts. */
+export async function clearLocalDocuments() {
+  const db = await localFiles()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('files', 'readwrite')
+      const store = tx.objectStore('files')
+      const keys = store.openKeyCursor()
+      keys.onsuccess = () => {
+        const cursor = keys.result
+        if (!cursor) return
+        if (typeof cursor.key === 'string' && /^[a-f0-9]{64}$/.test(cursor.key)) store.delete(cursor.key)
+        cursor.continue()
+      }
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+    })
+  }
+  finally { db.close() }
+}
 /** Snapshot pending uploads referenced by a copy before its source draft is closed. */
 export async function copiedDraftFiles(prefix: string | undefined, ids: Set<string>) {
   const files = new Map<string, Blob>()

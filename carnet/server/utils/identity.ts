@@ -71,16 +71,22 @@ export async function currentEmail(event: H3Event) {
   const token = tokenFor(event)
   if (!token || token.length !== 64) problem(401, 'Connectez-vous pour ouvrir votre espace.')
   const db = await database(event)
-  const [session] = await db.rows<{ email: string }>(
-    'SELECT email FROM sessions WHERE digest=? AND expires>?',
-    await digest(token),
+  const hash = await digest(token)
+  const [session] = await db.rows<{ email: string, id: string }>(
+    'SELECT s.email,a.id FROM sessions s JOIN notebook_accounts a ON a.email=s.email WHERE s.digest=? AND s.expires>?',
+    hash,
     Date.now()
   )
-  if (!session) problem(401, 'Votre session a expiré. Demandez un nouveau code.')
+  if (!session) {
+    if ((await db.rows('SELECT 1 FROM erased_sessions WHERE digest=? AND expires>?', hash, Date.now())).length)
+      throw createError({ statusCode: 410, data: { code: 'account_deleted', message: 'Ce compte a été supprimé.' } })
+    problem(401, 'Votre session a expiré. Demandez un nouveau code.')
+  }
   if (!emailAllowed(event, session.email)) problem(401, 'Votre adresse n’a plus accès à ce serveur.')
   const expected = getHeader(event, 'x-cafe-account')
   if (expected && expected !== session.email)
     problem(401, 'Le compte ouvert dans ce navigateur a changé. Rouvrez le carnet.')
+  event.context.notebookId = session.id
   return session.email
 }
 /** Atomically count attempts in a fixed window and reject requests above the allowance. */

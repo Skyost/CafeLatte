@@ -136,6 +136,88 @@ void main() {
     },
   );
 
+  testWidgets('une panne conserve le carnet hors ligne et une suppression distante efface son cache à la reconnexion', (tester) async {
+    const storage = MethodChannel('fr.skyost.simple_secure_storage');
+    final TestDefaultBinaryMessenger messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(storage, (_) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(storage, null));
+    await SimpleSecureStorage.initialize();
+    bool erased = false;
+    final client = MockClient(
+      (_) async =>
+          erased ? http.Response('{"data":{"code":"account_deleted","message":"Compte supprimé."}}', 410, headers: {'content-type': 'application/json; charset=utf-8'}) : http.Response('{}', 503),
+    );
+    addTearDown(client.close);
+    final w = _Workspace(api: AgendaApi(client: client))..session = old;
+    addTearDown(w.store.db.close);
+    w.store.edit(old.scope, 'brouillon', {'kind': 'note', 'title': 'En attente'}, expectedGeneration: null);
+    await check(w.eraseNotebook(old)).throws<Exception>();
+    check(w.session).equals(old);
+    check(w.store.get(old.scope, 'brouillon')).isNotNull();
+    erased = true;
+    await w.sync();
+    check(w.session).isNull;
+    check(w.store.get(old.scope, 'brouillon')).isNull;
+  });
+
+  for (final local in [true, false]) {
+    testWidgets('annuler puis supprimer un carnet ${local ? 'local' : 'synchronisé'} sur téléphone', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const storage = MethodChannel('fr.skyost.simple_secure_storage');
+      final TestDefaultBinaryMessenger messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(storage, (_) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(storage, null));
+      await SimpleSecureStorage.initialize();
+      int deletes = 0;
+      final client = MockClient((request) async {
+        if (request.method == 'DELETE') {
+          deletes++;
+          check(request.url.path).equals('/api/auth/account');
+          check(request.headers['Authorization']).equals('Bearer ancien');
+          check(request.body).contains(old.email);
+        }
+        return http.Response('{}', 200);
+      });
+      addTearDown(client.close);
+      final Session owner = local ? const Session.local() : old;
+      final Session other = local ? old : const Session.local();
+      final w = _Workspace(api: AgendaApi(client: client))..session = owner;
+      addTearDown(w.store.db.close);
+      for (final String scope in [owner.scope, other.scope]) {
+        w.store.edit(scope, 'note', {'kind': 'note', 'title': 'Brouillon'}, expectedGeneration: null);
+        w.store.cacheFile(scope, 'document', Uint8List.fromList([42]));
+      }
+      await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => w)], child: const LatteApp()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Paramètres'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Mon compte'));
+      await tester.tap(find.text('Mon compte'));
+      await tester.pumpAndSettle();
+      final Finder action = find.text(local ? 'Supprimer le carnet local' : 'Supprimer mon compte');
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      check(w.store.get(owner.scope, 'note')).isNotNull();
+      check(deletes).equals(0);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Supprimer définitivement'));
+      await tester.pumpAndSettle();
+      check(w.session).isNull;
+      check(deletes).equals(local ? 0 : 1);
+      check(w.store.get(owner.scope, 'note')).isNull;
+      check(w.store.fileBytes(owner.scope, 'document')).isNull;
+      check(w.store.get(other.scope, 'note')).isNotNull();
+      check(w.store.fileBytes(other.scope, 'document')).isNotNull();
+    });
+  }
+
   testWidgets(
     'changer d’instance depuis le compte isole les jetons et les brouillons',
     (tester) async {

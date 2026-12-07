@@ -69,6 +69,10 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                       style: display.copyWith(fontSize: 30, letterSpacing: -0.6),
                     ),
                     const SizedBox(height: 18),
+                    if (ref.watch(workspaceProvider).notice case final String notice) ...[
+                      FAlert(title: Text(notice)),
+                      const SizedBox(height: 12),
+                    ],
                     _Choice(
                       icon: FLucideIcons.cloud,
                       title: translations.signIn.online,

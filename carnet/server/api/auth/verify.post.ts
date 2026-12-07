@@ -10,33 +10,23 @@ export default defineEventHandler(async (event) => {
   const db = await database(event)
   const mac = await sign(event, email + ':' + body.code)
   const now = Date.now()
-  const used = await db.rows(
-    'DELETE FROM challenges WHERE email=? AND digest=? AND attempts<5 AND expires>? RETURNING email',
-    email,
-    mac,
-    now
-  )
-  if (!used.length) {
-    await db.run(
-      'UPDATE challenges SET attempts=attempts+1 WHERE email=? AND digest<>? AND attempts<5 AND expires>?',
-      email,
-      mac,
-      now
-    )
-    problem(401, 'Code incorrect ou expiré.')
-  }
   const token = hex(crypto.getRandomValues(new Uint8Array(32)))
   const mobile = body.client === 'mobile'
   const durations = instanceConfig(event).durations
   const days = mobile ? durations.mobileSessionDays : body.rememberMe === true && rememberedWebSessionDays(durations)
   const maxAge = days ? days * 86400 : durations.webSessionHours * 3600
-  await db.run(
-    'INSERT INTO sessions(digest,email,expires) VALUES(?,?,?)',
-    await digest(token),
-    email,
-    now + maxAge * 1000
-  )
-  if (mobile) return { email, token }
+  const hash = await digest(token)
+  const valid = 'FROM challenges WHERE email=? AND digest=? AND attempts<5 AND expires>?'
+  await db.batch([
+    { sql: 'INSERT INTO sessions(digest,email,expires) SELECT ?,email,? ' + valid, args: [hash, now + maxAge * 1000, email, mac, now] },
+    { sql: 'DELETE ' + valid, args: [email, mac, now] }
+  ])
+  const [account] = await db.rows<{ id: string }>('SELECT a.id FROM sessions s JOIN notebook_accounts a USING(email) WHERE s.digest=?', hash)
+  if (!account) {
+    await db.run('UPDATE challenges SET attempts=attempts+1 WHERE email=? AND digest<>? AND attempts<5 AND expires>?', email, mac, now)
+    problem(401, 'Code incorrect ou expiré.')
+  }
+  if (mobile) return { email, token, accountId: account.id }
   setCookie(event, cookieName, token, {
     httpOnly: true,
     secure: (publicOrigin(event) || getRequestURL(event).origin).startsWith('https:'),
@@ -44,5 +34,5 @@ export default defineEventHandler(async (event) => {
     path: '/',
     maxAge
   })
-  return { email }
+  return { email, accountId: account.id }
 })

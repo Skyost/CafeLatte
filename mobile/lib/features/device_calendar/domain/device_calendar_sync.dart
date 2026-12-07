@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cafe_latte/features/device_calendar/data/device_calendar.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:flutter/foundation.dart';
@@ -20,6 +22,8 @@ class DeviceCalendarSync extends ChangeNotifier {
   /// Notebooks waiting for a copy, and whether a failed copy must be repaired.
   final Map<String, bool> _requests = {};
 
+  Completer<void>? _drained;
+
   /// Whether the phone calendar is being updated.
   bool updating = false;
 
@@ -37,6 +41,15 @@ class DeviceCalendarSync extends ChangeNotifier {
     await refresh(scope, retry: repair);
   }
 
+  /// Wait for outstanding copies, then clear the exported events for just this notebook.
+  Future<bool> erase(String scope) async {
+    await _drained?.future;
+    await choose(scope, {});
+    final bool complete = calendar.warning(scope) == null;
+    calendar.store.db.execute('DELETE FROM phone_calendar_events WHERE scope=?', [scope]);
+    return complete;
+  }
+
   /// Copies the notebook of [scope] when it changed, or again when [retry] is set.
   Future<void> refresh(String? scope, {bool retry = false}) async {
     if (scope == null || (!updating && !retry && !calendar.needsSync(scope))) {
@@ -46,6 +59,7 @@ class DeviceCalendarSync extends ChangeNotifier {
     if (updating) {
       return;
     }
+    _drained = Completer<void>();
     updating = true;
     notifyListeners();
     try {
@@ -54,6 +68,8 @@ class DeviceCalendarSync extends ChangeNotifier {
         await calendar.sync(next, retry: _requests.remove(next) ?? false);
       }
     } finally {
+      _drained!.complete();
+      _drained = null;
       updating = false;
       notifyListeners();
     }

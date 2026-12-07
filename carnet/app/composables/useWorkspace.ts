@@ -1,7 +1,7 @@
 import { clearEventClipboard } from '~/utils/event-clipboard'
 import { sourceUuid } from '#shared/source-uuid'
 import { archiveFiles, type NotebookArchive } from '#shared/notebook-archive'
-import { addLessonFile, clearDraftFiles, readLessonFile } from '~/utils/lesson-files'
+import { addLessonFile, clearDraftFiles, clearLocalDocuments, readLessonFile } from '~/utils/lesson-files'
 import { computed, ref, shallowRef } from 'vue'
 import { ApiError, isJournalBusy, readApiResponse } from '~/utils/api-response'
 import { errorText } from '~/utils/planner'
@@ -14,10 +14,13 @@ export type { ItemData, PlannerItem } from '#shared/planner'
 
 const localKey = 'cafe-latte.local.v1'
 const localCreatedKey = 'cafe-latte.local.created'
+const lastOwnerKey = 'cafe-latte.session.owner'
+const accountIdKey = (owner: string) => 'cafe-latte.account:' + owner
 const preferenceKey = 'cafe-latte.mode'
 const mode = ref<'loading' | 'unavailable' | 'signed-out' | 'local' | 'account'>('loading')
 const hasLocalNotebook = ref<boolean>()
 const email = ref('')
+const erasedNotice = ref('')
 const records = ref<PlannerItem[]>([])
 const items = computed(() => visibleNotebookItems(records.value))
 const feedConnected = ref(false)
@@ -69,6 +72,12 @@ async function api<T>(path: string, method = 'GET', body?: unknown, binary = fal
     return await readApiResponse<T>(request, binary)
   }
   catch (error) {
+    if (requestGeneration === generation && error instanceof ApiError && error.status === 410 && error.code === 'account_deleted') {
+      const owner = email.value || localStorage.getItem(lastOwnerKey)
+      if (owner) await clearNotebookCache(owner)
+      erasedNotice.value = 'Votre compte a été supprimé.'
+      clear()
+    }
     if (requestGeneration === generation && mode.value === 'account' && error instanceof ApiError
       && error.status === 401 && !path.startsWith('auth/verify')) clear()
     throw error
@@ -115,6 +124,7 @@ function localRows(): PlannerItem[] {
   return value
 }
 function loadLocal() {
+  erasedNotice.value = ''
   const stored = localRows()
   // Remember even an empty notebook after closing it or signing in to an account.
   localStorage.setItem(localCreatedKey, '1')
@@ -140,7 +150,14 @@ async function loadRemote() {
     more = page.more === true
   } while (more)
 }
-async function account(address: string) {
+async function account(address: string, id?: string) {
+  erasedNotice.value = ''
+  if (id) {
+    const previous = localStorage.getItem(accountIdKey(address))
+    if (previous && previous !== id) await clearNotebookCache(address)
+    localStorage.setItem(accountIdKey(address), id)
+  }
+  localStorage.setItem(lastOwnerKey, address)
   clear()
   mode.value = 'account'
   email.value = address
@@ -251,6 +268,8 @@ async function init() {
   window.addEventListener('storage', (e) => {
     if (e.storageArea === localStorage && (e.key === localCreatedKey || e.key === localKey || e.key === null))
       detectLocalNotebook()
+    if ((mode.value === 'local' && e.key === localCreatedKey && e.newValue === null)
+      || (mode.value === 'account' && e.key === accountIdKey(email.value) && e.newValue === null)) clear()
     if (mode.value === 'local' && e.key === localKey)
       void action(async () => {
         records.value = localRows()
@@ -270,11 +289,11 @@ async function restoreSession() {
     return
   }
   try {
-    const me = await api<{ email: string }>('auth/me')
-    await account(me.email)
+    const me = await api<{ email: string, accountId?: string }>('auth/me')
+    await account(me.email, me.accountId)
   }
   catch (e) {
-    if (e instanceof ApiError && e.status === 401) clear()
+    if (e instanceof ApiError && (e.status === 401 || e.code === 'account_deleted')) clear()
     else {
       mode.value = 'unavailable'
       error.value = e
@@ -293,8 +312,8 @@ function requestCode(address: string, challengeToken?: string) {
 }
 function verifyCode(address: string, code: string, rememberMe: boolean) {
   return action(async () => {
-    const result = await api<{ email: string }>('auth/verify', 'POST', { email: address, code, rememberMe })
-    await account(result.email)
+    const result = await api<{ email: string, accountId?: string }>('auth/verify', 'POST', { email: address, code, rememberMe })
+    await account(result.email, result.accountId)
   })
 }
 function logout() {
@@ -307,8 +326,45 @@ function logout() {
         if (key.startsWith(prefix)) localStorage.removeItem(key)
       }
     }
+    localStorage.removeItem(lastOwnerKey)
     localStorage.removeItem(preferenceKey)
     clear()
+  })
+}
+/** Remove private drafts, files and the identity of this notebook only. */
+async function clearNotebookCache(owner: string) {
+  const prefix = entryDraftPrefix(owner)
+  await clearDraftFiles(prefix)
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(prefix)) localStorage.removeItem(key)
+  }
+  localStorage.removeItem('cafe-latte:portal:' + owner)
+  if (owner === 'local') {
+    await clearLocalDocuments()
+    localStorage.removeItem(localKey)
+    localStorage.removeItem(localCreatedKey)
+    hasLocalNotebook.value = false
+  }
+  else {
+    localStorage.removeItem(accountIdKey(owner))
+    if (localStorage.getItem(lastOwnerKey) === owner) localStorage.removeItem(lastOwnerKey)
+  }
+}
+
+/** Erase the notebook shown by the confirmation dialog, preserving other notebooks on this browser. */
+function eraseNotebook(owner: string) {
+  return action(async () => {
+    const { local, check } = notebookSession()
+    if (owner !== (local ? 'local' : email.value)) throw Error('Le carnet ouvert a changé.')
+    const erase = async () => {
+      check()
+      if (!local) await api('auth/account', 'DELETE', { confirmEmail: owner })
+      await clearNotebookCache(owner)
+      erasedNotice.value = local ? 'Votre carnet local a été supprimé.' : 'Votre compte a été supprimé.'
+      localStorage.removeItem(preferenceKey)
+      clear()
+    }
+    await (local && navigator.locks ? navigator.locks.request(localKey, erase) : erase())
   })
 }
 function refresh() {
@@ -327,7 +383,7 @@ async function mutate(data: ItemData, id: string, base: number, deleted = false)
   const session = generation
   if (mode.value === 'local') {
     const update = () => {
-      if (session !== generation) throw new Error('L’espace de travail a changé.')
+      if (session !== generation || !localStorage.getItem(localCreatedKey)) throw new Error('L’espace de travail a changé.')
       const rows = localRows()
       const index = rows.findIndex(x => x.id === id)
       if ((rows[index]?.revision || 0) !== base)
@@ -497,7 +553,7 @@ function notebookSession() {
   const ticket = generation
   const local = mode.value === 'local'
   function check() {
-    if (ticket !== generation || (!local && mode.value !== 'account')) throw Error('Le carnet ouvert a changé.')
+    if (ticket !== generation || (local ? !localStorage.getItem(localCreatedKey) : mode.value !== 'account')) throw Error('Le carnet ouvert a changé.')
   }
   check()
   return { local, check }
@@ -599,6 +655,7 @@ export function useWorkspace() {
     email,
     mode,
     hasLocalNotebook,
+    erasedNotice,
     items,
     busy,
     error: displayError,
@@ -616,6 +673,7 @@ export function useWorkspace() {
     verifyCode,
     openLocal: () => action(async () => loadLocal()),
     logout,
+    eraseNotebook,
     refresh,
     save,
     linkCourse: (lesson: PlannerItem, courseId?: string) =>
