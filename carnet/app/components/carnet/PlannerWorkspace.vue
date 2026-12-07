@@ -228,7 +228,9 @@ async function edit(item: PlannerItem, addHomework = false, clipboardAction?: Ev
   opening.notice = notice
   opening.reconnectPortal = reconnectPortal
   if (waitForRead || (latest.revision !== item.revision && !entryForm.value?.hasActiveDraft())) {
-    editor.value = { ...model, item: latest, notice, reconnectPortal }
+    // Keep the open dialog, its scroll container and the focused field mounted.
+    opening.item = latest
+    opening.loading = false
   }
   else if (latest.revision !== item.revision) opening.updated = latest
 }
@@ -491,7 +493,7 @@ useHead({
       :notice="editor.notice"
       :reconnect-portal="editor.reconnectPortal"
       :item="editor.item"
-      :kind="editor.kind"
+      :initial-kind="editor.kind"
       :day="editor.day"
       :template="editor.template"
       :add-homework="editor.addHomework"

@@ -10,6 +10,7 @@ class SubPage extends StatelessWidget {
     super.key,
     required this.title,
     required this.children,
+    this.scrollController,
     this.actions = const [],
     this.footer,
   });
@@ -19,6 +20,9 @@ class SubPage extends StatelessWidget {
 
   /// Content of the scrolling body.
   final List<Widget> children;
+
+  /// Optional controller for pages that retain their reading position across a refresh.
+  final ScrollController? scrollController;
 
   /// Persistent action below the scrolling body, when needed.
   final Widget? footer;
@@ -40,6 +44,7 @@ class SubPage extends StatelessWidget {
     ),
     footer: footer,
     child: ListView(
+      controller: scrollController,
       padding: const EdgeInsets.fromLTRB(4, 8, 4, 32),
       children: children,
     ),

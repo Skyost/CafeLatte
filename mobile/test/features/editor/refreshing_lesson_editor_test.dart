@@ -13,7 +13,7 @@ void main() {
   setUpAll(prepareLocalApp);
 
   for (final bool typing in [false, true]) {
-    testWidgets('a delayed journal read opens the cached lesson and preserves typing ($typing)', (tester) async {
+    testWidgets('a delayed journal read preserves the reading position and any active draft (typing: $typing)', (tester) async {
       final workspace = LocalTestWorkspace();
       await pumpLocalApp(tester, workspace);
       final read = Completer<LessonObservation>();
@@ -37,13 +37,21 @@ void main() {
       Finder title(String text) => find.byWidgetPredicate((w) => w is EditableText && w.controller.text == text);
       final Finder localTitle = title('Cercles');
       expect(localTitle, findsOneWidget);
+      final Finder list = find.descendant(of: find.byType(EntryEditor), matching: find.byType(ListView)).first;
+      double offset() => tester.state<ScrollableState>(find.descendant(of: list, matching: find.byType(Scrollable)).first).position.pixels;
       if (typing) {
         await tester.ensureVisible(localTitle);
         await tester.enterText(localTitle, 'Mon brouillon');
-        await tester.pump();
+        await tester.pumpAndSettle();
+      } else {
+        await tester.drag(list, const Offset(0, -250));
+        await tester.pumpAndSettle();
       }
+      final double before = offset();
+      expect(before, greaterThan(0));
       read.complete((entry: lesson(2, 'Triangles'), notice: null, portal: null));
       await tester.pumpAndSettle();
+      expect(offset(), closeTo(before, 1));
       expect(title(typing ? 'Mon brouillon' : 'Triangles'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

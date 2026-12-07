@@ -3,11 +3,12 @@ import type Quill from 'quill'
 import 'quill/dist/quill.snow.css'
 import { documentText, type TextOp } from '#shared/lesson-document'
 
-const props = withDefaults(defineProps<{ initial: TextOp[], readOnly?: boolean, label?: string }>(), { label: 'Contenu de la séance' })
+const props = withDefaults(defineProps<{ initial: TextOp[], revision?: number, readOnly?: boolean, label?: string }>(), { label: 'Contenu de la séance' })
 const emit = defineEmits<{ change: [string, TextOp[]] }>()
 const host = ref<HTMLElement>(),
   bar = ref<HTMLElement>()
 let editor: Quill | undefined
+let refreshDocument: (() => void) | undefined
 onMounted(async () => {
   const { default: Quill, Delta } = await import('quill')
   if (!host.value) return
@@ -23,6 +24,11 @@ onMounted(async () => {
     button.setAttribute('aria-label', button.getAttribute('title')!)
   }
   editor.setContents(new Delta(props.initial), 'silent')
+  refreshDocument = () => {
+    const change = editor!.getContents().diff(new Delta(props.initial))
+    if (change.length()) editor!.updateContents(change, 'silent')
+    editor!.history.clear()
+  }
   editor.root.setAttribute('role', 'textbox')
   editor.root.setAttribute('aria-label', props.label)
   editor.root.setAttribute('aria-readonly', String(Boolean(props.readOnly)))
@@ -32,6 +38,7 @@ onMounted(async () => {
     emit('change', documentText(ops), ops)
   })
 })
+watch(() => props.revision, () => refreshDocument?.())
 watch(() => props.label, label => editor?.root.setAttribute('aria-label', label))
 onBeforeUnmount(() => {
   editor?.off('text-change')

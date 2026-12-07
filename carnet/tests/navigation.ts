@@ -2286,6 +2286,64 @@ test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conser
   assert.deepEqual(saved?.attachments.map(f => f.label), [file.label, 'Simulation'])
 })
 
+for (const openReminder of [false, true]) {
+  test('la relecture PRONOTE conserve la position dans la séance ' + (openReminder ? 'avec un champ actif' : 'pendant la lecture'), async (t) => {
+    const browser = await chromium.launch({ channel: 'chromium' })
+    t.after(() => browser.close())
+    const page = await browser.newPage({ viewport: { width: 1000, height: 640 } })
+    const record = {
+      id: 'scroll-lesson', revision: 1, deleted: false,
+      data: { kind: 'lesson', title: 'Mathématiques', schoolId: 'college', start: new Date().toISOString(), content: 'Avant' }
+    }
+    const fresh = { ...record, revision: 2, data: { ...record.data, content: 'Après', lessonTitle: 'Triangles' } }
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(new URL('/api/**', origin).href, async (route) => {
+      const request = route.request(), path = new URL(request.url()).pathname
+      if (path.endsWith('/integrations/teacher') && request.method() === 'POST' && request.postDataJSON().action === 'read') {
+        await gate
+        return route.fulfill({ json: { fields: {}, item: fresh } })
+      }
+      const responses: Record<string, unknown> = {
+        '/api/auth/me': { email: 'demo@example.invalid' },
+        '/api/items': { items: [record] },
+        '/api/instance': { offer: { mode: 'free' } },
+        '/api/integrations/teacher': { schools: [] }
+      }
+      await route.fulfill({ json: responses[path] ?? {} })
+    })
+    await page.goto(origin + '/carnet')
+    const lesson = page.getByRole('button', { name: /Mathématiques/ }).first()
+    await lesson.click()
+    const dialog = page.getByRole('dialog')
+    const text = dialog.getByRole('textbox', { name: 'Contenu de la séance' })
+    assert.equal(await text.innerText(), 'Avant')
+    const disclosure = dialog.getByText('Rappel et affichage', { exact: true })
+    const reminder = dialog.getByLabel('Rappel sur le téléphone')
+    if (openReminder) {
+      await disclosure.click()
+      await reminder.focus()
+    }
+    else await disclosure.scrollIntoViewIfNeeded()
+    const scroll = () => dialog.locator('.entry-form').evaluate(form => form.parentElement!.scrollTop)
+    const before = await scroll()
+    assert.ok(before > 100)
+    release()
+    await page.waitForFunction(() => document.querySelector('.ql-editor')?.textContent === 'Après')
+    assert.ok(Math.abs(await scroll() - before) <= 1, 'La fiche doit rester à la même position.')
+    assert.equal(await reminder.isVisible(), openReminder)
+    if (openReminder) assert.equal(await reminder.evaluate(el => el === document.activeElement), true)
+    assert.equal(await dialog.getByLabel('Titre de la séance').inputValue(), 'Triangles')
+    assert.equal(await dialog.getByRole('button', { name: 'Abandonner le brouillon' }).count(), 0)
+    await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
+    await lesson.click()
+    await text.waitFor()
+    assert.equal(await scroll(), 0)
+  })
+}
+
 test('une relecture différée ouvre immédiatement la fiche et préserve le brouillon', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

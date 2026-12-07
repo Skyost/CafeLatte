@@ -2,14 +2,14 @@
 import { type LessonLibrary, type LibraryEdit, updateDraftReferences } from '#shared/document-library'
 import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
 import type { JournalBlock } from '#shared/journal-blocks'
-import { documentFor, documentText, type LessonAttachment, plainDocument, type TextOp } from '#shared/lesson-document'
+import { documentFor, documentText, plainDocument, type TextOp } from '#shared/lesson-document'
 import { archiveFiles } from '#shared/notebook-archive'
 import { clearEventClipboard, copiedEvent, copyEvent, currentEventCopy } from '~/utils/event-clipboard'
 import { eventContent, type EventClipboardAction } from '~/utils/event-content'
 import { clearDraftFiles, copiedDraftFiles, pasteDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
 import { hasPronoteTimetable, timetableNotice } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
-import { commonLessonCategories, lessonCategoryKey, type LessonCategory } from '#shared/lesson-categories'
+import { commonLessonCategories, lessonCategoryKey } from '#shared/lesson-categories'
 import { assignmentsOf, homeworkText } from '#shared/assignments'
 import Button from 'openvue/button'
 import InputText from 'openvue/inputtext'
@@ -21,7 +21,7 @@ import { holidayAt } from '#shared/school-holidays'
 
 const props = defineProps<{
   item?: PlannerItem
-  kind: ItemData['kind']
+  initialKind: ItemData['kind']
   day: Date
   /** Entry to copy into a new one, without its school links or identifiers. */
   template?: ItemData
@@ -38,61 +38,95 @@ const props = defineProps<{
 const emit = defineEmits<{ review: [resume?: 'save' | 'publish'], close: [], saved: [string], exchange: [string], deleted: [string], duplicate: [ItemData] }>()
 const { notebookSession, save, saveMany, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
-const original = JSON.parse(JSON.stringify(props.item?.data ?? (props.template ? copyOfEntry(props.template) : {})))
-const linkedTimetable = hasPronoteTimetable(original)
-const schoolUrl = URL.canParse(original.schoolPortal) ? new URL(original.schoolPortal) : null
-const school = schoolUrl?.protocol === 'https:' && !schoolUrl.username && !schoolUrl.password ? schoolUrl : null
+const original = computed<Partial<ItemData>>(() => {
+  const data = props.item?.data ?? (props.template ? copyOfEntry(props.template) : {})
+  return JSON.parse(JSON.stringify(data))
+})
+const linkedTimetable = computed(() => hasPronoteTimetable(original.value))
+const school = computed(() => {
+  const portal = original.value.schoolPortal
+  const url = portal && URL.canParse(portal) ? new URL(portal) : null
+  return url?.protocol === 'https:' && !url.username && !url.password ? url : null
+})
 const classes = computed(() => [...new Set(items.value.flatMap(({ data }) =>
-  data.group && (!original.schoolId || data.schoolId === original.schoolId) ? [data.group] : []
+  data.group && (!original.value.schoolId || data.schoolId === original.value.schoolId) ? [data.group] : []
 ))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })))
 const classList = useId()
-const kind = ref<ItemData['kind']>(props.item?.data.kind ?? props.kind)
+
+/** Initialize the editable fields from a detached snapshot, both on opening and on a clean refresh. */
+function entryFields(data: Partial<ItemData>) {
+  const kind = data.kind ?? props.initialKind
+  const scheduled = ['lesson', 'meeting', 'council'].includes(kind)
+  const initialStart = new Date(props.day)
+  initialStart.setHours(8, 0, 0, 0)
+  return {
+    kind,
+    title: data.title ?? '',
+    group: data.group ?? '',
+    location: data.location ?? '',
+    start: data.start ? localInput(data.start) : scheduled ? localInput(initialStart) : '',
+    end: data.end ? localInput(data.end) : scheduled ? localInput(new Date(initialStart.getTime() + 3600000)) : '',
+    primaryId: data.contentId,
+    primaryCategory: data.plannedCategory,
+    lessonTitle: data.lessonTitle ?? '',
+    content: data.content ?? '',
+    contentOps: documentFor(data),
+    attachments: data.attachments ?? [],
+    todos: data.todos ?? [],
+    hidden: data.hidden === true,
+    reminder: data.reminderMinutes ?? undefined,
+    assignments: assignmentsOf(data).map(row => ({ ...row, attachments: row.attachments || [] }))
+  }
+}
+const fields = reactive(entryFields(original.value))
+const {
+  kind, title, group, location, start, end, primaryId, primaryCategory, lessonTitle, content, contentOps,
+  attachments, todos, hidden, reminder, assignments
+} = toRefs(fields)
 // A recovered council draft selects the same option as a newly created event.
 const formKind = computed(() => kind.value === 'council' ? 'meeting' : kind.value)
-const title = ref<string>(original.title ?? '')
-const group = ref<string>(original.group ?? '')
-const location = ref<string>(original.location ?? '')
-const primaryId = ref<string | undefined>(original.contentId)
 const editorVersion = ref(0)
-const content = ref<string>(original.content ?? '')
-const lessonTitle = ref<string>(original.lessonTitle || '')
-const readOnlyJournal = journalIsReadOnly(original.journalAccess)
+const readOnlyJournal = computed(() => journalIsReadOnly(original.value.journalAccess))
 // Saving first, then sending the journal is only possible for a lesson linked to a school and stored in the account.
-const canPublish = computed(() => !!props.item?.data.schoolId && kind.value === 'lesson' && mode.value === 'account' && !readOnlyJournal)
-const observedCategories: LessonCategory[] = original.lessonCategories || []
-const categoryDrafts = reactive(new Map(Object.entries<string>(original.categoryDrafts || {})))
-const categoryOptions = [...new Set<string>([
-  ...(original.categoryOptions?.length ? original.categoryOptions : commonLessonCategories),
-  ...observedCategories.map(b => b.name).filter(name => name !== 'Aucune')
-])]
-const contentOps = ref<TextOp[]>(documentFor(original))
-const attachments = ref<LessonAttachment[]>(structuredClone(original.attachments || []))
-const primaryCategory = ref<string | undefined>(original.plannedCategory)
+const canPublish = computed(() => !!props.item?.data.schoolId && kind.value === 'lesson' && mode.value === 'account' && !readOnlyJournal.value)
+const observedCategories = computed(() => original.value.lessonCategories ?? [])
+const categoryDrafts = reactive(new Map(Object.entries(original.value.categoryDrafts || {})))
+const categoryOptions = computed(() => [...new Set<string>([
+  ...(original.value.categoryOptions?.length ? original.value.categoryOptions : commonLessonCategories),
+  ...observedCategories.value.map(b => b.name).filter(name => name !== 'Aucune')
+])])
 const primaryBlock = reactive({ id: primaryId, title: lessonTitle, ops: contentOps, attachments, plannedCategory: primaryCategory })
 type BlockRow = { key: string, block: JournalBlock, legacyKey?: string }
 // Calendar imports can have a single combined body and several observed PRONOTE types.
-const combinedBody = !original.nativeJournalRead && !original.additionalContents && !original.contentId && !original.plannedCategory
+const combinedBody = computed(() => !original.value.nativeJournalRead && !original.value.additionalContents && !original.value.contentId && !original.value.plannedCategory)
 /** Match an older block without a provider ID to its observed type. */
 function legacyKey(block: JournalBlock, index: number) {
-  if (block.id || block.plannedCategory || original.nativeJournalRead) return
-  const category = observedCategories[index]
-  if (category && (category.title === block.title || (combinedBody && index === 0))) return category.key
+  if (block.id || block.plannedCategory || original.value.nativeJournalRead) return
+  const category = observedCategories.value[index]
+  if (category && (category.title === block.title || (combinedBody.value && index === 0))) return category.key
 }
 const primaryLegacyKey = ref(legacyKey(primaryBlock, 0))
-const extraBlocks = ref<BlockRow[]>((original.additionalContents || []).map((block: JournalBlock, i: number) => ({
-  key: crypto.randomUUID(), block, legacyKey: legacyKey(block, i + 1)
-})))
+function blockRows(blocks: JournalBlock[], previous: BlockRow[] = []): BlockRow[] {
+  return blocks.map((block, i) => {
+    const row = previous[i]
+    return {
+      key: row && (!row.block.id || row.block.id === block.id) ? row.key : crypto.randomUUID(),
+      block, legacyKey: legacyKey(block, i + 1)
+    }
+  })
+}
+const extraBlocks = ref(blockRows(original.value.additionalContents || []))
 const contentRows = computed(() => [
   { key: 'primary', block: primaryBlock, legacyKey: primaryLegacyKey.value }, ...extraBlocks.value
 ].map((row, i) => {
   const key = row.block.id ? lessonCategoryKey(row.block.id) : row.legacyKey
-  const combined = combinedBody && i === 0 && key === observedCategories[0]?.key && observedCategories.length > 1
-  const keys = combined ? observedCategories.map(b => b.key) : [key]
+  const combined = combinedBody.value && i === 0 && key === observedCategories.value[0]?.key && observedCategories.value.length > 1
+  const keys = combined ? observedCategories.value.map(b => b.key) : [key]
   const categories = keys.map((categoryKey, j) => {
-    const matches = categoryKey ? observedCategories.filter(b => b.key === categoryKey) : []
+    const matches = categoryKey ? observedCategories.value.filter(b => b.key === categoryKey) : []
     const name = matches[0]?.name || ''
-    const legacy = i === 0 && observedCategories.length <= 1 ? categoryDrafts.get('single') : undefined
-    const selected = readOnlyJournal ? name : (categoryKey && categoryDrafts.get(categoryKey)) || row.block.plannedCategory || legacy || name
+    const legacy = i === 0 && observedCategories.value.length <= 1 ? categoryDrafts.get('single') : undefined
+    const selected = readOnlyJournal.value ? name : (categoryKey && categoryDrafts.get(categoryKey)) || row.block.plannedCategory || legacy || name
     const label = combined
       ? 'Type du contenu ' + (j + 1) + (matches[0]?.title ? ' · ' + matches[0].title : '')
       : extraBlocks.value.length ? 'Type du contenu ' + (i + 1) : 'Type de contenu'
@@ -103,7 +137,7 @@ const contentRows = computed(() => [
 /** Store a type against its existing provider key or alongside a new block. */
 function setCategory(index: number, category: { key?: string, name: string }, event: Event) {
   const value = (event.target as HTMLSelectElement).value
-  if ((index === 0 && observedCategories.length <= 1) || categoryDrafts.get('single') === value) categoryDrafts.delete('single')
+  if ((index === 0 && observedCategories.value.length <= 1) || categoryDrafts.get('single') === value) categoryDrafts.delete('single')
   if (category.key) {
     if (!value || value === category.name) categoryDrafts.delete(category.key)
     else categoryDrafts.set(category.key, value)
@@ -139,7 +173,6 @@ function removeBlock(index: number) {
   attachments.value = next.block.attachments
   editorVersion.value++
 }
-const hidden = ref(original.hidden === true)
 const hiddenByRule = computed(() => items.value.find(row => row.id === props.item?.id)?.hiddenByRule === true)
 const pendingRule = ref<boolean>()
 async function changeVisibilityRule(event: Event) {
@@ -168,23 +201,8 @@ function setContent(text: string, ops: TextOp[]) {
   content.value = text
   contentOps.value = ops
 }
-const assignments = ref(assignmentsOf(original).map(row => ({ ...row, attachments: row.attachments || [] })))
-const todos = ref<NonNullable<ItemData['todos']>>(original.todos ?? [])
 const todoInput = ref('')
 const scheduled = computed(() => ['lesson', 'meeting', 'council'].includes(kind.value))
-const initialStart = new Date(props.day)
-initialStart.setHours(8, 0, 0, 0)
-const start = ref(
-  original.start ? localInput(original.start) : scheduled.value ? localInput(initialStart) : ''
-)
-const end = ref(
-  original.end
-    ? localInput(original.end)
-    : scheduled.value
-      ? localInput(new Date(initialStart.getTime() + 3600000))
-      : ''
-)
-const reminder = ref<number | undefined>(original.reminderMinutes)
 // Weeks between two repeated occurrences. 0 creates a single entry.
 const repeatEvery = ref(0)
 const repeatUntil = ref(defaultRepeatEnd(props.day))
@@ -207,7 +225,7 @@ const repeats = computed(() => repeatBase.value && avoidHolidays.value && clashe
 const working = ref(false)
 const message = ref('')
 const owner = mode.value === 'account' ? email.value : 'local'
-const creationSlot = (props.kind === 'note' || props.kind === 'task' ? props.kind : props.kind + ':' + localInput(props.day).slice(0, 10))
+const creationSlot = (props.initialKind === 'note' || props.initialKind === 'task' ? props.initialKind : props.initialKind + ':' + localInput(props.day).slice(0, 10))
   + (props.template ? ':copy' : '')
 const draftKey = entryDraftPrefix(owner) + (props.item?.id || creationSlot)
 const draft = useEntryDraft(draftKey, reactive({
@@ -227,9 +245,19 @@ const draft = useEntryDraft(draftKey, reactive({
   }),
   blocks: computed({
     get: () => extraBlocks.value.map(entry => entry.block),
-    set: (blocks: JournalBlock[]) => { extraBlocks.value = blocks.map((block, i) => ({ key: crypto.randomUUID(), block, legacyKey: legacyKey(block, i + 1) })) }
+    set: (blocks: JournalBlock[]) => { extraBlocks.value = blockRows(blocks) }
   })
 }), props.item?.id, () => mode.value === 'local' ? owner === 'local' : mode.value === 'account' && email.value === owner, props.transferredDraft)
+// The parent only supplies a newer item in place while this form has no pending edits.
+watch(() => props.item, () => {
+  const data = original.value
+  Object.assign(fields, entryFields(data))
+  categoryDrafts.clear()
+  for (const [key, name] of Object.entries(data.categoryDrafts ?? {})) categoryDrafts.set(key, name)
+  primaryLegacyKey.value = legacyKey(primaryBlock, 0)
+  extraBlocks.value = blockRows(data.additionalContents ?? [], extraBlocks.value)
+  draft.resetBaseline()
+})
 // Keep an active editor and its file operations mounted when a newer revision arrives.
 const composing = ref(false)
 defineExpose({
@@ -285,7 +313,7 @@ async function copyContent() {
   })
   const entry = {
     kind: kind.value,
-    schoolId: original.schoolId,
+    schoolId: original.value.schoolId,
     plannedCategory: blocks[0]?.plannedCategory,
     title: title.value,
     lessonTitle: kind.value === 'lesson' ? lessonTitle.value : '',
@@ -327,7 +355,7 @@ async function copyContent() {
 
 /** Apply a copy to the open draft. Publishing remains an explicit teacher action. */
 async function pasteContent(replace = false) {
-  if (!copiedEvent.value || clipboardDisabled.value || (kind.value === 'lesson' && readOnlyJournal)) return
+  if (!copiedEvent.value || clipboardDisabled.value || (kind.value === 'lesson' && readOnlyJournal.value)) return
   trackTransfer(true)
   try {
     const { check } = notebookSession()
@@ -337,7 +365,7 @@ async function pasteContent(replace = false) {
     const snapshot = structuredClone(clip.content)
     if (kind.value === 'lesson') {
       const documents = [...snapshot.blocks, ...snapshot.assignments].flatMap(part => part.attachments || [])
-      if (snapshot.schoolId !== original.schoolId) {
+      if (snapshot.schoolId !== original.value.schoolId) {
         if (documents.some(file => file.providerName)) throw new Error('Collez ces documents PRONOTE dans une séance du même établissement.')
         for (const link of documents) delete link.libraryId
       }
@@ -423,7 +451,7 @@ const lastLesson = computed(() => {
       i =>
         !i.deleted && !i.data.hidden && !i.hiddenByRule
         && i.id !== props.item?.id
-        && i.data.schoolId === original.schoolId
+        && i.data.schoolId === original.value.schoolId
         && i.data.kind === 'lesson'
         && i.data.group?.trim().toLocaleLowerCase() === group.value.trim().toLocaleLowerCase()
         && i.data.start
@@ -457,7 +485,7 @@ async function persist(deleting = false, exchange = false) {
     return
   }
   if (
-    !deleting && !linkedTimetable
+    !deleting && !linkedTimetable.value
     && scheduled.value
     && (!start.value || !end.value || Date.parse(end.value) <= Date.parse(start.value))
   ) {
@@ -474,19 +502,19 @@ async function persist(deleting = false, exchange = false) {
     if (deleting && props.item) await remove(props.item.id, props.item.revision)
     else {
       const data: ItemData = {
-        ...original,
+        ...original.value,
         kind: kind.value,
-        title: linkedTimetable ? original.title : title.value.trim()
+        title: linkedTimetable.value ? original.value.title ?? '' : title.value.trim()
       }
       if (scheduled.value || kind.value === 'task') {
-        if (!linkedTimetable) {
+        if (!linkedTimetable.value) {
           data.start = start.value ? new Date(start.value).toISOString() : undefined
           data.end = scheduled.value ? new Date(end.value).toISOString() : undefined
         }
         data.reminderMinutes = data.start ? reminder.value : undefined
       }
       if (scheduled.value) {
-        if (!linkedTimetable) {
+        if (!linkedTimetable.value) {
           data.group = group.value.trim()
           data.location = location.value.trim()
         }
@@ -494,7 +522,7 @@ async function persist(deleting = false, exchange = false) {
       }
       if (kind.value === 'lesson') data.hidden = hidden.value
       else data.content = content.value.trim()
-      if (kind.value === 'lesson' && !readOnlyJournal) {
+      if (kind.value === 'lesson' && !readOnlyJournal.value) {
         data.contentId = primaryId.value
         data.plannedCategory = primaryCategory.value
         data.content = content.value
@@ -502,7 +530,7 @@ async function persist(deleting = false, exchange = false) {
         data.categoryDrafts = Object.fromEntries(categoryDrafts)
         data.lessonTitle = lessonTitle.value.trim()
         data.attachments = attachments.value
-        if (original.additionalContents || extraBlocks.value.length) data.additionalContents = extraBlocks.value.map(b => b.block)
+        if (original.value.additionalContents || extraBlocks.value.length) data.additionalContents = extraBlocks.value.map(b => b.block)
         data.assignments = assignments.value
           .map(row => ({ ...row, text: row.text.trim() }))
           .filter(row => row.text || row.attachments.length)
@@ -870,10 +898,11 @@ async function persist(deleting = false, exchange = false) {
             </label>
           </div>
           <LessonContentEditor
-            :key="i === 0 ? editorVersion : row.key"
+            :key="readOnlyJournal ? 'locked' : i === 0 ? editorVersion : row.key"
             :label="extraBlocks.length ? 'Texte du contenu ' + (i + 1) : 'Contenu de la séance'"
             :read-only="readOnlyJournal"
             :initial="row.block.ops"
+            :revision="item?.revision"
             @change="(text, ops) => setBlockText(i, text, ops)"
           />
           <LessonAttachments
@@ -957,6 +986,7 @@ async function persist(deleting = false, exchange = false) {
         <div class="event-fields">
           <ReminderField
             v-if="start"
+            :key="original.reminderMinutes ?? 'none'"
             v-model="reminder"
           />
           <label

@@ -15,7 +15,7 @@ export interface EntryDraftSnapshot {
  */
 export function useEntryDraft<T extends Record<string, unknown>>(key: string, form: T, itemId: string | undefined, isCurrent: () => boolean, transferred?: EntryDraftSnapshot) {
   type Changes = EntryDraftSnapshot['changes']
-  const baseline = JSON.parse(JSON.stringify(form))
+  const baseline = shallowRef(JSON.parse(JSON.stringify(form)))
   const restored = ref(false), unavailable = ref(false), conflicting = ref(false)
   let pending: Changes = {}
   let id = itemId || crypto.randomUUID()
@@ -31,15 +31,20 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
       id = stored.id
       pending = stored.changes
       conflicting.value = Object.entries(pending).some(([field, { before, after }]) =>
-        JSON.stringify(baseline[field]) !== JSON.stringify(before) && JSON.stringify(baseline[field]) !== JSON.stringify(after))
+        JSON.stringify(baseline.value[field]) !== JSON.stringify(before) && JSON.stringify(baseline.value[field]) !== JSON.stringify(after))
       if (!conflicting.value) apply(pending)
       restored.value = true
     }
   }
   catch { unavailable.value = true }
   const changes = computed(() => Object.fromEntries(Object.entries(form)
-    .filter(([field, value]) => JSON.stringify(baseline[field]) !== JSON.stringify(value))
-    .map(([field, value]) => [field, { before: baseline[field], after: value }])))
+    .filter(([field, value]) => JSON.stringify(baseline.value[field]) !== JSON.stringify(value))
+    .map(([field, value]) => [field, { before: baseline.value[field], after: value }])))
+  /** Treat the clean fields just received from the server as the basis for future edits. */
+  function resetBaseline() {
+    baseline.value = JSON.parse(JSON.stringify(form))
+    restored.value = false
+  }
   const dirty = computed(() => conflicting.value || Object.keys(changes.value).length > 0)
   function clearStored() {
     const previous = localStorage.getItem(key)
@@ -90,5 +95,5 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
   function snapshot(): EntryDraftSnapshot {
     return { id, changes: JSON.parse(JSON.stringify(conflicting.value ? pending : changes.value)) }
   }
-  return { id, restored, unavailable, conflicting, dirty, resolve, finish, guard, snapshot }
+  return { id, restored, unavailable, conflicting, dirty, resolve, finish, guard, snapshot, resetBaseline }
 }

@@ -94,6 +94,8 @@ class RefreshingLessonEditor extends StatefulWidget {
 }
 
 class _RefreshingLessonEditorState extends State<RefreshingLessonEditor> {
+  /// Carry the reading position between successive revisions of this open lesson.
+  final TrackingScrollController _scroll = TrackingScrollController(keepScrollOffset: false);
   GlobalKey<_EntryEditorState> form = GlobalKey<_EntryEditorState>();
   late Entry displayed = widget.entry;
   LessonObservation? observation;
@@ -116,8 +118,15 @@ class _RefreshingLessonEditorState extends State<RefreshingLessonEditor> {
   }
 
   @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => EntryEditor(
     key: form,
+    scrollController: _scroll,
     entry: displayed,
     initialKind: displayed.kind,
     day: widget.day,
@@ -133,6 +142,7 @@ class EntryEditor extends ConsumerStatefulWidget {
   const EntryEditor({
     super.key,
     this.entry,
+    this.scrollController,
     this.reconnectPortal,
     this.notice,
     this.reconcileRead = false,
@@ -154,6 +164,9 @@ class EntryEditor extends ConsumerStatefulWidget {
 
   /// Entry being edited, or null for a new one.
   final Entry? entry;
+
+  /// Reading position shared by the cached and refreshed versions of an open lesson.
+  final ScrollController? scrollController;
 
   /// Entry copied into a new one, without its school links or identifiers.
   final Json? template;
@@ -632,6 +645,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       ),
     );
     return SubPage(
+      scrollController: widget.scrollController,
       title: widget.entry == null ? (widget.template == null ? translations.editor.newEntry : translations.editor.copy) : kinds[kind]!,
       actions: [
         if (widget.entry != null && !linkedTimetable && kind != 'board')
