@@ -187,5 +187,17 @@ ALTER TABLE journal_links ADD COLUMN native_pending INTEGER NOT NULL DEFAULT 0;
 ` },
   { name: '0017_journal_references.sql', sql: `-- Recheck existing conflicts once against their cached provider observation.
 UPDATE journal_links SET checked_revision=0 WHERE conflict=1 AND native_base IS NOT NULL AND native_observed IS NOT NULL;
+` },
+  { name: '0018_file_storage.sql', sql: `-- Attachments move to object storage. No deployment holds uploaded files yet.
+DROP TABLE lesson_file_parts;
+CREATE TABLE lesson_files (
+  email TEXT NOT NULL, file_id TEXT NOT NULL, object_key TEXT NOT NULL UNIQUE, size INTEGER NOT NULL,
+  created INTEGER NOT NULL, PRIMARY KEY(email,file_id)
+);
+CREATE INDEX lesson_files_created ON lesson_files(created);
+-- Only one sign-in at a time may rotate a PRONOTE device token, which stays valid only once replaced.
+CREATE TABLE teacher_device_leases (
+  email TEXT NOT NULL, portal TEXT NOT NULL, nonce TEXT NOT NULL, expires INTEGER NOT NULL, PRIMARY KEY(email,portal)
+);
 ` }
 ] as const

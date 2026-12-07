@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
@@ -141,7 +142,7 @@ for (const paid of [false, true])
           assert.equal((await api('auth/me', 'GET', undefined, { Cookie: 'cafe_session=' + token })).status, 401)
           assert.equal((await api('items', 'GET', undefined, { Authorization: 'Bearer ' + token })).status, 401)
           const cron = { Authorization: 'Bearer ' + 'test-clock-'.repeat(5) }
-          assert.deepEqual(await (await api('maintenance/calendar', 'POST', {}, cron)).json(), { processed: 0 })
+          assert.deepEqual(await (await api('maintenance/calendar', 'POST', {}, cron)).json(), { processed: 0, failed: 0 })
           assert.equal(db.prepare('SELECT 1 FROM calendar_attempts WHERE email=?').get(email), undefined)
         }
         finally { db.close() }
@@ -284,6 +285,9 @@ for (const paid of [false, true])
         assert.equal((await (await api('files', 'POST', { bytes }, teacher)).json()).id, id)
         assert.equal((await (await api('files/' + id, 'GET', undefined, teacher)).json()).bytes, bytes)
         assert.equal((await api('files/' + id, 'GET', undefined, second)).status, 404)
+        // Attachments live beside the database, outside of its rows.
+        const stored = readdirSync(join(dir, 'files'), { recursive: true }).map(String)
+        assert.equal(stored.filter(path => path.includes(id + '/') && !path.endsWith('.tmp')).length, 1)
         const fileItem = 'items/' + randomUUID()
         const draft = {
           baseRevision: 0,
@@ -320,7 +324,7 @@ for (const paid of [false, true])
       assert.deepEqual((await delta(initial.cursor)).items, [])
       assert.equal((await api('maintenance/calendar', 'POST', {}, teacher)).status, 403)
       const cron = { Authorization: 'Bearer ' + 'test-clock-'.repeat(5) }
-      assert.deepEqual(await (await api('maintenance/calendar', 'POST', {}, cron)).json(), { processed: 0 })
+      assert.deepEqual(await (await api('maintenance/calendar', 'POST', {}, cron)).json(), { processed: 0, failed: 0 })
       assert.equal(
         (await api(path, 'PUT', { ...create, baseRevision: 1, deleted: true }, teacher)).status,
         200

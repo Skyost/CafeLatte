@@ -1,4 +1,4 @@
-import type { H3Event } from 'h3'
+import { type H3Event, isError } from 'h3'
 import type { Database } from './platform-types'
 
 interface CalendarSource {
@@ -41,7 +41,7 @@ export async function refreshNextCalendar(event: H3Event, db: Database, interval
     AND (? OR s.email IN (SELECT value FROM json_each(?)))
     ORDER BY max(s.last_refresh,coalesce(a.attempted,0)),s.email,scope LIMIT 1`,
   cutoff, Number(!allowedEmails.length), JSON.stringify(allowedEmails))
-  if (!candidate) return { processed: 0 }
+  if (!candidate) return { processed: 0, idle: true }
   const { email, scope } = candidate
   const claimed = await db.rows(`INSERT INTO calendar_attempts(email,scope,attempted) VALUES(?,?,?)
     ON CONFLICT(email,scope) DO UPDATE SET attempted=excluded.attempted WHERE attempted<=? RETURNING attempted`,
@@ -52,4 +52,30 @@ export async function refreshNextCalendar(event: H3Event, db: Database, interval
     if (!source || source.last_refresh > cutoff || !(await subscription(event, email)).active) return { processed: 0 }
     return { processed: 1, changed: await refreshCalendar(event, db, email, source) }
   })
+}
+
+/**
+ * Refresh due calendars until none remain, the batch is full or the time budget runs out. A few run at once.
+ * A failing calendar waits for its next interval. A rate limit stops the batch, since PRONOTE throttles the server.
+ */
+export async function refreshDueCalendars(event: H3Event, db: Database, interval: number, { limit = 24, budgetMs = 45_000, parallel = 3 } = {}) {
+  const deadline = Date.now() + budgetMs
+  let processed = 0, failed = 0, started = 0, stop = false
+  async function worker() {
+    while (!stop && started < limit && Date.now() < deadline) {
+      started++
+      try {
+        const result = await refreshNextCalendar(event, db, interval)
+        if ('idle' in result) stop = true
+        processed += result.processed
+      }
+      catch (error) {
+        failed++
+        if (isError(error) && error.statusCode === 429) stop = true
+        else if (import.meta.dev) console.warn('[calendrier] Actualisation impossible :', error)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: parallel }, worker))
+  return { processed, failed }
 }

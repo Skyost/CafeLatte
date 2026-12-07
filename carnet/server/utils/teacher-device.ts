@@ -75,44 +75,83 @@ const sessions = createSessionCache<{ sdk: Pawnote, session: SessionHandle }>({
   limit: 200
 })
 
+/**
+ * PRONOTE accepts concurrent sign-ins with one device token but keeps only the token issued last.
+ * Serialize rotations per account and portal across servers, and always start from the stored token.
+ */
+async function deviceLease<T>(db: Database, email: string, portal: string, work: () => Promise<T>) {
+  const nonce = crypto.randomUUID(), deadline = Date.now() + 20_000
+  for (;;) {
+    const now = Date.now()
+    const lease = await db.rows(
+      `INSERT INTO teacher_device_leases VALUES(?,?,?,?) ON CONFLICT(email,portal)
+      DO UPDATE SET nonce=excluded.nonce,expires=excluded.expires WHERE expires<=? RETURNING nonce`,
+      email, portal, nonce, now + 60_000, now
+    )
+    if (lease.length) break
+    if (now >= deadline) problem(503, 'La connexion à PRONOTE est déjà en cours. Réessayez dans un instant.')
+    await new Promise(resolve => setTimeout(resolve, 250))
+  }
+  try {
+    return await work()
+  }
+  finally {
+    await db.run('DELETE FROM teacher_device_leases WHERE email=? AND portal=? AND nonce=?', email, portal, nonce)
+  }
+}
+
 async function resumeTeacherDevice(event: H3Event, db: Database, email: string, school: DeviceSchool) {
   const key = deviceStorageOwner(email, school.portal)
-  const credentials: DeviceCredentials = JSON.parse(await unseal(event, 'prof-device', key, school.device!))
-  const { sdk, session } = await pronoteClient(school.portal)
-  let refresh: RefreshInformation
-  try {
-    refresh = await sdk.loginToken(session, { ...credentials.refresh, deviceUUID: credentials.deviceUUID })
-  }
-  catch (error) {
-    propagateRateLimit(error, sdk)
-    if (error instanceof sdk.BadCredentialsError || error instanceof sdk.SecurityError)
-      throw createError({
-        statusCode: 409,
-        data: {
-          code: 'teacher_login_required',
-          portal: school.portal,
-          message: 'PRONOTE demande de renouveler la liaison de cet établissement.'
-        }
-      })
-    problem(502, 'La session de lecture PRONOTE est temporairement indisponible.')
-  }
-  if (
-    refresh.kind !== 8
-    || !refresh.token
-    || !refresh.username || refresh.username !== credentials.refresh.username
-  )
-    problem(409, 'PRONOTE n’a pas confirmé le compte associé.')
-  const sealed = await seal(event, 'prof-device', key, JSON.stringify({ ...credentials, refresh }))
-  const stored = await db.rows(
-    'UPDATE teacher_links SET device=?,native_id=? WHERE email=? AND portal=? AND device=? RETURNING device',
-    sealed,
-    await sign(event, 'prof-login:' + JSON.stringify([school.portal, refresh.username])),
-    email,
-    school.portal,
-    school.device
-  )
-  // Cache only the session matching the stored credentials. A concurrent rotation wins.
-  return { sdk, session, device: stored.length ? sealed : undefined }
+  return deviceLease(db, email, school.portal, async () => {
+    // Another server may have rotated the token while this request waited.
+    const [link] = await db.rows<{ device: string | null }>('SELECT device FROM teacher_links WHERE email=? AND portal=?', email, school.portal)
+    if (!link?.device) throw createError({
+      statusCode: 409,
+      data: {
+        code: 'teacher_login_required',
+        portal: school.portal,
+        message: 'PRONOTE demande de renouveler la liaison de cet établissement.'
+      }
+    })
+    const current = link.device
+    const credentials: DeviceCredentials = JSON.parse(await unseal(event, 'prof-device', key, current))
+    const { sdk, session } = await pronoteClient(school.portal)
+    let refresh: RefreshInformation
+    try {
+      refresh = await sdk.loginToken(session, { ...credentials.refresh, deviceUUID: credentials.deviceUUID })
+    }
+    catch (error) {
+      propagateRateLimit(error, sdk)
+      if (error instanceof sdk.BadCredentialsError || error instanceof sdk.SecurityError)
+        throw createError({
+          statusCode: 409,
+          data: {
+            code: 'teacher_login_required',
+            portal: school.portal,
+            message: 'PRONOTE demande de renouveler la liaison de cet établissement.'
+          }
+        })
+      problem(502, 'La session de lecture PRONOTE est temporairement indisponible.')
+    }
+    if (
+      refresh.kind !== 8
+      || !refresh.token
+      || !refresh.username || refresh.username !== credentials.refresh.username
+    )
+      problem(409, 'PRONOTE n’a pas confirmé le compte associé.')
+    const sealed = await seal(event, 'prof-device', key, JSON.stringify({ ...credentials, refresh }))
+    // Under the lease, only a new link from the user can replace the token read above.
+    const stored = await db.rows(
+      'UPDATE teacher_links SET device=?,native_id=? WHERE email=? AND portal=? AND device=? RETURNING device',
+      sealed,
+      await sign(event, 'prof-login:' + JSON.stringify([school.portal, refresh.username])),
+      email,
+      school.portal,
+      current
+    )
+    // Cache only the session matching the stored credentials.
+    return { sdk, session, device: stored.length ? sealed : undefined }
+  })
 }
 
 function withTeacherSession<T>(
@@ -378,9 +417,9 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       read: () => read().then(r => deviceJournalPage(r, course.id)),
       save: (change, files) => sdk.saveTeacherLessonJournal(session, course, week, change, files),
       upload: async (id, name) => {
-        const pieces = await db.rows<{ value: string }>('SELECT value FROM lesson_file_parts WHERE email=? AND file_id=? ORDER BY part', email, id)
-        if (!pieces.length) problem(404, 'Un fichier de la séance est introuvable.')
-        return sdk.uploadTeacherFile(session, school.portal, name, fromBase64(pieces.map(p => p.value).join('')))
+        const bytes = await loadLessonFile(event, db, email, id)
+        if (!bytes) problem(404, 'Un fichier de la séance est introuvable.')
+        return sdk.uploadTeacherFile(session, school.portal, name, bytes)
       }
     })
     if (result.status === 'changed') problem(409, 'La séance a changé. Comparez-la de nouveau avant de publier.')

@@ -47,12 +47,7 @@ export default defineEventHandler(async (event) => {
     const documents = [...(data.attachments || []), ...nested.flatMap(block => block.attachments || [])]
     const files = [...new Set(documents.flatMap(file => file.fileId ? [file.fileId] : []))]
     if (files.length) {
-      const found = await db.rows(
-        'SELECT file_id FROM lesson_file_parts WHERE email=? AND part=0 AND file_id IN (SELECT value FROM json_each(?))',
-        email,
-        JSON.stringify(files)
-      )
-      if (found.length !== files.length) problem(400, 'Un fichier doit encore être transféré.')
+      if (!await hasLessonFiles(db, email, files)) problem(400, 'Un fichier doit encore être transféré.')
     }
   }
   return {

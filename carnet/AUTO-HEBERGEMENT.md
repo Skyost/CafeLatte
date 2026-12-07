@@ -92,11 +92,14 @@ Si l’inscription est indisponible, ouvrez `/api/instance` et regardez `emailLo
 
 ## Sauvegarder et mettre à jour
 
-Sauvegardez **la base et la configuration**, y compris `CAFELATTE_SECRET`. La base contient aussi les documents déposés par les enseignants. Avec SQLite, la commande `.backup` permet une copie cohérente pendant que le carnet fonctionne. Sur le serveur Node, placez-vous dans un répertoire de sauvegarde privé puis lancez la commande suivante avec l’outil `sqlite3`. Adaptez le chemin si votre base se trouve ailleurs.
+Sauvegardez **la base, le dossier `files` et la configuration**, y compris `CAFELATTE_SECRET`. Le dossier `files`, placé à côté de la base, contient les documents déposés par les enseignants. Avec SQLite, la commande `.backup` permet une copie cohérente pendant que le carnet fonctionne. Sur le serveur Node, placez-vous dans un répertoire de sauvegarde privé puis lancez la commande suivante avec l’outil `sqlite3`. Adaptez le chemin si votre base se trouve ailleurs.
 
 ```sh
 sqlite3 /srv/cafe-latte/data/carnet.sqlite ".backup 'carnet-sauvegarde.sqlite'"
+cp -a /srv/cafe-latte/data/files ./files
 ```
+
+Copiez le dossier après la base. Un document déposé entre les deux copies est simplement ignoré à la restauration, puisqu’aucune fiche de la base ne le cite.
 
 Avec Compose, vous pouvez arrêter temporairement le service, sauvegarder tout le contenu du volume `carnet`, puis redémarrer le service. Vérifiez votre copie en la restaurant sur une instance de test avec le même secret. Pour transférer seulement les fiches d’un enseignant, le carnet propose un [export depuis Mon compte](README.md#emporter-son-carnet).
 
@@ -129,14 +132,14 @@ Pour préparer le registre de votre instance, distinguez les adresses e-mail et 
 
 Les enseignants peuvent utiliser le carnet avec les portails déjà pris en charge. Pour un domaine PRONOTE supplémentaire, renseignez `CAFELATTE_PRONOTE_HOSTS`. Pour ajouter un ENT, `CAFELATTE_PRONOTE_ENT_PORTALS` accepte un objet JSON associant le nom du portail à son adresse HTTPS. [Catalogue des ENT](shared/ent-portals.ts) · [Parcours professeur](README.md#relier-pronote-et-publier-une-séance)
 
-Pour actualiser les emplois du temps lorsque le carnet est fermé, configurez un secret dédié `CAFELATTE_CALENDAR_CRON_SECRET` d’au moins 32 caractères. Configurez votre planificateur pour exécuter cette commande chaque minute avec les deux variables disponibles dans son environnement.
+Pour actualiser les emplois du temps lorsque le carnet est fermé, le plus simple est de régler `CAFELATTE_CALENDAR_REFRESH_CRON`, par exemple `*/5 * * * *`, avant la compilation. La tâche Nitro `calendar:refresh` traite alors à chaque passage jusqu’à 24 calendriers arrivés à échéance, trois à la fois, et s’arrête si PRONOTE limite les connexions. Vous pouvez aussi utiliser un planificateur externe. Configurez alors un secret dédié `CAFELATTE_CALENDAR_CRON_SECRET` d’au moins 32 caractères et faites exécuter cette commande chaque minute avec les deux variables disponibles dans son environnement.
 
 ```sh
 curl --fail --silent --show-error -X POST "$CAFELATTE_PUBLIC_ORIGIN/api/maintenance/calendar" \
   -H "Authorization: Bearer $CAFELATTE_CALENDAR_CRON_SECRET" -H 'Content-Type: application/json' -d '{}'
 ```
 
-Chaque appel traite un calendrier en attente. `CAFELATTE_CALENDAR_REFRESH_MINUTES` fixe le délai entre deux actualisations d’un même calendrier (60 minutes par défaut).
+Chaque appel traite un lot de calendriers en attente. `CAFELATTE_CALENDAR_REFRESH_MINUTES` fixe le délai entre deux actualisations d’un même calendrier (60 minutes par défaut).
 
 ### Proposer un abonnement
 
@@ -171,6 +174,6 @@ NITRO_PRESET=cloudflare-module pnpm build:carnet
 pnpm db:prepare
 ```
 
-Créez la base D1 de votre instance. Dans votre manifeste Wrangler, renseignez le nom du Worker, sa date de compatibilité et l’identifiant de votre base. Indiquez le point d’entrée `carnet/.output/server/index.mjs`, les assets `carnet/.output/public` (liaison `ASSETS`), le drapeau `nodejs_compat` et la liaison D1 `DATABASE` avec `migrations_dir` pointant vers `carnet/migrations`. Ces chemins sont relatifs à un manifeste placé à la racine. Ajoutez un déclencheur cron identique à `cleanupCron` (en UTC).
+Créez la base D1 de votre instance. Dans votre manifeste Wrangler, renseignez le nom du Worker, sa date de compatibilité et l’identifiant de votre base. Indiquez le point d’entrée `carnet/.output/server/index.mjs`, les assets `carnet/.output/public` (liaison `ASSETS`), le drapeau `nodejs_compat` et la liaison D1 `DATABASE` avec `migrations_dir` pointant vers `carnet/migrations`. Ces chemins sont relatifs à un manifeste placé à la racine. Créez un bucket R2 privé et liez-le sous le nom `FILES` : il reçoit les documents déposés par les enseignants. Sans cette liaison, les dépôts de fichiers sont refusés. Ajoutez un déclencheur cron identique à `cleanupCron` (en UTC), et un second identique à `calendar.refreshCron` si vous l’avez réglé.
 
 Définissez les paramètres publics dans `vars` et enregistrez le secret du carnet et les clés privées avec `pnpm exec wrangler secret put NOM`. Avec le manifeste de votre instance, appliquez `pnpm exec wrangler d1 migrations apply DATABASE --remote` avant `pnpm exec wrangler deploy`, puis vérifiez la première connexion. Le dépôt fournit aussi un [essai entièrement local avec D1](README.md#développer-et-tester).

@@ -23,6 +23,6 @@ export default defineEventHandler(async (event) => {
   if (bytes.length > lessonFileLimit) problem(413, 'Le fichier dépasse 8 Mo.')
   const db = await database(event),
     now = Date.now()
-  await pruneLessonFiles(db, now, instanceConfig(event).durations.unusedFileHours, email)
-  return { id: await storeLessonFile(db, email, bytes, now) }
+  await pruneLessonFiles(event, db, now, instanceConfig(event).durations.unusedFileHours, email)
+  return { id: await storeLessonFile(event, db, email, bytes, now) }
 })

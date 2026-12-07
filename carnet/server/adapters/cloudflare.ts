@@ -2,6 +2,7 @@ import type { SmtpSender } from '../email/message'
 import { WorkerMailer, LogLevel } from 'worker-mailer'
 
 export { clientAddress, database } from './d1'
+export { fileStore } from './r2'
 
 /** Send through an implicit-TLS SMTP relay, with encryption established before authentication. */
 export function smtpSender(connectionUrl: string): SmtpSender | undefined {

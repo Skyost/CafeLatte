@@ -262,7 +262,7 @@ const groups: {
         id: 'auto-hebergement',
         q: 'Comment auto-héberger Café Latte ?',
         a: [
-          'Le guide du carnet explique comment installer Café Latte avec Docker ou Node, configurer les codes de connexion par e-mail et sauvegarder la base. L’auto-hébergement est gratuit.'
+          'Le guide du carnet explique comment installer Café Latte avec Docker ou Node, configurer les codes de connexion par e-mail et sauvegarder la base et les documents déposés. L’auto-hébergement est gratuit.'
         ],
         link: {
           to: sourceCode.url + '/-/blob/main/carnet/AUTO-HEBERGEMENT.md',

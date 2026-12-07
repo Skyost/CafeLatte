@@ -11,7 +11,7 @@ export default defineTask({
       sql: 'DELETE FROM ' + table + ' WHERE expires<=?',
       args: [now]
     })))
-    await pruneLessonFiles(db, now, instanceConfig({ context }).durations.unusedFileHours)
+    await pruneLessonFiles({ context }, db, now, instanceConfig({ context }).durations.unusedFileHours)
     return { result: 'ok' }
   }
 })

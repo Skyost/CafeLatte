@@ -10,5 +10,5 @@ export default defineEventHandler(async (event) => {
   if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) problem(403, 'Accès refusé.')
   const minutes = instanceConfig(event).calendar.refreshMinutes
   if (!Number.isSafeInteger(minutes) || minutes < 5) problem(503, 'Intervalle de calendrier invalide.')
-  return refreshNextCalendar(event, await database(event), minutes * 60_000)
+  return refreshDueCalendars(event, await database(event), minutes * 60_000)
 })

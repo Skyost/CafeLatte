@@ -14,8 +14,7 @@ export default defineEventHandler(async (event) => {
   const db = await database(event)
   const ids = [...archiveFiles(rows)]
   if (ids.length) {
-    const found = await db.rows('SELECT file_id FROM lesson_file_parts WHERE email=? AND part=0 AND file_id IN (SELECT value FROM json_each(?))', email, JSON.stringify(ids))
-    if (found.length !== ids.length) problem(400, 'Une pièce jointe reste à transférer.')
+    if (!await hasLessonFiles(db, email, ids)) problem(400, 'Une pièce jointe reste à transférer.')
   }
   const restored = await db.rows<{ id: string }>(
     `INSERT INTO items(email,id,revision,deleted,data)

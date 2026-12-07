@@ -11,6 +11,7 @@
     "database_id": "00000000-0000-4000-a000-000000000001",
     "migrations_dir": "../../carnet/migrations"
   }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "cafe-latte-local-files" }],
   "triggers": { "crons": ["0 * * * *"] },
   "vars": {
     "CAFELATTE_PUBLIC_ORIGIN": "http://localhost:8788",

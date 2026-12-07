@@ -47,9 +47,10 @@ export default defineNuxtConfig({
     experimental: {
       tasks: true
     },
-    scheduledTasks: {
-      [config.cleanupCron]: 'db:cleanup'
-    },
+    // Both tasks may share one expression, which Cloudflare then triggers once.
+    scheduledTasks: config.calendar.refreshCron && config.calendar.refreshCron !== config.cleanupCron
+      ? { [config.cleanupCron]: 'db:cleanup', [config.calendar.refreshCron]: 'calendar:refresh' }
+      : { [config.cleanupCron]: config.calendar.refreshCron ? ['db:cleanup', 'calendar:refresh'] : 'db:cleanup' },
     cloudflare: {
       // Enable Node APIs when Nitro builds a Worker.
       nodeCompat: true

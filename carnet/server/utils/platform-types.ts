@@ -12,3 +12,10 @@ export interface Database {
   /** Execute a single parameterized statement without returning rows. */
   run(sql: string, ...args: Val[]): Promise<void>
 }
+/** Private storage for attachment bytes, addressed by keys generated on the server. */
+export interface FileStore {
+  put(key: string, bytes: Uint8Array): Promise<void>
+  /** Resolve to undefined when the object no longer exists. */
+  get(key: string): Promise<Uint8Array<ArrayBuffer> | undefined>
+  delete(keys: string[]): Promise<void>
+}
