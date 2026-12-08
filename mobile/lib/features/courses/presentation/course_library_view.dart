@@ -5,6 +5,7 @@ import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/notebook_tab_body.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
+import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/backup/data/notebook_archive.dart';
 import 'package:cafe_latte/features/courses/domain/course_library.dart';
@@ -237,7 +238,7 @@ class _AgendaImportState extends ConsumerState<_AgendaImport> {
           ),
         ),
         const SizedBox(height: 12),
-        if (lessons.isEmpty) Text(translations.courses.emptyLessons),
+        if (lessons.isEmpty) SearchResultMessage(translations.courses.emptyLessons),
         if (lessons.isNotEmpty)
           FTileGroup(
             children: [

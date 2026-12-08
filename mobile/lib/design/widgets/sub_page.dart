@@ -13,6 +13,8 @@ class SubPage extends StatelessWidget {
     this.scrollController,
     this.actions = const [],
     this.footer,
+    this.formKey,
+    this.formFields = const [],
   });
 
   /// Title shown in the header.
@@ -23,6 +25,12 @@ class SubPage extends StatelessWidget {
 
   /// Optional controller for pages that retain their reading position across a refresh.
   final ScrollController? scrollController;
+
+  /// Validates the fields at the start of an editor.
+  final GlobalKey<FormState>? formKey;
+
+  /// The form stays mounted during scrolling so an invalid field can be revealed.
+  final List<Widget> formFields;
 
   /// Persistent action below the scrolling body, when needed.
   final Widget? footer;
@@ -43,10 +51,25 @@ class SubPage extends StatelessWidget {
       suffixes: actions,
     ),
     footer: footer,
-    child: ListView(
-      controller: scrollController,
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 32),
-      children: children,
-    ),
+    child: formKey == null
+        ? ListView(controller: scrollController, padding: const EdgeInsets.fromLTRB(4, 8, 4, 32), children: children)
+        : CustomScrollView(
+            controller: scrollController,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Form(
+                    key: formKey,
+                    child: Column(crossAxisAlignment: .stretch, children: formFields),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 32),
+                sliver: SliverList.list(children: children),
+              ),
+            ],
+          ),
   );
 }

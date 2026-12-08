@@ -45,7 +45,7 @@ class _JournalConflicts extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 14),
             child: NotebookAlert(journal.notice!, icon: FLucideIcons.info),
           ),
-        if (journal.conflicts.isEmpty) PaperPanel(child: Text(translations.journal.upToDate)),
+        if (journal.conflicts.isEmpty && journal.notice == null) PaperPanel(child: Text(translations.journal.upToDate)),
         for (final conflict in journal.conflicts)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
@@ -104,27 +104,19 @@ class _Version extends StatelessWidget {
   final String name;
   final Json values;
   @override
-  Widget build(BuildContext context) => PaperPanel(
-    color: context.palette.paper,
-    padding: const EdgeInsets.all(12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          name,
-          style: TextStyle(color: context.palette.espresso, fontWeight: FontWeight.w700),
-        ),
-        for (final (key, label) in [
-          ('content', translations.common.lesson),
-          ('homework', translations.common.homework),
-        ])
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text(
-              translations.journal.valueLine(label: label, value: (values[key] as String? ?? '').isEmpty ? translations.common.notProvided : values[key] as String),
-            ),
+  Widget build(BuildContext context) => VersionPanel(
+    title: name,
+    children: [
+      for (final (key, label) in [
+        ('content', translations.common.lesson),
+        ('homework', translations.common.homework),
+      ])
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(
+            translations.journal.valueLine(label: label, value: (values[key] as String? ?? '').isEmpty ? translations.common.notProvided : values[key] as String),
           ),
-      ],
-    ),
+        ),
+    ],
   );
 }

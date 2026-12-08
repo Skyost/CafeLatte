@@ -1,6 +1,7 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/form_validation.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
@@ -27,6 +28,8 @@ class _ClassificationState extends ConsumerState<CourseClassification> {
   int tab = 0;
   String selected = '';
   Future<void> rename(Workspace w, String level, [Entry? row]) async {
+    final form = GlobalKey<FormState>();
+    final String kind = tab == 0 ? 'courseLevel' : 'courseChapter';
     String value = row?.title ?? '';
     final String? name = await showLatteDialog<String>(
       context,
@@ -35,23 +38,41 @@ class _ClassificationState extends ConsumerState<CourseClassification> {
           : tab == 0
           ? translations.courses.newLevel
           : translations.courses.newChapter,
-      body: FTextField(
-        label: Text(translations.courses.name),
-        control: FTextFieldControl.managed(
-          initial: TextEditingValue(text: value),
-          onChange: (v) => value = v.text,
+      body: Form(
+        key: form,
+        child: FTextFormField(
+          label: Text(translations.courses.name),
+          autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+          control: FTextFieldControl.managed(
+            initial: TextEditingValue(text: value),
+            onChange: (v) => value = v.text,
+          ),
+          validator: (input) {
+            final String name = (input ?? '').trim();
+            if (name.isEmpty) {
+              return translations.common.nameRequired;
+            }
+            final bool duplicate = w.entries.any((e) => !e.deleted && e.id != row?.id && e.kind == kind && (tab == 0 || e.data['levelId'] == level) && e.title.toLowerCase() == name.toLowerCase());
+            return duplicate ? translations.courses.duplicate : null;
+          },
         ),
       ),
-      actions: (c) => [FButton(onPress: () => Navigator.pop(c, value.trim()), child: Text(translations.common.save))],
+      actions: (c) => [
+        FButton(
+          onPress: () {
+            if (validateNotebookForm(form)) {
+              Navigator.pop(c, value.trim());
+            }
+          },
+          prefix: const Icon(FLucideIcons.check),
+          child: Text(translations.common.save),
+        ),
+      ],
     );
-    if (name == null || name.isEmpty || !mounted) {
+    if (name == null || !mounted) {
       return;
     }
-    final String kind = tab == 0 ? 'courseLevel' : 'courseChapter';
     try {
-      if (w.entries.any((e) => !e.deleted && e.id != row?.id && e.kind == kind && (tab == 0 || e.data['levelId'] == level) && e.title.toLowerCase() == name.toLowerCase())) {
-        throw FormatException(translations.courses.duplicate);
-      }
       w.save(row?.id ?? const Uuid().v4(), {'kind': kind, 'title': name, if (tab == 1) 'levelId': level}, before: row);
     } catch (e) {
       feedback(context, message(e));
@@ -89,6 +110,8 @@ class _ClassificationState extends ConsumerState<CourseClassification> {
       children: [
         Segmented<int>(
           label: translations.courses.organization,
+          icons: const {0: FLucideIcons.layers, 1: FLucideIcons.bookOpen, 2: FLucideIcons.users},
+          wrapLabels: true,
           values: {0: translations.courses.levels, 1: translations.courses.chapters, 2: translations.courses.classes},
           value: tab,
           onChanged: (v) => setState(() => tab = v),

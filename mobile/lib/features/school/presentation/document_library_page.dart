@@ -5,6 +5,7 @@ import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
+import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/service_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/school/data/document_library.dart';
@@ -238,7 +239,7 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
               actions: [(label: translations.common.retry, onPress: reload)],
             )
           else if (found.isEmpty)
-            NotebookAlert(translations.editor.libraryEmpty, icon: FLucideIcons.search)
+            SearchResultMessage(translations.editor.libraryEmpty)
           else ...[
             Padding(
               padding: const EdgeInsets.only(bottom: 6),

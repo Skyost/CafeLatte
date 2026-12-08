@@ -19,6 +19,7 @@
   "lessons": "Cours",
   "memo": "Pense-bête",
   "myAccount": "Mon compte",
+  "nameRequired": "Indiquez un nom.",
   "newBoard": "Nouvel écran",
   "notProvided": "Non renseigné",
   "notebookChanged": "Le carnet ouvert a changé.",

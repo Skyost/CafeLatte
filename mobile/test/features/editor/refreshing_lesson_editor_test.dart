@@ -37,8 +37,8 @@ void main() {
       Finder title(String text) => find.byWidgetPredicate((w) => w is EditableText && w.controller.text == text);
       final Finder localTitle = title('Cercles');
       expect(localTitle, findsOneWidget);
-      final Finder list = find.descendant(of: find.byType(EntryEditor), matching: find.byType(ListView)).first;
-      double offset() => tester.state<ScrollableState>(find.descendant(of: list, matching: find.byType(Scrollable)).first).position.pixels;
+      final Finder list = find.descendant(of: find.byType(EntryEditor), matching: find.byType(Scrollable)).first;
+      double offset() => tester.state<ScrollableState>(list).position.pixels;
       if (typing) {
         await tester.ensureVisible(localTitle);
         await tester.enterText(localTitle, 'Mon brouillon');

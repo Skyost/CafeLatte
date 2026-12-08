@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/form_validation.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
@@ -87,6 +88,8 @@ class BoardPage extends ConsumerStatefulWidget {
 
 class _BoardPageState extends ConsumerState<BoardPage> {
   Json get old => widget.entry?.data ?? {};
+  final form = GlobalKey<FormState>();
+  final nameFocus = FocusNode();
   late final name = TextEditingController(text: old['title'] as String? ?? '');
   late String background = old['layout']?['background'] as String? ?? 'chalk';
 
@@ -127,6 +130,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
 
   @override
   void dispose() {
+    nameFocus.dispose();
     name.dispose();
     super.dispose();
   }
@@ -162,8 +166,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
   }
 
   void save() {
-    if (name.text.trim().isEmpty) {
-      feedback(context, translations.board.nameRequired);
+    if (!validateNotebookForm(form, focus: nameFocus)) {
       return;
     }
     try {
@@ -251,6 +254,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
 
   @override
   Widget build(BuildContext context) => SubPage(
+    formKey: form,
     title: widget.entry == null ? translations.common.newBoard : translations.common.classBoard,
     actions: [
       if (widget.entry != null)
@@ -261,7 +265,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
           onPress: remove,
         ),
     ],
-    children: [
+    formFields: [
       // A small preview of the board, like the green board heading the web page.
       ClipRRect(
         borderRadius: BorderRadius.circular(12),
@@ -338,7 +342,10 @@ class _BoardPageState extends ConsumerState<BoardPage> {
               icon: FLucideIcons.slidersHorizontal,
             ),
             const SizedBox(height: 16),
-            FTextField(
+            FTextFormField(
+              focusNode: nameFocus,
+              autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+              validator: (v) => (v ?? '').trim().isEmpty ? translations.board.nameRequired : null,
               control: FTextFieldControl.managed(
                 controller: name,
                 onChange: (_) => setState(() {}),
@@ -346,7 +353,15 @@ class _BoardPageState extends ConsumerState<BoardPage> {
               label: Text(translations.board.name),
             ),
             const SizedBox(height: 16),
-            Segmented<bool>(label: translations.board.placement, values: {false: translations.board.grid, true: translations.board.free}, value: free, expand: true, onChanged: setFree),
+            Segmented<bool>(
+              label: translations.board.placement,
+              icons: const {false: FLucideIcons.grid2x2, true: FLucideIcons.move},
+              wrapLabels: true,
+              values: {false: translations.board.grid, true: translations.board.free},
+              value: free,
+              expand: true,
+              onChanged: setFree,
+            ),
             const SizedBox(height: 16),
             if (free) ...[
               FCheckbox(label: Text(translations.board.snap), value: snap, onChange: (value) => setState(() => snap = value)),
@@ -410,6 +425,8 @@ class _BoardPageState extends ConsumerState<BoardPage> {
           ],
         ),
       ),
+    ],
+    children: [
       const SizedBox(height: 16),
       PaperPanel(
         child: Column(
@@ -490,7 +507,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
       const SizedBox(height: 20),
       FButton(
         onPress: save,
-        prefix: const Icon(FLucideIcons.save),
+        prefix: const Icon(FLucideIcons.check),
         child: Text(translations.common.save),
       ),
     ],

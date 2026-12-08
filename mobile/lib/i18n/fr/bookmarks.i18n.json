@@ -8,7 +8,6 @@
   "empty": "Aucun lien",
   "emptyHint": "Ajoutez un dossier, une ressource ou le site de votre établissement.",
   "name": "Nom du lien",
-  "nameRequired": "Indiquez un nom.",
   "openFailed": "Impossible d’ouvrir ce lien.",
   "schoolPortal": "Portail de mon établissement"
 }

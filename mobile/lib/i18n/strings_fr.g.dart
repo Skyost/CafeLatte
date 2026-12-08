@@ -806,9 +806,6 @@ class AppLocalizations$bookmarks$fr {
   /// fr: 'Nom du lien'
   String get name => 'Nom du lien';
 
-  /// fr: 'Indiquez un nom.'
-  String get nameRequired => 'Indiquez un nom.';
-
   /// fr: 'Impossible d’ouvrir ce lien.'
   String get openFailed => 'Impossible d’ouvrir ce lien.';
 
@@ -883,6 +880,9 @@ class AppLocalizations$common$fr {
 
   /// fr: 'Mon compte'
   String get myAccount => 'Mon compte';
+
+  /// fr: 'Indiquez un nom.'
+  String get nameRequired => 'Indiquez un nom.';
 
   /// fr: 'Nouvel écran'
   String get newBoard => 'Nouvel écran';
@@ -2790,7 +2790,6 @@ extension on AppLocalizations {
           'bookmarks.empty' => 'Aucun lien',
           'bookmarks.emptyHint' => 'Ajoutez un dossier, une ressource ou le site de votre établissement.',
           'bookmarks.name' => 'Nom du lien',
-          'bookmarks.nameRequired' => 'Indiquez un nom.',
           'bookmarks.openFailed' => 'Impossible d’ouvrir ce lien.',
           'bookmarks.schoolPortal' => 'Portail de mon établissement',
           'common.addLink' => 'Ajouter un lien',
@@ -2813,6 +2812,7 @@ extension on AppLocalizations {
           'common.lessons' => 'Cours',
           'common.memo' => 'Pense-bête',
           'common.myAccount' => 'Mon compte',
+          'common.nameRequired' => 'Indiquez un nom.',
           'common.newBoard' => 'Nouvel écran',
           'common.notProvided' => 'Non renseigné',
           'common.notebookChanged' => 'Le carnet ouvert a changé.',

@@ -220,7 +220,7 @@ class _LinkEditorState extends State<_LinkEditor> {
               textInputAction: TextInputAction.next,
               maxLength: 300,
               autofocus: widget.entry == null,
-              validator: (v) => (v ?? '').trim().isEmpty ? translations.bookmarks.nameRequired : null,
+              validator: (v) => (v ?? '').trim().isEmpty ? translations.common.nameRequired : null,
             ),
             FTextFormField(
               control: FTextFieldControl.managed(controller: url),

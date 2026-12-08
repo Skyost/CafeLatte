@@ -1,4 +1,5 @@
 import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/courses/domain/course_library.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -57,7 +58,7 @@ class _SessionLinksState extends ConsumerState<CourseSessionLinks> {
           ),
         ),
         const SizedBox(height: 12),
-        if (choices.isEmpty) Text(translations.courses.emptyLessons),
+        if (choices.isEmpty) SearchResultMessage(translations.courses.emptyLessons),
         if (choices.isNotEmpty)
           FTileGroup(
             children: [

@@ -5,6 +5,7 @@ import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/date_sheet.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/form_validation.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
@@ -205,6 +206,8 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   /// Opens a text field on the stored value of [key].
   TextEditingController field(String key) => TextEditingController(text: old[key] as String? ?? '');
   late String kind = widget.initialKind;
+  final form = GlobalKey<FormState>();
+  final titleFocus = FocusNode();
   late final TextEditingController title = field('title');
   late final group = TextEditingController(
     text: old['group'] as String? ?? (widget.entry == null ? widget.initialGroup : null),
@@ -337,6 +340,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   bool get dated => timedKinds.contains(kind) && (kind != 'task' || hasDeadline);
   @override
   void dispose() {
+    titleFocus.dispose();
     journal.dispose();
     for (final TextEditingController c in [title, group, location, content, todoText]) {
       c.dispose();
@@ -367,7 +371,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     if (saving || fileBusy) {
       return;
     }
-    if (title.text.trim().isEmpty) {
+    if (!validateNotebookForm(form, focus: titleFocus)) {
+      return;
+    }
+    if (linkedTimetable && title.text.trim().isEmpty) {
       feedback(context, translations.editor.titleRequired);
       return;
     }
@@ -653,12 +660,26 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       ? translations.editor.reminderHours(n: n ~/ 60)
       : translations.editor.reminderMinutes(n: n);
 
+  Widget _titleField(String label, {String? hint}) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: FTextFormField(
+      control: FTextFieldControl.managed(controller: title),
+      label: Text(label),
+      hint: hint,
+      focusNode: titleFocus,
+      textCapitalization: TextCapitalization.sentences,
+      autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+      validator: (v) => (v ?? '').trim().isEmpty ? translations.editor.titleRequired : null,
+    ),
+  );
+
   /// A freestanding course shares the full agenda journal editor and file controls.
   Widget _courseForm(List<Entry> entries) => SubPage(
+    formKey: form,
     title: widget.entry == null ? translations.courses.newCourse : translations.courses.editCourse,
     actions: [if (widget.entry != null) IconAction(icon: FLucideIcons.trash2, label: translations.courses.delete, onPress: remove)],
+    formFields: [_titleField(translations.courses.courseTitle)],
     children: [
-      _EditorField(controller: title, label: translations.courses.courseTitle),
       PaperPanel(
         child: Column(
           spacing: 12,
@@ -701,7 +722,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         onBusy: (v) => setState(() => fileBusy = v),
       ),
       const SizedBox(height: 12),
-      FButton(onPress: fileBusy || saving ? null : save, child: Text(translations.common.save)),
+      FButton(onPress: fileBusy || saving ? null : save, prefix: const Icon(FLucideIcons.check), child: Text(translations.common.save)),
     ],
   );
 
@@ -738,6 +759,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       ),
     );
     return SubPage(
+      formKey: form,
       scrollController: widget.scrollController,
       title: widget.entry == null ? (widget.template == null ? translations.editor.newEntry : translations.editor.copy) : kinds[kind]!,
       actions: [
@@ -755,13 +777,15 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             onPress: remove,
           ),
       ],
-      children: [
+      formFields: [
         if (widget.notice case final String text) Text(text, style: TextStyle(color: context.palette.muted)),
         if (widget.reconnectPortal != null && !journal.readOnly) _ReconnectNotice(restored: connectionRestored, onRenew: renewConnection),
         if (widget.entry == null) ...[
           // The agenda adds lessons and events; the memo adds tasks and notes.
           Segmented<String>(
             label: translations.editor.type,
+            icons: const {'lesson': FLucideIcons.notebookPen, 'meeting': FLucideIcons.users, 'task': FLucideIcons.listTodo, 'note': FLucideIcons.stickyNote},
+            wrapLabels: true,
             expand: true,
             values: {
               if (const ['task', 'note'].contains(widget.initialKind)) ...{
@@ -817,11 +841,9 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           ),
           const SizedBox(height: 14),
         ] else
-          _EditorField(
-            controller: title,
-            label: translations.editor.title,
-            hint: kind == 'lesson' ? translations.editor.titleHint : null,
-          ),
+          _titleField(translations.editor.title, hint: kind == 'lesson' ? translations.editor.titleHint : null),
+      ],
+      children: [
         if (['lesson', 'meeting', 'council'].contains(kind)) ...[
           SectionLabel(text: translations.editor.toPrepare),
           _TodoList(

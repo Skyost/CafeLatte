@@ -402,22 +402,15 @@ class _ConflictChoice extends StatelessWidget {
             ('PRONOTE', conflict?.remote ?? reply['remote'] as Map?),
             (translations.common.appName, conflict?.local ?? reply['local'] as Map?),
           ])
-            PaperPanel(
-              color: context.palette.paper,
+            VersionPanel(
+              title: "$name · ${field == 'content' ? translations.common.lessonContent : translations.common.homework}",
               padding: const .all(10),
-              child: Column(
-                crossAxisAlignment: .start,
-                children: [
-                  Text(
-                    '$name · ${field == 'content' ? translations.common.lessonContent : translations.common.homework}',
-                    style: TextStyle(color: context.palette.espresso, fontWeight: .w700),
-                  ),
-                  Text(switch (version?[field]) {
-                    final String text when text.isNotEmpty => text,
-                    _ => translations.school.empty,
-                  }),
-                ],
-              ),
+              children: [
+                Text(switch (version?[field]) {
+                  final String text when text.isNotEmpty => text,
+                  _ => translations.school.empty,
+                }),
+              ],
             ),
         if (conflict != null) ...[
           FButton(

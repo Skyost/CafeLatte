@@ -283,7 +283,7 @@ void main() {
     await tester.tap(find.text('Événement'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(FTextField, 'Titre'),
+      find.widgetWithText(FTextFormField, 'Titre'),
       'RDV parents',
     );
     final Finder save = find.text('Enregistrer');
@@ -316,7 +316,7 @@ void main() {
       await tester.tap(find.text('Ajouter'));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(FTextField, 'Titre'),
+        find.widgetWithText(FTextFormField, 'Titre'),
         'Mathématiques',
       );
       tester.testTextInput.hide();
@@ -931,7 +931,7 @@ void main() {
       await tester.tap(find.text('Note'));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(FTextField, 'Titre'),
+        find.widgetWithText(FTextFormField, 'Titre'),
         'Préparer le conseil',
       );
       await tester.tap(find.text('Enregistrer'));
@@ -943,7 +943,7 @@ void main() {
       await tester.tap(find.text('Nouvel écran'));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(FTextField, 'Nom de l’écran'),
+        find.widgetWithText(FTextFormField, 'Nom de l’écran'),
         'Entrée en classe',
       );
       await tester.pumpAndSettle();

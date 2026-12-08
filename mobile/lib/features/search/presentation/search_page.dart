@@ -1,4 +1,5 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
@@ -109,11 +110,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     ),
                 ],
               )
+            else if (text.isNotEmpty)
+              SearchResultMessage(translations.search.noResult(text: text))
             else
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
-                  text.isEmpty ? translations.search.hint : translations.search.noResult(text: text),
+                  translations.search.hint,
                   style: TextStyle(color: context.palette.muted),
                 ),
               ),

@@ -89,7 +89,7 @@ class _InstancePageState extends ConsumerState<_InstancePage> {
               onSubmit: (_) => save(),
             ),
             const SizedBox(height: 18),
-            FButton(onPress: save, child: Text(translations.common.save)),
+            FButton(onPress: save, prefix: const Icon(FLucideIcons.check), child: Text(translations.common.save)),
             const SizedBox(height: 6),
             FButton(
               variant: FButtonVariant.ghost,

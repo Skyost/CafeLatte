@@ -8,16 +8,21 @@ import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/school/presentation/teacher_reconnect.dart';
 import 'package:checks/checks.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart' show FButton;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import '../../../support/finder_checks.dart';
+import '../../../support/local_app.dart' show prepareLocalApp;
 
 void main() {
+  setUpAll(prepareLocalApp);
+
   testWidgets(
     'la liaison ouvre les modes de connexion et conserve la fiche au retour',
     (tester) async {
@@ -82,7 +87,21 @@ void main() {
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
       check(find.byType(ServicePanel)).findsNothing();
-      check(find.text('QR code')).findsOne();
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(320, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpAndSettle();
+      for (final String label in ['QR code', 'Identifiant PRONOTE']) {
+        final RenderParagraph paragraph = tester.renderObject(find.text(label));
+        final List<TextBox> boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: label.length));
+        expect(boxes.map((box) => box.top).toSet(), hasLength(1), reason: label);
+      }
+      final Rect scan = tester.getRect(find.ancestor(of: find.text('Scanner le QR'), matching: find.byType(FButton)));
+      final Rect picker = tester.getRect(find.ancestor(of: find.text('Importer'), matching: find.byType(FButton)));
+      expect(scan.top, picker.top);
+      expect(scan.size, picker.size);
       await tester.tap(find.bySemanticsLabel('Retour'));
       await tester.pumpAndSettle();
       check(result).equals(false);

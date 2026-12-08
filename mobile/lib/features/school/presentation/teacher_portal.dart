@@ -498,8 +498,8 @@ class _LinkedAccount extends StatelessWidget {
               prefix: Icon(
                 renewing ? FLucideIcons.chevronUp : FLucideIcons.rotateCw,
               ),
-              child: Text(
-                renewing ? translations.school.hideModes : translations.common.renewConnection,
+              child: Flexible(
+                child: Text(renewing ? translations.school.hideModes : translations.common.renewConnection),
               ),
             ),
           ),
@@ -594,6 +594,14 @@ class _ConnectionModes extends StatelessWidget {
   /// Opens an ENT URL, or the school's PRONOTE portal for an empty value.
   final ValueChanged<String> onOpenPortal;
 
+  /// Keeps both QR actions readable in equal-width buttons on a narrow phone.
+  static const FButtonStyleDelta _qrButtonStyle = FButtonStyleDelta.delta(
+    contentStyle: FButtonContentStyleDelta.delta(
+      padding: EdgeInsetsGeometryDelta.value(EdgeInsets.symmetric(horizontal: 6, vertical: 14)),
+      spacing: 4,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -611,6 +619,8 @@ class _ConnectionModes extends StatelessWidget {
       const SizedBox(height: 8),
       Segmented<String>(
         label: translations.school.mode,
+        icons: const {'qr': FLucideIcons.qrCode, 'password': FLucideIcons.keyRound},
+        wrapLabels: true,
         values: {
           'qr': translations.school.qrCode,
           'password': translations.school.username,
@@ -650,26 +660,31 @@ class _ConnectionModes extends StatelessWidget {
               keyboard: TextInputType.number,
             ),
           ],
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: FButton(
-                  variant: qr == null ? FButtonVariant.primary : FButtonVariant.outline,
-                  onPress: working ? null : () => onChooseQr(true),
-                  prefix: const Icon(FLucideIcons.scanQrCode),
-                  child: Text(translations.common.scanQr),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: FButton(
+                    variant: qr == null ? FButtonVariant.primary : FButtonVariant.outline,
+                    style: _qrButtonStyle,
+                    onPress: working ? null : () => onChooseQr(true),
+                    prefix: const Icon(FLucideIcons.scanQrCode),
+                    child: Flexible(child: Text(translations.common.scanQr, textAlign: .center)),
+                  ),
                 ),
-              ),
-              Expanded(
-                child: FButton(
-                  variant: FButtonVariant.outline,
-                  onPress: working ? null : () => onChooseQr(false),
-                  prefix: const Icon(FLucideIcons.image),
-                  child: Text(translations.school.import),
+                Expanded(
+                  child: FButton(
+                    variant: FButtonVariant.outline,
+                    style: _qrButtonStyle,
+                    onPress: working ? null : () => onChooseQr(false),
+                    prefix: const Icon(FLucideIcons.image),
+                    child: Flexible(child: Text(translations.school.import, textAlign: .center)),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 12),
         ],
@@ -702,7 +717,7 @@ class _ConnectionModes extends StatelessWidget {
         if (method != 'qr' || qr != null)
           FButton(
             onPress: working ? null : onPair,
-            child: Text(translations.school.linkTeacherAccount),
+            child: Flexible(child: Text(translations.school.linkTeacherAccount, textAlign: .center)),
           ),
       ],
     ],
@@ -780,7 +795,7 @@ class _QrHelpState extends State<_QrHelp> {
                 variant: FButtonVariant.outline,
                 prefix: const Icon(FLucideIcons.externalLink),
                 onPress: widget.working || (entUrl.isEmpty && address.text.trim().isEmpty) ? null : () => widget.onOpen(entUrl),
-                child: Text(entUrl.isEmpty ? translations.school.openTeacherPortal : translations.school.openEnt),
+                child: Flexible(child: Text(entUrl.isEmpty ? translations.school.openTeacherPortal : translations.school.openEnt, textAlign: .center)),
               ),
             ),
           ],

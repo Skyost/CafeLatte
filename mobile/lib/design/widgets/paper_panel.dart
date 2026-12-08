@@ -68,3 +68,34 @@ class EmptyPanel extends StatelessWidget {
     ),
   );
 }
+
+/// Inner panel containing one source's version of a conflicting entry.
+class VersionPanel extends StatelessWidget {
+  /// Keeps the source heading and its version contents on the same paper surface.
+  const VersionPanel({super.key, required this.title, required this.children, this.padding = const EdgeInsets.all(12)});
+
+  /// Name of the source and, when needed, the field being compared.
+  final String title;
+
+  /// Values belonging to this version.
+  final List<Widget> children;
+
+  /// Insets within the version panel.
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => PaperPanel(
+    color: context.palette.paper,
+    padding: padding,
+    child: Column(
+      crossAxisAlignment: .start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(color: context.palette.espresso, fontWeight: .w700),
+        ),
+        ...children,
+      ],
+    ),
+  );
+}

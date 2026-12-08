@@ -11,6 +11,7 @@ class Segmented<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.label,
+    this.icons = const {},
     this.expand = false,
     this.wrapLabels = false,
     this.minimumChoiceWidth,
@@ -18,6 +19,9 @@ class Segmented<T> extends StatelessWidget {
 
   /// Choices, each with its label.
   final Map<T, String> values;
+
+  /// Decorative icons for named choices that have a visual counterpart.
+  final Map<T, IconData> icons;
 
   /// Current choice.
   final T? value;
@@ -34,12 +38,59 @@ class Segmented<T> extends StatelessWidget {
   /// Uses narrower insets and lets long choices wrap when space is limited.
   final bool wrapLabels;
 
-  /// Smallest unscaled width for a choice before the control becomes a select.
+  /// Smallest unscaled width for a choice before the choices stack, one per row.
   final double? minimumChoiceWidth;
 
   @override
   Widget build(BuildContext context) {
-    final Widget segments = Semantics(
+    final double horizontalPadding = icons.isNotEmpty ? 4 : (wrapLabels ? 8 : 14);
+    final List<Widget> choices = [
+      for (final MapEntry(:key, value: text) in values.entries)
+        FTappable(
+          selected: key == value,
+          semanticsInMutuallyExclusiveGroup: true,
+          semanticsChecked: key == value,
+          onPress: () => onChanged(key),
+          builder: (context, states, _) => AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            constraints: const BoxConstraints(minHeight: 36),
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              // In the evening palette, the card tone would sink into the track; the milk tone keeps the choice visible.
+              color: key == value ? (context.palette.brightness == Brightness.dark ? context.palette.latte : context.palette.page) : null,
+              borderRadius: BorderRadius.circular(6),
+              boxShadow: key == value
+                  ? [
+                      BoxShadow(
+                        color: context.palette.shadow.withValues(alpha: 0.15),
+                        blurRadius: 3,
+                        offset: const Offset(0, 1),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: _ChoiceLabel(text: text, icon: icons[key], selected: key == value, wrap: wrapLabels),
+          ),
+        ),
+    ];
+    // Shared width gives equal choices; otherwise each choice keeps its label's width, so icons do not force a wrap.
+    final Widget row = expand || icons.isEmpty
+        ? Row(
+            mainAxisSize: expand ? .max : .min,
+            children: [
+              for (final Widget choice in choices)
+                if (expand) Expanded(child: choice) else Flexible(child: choice),
+            ],
+          )
+        : Table(
+            defaultColumnWidth: const IntrinsicColumnWidth(),
+            defaultVerticalAlignment: .intrinsicHeight,
+            children: [TableRow(children: choices)],
+          );
+    // Icons need more room than a short label, so they always get a minimum width.
+    final double? minimumWidth = minimumChoiceWidth ?? (icons.isEmpty ? null : 88);
+    return Semantics(
       label: label,
       container: true,
       child: DecoratedBox(
@@ -49,79 +100,49 @@ class Segmented<T> extends StatelessWidget {
           borderRadius: BorderRadius.circular(9),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(3),
-          child: Row(
-            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-            children: [
-              for (final MapEntry(:key, value: text) in values.entries)
-                Flexible(
-                  fit: expand ? FlexFit.tight : FlexFit.loose,
-                  child: FTappable(
-                    selected: key == value,
-                    semanticsInMutuallyExclusiveGroup: true,
-                    semanticsChecked: key == value,
-                    onPress: () => onChanged(key),
-                    builder: (context, states, _) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      constraints: const BoxConstraints(minHeight: 36),
-                      padding: EdgeInsets.symmetric(horizontal: wrapLabels ? 8 : 14),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        // In the evening palette, the card tone would sink into the track; the milk tone keeps the choice visible.
-                        color: key == value ? (context.palette.brightness == Brightness.dark ? context.palette.latte : context.palette.page) : null,
-                        borderRadius: BorderRadius.circular(6),
-                        boxShadow: key == value
-                            ? [
-                                BoxShadow(
-                                  color: context.palette.shadow.withValues(alpha: 0.15),
-                                  blurRadius: 3,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Text(
-                        text,
-                        maxLines: wrapLabels ? null : 1,
-                        overflow: wrapLabels ? TextOverflow.visible : TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: key == value ? context.palette.espresso : context.palette.muted,
-                        ),
-                      ),
-                    ),
-                  ),
+          padding: const .all(3),
+          child: minimumWidth == null
+              ? row
+              : LayoutBuilder(
+                  // With enlarged type or a narrow screen, each choice gets a full row, as on the web.
+                  builder: (context, box) =>
+                      box.maxWidth < values.length * MediaQuery.textScalerOf(context).scale(minimumWidth) ? Column(mainAxisSize: .min, crossAxisAlignment: .stretch, children: choices) : row,
                 ),
-            ],
-          ),
         ),
       ),
     );
-    final double? width = minimumChoiceWidth;
-    if (width == null) {
-      return segments;
+  }
+}
+
+class _ChoiceLabel extends StatelessWidget {
+  const _ChoiceLabel({required this.text, required this.icon, required this.selected, required this.wrap});
+
+  final String text;
+  final IconData? icon;
+  final bool selected;
+  final bool wrap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = selected ? context.palette.espresso : context.palette.muted;
+    final label = Text(
+      text,
+      maxLines: wrap ? null : 1,
+      overflow: wrap ? TextOverflow.visible : TextOverflow.ellipsis,
+      textAlign: .center,
+      style: TextStyle(fontWeight: .w600, color: color),
+    );
+    if (icon == null) {
+      return label;
     }
-    return LayoutBuilder(
-      builder: (context, box) {
-        if (box.maxWidth < values.length * MediaQuery.textScalerOf(context).scale(width)) {
-          return Semantics(
-            label: label,
-            child: FSelect<T>(
-              items: {for (final entry in values.entries) entry.value: entry.key},
-              control: FSelectControl.lifted(
-                value: value,
-                onChange: (choice) {
-                  if (choice != null) {
-                    onChanged(choice);
-                  }
-                },
-              ),
-            ),
-          );
-        }
-        return segments;
-      },
+    return Row(
+      mainAxisSize: .min,
+      mainAxisAlignment: .center,
+      spacing: 4,
+      children: [
+        Icon(icon, size: 16, color: color),
+        Flexible(child: label),
+      ],
     );
   }
 }

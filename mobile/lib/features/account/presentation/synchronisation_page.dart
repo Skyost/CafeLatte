@@ -72,23 +72,7 @@ class SynchronisationPage extends ConsumerWidget {
                     describe(e.conflict!['data'] as Json, e.conflict!['deleted'] as bool),
                   ),
                 ]) ...[
-                  PaperPanel(
-                    color: context.palette.paper,
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            color: context.palette.espresso,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(text),
-                      ],
-                    ),
-                  ),
+                  VersionPanel(title: title, children: [Text(text)]),
                   const SizedBox(height: 8),
                 ],
                 for (final useLocal in [true, false])
@@ -105,9 +89,7 @@ class SynchronisationPage extends ConsumerWidget {
                                 feedback(context, message(error));
                               }
                             },
-                      child: Text(
-                        useLocal ? translations.account.keepPhoneVersion : translations.account.keepServerVersion,
-                      ),
+                      child: Flexible(child: Text(useLocal ? translations.account.keepPhoneVersion : translations.account.keepServerVersion, textAlign: .center)),
                     ),
                   ),
               ],
@@ -115,6 +97,12 @@ class SynchronisationPage extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
         ],
+        if (!s.local)
+          for (final notice in [w.notice, journal.notice].nonNulls)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: NotebookAlert(notice, icon: FLucideIcons.info),
+            ),
         if (!s.local)
           PaperPanel(
             child: Column(
@@ -124,8 +112,6 @@ class SynchronisationPage extends ConsumerWidget {
                   w.pending == 0 ? translations.account.noPendingChanges : translations.account.pendingChanges(n: w.pending),
                   style: TextStyle(color: context.palette.muted),
                 ),
-                if (w.notice != null) Text(w.notice!),
-                if (journal.notice != null) Text(journal.notice!),
                 if (journal.conflicts.isNotEmpty) const JournalConflictLink(),
                 const SizedBox(height: 14),
                 FButton(
