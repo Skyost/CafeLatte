@@ -96,6 +96,9 @@ void main() {
           }
         } else {
           requests.add(payload['itemId'] as String);
+          if (requests.length == 1) {
+            return http.Response('{}', 503);
+          }
         }
         return http.Response(
           jsonEncode({
@@ -157,6 +160,9 @@ void main() {
     Future<void> back() => tap(find.bySemanticsLabel('Retour'));
     await press('Source');
     await press('Joindre un fichier');
+    expect(find.text('Ressources indisponibles'), findsOneWidget);
+    await press('Réessayer');
+    expect(find.text('Ressources indisponibles'), findsNothing);
     await press('Filtres');
     await press('Même classe ou groupe');
     await press('Filtres');
@@ -192,7 +198,7 @@ void main() {
     await press('Coller et remplacer');
     await press('Copier');
     expect(workspace.eventClipboard.value!.blocks.first['attachments'], attachments);
-    expect(requests, ['Source']);
+    expect(requests, ['Source', 'Source']);
     await press('Ajouter un devoir');
     await tap(find.text('Joindre un fichier').last);
     await press('Sélection multiple');

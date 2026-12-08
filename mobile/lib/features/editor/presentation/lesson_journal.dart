@@ -392,11 +392,7 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
       children: [
         widget.heading,
         if (readOnly) ...[
-          FAlert(
-            icon: const Icon(FLucideIcons.lock),
-            title: Text(translations.editor.journalUnavailable),
-            subtitle: Text(translations.editor.journalUnavailableHint),
-          ),
+          NotebookAlert(translations.editor.journalUnavailableHint, title: translations.editor.journalUnavailable, icon: FLucideIcons.lock),
           const SizedBox(height: 14),
         ],
         if (!readOnly && draft.categoryBlocks.length > 1 && draft.categoryDrafts['single'] != null)

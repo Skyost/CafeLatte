@@ -5,6 +5,7 @@ import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
+import 'package:cafe_latte/design/widgets/service_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/school/data/document_library.dart';
 import 'package:cafe_latte/features/search/domain/notebook_search.dart' show fold;
@@ -46,6 +47,13 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
   /// Multiple selection stays active while the teacher filters the catalogue.
   bool multiple = false;
   final Set<String> chosen = {};
+
+  /// Requests the catalogue again with the current filters and selection.
+  void reload() {
+    setState(() {
+      library = widget.load();
+    });
+  }
 
   /// Keep the one-tap path for a single file or collect several library IDs.
   void choose(Json file) {
@@ -174,7 +182,7 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
             variant: .outline,
             prefix: Icon(widget.links ? FLucideIcons.link : FLucideIcons.upload),
             onPress: () => Navigator.pop(context, <Json>[]),
-            child: Text(widget.links ? translations.editor.libraryLink : translations.editor.libraryFiles),
+            child: Flexible(child: Text(widget.links ? translations.editor.libraryLink : translations.editor.libraryFiles, textAlign: .center)),
           ),
           SectionLabel(text: translations.editor.libraryTitle),
           FTextField(
@@ -222,17 +230,15 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
           ],
           if (result.connectionState == ConnectionState.waiting)
             const FProgress()
-          else if (result.hasError) ...[
-            Text(message(result.error!)),
-            FButton(
-              variant: .outline,
-              onPress: () => setState(() {
-                library = widget.load();
-              }),
-              child: Text(translations.common.retry),
-            ),
-          ] else if (found.isEmpty)
-            FAlert(icon: const Icon(FLucideIcons.search), title: Text(translations.editor.libraryEmpty))
+          else if (result.hasError)
+            ServicePanel(
+              title: translations.editor.libraryUnavailable,
+              icon: FLucideIcons.library,
+              message: message(result.error!),
+              actions: [(label: translations.common.retry, onPress: reload)],
+            )
+          else if (found.isEmpty)
+            NotebookAlert(translations.editor.libraryEmpty, icon: FLucideIcons.search)
           else ...[
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
@@ -340,7 +346,7 @@ class _LibraryResourcePageState extends State<_LibraryResourcePage> {
         if (error != null)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: FAlert(icon: const Icon(FLucideIcons.info), title: Text(error!)),
+            child: NotebookAlert(error!, icon: FLucideIcons.info),
           ),
         const SizedBox(height: 16),
         FButton(

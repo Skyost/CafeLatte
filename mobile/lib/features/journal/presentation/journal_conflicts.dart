@@ -43,10 +43,7 @@ class _JournalConflicts extends ConsumerWidget {
         if (journal.notice != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
-            child: FAlert(
-              icon: const Icon(FLucideIcons.info),
-              title: Text(journal.notice!),
-            ),
+            child: NotebookAlert(journal.notice!, icon: FLucideIcons.info),
           ),
         if (journal.conflicts.isEmpty) PaperPanel(child: Text(translations.journal.upToDate)),
         for (final conflict in journal.conflicts)
@@ -88,8 +85,8 @@ class _JournalConflicts extends ConsumerWidget {
                                 }
                               }
                             },
-                      child: Text(
-                        useRemote ? translations.journal.keepPronote : translations.journal.keepCafeLatte,
+                      child: Flexible(
+                        child: Text(useRemote ? translations.journal.keepPronote : translations.journal.keepCafeLatte, textAlign: .center),
                       ),
                     ),
                   ],

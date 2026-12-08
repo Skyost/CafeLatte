@@ -1,4 +1,5 @@
 import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/backup/presentation/backup_panel.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
@@ -39,10 +40,10 @@ class AnnualResetNotice extends ConsumerWidget {
         spacing: 6,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FAlert(
-            icon: const Icon(FLucideIcons.archive),
-            title: Text(translations.courses.summer),
-            subtitle: Text(translations.courses.summerHint(date: DateFormat('d MMMM', 'fr_FR').format(deadline))),
+          NotebookAlert(
+            translations.courses.summerHint(date: DateFormat('d MMMM', 'fr_FR').format(deadline)),
+            title: translations.courses.summer,
+            icon: FLucideIcons.archive,
           ),
           FButton(
             variant: FButtonVariant.outline,

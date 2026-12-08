@@ -28,6 +28,7 @@
   "pdf": "Exporter la progression en PDF",
   "progression": "Progression pédagogique",
   "empty": "Aucune fiche dans ce classement.",
+  "emptyLibrary": "Aucune fiche de séance pour l’instant.",
   "emptyHint": "Créez une fiche ou importez une séance de votre agenda.",
   "emptyClasses": "Les classes de vos séances apparaîtront ici.",
   "emptyLessons": "Aucune séance correspondante.",

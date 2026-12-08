@@ -172,11 +172,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                 if (error != null) ...[
                   const SizedBox(height: 14),
-                  FAlert(
-                    variant: FAlertVariant.destructive,
-                    icon: const Icon(FLucideIcons.triangleAlert),
-                    title: Text(error!),
-                  ),
+                  ErrorNotice(error!),
                 ],
                 const SizedBox(height: 18),
                 FButton(

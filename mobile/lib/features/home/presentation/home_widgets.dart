@@ -152,31 +152,6 @@ class _WeekStrip extends StatelessWidget {
   );
 }
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({
-    required this.icon,
-    required this.title,
-    required this.text,
-  });
-  final IconData icon;
-  final String title;
-  final String text;
-  @override
-  Widget build(BuildContext context) => PaperPanel(
-    padding: const EdgeInsets.all(22),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: context.palette.roast, size: 26),
-        const SizedBox(height: 12),
-        Text(title, style: display.copyWith(fontSize: 22)),
-        const SizedBox(height: 6),
-        Text(text, style: TextStyle(color: context.palette.muted)),
-      ],
-    ),
-  );
-}
-
 /// Notices about the notebook, PRONOTE and reminders, with a way to resolve them.
 class _NoticeBanner extends ConsumerWidget {
   /// Creates the banner, counting [notes] entries in conflict.

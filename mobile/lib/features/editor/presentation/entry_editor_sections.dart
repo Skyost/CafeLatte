@@ -136,11 +136,10 @@ class _ReconnectNotice extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      FAlert(
-        icon: Icon(restored ? FLucideIcons.circleCheck : FLucideIcons.triangleAlert),
-        title: Text(restored ? translations.common.reconnected : translations.common.pronoteReconnect),
-        subtitle: restored ? null : Text(translations.editor.pronoteReconnectJournal),
-      ),
+      if (restored)
+        NotebookAlert(translations.common.reconnected, icon: FLucideIcons.circleCheck)
+      else
+        NotebookAlert(translations.editor.pronoteReconnectJournal, title: translations.common.pronoteReconnect, icon: FLucideIcons.triangleAlert),
       if (!restored) ...[
         const SizedBox(height: 8),
         FButton(
@@ -545,11 +544,7 @@ class _RepeatFields extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 12),
-          FAlert(
-            variant: clashes.isNotEmpty && !avoidHolidays ? FAlertVariant.destructive : FAlertVariant.primary,
-            icon: const Icon(FLucideIcons.repeat),
-            title: Text(summary(zone)),
-          ),
+          NotebookAlert(summary(zone), icon: FLucideIcons.repeat, variant: clashes.isNotEmpty && !avoidHolidays ? FAlertVariant.destructive : FAlertVariant.primary),
         ],
       ],
     );

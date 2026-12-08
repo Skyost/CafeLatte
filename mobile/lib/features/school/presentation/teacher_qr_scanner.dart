@@ -1,5 +1,6 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/features/school/data/teacher_qr.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
@@ -96,11 +97,7 @@ class _TeacherQrScannerState extends State<TeacherQrScanner> {
                   translations.school.frameQr,
                   textAlign: TextAlign.center,
                 )
-              : FAlert(
-                  variant: FAlertVariant.destructive,
-                  icon: const Icon(FLucideIcons.triangleAlert),
-                  title: Text(error),
-                ),
+              : ErrorNotice(error),
         ),
       ],
     ),

@@ -4,6 +4,7 @@ import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
+import 'package:cafe_latte/design/widgets/service_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/journal/data/journal_conflict.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -220,11 +221,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
           const FProgress(),
         ] else if (result != null) ...[
           if (readOnly)
-            FAlert(
-              icon: const Icon(FLucideIcons.lock),
-              title: Text(translations.school.journalReadOnly),
-              subtitle: Text(translations.school.journalReadOnlyHint),
-            )
+            NotebookAlert(translations.school.journalReadOnlyHint, title: translations.school.journalReadOnly, icon: FLucideIcons.lock)
           else if (missing)
             Text(translations.school.journalMissing)
           else if (connectPortal is String) ...[
@@ -273,31 +270,31 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
             ),
           ],
         ],
-        if (!working && (summary.isNotEmpty || notice.isNotEmpty)) ...[
+        if (!working && (notice.isNotEmpty || reconnectPortal != null)) ...[
           const SizedBox(height: 16),
-          FAlert(
-            variant: notice.isNotEmpty ? FAlertVariant.destructive : FAlertVariant.primary,
-            icon: Icon(notice.isNotEmpty ? FLucideIcons.circleAlert : FLucideIcons.check),
-            title: Text(notice.isNotEmpty ? notice : summary),
+          ServicePanel(
+            title: translations.school.publicationInterrupted,
+            icon: FLucideIcons.bookOpen,
+            message: notice.isEmpty ? null : notice,
+            actions: [
+              if (reconnectPortal case final String portal) (label: translations.common.renewConnection, onPress: () => reconnect(portal)),
+              (label: translations.common.retry, onPress: publish),
+            ],
           ),
-        ],
-        if (reconnectPortal case final String portal when !working) ...[
-          const SizedBox(height: 12),
-          FButton(
-            variant: FButtonVariant.outline,
-            onPress: () => reconnect(portal),
-            prefix: const Icon(FLucideIcons.rotateCw),
-            child: Text(translations.common.renewConnection),
-          ),
-        ],
-        if (!working && (notice.isNotEmpty || result?.declined == true || result?.unknownTypes.isNotEmpty == true)) ...[
-          const SizedBox(height: 12),
-          FButton(
-            variant: FButtonVariant.ghost,
-            onPress: publish,
-            prefix: const Icon(FLucideIcons.rotateCw),
-            child: Text(translations.common.retry),
-          ),
+        ] else if (!working) ...[
+          if (summary.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            NotebookAlert(summary, icon: FLucideIcons.check),
+          ],
+          if (result?.declined == true || result?.unknownTypes.isNotEmpty == true) ...[
+            const SizedBox(height: 12),
+            FButton(
+              variant: .ghost,
+              onPress: publish,
+              prefix: const Icon(FLucideIcons.rotateCw),
+              child: Text(translations.common.retry),
+            ),
+          ],
         ],
       ],
     );
@@ -426,11 +423,11 @@ class _ConflictChoice extends StatelessWidget {
           FButton(
             variant: FButtonVariant.outline,
             onPress: () => onKeep(true),
-            child: Text(translations.school.keepPronote),
+            child: Flexible(child: Text(translations.school.keepPronote, textAlign: .center)),
           ),
           FButton(
             onPress: () => onKeep(false),
-            child: Text(translations.school.keepMine),
+            child: Flexible(child: Text(translations.school.keepMine, textAlign: .center)),
           ),
         ] else
           Text(translations.school.conflictInAccount),

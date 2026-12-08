@@ -134,22 +134,7 @@ class BookmarkListState extends ConsumerState<BookmarkList> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (list.isEmpty)
-          PaperPanel(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(FLucideIcons.link2, color: context.palette.roast, size: 26),
-                const SizedBox(height: 12),
-                Text(translations.bookmarks.empty, style: display.copyWith(fontSize: 22)),
-                const SizedBox(height: 6),
-                Text(
-                  translations.bookmarks.emptyHint,
-                  style: TextStyle(color: context.palette.muted),
-                ),
-              ],
-            ),
-          )
+          EmptyPanel(icon: FLucideIcons.link2, title: translations.bookmarks.empty, text: translations.bookmarks.emptyHint)
         else
           FTileGroup(
             children: [

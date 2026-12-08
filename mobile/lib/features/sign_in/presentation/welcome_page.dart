@@ -1,6 +1,7 @@
 import 'package:cafe_latte/core/utils/text.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/bookmark.dart';
+import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/latte_brand.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
@@ -70,7 +71,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                     ),
                     const SizedBox(height: 18),
                     if (ref.watch(workspaceProvider).notice case final String notice) ...[
-                      FAlert(title: Text(notice)),
+                      NotebookAlert(notice),
                       const SizedBox(height: 12),
                     ],
                     _Choice(
@@ -96,11 +97,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                     ),
                     if (error != null) ...[
                       const SizedBox(height: 14),
-                      FAlert(
-                        variant: FAlertVariant.destructive,
-                        icon: const Icon(FLucideIcons.triangleAlert),
-                        title: Text(error!),
-                      ),
+                      ErrorNotice(error!),
                     ],
                   ],
                 ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cafe_latte/design/widgets/latte_frame.dart';
+import 'package:cafe_latte/design/widgets/service_panel.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_store.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
@@ -21,8 +22,12 @@ void main() {
     'la liaison ouvre les modes de connexion et conserve la fiche au retour',
     (tester) async {
       const school = 'https://college.example.invalid/pronote/professeur.html';
+      bool reachable = false;
       final client = MockClient((request) async {
         check(request.method).equals('GET');
+        if (!reachable) {
+          return http.Response('{}', 503);
+        }
         return http.Response(
           jsonEncode({
             'schools': [
@@ -70,6 +75,13 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Préparation en cours');
       await tester.tap(find.text('Aide'));
       await tester.pumpAndSettle();
+      check(find.byType(ServicePanel)).findsOne();
+      check(find.text('La connexion professeur est indisponible sur ce serveur.')).findsNothing();
+      check(find.descendant(of: find.byType(ServicePanel), matching: find.text('Réessayer'))).findsOne();
+      reachable = true;
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      check(find.byType(ServicePanel)).findsNothing();
       check(find.text('QR code')).findsOne();
       await tester.tap(find.bySemanticsLabel('Retour'));
       await tester.pumpAndSettle();

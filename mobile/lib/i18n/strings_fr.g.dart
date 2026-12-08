@@ -1053,6 +1053,9 @@ class AppLocalizations$courses$fr {
   /// fr: 'Aucune fiche dans ce classement.'
   String get empty => 'Aucune fiche dans ce classement.';
 
+  /// fr: 'Aucune fiche de séance pour l’instant.'
+  String get emptyLibrary => 'Aucune fiche de séance pour l’instant.';
+
   /// fr: 'Créez une fiche ou importez une séance de votre agenda.'
   String get emptyHint => 'Créez une fiche ou importez une séance de votre agenda.';
 
@@ -1477,6 +1480,9 @@ class AppLocalizations$editor$fr {
 
   /// fr: 'Ma bibliothèque PRONOTE'
   String get libraryTitle => 'Ma bibliothèque PRONOTE';
+
+  /// fr: 'Ressources indisponibles'
+  String get libraryUnavailable => 'Ressources indisponibles';
 
   /// fr: 'Les conditions de suppression ont changé. Vérifiez à nouveau la ressource.'
   String get libraryWarningChanged => 'Les conditions de suppression ont changé. Vérifiez à nouveau la ressource.';
@@ -2187,6 +2193,9 @@ class AppLocalizations$school$fr {
   /// fr: 'Impossible d’ouvrir le portail de votre établissement.'
   String get portalFailed => 'Impossible d’ouvrir le portail de votre établissement.';
 
+  /// fr: 'Publication interrompue'
+  String get publicationInterrupted => 'Publication interrompue';
+
   /// fr: 'PRONOTE n’a pas confirmé la publication. Relisez la séance.'
   String get publicationNotConfirmed => 'PRONOTE n’a pas confirmé la publication. Relisez la séance.';
 
@@ -2256,6 +2265,9 @@ class AppLocalizations$school$fr {
 
   /// fr: 'La séance doit être enregistrée sur le serveur Café Latte avant sa publication. Vérifiez votre connexion, puis réessayez.'
   String get syncBeforePublishing => 'La séance doit être enregistrée sur le serveur Café Latte avant sa publication. Vérifiez votre connexion, puis réessayez.';
+
+  /// fr: 'Connexion à PRONOTE'
+  String get teacherConnection => 'Connexion à PRONOTE';
 
   /// fr: 'Un QR de l’Espace Professeurs est requis.'
   String get teacherQrRequired => 'Un QR de l’Espace Professeurs est requis.';
@@ -2853,6 +2865,7 @@ extension on AppLocalizations {
           'courses.pdf' => 'Exporter la progression en PDF',
           'courses.progression' => 'Progression pédagogique',
           'courses.empty' => 'Aucune fiche dans ce classement.',
+          'courses.emptyLibrary' => 'Aucune fiche de séance pour l’instant.',
           'courses.emptyHint' => 'Créez une fiche ou importez une séance de votre agenda.',
           'courses.emptyClasses' => 'Les classes de vos séances apparaîtront ici.',
           'courses.emptyLessons' => 'Aucune séance correspondante.',
@@ -2993,6 +3006,7 @@ extension on AppLocalizations {
           'editor.librarySince' => 'Utilisés depuis le',
           'editor.librarySubject' => 'Même matière',
           'editor.libraryTitle' => 'Ma bibliothèque PRONOTE',
+          'editor.libraryUnavailable' => 'Ressources indisponibles',
           'editor.libraryWarningChanged' => 'Les conditions de suppression ont changé. Vérifiez à nouveau la ressource.',
           'editor.link' => 'Lien',
           'editor.linkAddress' => 'Adresse du lien',
@@ -3078,11 +3092,11 @@ extension on AppLocalizations {
           'editor.unit' => 'Unité',
           'editor.viewInPronote' => 'Voir dans PRONOTE',
           'holidays.unavailable' => 'Le calendrier des vacances scolaires est momentanément indisponible.',
-          'holidays.calendar' => 'Calendrier scolaire',
-          'holidays.chooseZone' => 'Choisir ma zone de vacances',
           _ => null,
         } ??
         switch (path) {
+          'holidays.calendar' => 'Calendrier scolaire',
+          'holidays.chooseZone' => 'Choisir ma zone de vacances',
           'holidays.vacations' => 'Vacances scolaires',
           'holidays.publicDays' => 'Jours fériés',
           'holidays.dayLabel' => ({required Object name}) => 'Jour férié · ${name}',
@@ -3222,6 +3236,7 @@ extension on AppLocalizations {
           'school.pinRequired' => 'Indiquez votre PIN de sécurité.',
           'school.portal' => 'Code UAI ou adresse du portail PRONOTE',
           'school.portalFailed' => 'Impossible d’ouvrir le portail de votre établissement.',
+          'school.publicationInterrupted' => 'Publication interrompue',
           'school.publicationNotConfirmed' => 'PRONOTE n’a pas confirmé la publication. Relisez la séance.',
           'school.publicationPartial' => 'Publication partielle. Consultez le détail des rubriques ci-dessus.',
           'school.publicationDate' => ({required Object publication}) => 'Date de publication dans PRONOTE : ${publication}.',
@@ -3245,6 +3260,7 @@ extension on AppLocalizations {
           'school.stepRead' => 'Lecture de la séance dans PRONOTE…',
           'school.stepType' => 'Changement du type de contenu…',
           'school.syncBeforePublishing' => 'La séance doit être enregistrée sur le serveur Café Latte avant sa publication. Vérifiez votre connexion, puis réessayez.',
+          'school.teacherConnection' => 'Connexion à PRONOTE',
           'school.teacherQrRequired' => 'Un QR de l’Espace Professeurs est requis.',
           'school.teacherSpace' => 'Espace Professeurs PRONOTE',
           'school.teacherUnavailable' => 'La connexion professeur est indisponible sur ce serveur.',

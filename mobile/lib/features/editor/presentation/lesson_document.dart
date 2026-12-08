@@ -354,13 +354,7 @@ class _LessonFilesState extends State<LessonFiles> {
     children: [
       SectionLabel(text: widget.heading ?? translations.editor.documents),
       if (reconnectPortal case final String school) ...[
-        FAlert(
-          icon: const Icon(FLucideIcons.triangleAlert),
-          title: Text(translations.common.pronoteReconnect),
-          subtitle: Text(
-            translations.editor.pronoteReconnectDocument,
-          ),
-        ),
+        NotebookAlert(translations.editor.pronoteReconnectDocument, title: translations.common.pronoteReconnect, icon: FLucideIcons.triangleAlert),
         const SizedBox(height: 8),
         FButton(
           variant: FButtonVariant.outline,

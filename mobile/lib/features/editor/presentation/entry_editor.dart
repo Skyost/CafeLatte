@@ -897,12 +897,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         ],
         if (widget.entry?.timetableNotice case final String notice) ...[
           const SizedBox(height: 14),
-          FAlert(
-            icon: Icon(
-              old['sourceStatus'] == 'cancelled' ? FLucideIcons.calendarX : FLucideIcons.calendarDays,
-            ),
-            title: Text(notice),
-          ),
+          NotebookAlert(notice, icon: old['sourceStatus'] == 'cancelled' ? FLucideIcons.calendarX : FLucideIcons.calendarDays),
         ],
         if (kind != 'lesson') ...[
           const SizedBox(height: 14),

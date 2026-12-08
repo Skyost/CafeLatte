@@ -1,11 +1,9 @@
 import 'dart:async';
 
 import 'package:cafe_latte/core/utils/background.dart';
-import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
-import 'package:cafe_latte/design/widgets/headings.dart';
-import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
+import 'package:cafe_latte/design/widgets/service_panel.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -300,113 +298,99 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 16),
-    child: PaperPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CardTitle(
-            text: translations.subscription.title,
-            icon: FLucideIcons.bookOpen,
+    child: ServicePanel(
+      title: translations.subscription.title,
+      icon: FLucideIcons.bookOpen,
+      message: notice,
+      actions: [
+        if (notice != null && (enabled != true || widget.apiKey != null)) (label: translations.subscription.refresh, onPress: busy ? null : load),
+      ],
+      children: [
+        if (enabled == null && notice == null) Text(translations.subscription.checking),
+        if (enabled == false) Text(exempt ? translations.subscription.complimentary : translations.subscription.freeOnServer),
+        if (enabled == true)
+          Text(
+            active ? translations.subscription.active : translations.subscription.inactive,
           ),
-          const SizedBox(height: 10),
-          if (enabled == null && notice == null) Text(translations.subscription.checking),
-          if (enabled == false) Text(exempt ? translations.subscription.complimentary : translations.subscription.freeOnServer),
-          if (enabled == true)
-            Text(
-              active ? translations.subscription.active : translations.subscription.inactive,
-            ),
-          if (enabled == true && widget.apiKey == null) ...[
-            if (webAvailable) ...[
-              const SizedBox(height: 8),
-              Text(
-                translations.subscription.accountHint(authority: Uri.parse(widget.session.origin).authority, email: widget.session.email),
-              ),
-              const SizedBox(height: 12),
-              FButton(
-                onPress: busy ? null : openWeb,
-                suffix: const Icon(FLucideIcons.externalLink),
-                child: Text(
-                  active ? translations.subscription.manageOnWeb : translations.subscription.subscribeOnWeb,
-                ),
-              ),
-            ],
+        if (enabled == true && widget.apiKey == null) ...[
+          if (webAvailable) ...[
             const SizedBox(height: 8),
-            FButton(
-              variant: FButtonVariant.outline,
-              onPress: busy ? null : () => load(refresh: true),
-              child: Text(translations.subscription.check),
+            Text(
+              translations.subscription.accountHint(authority: Uri.parse(widget.session.origin).authority, email: widget.session.email),
             ),
-          ],
-          if (selectedPackage case final Package package when enabled == true && !active) ...[
             const SizedBox(height: 12),
-            if (offering?.monthly != null && offering?.annual != null) ...[
-              Segmented<PackageType>(
-                label: translations.subscription.interval,
-                values: {
-                  PackageType.monthly: translations.subscription.monthly,
-                  PackageType.annual: translations.subscription.annual,
-                },
-                value: cycle,
-                expand: true,
-                onChanged: (value) => setState(() => cycle = value),
-              ),
-              const SizedBox(height: 8),
-            ],
             FButton(
-              onPress: busy ? null : () => subscribe(package: package),
+              onPress: busy ? null : openWeb,
+              suffix: const Icon(FLucideIcons.externalLink),
               child: Text(
-                package.packageType == PackageType.annual
-                    ? translations.subscription.subscribeAnnually(priceString: package.storeProduct.priceString)
-                    : translations.subscription.subscribeMonthly(priceString: package.storeProduct.priceString),
+                active ? translations.subscription.manageOnWeb : translations.subscription.subscribeOnWeb,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              translations.subscription.renewalHint,
-            ),
-            for (final link in {
-              translations.subscription.terms: 'conditions',
-              translations.subscription.privacy: 'confidentialite',
-            }.entries)
-              FButton(
-                variant: FButtonVariant.ghost,
-                onPress: () => run(() async {
-                  if (!await launchUrl(
-                    Uri.parse('${widget.session.origin}/${link.value}'),
-                    mode: LaunchMode.externalApplication,
-                  )) {
-                    throw StateError(translations.subscription.pageFailed);
-                  }
-                }),
-                child: Text(link.key),
-              ),
           ],
-          if (enabled == true && widget.apiKey != null) ...[
-            const SizedBox(height: 8),
-            FButton(
-              variant: FButtonVariant.outline,
-              onPress: busy
-                  ? null
-                  : active
-                  ? manage
-                  : subscribe,
-              child: Text(active ? translations.subscription.manage : translations.subscription.restorePurchases),
-            ),
-          ],
-          if (notice != null) ...[
-            const SizedBox(height: 8),
-            Text(notice!, style: TextStyle(color: context.palette.muted)),
-            if (enabled != true || widget.apiKey != null) ...[
-              const SizedBox(height: 8),
-              FButton(
-                variant: FButtonVariant.outline,
-                onPress: busy ? null : load,
-                child: Text(translations.subscription.refresh),
-              ),
-            ],
-          ],
+          const SizedBox(height: 8),
+          FButton(
+            variant: FButtonVariant.outline,
+            onPress: busy ? null : () => load(refresh: true),
+            child: Text(translations.subscription.check),
+          ),
         ],
-      ),
+        if (selectedPackage case final Package package when enabled == true && !active) ...[
+          const SizedBox(height: 12),
+          if (offering?.monthly != null && offering?.annual != null) ...[
+            Segmented<PackageType>(
+              label: translations.subscription.interval,
+              values: {
+                PackageType.monthly: translations.subscription.monthly,
+                PackageType.annual: translations.subscription.annual,
+              },
+              value: cycle,
+              expand: true,
+              onChanged: (value) => setState(() => cycle = value),
+            ),
+            const SizedBox(height: 8),
+          ],
+          FButton(
+            onPress: busy ? null : () => subscribe(package: package),
+            child: Text(
+              package.packageType == PackageType.annual
+                  ? translations.subscription.subscribeAnnually(priceString: package.storeProduct.priceString)
+                  : translations.subscription.subscribeMonthly(priceString: package.storeProduct.priceString),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            translations.subscription.renewalHint,
+          ),
+          for (final link in {
+            translations.subscription.terms: 'conditions',
+            translations.subscription.privacy: 'confidentialite',
+          }.entries)
+            FButton(
+              variant: FButtonVariant.ghost,
+              onPress: () => run(() async {
+                if (!await launchUrl(
+                  Uri.parse('${widget.session.origin}/${link.value}'),
+                  mode: LaunchMode.externalApplication,
+                )) {
+                  throw StateError(translations.subscription.pageFailed);
+                }
+              }),
+              child: Text(link.key),
+            ),
+        ],
+        if (enabled == true && widget.apiKey != null) ...[
+          const SizedBox(height: 8),
+          FButton(
+            variant: FButtonVariant.outline,
+            onPress: busy
+                ? null
+                : active
+                ? manage
+                : subscribe,
+            child: Text(active ? translations.subscription.manage : translations.subscription.restorePurchases),
+          ),
+        ],
+      ],
     ),
   );
 }

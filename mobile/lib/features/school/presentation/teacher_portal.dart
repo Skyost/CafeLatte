@@ -6,6 +6,7 @@ import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
+import 'package:cafe_latte/design/widgets/service_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
@@ -50,8 +51,9 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
   }
 
   late final Session session;
-  Json state = {};
+  Json? state;
   String notice = '';
+  String? error;
   String selected = '';
   String? reconnectPortal;
   bool working = false;
@@ -112,6 +114,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
     setState(() {
       working = true;
       notice = '';
+      error = null;
       reconnectPortal = null;
     });
     try {
@@ -119,7 +122,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
     } catch (e) {
       if (mounted) {
         reconnectPortal = e is ApiException ? e.reconnectPortal : null;
-        notice = e is ApiException ? e.message : message(e);
+        error = message(e);
       }
     } finally {
       if (mounted) {
@@ -262,22 +265,24 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
     setState(() {
       resetPair();
       notice = '';
+      error = null;
       method = choice;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final List<Map<dynamic, dynamic>> schools = (state['schools'] as List<dynamic>? ?? []).whereType<Map<dynamic, dynamic>>().toList();
+    final List<Map<dynamic, dynamic>> schools = (state?['schools'] as List<dynamic>? ?? []).whereType<Map<dynamic, dynamic>>().toList();
     final bool linked = schools.any((s) => s['portal'] == selected);
     final options = schools;
     final String label = schools.where((s) => s['portal'] == selected).firstOrNull?['label'] as String? ?? '';
-    final bool enabled = !working && state['native'] == true;
+    final bool native = state?['native'] == true;
+    final bool enabled = !working && native;
     final bool showModes = !linked || renewing || reconnectPortal != null;
     return SubPage(
       title: 'PRONOTE',
       children: [
-        if (state['native'] == true) ...[
+        if (native) ...[
           if (options.isNotEmpty) ...[
             FSelect<String>(
               key: ValueKey(('school', selected)),
@@ -326,33 +331,33 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
               temporary: temporary,
               username: username,
               password: password,
-              entPortals: (state['entPortals'] as List?)?.whereType<Json>().toList() ?? const [],
+              entPortals: (state?['entPortals'] as List?)?.whereType<Json>().toList() ?? const [],
               onMethod: chooseMethod,
               onPair: () => run(pair),
               onChooseQr: (camera) => run(() => chooseQr(camera)),
               onOpenPortal: (url) => run(() => openSchoolPortal(url)),
             ),
         ],
-        if (!working && state['native'] != true)
-          FAlert(
-            icon: const Icon(FLucideIcons.info),
-            title: Text(
-              translations.school.teacherUnavailable,
-            ),
-          ),
+        if (!working && state != null && !native) NotebookAlert(translations.school.teacherUnavailable, icon: FLucideIcons.info),
         if (working) ...[const SizedBox(height: 16), const FProgress()],
+        if (error != null || reconnectPortal != null) ...[
+          if (state != null) const SizedBox(height: 16),
+          if (state == null || reconnectPortal != null)
+            ServicePanel(
+              title: translations.school.teacherConnection,
+              icon: FLucideIcons.link2,
+              message: error,
+              actions: [
+                if (reconnectPortal case final String school) (label: translations.common.renewConnection, onPress: working ? null : () => renew(school)),
+                if (state == null) (label: translations.common.retry, onPress: working ? null : () => run(loadStatus)),
+              ],
+            )
+          else
+            ErrorNotice(error!),
+        ],
         if (notice.isNotEmpty) ...[
           const SizedBox(height: 16),
-          FAlert(icon: const Icon(FLucideIcons.info), title: Text(notice)),
-        ],
-        if (reconnectPortal case final String school) ...[
-          const SizedBox(height: 12),
-          FButton(
-            variant: FButtonVariant.outline,
-            onPress: working ? null : () => renew(school),
-            prefix: const Icon(FLucideIcons.rotateCw),
-            child: Text(translations.common.renewConnection),
-          ),
+          NotebookAlert(notice, icon: FLucideIcons.info),
         ],
       ],
     );
@@ -635,12 +640,7 @@ class _ConnectionModes extends StatelessWidget {
           ),
         if (method == 'qr') ...[
           if (qr case final Json qr) ...[
-            FAlert(
-              icon: const Icon(FLucideIcons.qrCode),
-              title: Text(
-                translations.school.qrRead(host: Uri.parse(qr['url'] as String).host),
-              ),
-            ),
+            NotebookAlert(translations.school.qrRead(host: Uri.parse(qr['url'] as String).host), icon: FLucideIcons.qrCode),
             const SizedBox(height: 12),
             _PortalField(
               controller: temporary,
