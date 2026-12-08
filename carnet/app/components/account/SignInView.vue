@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
-import { ArrowLeft, ArrowRight, BookOpen, Info, KeyRound, Mail } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, BookOpen, KeyRound, Mail } from '@lucide/vue'
 import { errorText } from '~/utils/planner'
 import { durationLabel, rememberedWebSessionDays } from '@cafe-latte/web/instance'
 
@@ -173,13 +173,12 @@ function checkout() {
             Recevez un code temporaire pour ouvrir votre carnet.
           </p>
         </div>
-        <p
+        <LatteMessage
           v-if="erasedNotice"
-          class="notice"
-          role="status"
+          severity="info"
         >
-          <Info aria-hidden="true" />{{ erasedNotice }}
-        </p>
+          {{ erasedNotice }}
+        </LatteMessage>
         <template v-if="localOnly">
           <Button
             :disabled="disabled || mode === 'loading'"
@@ -224,12 +223,12 @@ function checkout() {
                 L’abonnement contribue aux frais du serveur. Vous vérifierez le montant et la périodicité avant de confirmer le paiement. <NuxtLink to="/conditions">Conditions d’utilisation</NuxtLink>
               </p>
             </template>
-            <p
+            <LatteMessage
               v-else-if="notice"
-              class="notice"
+              :severity="status === 'error' ? 'error' : 'info'"
             >
-              <Info aria-hidden="true" /><span>{{ notice }}</span>
-            </p>
+              {{ notice }}
+            </LatteMessage>
             <Button
               v-else
               variant="outlined"
@@ -252,16 +251,18 @@ function checkout() {
           >
             Vérification de votre inscription…
           </p>
-          <p
+          <LatteMessage
             v-else-if="status === 'error' && props.signup"
-            class="notice"
+            severity="error"
           >
-            <Info aria-hidden="true" /><span>{{ notice }}
-              <Button
-                variant="link"
-                @click="reloadInstance()"
-              >Réessayer</Button></span>
-          </p>
+            {{ notice }}
+            <Button
+              variant="link"
+              @click="reloadInstance()"
+            >
+              Réessayer
+            </Button>
+          </LatteMessage>
           <Button
             v-else-if="!openingCarnet"
             :to="nextPage"
@@ -354,19 +355,19 @@ function checkout() {
             <ArrowLeft :size="15" />Modifier l’adresse ou redemander un code
           </Button>
         </form>
-        <p
+        <LatteMessage
           v-else-if="notice"
-          class="notice"
+          :severity="status === 'error' ? 'error' : 'info'"
         >
-          <Info aria-hidden="true" /><span>{{ notice }} Le carnet local reste accessible sur ce navigateur.
-            <Button
-              v-if="status === 'error'"
-              variant="link"
-              @click="reloadInstance()"
-            >
-              Réessayer
-            </Button></span>
-        </p>
+          {{ notice }} Le carnet local reste accessible sur ce navigateur.
+          <Button
+            v-if="status === 'error'"
+            variant="link"
+            @click="reloadInstance()"
+          >
+            Réessayer
+          </Button>
+        </LatteMessage>
         <p
           v-else
           class="local-explainer"
@@ -374,12 +375,12 @@ function checkout() {
         >
           Vérification de la connexion…
         </p>
-        <Message
+        <LatteMessage
           v-if="message"
           severity="error"
         >
           {{ message }}
-        </Message>
+        </LatteMessage>
         <div
           v-if="!localOnly && !account && hasLocalNotebook !== undefined"
           class="auth-local"

@@ -275,12 +275,12 @@ function openDay(day: Date) {
             />
             {{ agendaHolidayLabel(dayHoliday) }}
           </p>
-          <Message
+          <LatteMessage
             v-if="exportError"
             severity="error"
           >
             {{ exportError }}
-          </Message>
+          </LatteMessage>
         </template>
         <template #empty>
           <p>Ajoutez un cours ou un événement à votre agenda.</p>

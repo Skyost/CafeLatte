@@ -36,9 +36,9 @@ function hostOf(portal: string) {
 const selected = ref(''), reconnect = ref(false)
 const selectedSchool = computed(() => state.value?.schools.find(s => s.portal === selected.value))
 const methods = [
-  { id: 'qr', label: 'QR code', icon: QrCode },
-  { id: 'password', label: 'Identifiant PRONOTE', icon: KeyRound }
-] as const
+  { value: 'qr' as const, label: 'QR code', icon: QrCode },
+  { value: 'password' as const, label: 'Identifiant PRONOTE', icon: KeyRound }
+]
 function clearSecrets() {
   qr.value = undefined
   qrCode.value = ''
@@ -204,21 +204,12 @@ onMounted(() => {
           :disabled="busy"
         >
           <legend>Mode de connexion</legend>
-          <div class="seg">
-            <button
-              v-for="m in methods"
-              :key="m.id"
-              type="button"
-              :class="{ selected: method === m.id }"
-              :aria-pressed="method === m.id"
-              @click="selectMethod(m.id)"
-            >
-              <component
-                :is="m.icon"
-                :size="17"
-              />{{ m.label }}
-            </button>
-          </div>
+          <IconChoiceGroup
+            :model-value="method"
+            label="Mode de connexion"
+            :options="methods"
+            @update:model-value="selectMethod"
+          />
         </fieldset>
         <form
           v-if="challenge"
@@ -509,20 +500,6 @@ onMounted(() => {
   legend {
     font-weight: 600;
     margin-bottom: var(--space-2);
-  }
-
-  // The modes share the agenda's segmented control: a choice, distinct from the action buttons.
-  .seg {
-    flex-wrap: wrap;
-    max-width: 100%;
-  }
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: var(--space-2) 0.85rem;
-    min-height: 38px;
   }
 }
 

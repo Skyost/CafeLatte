@@ -16,7 +16,10 @@ defineProps<{ icon: LucideIcon, title: string }>()
         :stroke-width="1.5"
       />
     </span>
-    <p><strong>{{ title }}</strong> <slot /></p>
+    <div class="empty-copy">
+      <p><strong>{{ title }}</strong> <slot /></p>
+      <slot name="action" />
+    </div>
   </div>
 </template>
 
@@ -38,6 +41,12 @@ defineProps<{ icon: LucideIcon, title: string }>()
     color: var(--espresso);
     font-weight: 600;
   }
+}
+
+.empty-copy {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
 }
 
 .empty-fold {

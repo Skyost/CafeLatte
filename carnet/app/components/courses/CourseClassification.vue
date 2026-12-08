@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { Check, Pencil, Plus, Trash2 } from '@lucide/vue'
+import { BookOpen, Check, Layers, Pencil, Plus, Trash2, Users } from '@lucide/vue'
 import { classKey, classAssignmentId } from '#shared/course-library'
 import { visibilitySchool } from '#shared/lesson-visibility'
 import type { ItemData, PlannerItem } from '#shared/planner'
 import { errorText, schoolName } from '~/utils/planner'
 
 defineEmits<{ close: [] }>()
-const { items, save, remove } = useWorkspace()
+const { items, save, remove, acknowledgeError } = useWorkspace()
 const tab = ref<'Niveaux' | 'Chapitres' | 'Classes'>('Niveaux')
-const tabs = ['Niveaux', 'Chapitres', 'Classes'] as const
+const tabs = [
+  { value: 'Niveaux' as const, label: 'Niveaux', icon: Layers },
+  { value: 'Chapitres' as const, label: 'Chapitres', icon: BookOpen },
+  { value: 'Classes' as const, label: 'Classes', icon: Users }
+]
 const levelId = ref(''), label = ref(''), editing = ref<PlannerItem>(), error = ref(''), busy = ref(false)
 const levels = computed(() => items.value.filter(i => i.data.kind === 'courseLevel'))
 const chapters = computed(() => items.value.filter(i => i.data.kind === 'courseChapter' && i.data.levelId === levelId.value))
@@ -34,7 +38,10 @@ async function run(action: () => Promise<void>) {
   try {
     await action()
   }
-  catch (issue) { error.value = errorText(issue) }
+  catch (issue) {
+    acknowledgeError(issue)
+    error.value = errorText(issue)
+  }
   finally { busy.value = false }
 }
 function submit() {
@@ -71,20 +78,11 @@ function assign(key: string, data: ItemData, level: string) {
     title="Classement des séances"
     @update:visible="!busy && $emit('close')"
   >
-    <div
-      class="seg"
-      aria-label="Classement"
-    >
-      <button
-        v-for="name in tabs"
-        :key="name"
-        :class="{ selected: tab === name }"
-        :aria-pressed="tab === name"
-        @click="tab = name"
-      >
-        {{ name }}
-      </button>
-    </div>
+    <IconChoiceGroup
+      v-model="tab"
+      label="Classement"
+      :options="tabs"
+    />
     <template v-if="tab === 'Classes'">
       <p>Les fiches importées reprennent le niveau attribué à leur classe.</p>
       <p v-if="!classes.length">
@@ -169,12 +167,10 @@ function assign(key: string, data: ItemData, level: string) {
         </Button>
       </form>
     </template>
-    <Message
-      v-if="error"
-      severity="error"
-    >
-      {{ error }}
-    </Message>
+    <ActionFeedback
+      :message="error"
+      failed
+    />
   </LatteDialog>
 </template>
 

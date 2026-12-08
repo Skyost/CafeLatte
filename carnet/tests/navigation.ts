@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
-import { chromium, type Page } from 'playwright-core'
+import { chromium, type Locator, type Page } from 'playwright-core'
 import { lessonCategoryKey } from '../shared/lesson-categories.ts'
 
 const origin = process.env.CAFELATTE_TEST_ORIGIN || 'http://localhost:3000'
@@ -137,6 +137,21 @@ test('l’inscription ouvre le carnet si l’instance est gratuite ou si l’abo
   await page.waitForURL(origin + '/carnet')
 })
 
+// A segmented choice on a narrow screen spans its container with equal, unclipped choices.
+async function checkNarrowChoices(control: Locator) {
+  const layout = await control.evaluate((element) => {
+    const parent = element.parentElement!, style = getComputedStyle(parent)
+    const room = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    const buttons = [...element.querySelectorAll('button')]
+    return {
+      fills: element.getBoundingClientRect().width >= room - 1,
+      widths: new Set(buttons.map(button => Math.round(button.getBoundingClientRect().width))).size,
+      clipped: buttons.some(button => button.scrollWidth > button.clientWidth)
+    }
+  })
+  assert.deepEqual(layout, { fills: true, widths: 1, clipped: false })
+}
+
 test('un carnet local fermé est reconnu même vide et conserve ses événements', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
@@ -153,6 +168,9 @@ test('un carnet local fermé est reconnu même vide et conserve ses événements
   await page.getByRole('button', { name: 'Ajouter', exact: true }).first().click()
   const dialog = page.getByRole('dialog')
   assert.deepEqual(await dialog.locator('[aria-label="Type d’entrée"] button').allTextContents(), ['Cours', 'Événement'])
+  await page.setViewportSize({ width: 320, height: 720 })
+  await checkNarrowChoices(dialog.locator('[aria-label="Type d’entrée"]'))
+  await page.setViewportSize({ width: 1280, height: 720 })
   await dialog.getByRole('button', { name: 'Événement', exact: true }).click()
   await dialog.getByLabel('Titre', { exact: true }).fill('Conseil de classe')
   await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
@@ -692,6 +710,9 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
   const posted = windowRequests.length
   const modes = page.getByRole('group', { name: 'Mode de connexion' })
   assert.deepEqual(await modes.getByRole('button').allTextContents(), ['QR code', 'Identifiant PRONOTE'])
+  await page.setViewportSize({ width: 320, height: 720 })
+  await checkNarrowChoices(page.locator('[aria-label="Mode de connexion"]'))
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Scanner le QR' }).waitFor()
   const help = page.getByText('Où trouver mon QR code ?', { exact: true })
   const portalInput = page.getByLabel('Code UAI ou adresse du portail PRONOTE')
@@ -2647,6 +2668,37 @@ test('le carnet attend le jeton et le compagnon reçoit uniquement la preuve de 
   assert.equal(await page.title(), 'test-proof')
 })
 
+test('une erreur de sauvegarde de fiche reste dans son formulaire', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await mockSignIn(page, 'free')
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { email: 'prof@example.invalid' } }))
+  const message = 'Enregistrement indisponible.'
+  await page.route('**/api/items/*', route => route.fulfill({ status: 422, json: { data: { message } } }))
+  await page.goto(origin + '/carnet/seances')
+  const header = page.locator('.page-head')
+  const create = header.getByRole('button', { name: 'Nouvelle séance' })
+  const fromAgenda = header.getByRole('button', { name: 'Depuis l’agenda' })
+  await create.waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  const titleLines = await header.getByRole('heading', { name: 'Mes séances' }).evaluate((heading) => {
+    const range = document.createRange()
+    range.selectNodeContents(heading)
+    return range.getClientRects().length
+  })
+  assert.equal(titleLines, 1)
+  assert.equal((await create.boundingBox())!.y, (await fromAgenda.boundingBox())!.y)
+  await create.click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Intitulé de la séance').fill('Triangles')
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click()
+  await dialog.getByRole('alert').filter({ hasText: message }).locator('svg[aria-hidden="true"]').waitFor()
+  await dialog.getByRole('button', { name: 'Fermer' }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  assert.equal(await page.getByText(message, { exact: true }).count(), 0)
+})
+
 test('une fiche sans date peut être associée à deux classes et conservée après retrait des séances', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
@@ -2660,8 +2712,10 @@ test('une fiche sans date peut être associée à deux classes et conservée apr
     }))))
   })
   await page.goto(origin + '/carnet/seances')
-  await page.getByText('Aucune fiche dans ce classement.').waitFor()
-  await page.getByRole('button', { name: 'Nouvelle séance' }).click()
+  await page.getByText('Votre bibliothèque de séances est vide.').waitFor()
+  const create = page.locator('.page-head').getByRole('button', { name: 'Nouvelle séance' })
+  await create.waitFor()
+  await create.click()
   await page.getByLabel('Intitulé de la séance').fill('Fractions')
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
   const open = page.getByRole('button', { name: /Fractions/ })

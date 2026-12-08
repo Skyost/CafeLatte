@@ -230,9 +230,9 @@ onMounted(refresh)
         >
           Lecture de la bibliothèque…
         </p>
-        <div
+        <LatteMessage
           v-else-if="error"
-          role="alert"
+          severity="error"
         >
           <p>{{ error }}</p>
           <Button
@@ -242,7 +242,7 @@ onMounted(refresh)
           >
             Réessayer
           </Button>
-        </div>
+        </LatteMessage>
         <SheetEmptyMessage
           v-else-if="!visible.length"
           :icon="Search"

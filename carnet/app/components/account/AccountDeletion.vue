@@ -52,12 +52,12 @@ async function confirm() {
     >
       {{ label }}
     </Button>
-    <p
+    <LatteMessage
       v-if="issue"
-      role="alert"
+      severity="error"
     >
       {{ issue }}
-    </p>
+    </LatteMessage>
   </section>
 </template>
 

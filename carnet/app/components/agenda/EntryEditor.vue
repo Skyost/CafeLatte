@@ -11,7 +11,7 @@ import { hasPronoteTimetable, timetableNotice } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import { commonLessonCategories, lessonCategoryKey } from '#shared/lesson-categories'
 import { assignmentsOf, homeworkText } from '#shared/assignments'
-import { CalendarClock, Check, Copy, NotebookPen, Plus, Repeat, Send, Trash2 } from '@lucide/vue'
+import { CalendarClock, Check, Copy, NotebookPen, Plus, Repeat, Send, Trash2, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { errorText, formatDate, kindNames, localInput } from '~/utils/planner'
 import { copyOfEntry, defaultRepeatEnd, repeatedEntries } from '~/utils/repeat'
@@ -616,10 +616,9 @@ async function persist(deleting = false, exchange = false) {
           Revoir la fiche actualisée
         </Button>
       </div>
-      <div
+      <LatteMessage
         v-if="draft.conflicting.value"
-        class="source-info"
-        role="alert"
+        severity="error"
       >
         <p>La fiche a changé depuis votre brouillon. La version enregistrée est affichée.</p>
         <Button
@@ -636,13 +635,13 @@ async function persist(deleting = false, exchange = false) {
         >
           Écarter mon brouillon
         </Button>
-      </div>
-      <Message
+      </LatteMessage>
+      <LatteMessage
         v-else-if="draft.unavailable.value && draft.dirty.value"
         severity="error"
       >
         Le navigateur ne peut pas conserver le brouillon. Gardez cette fiche ouverte jusqu’à son enregistrement.
-      </Message>
+      </LatteMessage>
       <p
         v-else-if="draft.restored.value"
         class="source-info"
@@ -661,23 +660,16 @@ async function persist(deleting = false, exchange = false) {
           :portal="reconnectPortal"
         />
       </div>
-      <div
+      <IconChoiceGroup
         v-if="scheduled && !item"
-        class="seg"
-        role="group"
-        aria-label="Type d’entrée"
-      >
-        <button
-          v-for="type in ['lesson', 'meeting'] as const"
-          :key="type"
-          type="button"
-          :class="{ selected: formKind === type }"
-          :aria-pressed="formKind === type"
-          @click="kind = type"
-        >
-          {{ kindNames[type] }}
-        </button>
-      </div>
+        :model-value="formKind"
+        label="Type d’entrée"
+        :options="[
+          { value: 'lesson', label: kindNames.lesson, icon: NotebookPen },
+          { value: 'meeting', label: kindNames.meeting, icon: Users },
+        ]"
+        @update:model-value="kind = $event"
+      />
       <p
         v-if="timetableNotice(original)"
         class="source-info"
@@ -1132,20 +1124,8 @@ async function persist(deleting = false, exchange = false) {
     width: 100%;
   }
 
-  > .seg button {
+  > .seg :deep(button) {
     flex: 1;
-  }
-}
-
-@media (width <= 465px) {
-  .entry-form {
-    > .seg {
-      width: auto;
-    }
-
-    > .seg button {
-      padding: 6px;
-    }
   }
 }
 

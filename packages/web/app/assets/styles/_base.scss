@@ -396,7 +396,6 @@ button .lucide {
 .notice {
   background: var(--foam);
   border-color: var(--latte);
-  border-left: 3px solid var(--caramel);
 
   &:has(> svg) {
     display: flex;
@@ -417,4 +416,8 @@ button .lucide {
   border-color: color-mix(in srgb, var(--danger) 33%, var(--page));
   background: color-mix(in srgb, var(--danger) 7%, var(--page));
   color: var(--danger);
+
+  .text-button {
+    color: var(--danger);
+  }
 }

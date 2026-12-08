@@ -1,13 +1,19 @@
 <script setup lang="ts">
-defineProps<{ message: string, failed?: boolean }>()
+defineProps<{ message: string, failed?: boolean, success?: boolean, progress?: string }>()
 </script>
 
 <template>
-  <Message
-    v-if="message"
-    :severity="failed ? 'error' : 'info'"
+  <p
+    v-if="progress"
+    role="status"
   >
-    <p>{{ message }}</p>
+    {{ progress }}
+  </p>
+  <LatteMessage
+    v-else-if="message"
+    :severity="failed ? 'error' : success ? 'success' : 'info'"
+  >
+    <span>{{ message }}</span>
     <slot />
-  </Message>
+  </LatteMessage>
 </template>

@@ -98,12 +98,12 @@ onMounted(() => run(new URLSearchParams(location.search).get('subscription') ===
         <RefreshCw :size="16" />{{ pending === 'refresh' ? 'Vérification en cours…' : 'Vérifier le paiement' }}
       </Button>
     </div>
-    <Message
+    <LatteMessage
       v-if="error"
       severity="error"
     >
       {{ error }}
-    </Message>
+    </LatteMessage>
   </section>
 </template>
 

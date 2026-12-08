@@ -90,7 +90,25 @@
   }
 }
 
+.latte-message {
+  width: 100%;
+  min-width: 0;
+}
+
+.message-content {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+
+  > svg {
+    flex: none;
+    margin-top: 1px;
+  }
+}
+
 .message-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: grid;
   justify-items: start;
   gap: var(--space-3);

@@ -5,7 +5,7 @@ import { readArchive } from '~/utils/notebook-archive'
 import { saveBlob } from '~/utils/lesson-files'
 import { errorText } from '~/utils/planner'
 
-const { exportNotebook, restoreNotebook, mode, email } = useWorkspace()
+const { exportNotebook, restoreNotebook, mode, email, acknowledgeError } = useWorkspace()
 const chooser = ref<HTMLInputElement>(), pending = shallowRef<NotebookArchive>()
 const progress = ref(''), notice = ref(''), failed = ref(false)
 watch([mode, email], () => {
@@ -20,6 +20,7 @@ async function run(label: string, work: () => Promise<void>) {
     await work()
   }
   catch (error) {
+    acknowledgeError(error)
     failed.value = true
     notice.value = errorText(error)
   }
@@ -115,12 +116,12 @@ function restore() {
         <Upload :size="16" />Choisir une sauvegarde
       </Button>
     </div>
-    <p
-      v-if="progress || notice"
-      :role="failed ? 'alert' : 'status'"
-    >
-      {{ progress || notice }}
-    </p>
+    <ActionFeedback
+      :progress="progress"
+      :message="notice"
+      :failed="failed"
+      success
+    />
   </section>
 </template>
 

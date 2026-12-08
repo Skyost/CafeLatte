@@ -16,9 +16,9 @@ function complete(token: string) {
       :site-key="instance.turnstileSiteKey"
       @token="complete"
     />
-    <p
+    <LatteMessage
       v-else-if="error"
-      role="alert"
+      severity="error"
     >
       Impossible de joindre le carnet.
       <Button
@@ -28,7 +28,7 @@ function complete(token: string) {
       >
         Réessayer
       </Button>
-    </p>
+    </LatteMessage>
     <p v-else-if="instance">
       La vérification est désactivée. Revenez dans l’application et redemandez votre code.
     </p>

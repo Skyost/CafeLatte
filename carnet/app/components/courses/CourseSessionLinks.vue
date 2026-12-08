@@ -44,12 +44,12 @@ async function toggle(row: PlannerItem, input: HTMLInputElement) {
         type="search"
         placeholder="Matière, classe ou date"
       /></label>
-      <Message
+      <LatteMessage
         v-if="error"
         severity="error"
       >
         {{ error }}
-      </Message>
+      </LatteMessage>
       <p v-if="!choices.length">
         Aucune séance correspondante.
       </p>

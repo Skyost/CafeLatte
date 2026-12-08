@@ -103,12 +103,12 @@ async function check(row: typeof preparations.value[number], done: boolean, inpu
       :allow-empty="false"
       aria-label="Période de préparation"
     />
-    <Message
+    <LatteMessage
       v-if="error"
       severity="error"
     >
       {{ error }}
-    </Message>
+    </LatteMessage>
     <div ref="list">
       <div
         v-for="group in groups"

@@ -393,26 +393,16 @@ async function chooseScreen(event: Event) {
       >
         <Plus :size="16" />Nouveau
       </Button>
-      <div
-        class="seg board-mode"
-        role="group"
-        aria-label="Placement des modules"
-      >
-        <button
-          v-for="option in (['grid', 'free'] as const)"
-          :key="option"
-          type="button"
-          :class="{ selected: mode === option }"
-          :aria-pressed="mode === option"
-          @click="setMode(option)"
-        >
-          <component
-            :is="option === 'grid' ? Grid2X2 : Move"
-            :size="16"
-          />
-          {{ option === 'grid' ? 'Grille' : 'Placement libre' }}
-        </button>
-      </div>
+      <IconChoiceGroup
+        class="board-mode"
+        label="Placement des modules"
+        :model-value="mode"
+        :options="[
+          { value: 'grid', label: 'Grille', icon: Grid2X2 },
+          { value: 'free', label: 'Placement libre', icon: Move },
+        ]"
+        @update:model-value="setMode"
+      />
     </div>
     <Teleport
       :to="projection ?? 'body'"
@@ -851,13 +841,6 @@ async function chooseScreen(event: Event) {
 
 .board-mode {
   margin-inline-start: auto;
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: .45rem;
-  }
 }
 
 .placement-hint {
@@ -1226,7 +1209,7 @@ async function chooseScreen(event: Event) {
   .board-mode {
     flex: 1 0 100%;
 
-    button {
+    :deep(button) {
       flex: 1;
     }
   }

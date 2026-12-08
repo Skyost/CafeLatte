@@ -7,7 +7,7 @@ import { errorText } from '~/utils/planner'
 
 const props = defineProps<{ course?: PlannerItem, initialLevel?: string }>()
 const emit = defineEmits<{ close: [] }>()
-const { items, save, remove } = useWorkspace()
+const { items, save, remove, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const id = props.course?.id || crypto.randomUUID()
 const form = reactive<ItemData>(props.course
@@ -45,7 +45,10 @@ async function submit(erase = false) {
     else await save(form, id, props.course?.revision || 0)
     emit('close')
   }
-  catch (issue) { error.value = errorText(issue) }
+  catch (issue) {
+    acknowledgeError(issue)
+    error.value = errorText(issue)
+  }
   finally { busy.value = false }
 }
 </script>
@@ -179,12 +182,6 @@ async function submit(erase = false) {
       >
         <Plus :size="15" />Ajouter du travail
       </Button>
-      <Message
-        v-if="error"
-        severity="error"
-      >
-        {{ error }}
-      </Message>
       <div class="course-actions">
         <Button
           type="submit"
@@ -206,6 +203,10 @@ async function submit(erase = false) {
           </template>
         </Button>
       </div>
+      <ActionFeedback
+        :message="error"
+        failed
+      />
     </form>
   </LatteDialog>
 </template>

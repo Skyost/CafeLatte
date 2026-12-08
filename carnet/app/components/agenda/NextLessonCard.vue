@@ -121,12 +121,12 @@ async function checkTodo(done: boolean, id: string) {
           :busy="busy"
           :save="done => checkTodo(done, todo.id)"
         />
-        <Message
+        <LatteMessage
           v-if="error"
           severity="error"
         >
           {{ error }}
-        </Message>
+        </LatteMessage>
       </div>
       <div v-if="expected.length">
         <h4>Travail pour cette séance</h4>

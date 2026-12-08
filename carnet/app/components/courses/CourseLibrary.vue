@@ -6,13 +6,13 @@ import { errorText, formatDate } from '~/utils/planner'
 import { openDocumentTab } from '~/utils/document-tab'
 import { fold } from '~/utils/search'
 
-const { items, notebookSession } = useWorkspace()
+const { items, notebookSession, acknowledgeError } = useWorkspace()
 const { importLesson, exportLevel, importArchive } = useCourseLibrary()
 const { tell } = useNotice()
 const route = useRoute()
 const dialog = ref<'edit' | 'organize' | 'import'>(), current = ref<PlannerItem>()
 const filter = ref(''), query = ref(''), limit = ref(40), agendaLimit = ref(30)
-const busy = ref(false), error = ref('')
+const busy = ref(false), error = ref(''), notice = ref(''), progress = ref('')
 const chooser = useTemplateRef('chooser')
 const courses = computed(() => orderedCourses(items.value))
 const levels = computed(() => items.value.filter(i => i.data.kind === 'courseLevel'))
@@ -28,6 +28,12 @@ function edit(course?: PlannerItem) {
   current.value = course
   dialog.value = 'edit'
 }
+function addFromAgenda() {
+  query.value = ''
+  error.value = ''
+  dialog.value = 'import'
+}
+defineExpose({ add: () => edit(), addFromAgenda })
 watch(() => [route.query.fiche, courses.value] as const, ([id, rows]) => {
   const row = rows.find(i => i.id === id)
   if (row && current.value?.id !== id) edit(row)
@@ -38,15 +44,28 @@ watch(filter, () => {
 watch(query, () => {
   agendaLimit.value = 30
 })
-async function run(action: () => Promise<void>) {
+async function run(action: () => Promise<void>, label = '') {
   if (busy.value) return
   busy.value = true
+  progress.value = label
+  notice.value = ''
   error.value = ''
   try {
     await action()
   }
-  catch (issue) { error.value = errorText(issue) }
-  finally { busy.value = false }
+  catch (issue) {
+    acknowledgeError(issue)
+    error.value = errorText(issue)
+  }
+  finally {
+    busy.value = false
+    progress.value = ''
+  }
+}
+function closeImport() {
+  if (busy.value) return
+  dialog.value = undefined
+  error.value = ''
 }
 function importOne(lesson: PlannerItem) {
   return run(async () => {
@@ -61,8 +80,8 @@ async function fromFile(event: Event) {
   input.value = ''
   if (file) await run(async () => {
     const count = await importArchive(file)
-    tell(count ? count + ' élément(s) importé(s). Les éléments déjà présents ont été conservés.' : 'Cet export figure déjà dans votre bibliothèque.')
-  })
+    notice.value = count ? count + ' élément(s) importé(s). Les éléments déjà présents ont été conservés.' : 'Cet export figure déjà dans votre bibliothèque.'
+  }, 'Importation des fiches…')
 }
 function pdf() {
   const { check } = notebookSession()
@@ -76,35 +95,24 @@ function pdf() {
 
 <template>
   <section class="course-library">
-    <div class="course-actions">
-      <Button
-        @click="edit()"
-      >
-        <Plus :size="17" />Nouvelle séance
-      </Button>
-      <Button
-        variant="outlined"
-        @click="query = ''; error = ''; dialog = 'import'"
-      >
-        <CalendarPlus :size="17" />Depuis l’agenda
-      </Button>
-      <Button
-        variant="outlined"
-        @click="dialog = 'organize'"
-      >
-        <ListTree :size="17" />Classement
-      </Button>
-    </div>
     <div class="course-shelf">
       <header class="shelf-head">
-        <label>Niveau<select v-model="filter">
-          <option value="">Tous les niveaux</option>
-          <option
-            v-for="level in levels"
-            :key="level.id"
-            :value="level.id"
-          >{{ level.data.title }}</option>
-        </select></label>
+        <div class="course-actions">
+          <label>Niveau<select v-model="filter">
+            <option value="">Tous les niveaux</option>
+            <option
+              v-for="level in levels"
+              :key="level.id"
+              :value="level.id"
+            >{{ level.data.title }}</option>
+          </select></label>
+          <Button
+            variant="outlined"
+            @click="dialog = 'organize'"
+          >
+            <ListTree :size="17" />Classement
+          </Button>
+        </div>
         <div class="course-actions">
           <Button
             variant="text"
@@ -148,12 +156,34 @@ function pdf() {
           >
         </div>
       </header>
+      <ActionFeedback
+        v-if="dialog !== 'import'"
+        :message="error || notice"
+        :progress="progress"
+        :failed="!!error"
+        success
+      />
       <SheetEmptyMessage
-        v-if="!selected.length"
+        v-if="!courses.length"
         :icon="BookOpen"
-        title="Aucune fiche dans ce classement."
+        title="Votre bibliothèque de séances est vide."
       >
         Créez une fiche ou choisissez une séance de l’agenda à conserver.
+      </SheetEmptyMessage>
+      <SheetEmptyMessage
+        v-else-if="!selected.length"
+        :icon="BookOpen"
+        title="Aucune fiche pour ce niveau."
+      >
+        <template #action>
+          <Button
+            variant="link"
+            size="small"
+            @click="filter = ''"
+          >
+            Afficher tous les niveaux
+          </Button>
+        </template>
       </SheetEmptyMessage>
       <button
         v-for="row in selected.slice(0, limit)"
@@ -179,12 +209,6 @@ function pdf() {
         Afficher la suite
       </Button>
     </div>
-    <Message
-      v-if="error && dialog !== 'import'"
-      severity="error"
-    >
-      {{ error }}
-    </Message>
     <CourseEditor
       v-if="dialog === 'edit'"
       :course="current"
@@ -199,7 +223,7 @@ function pdf() {
       v-if="dialog === 'import'"
       :visible="true"
       title="Importer depuis l’agenda"
-      @update:visible="!busy && (dialog = undefined)"
+      @update:visible="closeImport"
     >
       <label>Rechercher une séance<InputText
         v-model.trim="query"
@@ -213,12 +237,12 @@ function pdf() {
       >
         Copie de la séance et de ses documents…
       </p>
-      <Message
+      <LatteMessage
         v-if="error"
         severity="error"
       >
         {{ error }}
-      </Message>
+      </LatteMessage>
       <p v-if="!lessons.length">
         Aucune séance correspondante.
       </p>
@@ -257,6 +281,10 @@ function pdf() {
   border: 1px solid var(--line);
   background: var(--page);
   border-radius: 12px;
+
+  > :deep(.latte-message) {
+    margin-bottom: var(--space-3);
+  }
 }
 
 .shelf-head {
@@ -269,6 +297,12 @@ function pdf() {
 
   select {
     min-width: 12rem;
+  }
+}
+
+@media (width <= 480px) {
+  .shelf-head select {
+    min-width: 0;
   }
 }
 

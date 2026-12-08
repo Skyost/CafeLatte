@@ -17,9 +17,10 @@ usePublicPageSeo({
         <h1>Politique de confidentialité</h1>
         <p>Vous pouvez garder votre carnet sur un appareil ou confier sa synchronisation à un serveur Café Latte.</p>
       </header>
-      <p
+      <LatteMessage
         v-if="error"
-        role="alert"
+        class="settings-alert"
+        severity="error"
       >
         Les réglages de ce serveur sont momentanément indisponibles.
         <Button
@@ -29,7 +30,7 @@ usePublicPageSeo({
         >
           Réessayer
         </Button>
-      </p>
+      </LatteMessage>
       <aside
         class="legal-summary"
         aria-label="En bref"
@@ -260,6 +261,14 @@ usePublicPageSeo({
 </template>
 
 <style scoped lang="scss">
+.settings-alert {
+  margin-block-end: var(--space-6);
+
+  :deep(.message-body) {
+    row-gap: var(--space-5);
+  }
+}
+
 .legal-summary {
   background: var(--foam);
   border-radius: 11px;

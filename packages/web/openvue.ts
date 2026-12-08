@@ -29,11 +29,12 @@ const message: MessagePassThroughOptions = {
   root({ props }) {
     const error = props.severity === 'error'
     return {
-      'class': error ? 'alert' : 'notice',
+      'class': ['latte-message', error ? 'alert' : 'notice'],
       'role': error ? 'alert' : 'status',
       'aria-live': error ? 'assertive' : 'polite'
     }
   },
+  content: 'message-content',
   text: 'message-body'
 }
 

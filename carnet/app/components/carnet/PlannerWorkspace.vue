@@ -5,7 +5,7 @@ import type { EventClipboardAction } from '~/utils/event-content'
 import { observeEventClipboard } from '~/utils/event-clipboard'
 import { palette } from '@cafe-latte/shared/palette'
 import { isJournalBusy } from '~/utils/api-response'
-import { CircleAlert, Link2, Plus, RefreshCw } from '@lucide/vue'
+import { CalendarPlus, Link2, Plus, RefreshCw } from '@lucide/vue'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { errorText, type Section, sectionNames, sectionPaths as paths } from '~/utils/planner'
@@ -33,6 +33,7 @@ const selectedDay = ref<Date>(),
 const agenda = useTemplateRef('agenda')
 // New entries start on the date shown by the agenda, including its automatic weekend selection.
 const day = computed(() => selectedDay.value ?? agenda.value?.day ?? today.value)
+const courseLibrary = useTemplateRef('courseLibrary')
 const savedLinks = ref<{ add: () => void }>()
 const { signIn } = useCarnetLinks()
 const route = useRoute()
@@ -320,11 +321,11 @@ useHead({
     class="loading"
   >
     <LatteBrand />
-    <Message
+    <LatteMessage
       severity="error"
     >
       {{ error }}
-    </Message>
+    </LatteMessage>
     <Button
       variant="outlined"
       @click="restoreSession"
@@ -365,7 +366,10 @@ useHead({
       class="work-content"
       tabindex="-1"
     >
-      <header class="page-head">
+      <header
+        class="page-head"
+        :class="{ 'library-head': section === 'courses' }"
+      >
         <NotebookHeading
           :section="section"
           :today="today"
@@ -403,16 +407,26 @@ useHead({
             <Plus :size="17" />Lien
           </Button>
         </div>
+        <div
+          v-if="section === 'courses'"
+          class="course-creation"
+        >
+          <Button @click="courseLibrary?.add()">
+            <Plus :size="17" />Nouvelle séance
+          </Button>
+          <Button
+            variant="outlined"
+            @click="courseLibrary?.addFromAgenda()"
+          >
+            <CalendarPlus :size="17" />Depuis l’agenda
+          </Button>
+        </div>
       </header>
-      <div
+      <LatteMessage
         v-if="error && !editor && !feedback"
-        class="alert workspace-notice"
-        role="alert"
+        severity="error"
       >
-        <CircleAlert
-          :size="17"
-          aria-hidden="true"
-        /><span>{{ error }}</span>
+        {{ error }}
         <Button
           v-if="connectionLost && mode === 'account'"
           variant="link"
@@ -421,7 +435,7 @@ useHead({
         >
           Vérifier la connexion
         </Button>
-      </div>
+      </LatteMessage>
       <Button
         v-if="section === 'agenda' && teacher && !teacher.label"
         variant="outlined"
@@ -445,7 +459,10 @@ useHead({
         @add="add"
         @notes="go('notes')"
       />
-      <CourseLibrary v-else-if="section === 'courses'" />
+      <CourseLibrary
+        v-else-if="section === 'courses'"
+        ref="courseLibrary"
+      />
       <LibraryView
         v-else-if="section === 'notes'"
         :items="visibleItems"
@@ -539,23 +556,11 @@ useHead({
   padding: clamp(25px, 4vw, 65px) clamp(22px, 3.6vw, 65px) 60px;
 }
 
-.workspace-notice,
+.work-content > :deep(.latte-message),
 .import-courses {
   margin-block-end: clamp(var(--space-4), 2vw, var(--space-6));
 }
 
-.workspace-notice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2) .7rem;
-  flex-wrap: wrap;
-
-  span {
-    flex: 1 1 15rem;
-  }
-}
-
-.workspace-notice svg,
 .import-courses svg {
   flex-shrink: 0;
 }
@@ -566,6 +571,17 @@ useHead({
   justify-content: space-between;
   gap: var(--space-3);
   margin-bottom: 30px;
+}
+
+.library-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.course-creation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .head-actions {
@@ -594,6 +610,22 @@ useHead({
   }
 }
 
+@media (width <= 900px) {
+  .library-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .course-creation {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width <= 380px) {
+  .course-creation > .button {
+    flex: 1 1 100%;
+  }
+}
+
 @media (width <= 720px) {
   .workspace {
     display: block;
@@ -611,7 +643,8 @@ useHead({
     }
   }
 
-  .head-actions .button {
+  .head-actions .button,
+  .course-creation .button {
     padding: 9px 11px;
     min-height: 37px;
   }

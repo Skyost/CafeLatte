@@ -59,10 +59,9 @@ onBeforeUnmount(clear)
       v-if="state === 'waiting'"
       role="status"
     >Vérification anti-robot en cours…</small>
-    <div
+    <LatteMessage
       v-if="state === 'error'"
-      class="notice"
-      role="alert"
+      severity="error"
     >
       La vérification anti-robot n’a pas abouti.
       <Button
@@ -72,7 +71,7 @@ onBeforeUnmount(clear)
       >
         Réessayer
       </Button>
-    </div>
+    </LatteMessage>
   </div>
 </template>
 
