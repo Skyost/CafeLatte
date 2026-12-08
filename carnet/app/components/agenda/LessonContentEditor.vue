@@ -118,18 +118,22 @@ onBeforeUnmount(() => {
     color: var(--roast);
   }
 
-  // Quill draws its icons in fixed greys. Follow the theme instead.
-  :deep(.ql-toolbar .ql-stroke) {
+  // Snow sets stroke and fill directly on the SVG when a tool is active or focused.
+  :deep(.ql-toolbar.ql-snow button :is(.ql-stroke, .ql-stroke-miter)) {
     stroke: currentcolor;
   }
 
-  :deep(.ql-toolbar .ql-fill) {
+  :deep(.ql-toolbar.ql-snow button .ql-fill),
+  :deep(.ql-toolbar.ql-snow button .ql-stroke.ql-fill) {
     fill: currentcolor;
   }
 
-  :deep(.ql-toolbar button:hover),
-  :deep(.ql-toolbar button.ql-active) {
+  :deep(.ql-toolbar button:is(:hover, :focus)) {
     color: var(--espresso);
+  }
+
+  :deep(.ql-toolbar button.ql-active) {
+    color: var(--crema);
   }
 
   :deep(.ql-editor.ql-blank::before) {

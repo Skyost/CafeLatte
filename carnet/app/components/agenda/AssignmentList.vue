@@ -59,6 +59,7 @@ onMounted(() => {
         v-if="!readOnly"
         type="button"
         variant="text"
+        severity="danger"
         :aria-label="'Retirer le devoir ' + (index + 1)"
         :disabled="fileBusy"
         @click="assignments.splice(index, 1)"
@@ -82,7 +83,7 @@ onMounted(() => {
     <Button
       v-if="!readOnly"
       type="button"
-      variant="outlined"
+      variant="link"
       @click="addAssignment"
     >
       <Plus :size="16" />Ajouter un devoir

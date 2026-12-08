@@ -307,7 +307,7 @@ usePublicPageSeo({
   time {
     @include typography.menu-type(700);
 
-    font-size: 1.15rem;
+    font-size: 1.1875rem;
     color: var(--crema);
   }
 
