@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Trash2 } from '@lucide/vue'
+import { Check, Plus, Trash2 } from '@lucide/vue'
 import { documentFor, plainDocument } from '#shared/lesson-document'
 import type { ItemData, PlannerItem } from '#shared/planner'
 import { assignmentsOf } from '#shared/assignments'
@@ -182,13 +182,7 @@ async function submit(erase = false) {
       >
         <Plus :size="15" />Ajouter du travail
       </Button>
-      <div class="course-actions">
-        <Button
-          type="submit"
-          :disabled="!!filesBusy || busy"
-        >
-          Enregistrer
-        </Button>
+      <div class="dialog-actions">
         <Button
           v-if="course"
           type="button"
@@ -201,6 +195,12 @@ async function submit(erase = false) {
           <template #icon>
             <Trash2 :size="17" />
           </template>
+        </Button>
+        <Button
+          type="submit"
+          :disabled="!!filesBusy || busy"
+        >
+          <Check :size="17" />Enregistrer
         </Button>
       </div>
       <ActionFeedback

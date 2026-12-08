@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ExternalLink, Link2, Pencil, Trash2 } from '@lucide/vue'
+import { Check, ExternalLink, Link2, Pencil, Trash2 } from '@lucide/vue'
 import { webUrl } from '#shared/lesson-document'
 import { sourceUuid } from '#shared/calendar'
 import { errorText } from '~/utils/planner'
@@ -165,12 +165,14 @@ onMounted(async () => {
           maxlength="4096"
           placeholder="https://…"
         /></label>
-        <Button
-          type="submit"
-          :disabled="pending"
-        >
-          Enregistrer
-        </Button>
+        <div class="dialog-actions">
+          <Button
+            type="submit"
+            :disabled="pending"
+          >
+            <Check :size="17" />Enregistrer
+          </Button>
+        </div>
         <ActionFeedback
           :message="message"
           failed

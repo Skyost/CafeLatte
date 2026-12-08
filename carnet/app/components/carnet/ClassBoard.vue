@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextLesson } from '#shared/next-lesson'
-import { ArrowDown, ArrowUp, Check, Grid2X2, Image as ImageIcon, Landmark, Mountain, Move, Orbit, Plus, Save, SlidersHorizontal, Trash2, X } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Check, Grid2X2, Image as ImageIcon, Landmark, Mountain, Move, Orbit, Plus, SlidersHorizontal, Trash2, X } from '@lucide/vue'
 import { families, icons, labels, voices } from '~/utils/board-widgets'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { errorText } from '~/utils/planner'
@@ -800,7 +800,7 @@ async function chooseScreen(event: Event) {
           type="submit"
           :disabled="busy"
         >
-          <Save :size="16" />Enregistrer
+          <Check :size="17" />Enregistrer
         </Button>
       </div>
       <ActionFeedback

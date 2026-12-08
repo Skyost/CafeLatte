@@ -137,6 +137,15 @@ test('l’inscription ouvre le carnet si l’instance est gratuite ou si l’abo
   await page.waitForURL(origin + '/carnet')
 })
 
+// Dialogs share one action bar: secondary actions first, then a confirmed save on the right.
+async function checkSaveActions(dialog: Locator, secondary?: string) {
+  const save = dialog.locator('.dialog-actions').getByRole('button', { name: 'Enregistrer', exact: true })
+  await save.locator('svg').waitFor()
+  if (!secondary) return
+  const other = await dialog.locator('.dialog-actions').getByRole('button', { name: secondary }).boundingBox()
+  assert.ok(other!.x < (await save.boundingBox())!.x, secondary)
+}
+
 // A segmented choice on a narrow screen spans its container with equal, unclipped choices.
 async function checkNarrowChoices(control: Locator) {
   const layout = await control.evaluate((element) => {
@@ -1354,6 +1363,7 @@ test('le pense-bête et les liens vides centrent chaque pictogramme dans sa vign
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Nom du lien').fill('Ressource')
   await dialog.getByLabel('Adresse du site').fill('https://example.org')
+  await checkSaveActions(dialog)
   await dialog.getByRole('button', { name: 'Enregistrer' }).click()
   await page.getByRole('link', { name: /Ressource/ }).waitFor()
   assert.equal(await page.getByText('Aucun lien pour l’instant.').count(), 0)
@@ -2734,6 +2744,7 @@ test('une fiche sans date peut être associée à deux classes et conservée apr
     await page.getByRole('checkbox', { name: new RegExp(group) }).click()
     await count.filter({ hasText: String(1 - index) }).waitFor()
   }
+  await checkSaveActions(page.getByRole('dialog'), 'Supprimer la fiche')
   await page.getByRole('button', { name: 'Fermer', exact: true }).click()
   await page.getByRole('button', { name: 'Fractions', exact: true }).waitFor()
   assert.equal(await page.locator('.course-shelf time').count(), 0)
