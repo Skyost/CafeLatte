@@ -7,11 +7,12 @@ import { durationLabel, rememberedWebSessionDays } from '@cafe-latte/web/instanc
 const { purchase } = useNotebookBilling()
 const props = defineProps<{ signup?: boolean }>()
 const { mode, hasLocalNotebook, erasedNotice, email, requestCode, verifyCode, openLocal, logout, accountRequest, busy } = useWorkspace()
-const { instance, refresh: reloadInstance, paid, status, price, period, notice } = usePublicOffer()
+const route = useRoute()
+const { instance, refresh: reloadInstance, paid, status, cycle, hasAnnual, price, period, notice }
+  = usePublicOffer(route.query.formule === 'annuelle' ? 'annual' : 'monthly')
 const challengeToken = ref(''), challengeAttempt = ref(0)
 const rememberMe = ref(false)
 const rememberDays = computed(() => rememberedWebSessionDays(instance.value?.durations))
-const route = useRoute()
 const localOnly = computed(() => route.query.carnet === 'local')
 const address = ref(''),
   code = ref(''),
@@ -130,7 +131,7 @@ function chooseAccount() {
 }
 function checkout() {
   return task(async () => {
-    if (await purchase()) billing.value = { active: true }
+    if (await purchase(cycle.value)) billing.value = { active: true }
   })
 }
 </script>
@@ -204,7 +205,13 @@ function checkout() {
             </p>
             <template v-else-if="billing && price">
               <div class="signup-offer">
-                <span>Hébergement du carnet synchronisé</span><strong>{{ price }}
+                <span>Hébergement du carnet synchronisé</span>
+                <BillingCyclePicker
+                  v-if="hasAnnual"
+                  v-model="cycle"
+                  :disabled="disabled"
+                />
+                <strong>{{ price }}
                   <small v-if="period">{{ period }}</small></strong>
               </div>
               <Button
@@ -556,7 +563,7 @@ function checkout() {
   background: var(--panel-tint);
   border-radius: 8px;
 
-  span {
+  > span {
     font-size: 0.83rem;
     color: var(--muted);
   }

@@ -22,7 +22,8 @@ export function publicOffer(event: H3Event): PublicOffer {
     mode: 'revenuecat',
     available: billingReady(config),
     amount: config.displayPrice || null,
-    period: config.displayPeriod || null
+    period: config.displayPeriod || null,
+    ...(config.annualPrice && { annualAmount: config.annualPrice })
   }
 }
 

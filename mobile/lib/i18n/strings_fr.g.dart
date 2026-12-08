@@ -2443,6 +2443,9 @@ class AppLocalizations$subscription$fr {
   /// fr: 'Votre carnet synchronisé est actif.'
   String get active => 'Votre carnet synchronisé est actif.';
 
+  /// fr: 'Annuel'
+  String get annual => 'Annuel';
+
   /// fr: 'Impossible d’ouvrir le carnet dans le navigateur.'
   String get browserFailed => 'Impossible d’ouvrir le carnet dans le navigateur.';
 
@@ -2461,6 +2464,9 @@ class AppLocalizations$subscription$fr {
   /// fr: 'Aucun abonnement actif sur ce serveur.'
   String get inactive => 'Aucun abonnement actif sur ce serveur.';
 
+  /// fr: 'Périodicité de l’abonnement'
+  String get interval => 'Périodicité de l’abonnement';
+
   /// fr: 'Gérer mon abonnement'
   String get manage => 'Gérer mon abonnement';
 
@@ -2470,8 +2476,8 @@ class AppLocalizations$subscription$fr {
   /// fr: 'Cet abonnement se gère dans Mon compte sur le carnet web.'
   String get managedOnWeb => 'Cet abonnement se gère dans Mon compte sur le carnet web.';
 
-  /// fr: 'La formule mensuelle est indisponible pour le moment.'
-  String get monthlyUnavailable => 'La formule mensuelle est indisponible pour le moment.';
+  /// fr: 'Mensuel'
+  String get monthly => 'Mensuel';
 
   /// fr: 'Aucun abonnement actif retrouvé pour ce compte.'
   String get noActiveSubscription => 'Aucun abonnement actif retrouvé pour ce compte.';
@@ -2481,6 +2487,9 @@ class AppLocalizations$subscription$fr {
 
   /// fr: 'Votre paiement est en cours de confirmation.'
   String get paymentPending => 'Votre paiement est en cours de confirmation.';
+
+  /// fr: 'Aucune formule n’est disponible pour le moment.'
+  String get plansUnavailable => 'Aucune formule n’est disponible pour le moment.';
 
   /// fr: 'Confidentialité'
   String get privacy => 'Confidentialité';
@@ -2499,6 +2508,9 @@ class AppLocalizations$subscription$fr {
 
   /// fr: 'La boutique est momentanément indisponible.'
   String get storeUnavailable => 'La boutique est momentanément indisponible.';
+
+  /// fr: 'Souscrire · {priceString} / an'
+  String subscribeAnnually({required Object priceString}) => 'Souscrire · ${priceString} / an';
 
   /// fr: 'Souscrire · {priceString} / mois'
   String subscribeMonthly({required Object priceString}) => 'Souscrire · ${priceString} / mois';
@@ -3283,25 +3295,29 @@ extension on AppLocalizations {
           'signIn.waiting' => 'Un instant…',
           'subscription.accountHint' => ({required Object authority, required Object email}) => 'Sur ${authority}, utilisez le compte ${email}.',
           'subscription.active' => 'Votre carnet synchronisé est actif.',
+          'subscription.annual' => 'Annuel',
           'subscription.browserFailed' => 'Impossible d’ouvrir le carnet dans le navigateur.',
           'subscription.check' => 'Vérifier mon abonnement',
           'subscription.checking' => 'Vérification de l’abonnement…',
           'subscription.complimentary' => 'Accès offert par ce serveur.',
           'subscription.freeOnServer' => 'La synchronisation est gratuite sur ce serveur.',
           'subscription.inactive' => 'Aucun abonnement actif sur ce serveur.',
+          'subscription.interval' => 'Périodicité de l’abonnement',
           'subscription.manage' => 'Gérer mon abonnement',
           'subscription.manageOnWeb' => 'Gérer mon abonnement sur le web',
           'subscription.managedOnWeb' => 'Cet abonnement se gère dans Mon compte sur le carnet web.',
-          'subscription.monthlyUnavailable' => 'La formule mensuelle est indisponible pour le moment.',
+          'subscription.monthly' => 'Mensuel',
           'subscription.noActiveSubscription' => 'Aucun abonnement actif retrouvé pour ce compte.',
           'subscription.pageFailed' => 'Impossible d’ouvrir cette page.',
           'subscription.paymentPending' => 'Votre paiement est en cours de confirmation.',
+          'subscription.plansUnavailable' => 'Aucune formule n’est disponible pour le moment.',
           'subscription.privacy' => 'Confidentialité',
           'subscription.refresh' => 'Actualiser',
           'subscription.renewalHint' => 'Renouvellement automatique. Résiliation dans les réglages de votre boutique.',
           'subscription.restorePurchases' => 'Restaurer mes achats',
           'subscription.storeFailed' => 'Impossible d’ouvrir votre boutique.',
           'subscription.storeUnavailable' => 'La boutique est momentanément indisponible.',
+          'subscription.subscribeAnnually' => ({required Object priceString}) => 'Souscrire · ${priceString} / an',
           'subscription.subscribeMonthly' => ({required Object priceString}) => 'Souscrire · ${priceString} / mois',
           'subscription.subscribeOnWeb' => 'Souscrire sur le web',
           'subscription.terms' => 'Conditions d’utilisation',

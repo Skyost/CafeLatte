@@ -1,8 +1,10 @@
+import type { BillingCycle } from '@cafe-latte/web/instance'
+
 /** Start the French checkout for the signed-in account and recheck access on the server. */
 export function useNotebookBilling() {
   const { accountRequest, email } = useWorkspace()
   const purchasing = useState('notebook-purchase', () => false)
-  async function purchase() {
+  async function purchase(cycle: BillingCycle) {
     if (purchasing.value) return false
     purchasing.value = true
     try {
@@ -11,8 +13,10 @@ export function useNotebookBilling() {
       const { Purchases, PurchasesError, ErrorCode } = await import('@revenuecat/purchases-js')
       const sdk = Purchases.configure({ apiKey: webKey, appUserId })
       try {
-        const pkg = (await sdk.getOfferings()).current?.monthly
-        if (!pkg) throw new Error('La formule mensuelle est indisponible pour le moment.')
+        const pkg = (await sdk.getOfferings()).current?.[cycle]
+        if (!pkg) throw new Error(cycle === 'annual'
+          ? 'La formule annuelle est indisponible pour le moment.'
+          : 'La formule mensuelle est indisponible pour le moment.')
         await sdk.purchase({ rcPackage: pkg, customerEmail: address || undefined, selectedLocale: 'fr' })
       }
       catch (error) {

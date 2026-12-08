@@ -2,7 +2,7 @@
 import { NuxtLink } from '#components'
 import { ArrowRight, Check, HardDrive, Info, Layers3, Minus, Server } from '@lucide/vue'
 
-const { refresh, paid, status, price, period, notice } = usePublicOffer()
+const { refresh, paid, status, hasAnnual, cycle, annualQuote, price, period, notice } = usePublicOffer()
 const carnetLinks = useCarnetLinks()
 // true: included, false: not included, string: detail.
 const comparison: {
@@ -67,9 +67,20 @@ usePublicPageSeo({
           <span class="plan-icon"><Layers3 /></span>
           <h2>Carnet synchronisé</h2>
           <p>Préparez vos cours chez vous et retrouvez-les depuis le navigateur de la salle de classe.</p>
-          <div class="plan-price">
+          <BillingPlanQuote
+            v-if="paid && price"
+            v-model="cycle"
+            :has-annual="hasAnnual"
+            :price="price"
+            :period="period"
+            :annual-quote="annualQuote"
+            featured
+          />
+          <div
+            v-else
+            class="plan-price"
+          >
             {{ price ?? (status === 'loading' ? 'Voir l’offre du carnet' : 'Indisponible') }}
-            <small v-if="period">{{ period }}</small>
           </div>
           <ul>
             <li><Check />Données hébergées</li>
@@ -85,7 +96,7 @@ usePublicPageSeo({
           </p>
           <Button
             v-if="status === 'loading' || status === 'open'"
-            :href="carnetLinks.signUp"
+            :href="cycle === 'annual' ? carnetLinks.signUp + '?formule=annuelle' : carnetLinks.signUp"
             as="a"
             variant="outlined"
           >

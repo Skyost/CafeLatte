@@ -62,6 +62,7 @@ for (const paid of [false, true])
             CAFELATTE_REVENUECAT_PROJECT_ID: 'proj_fixture',
             CAFELATTE_BILLING_DISPLAY_PRICE: '2,75 €',
             CAFELATTE_BILLING_DISPLAY_PERIOD: 'par mois',
+            CAFELATTE_BILLING_ANNUAL_PRICE: '27,50 €',
             CAFELATTE_REVENUECAT_WEB_KEY: 'rcb_fixture',
             CAFELATTE_BILLING_MODE: paid ? 'revenuecat' : 'free',
             CAFELATTE_BILLING_EXEMPT_EMAILS: ' Offert@Example.invalid ,enseignant+externe@example.invalid',
@@ -160,7 +161,8 @@ for (const paid of [false, true])
         mode: paid ? 'revenuecat' : 'free',
         available: true,
         amount: paid ? '2,75 €' : null,
-        period: paid ? 'par mois' : null
+        period: paid ? 'par mois' : null,
+        ...(paid && { annualAmount: '27,50 €' })
       })
       async function login(email: string, mobile: boolean, rememberMe?: boolean) {
         const req = await api('auth/request', 'POST', { email })

@@ -43,7 +43,7 @@ Copiez [.env.example](.env.example) dans `mobile/.env` et transmettez-le à Flut
 
 ### Abonnements
 
-Le compagnon utilise par défaut `fr.cafelatte` sur les deux boutiques. Pour distribuer votre propre compagnon avec achat intégré, reliez ses produits App Store et Google Play au même droit d’accès et au même package mensuel RevenueCat que le carnet web. Testez l’achat et la restauration sur TestFlight ou sur la piste interne Google Play. [Configuration du carnet](../carnet/AUTO-HEBERGEMENT.md#proposer-un-abonnement) · [Intégration Flutter](https://www.revenuecat.com/docs/getting-started/installation/flutter)
+Le compagnon utilise par défaut `fr.cafelatte` sur les deux boutiques. Pour distribuer votre propre compagnon avec achat intégré, reliez ses produits App Store et Google Play au même droit d’accès et aux packages correspondants de l’offre RevenueCat du carnet web (mensuel et, si proposé, annuel). Testez l’achat et la restauration sur TestFlight ou sur la piste interne Google Play. [Configuration du carnet](../carnet/AUTO-HEBERGEMENT.md#proposer-un-abonnement) · [Intégration Flutter](https://www.revenuecat.com/docs/getting-started/installation/flutter)
 
 Sur une instance tierce payante, **Abonnement au carnet** affiche le statut du compte. **Souscrire sur le web** ouvre le paiement de cette instance lorsque la distribution le permet. Le compagnon active ce lien en développement, sur l’App Store américain et dans un APK distribué directement compilé avec `--dart-define=CAFELATTE_DIRECT_DISTRIBUTION=true`. Dans les autres cas, l’utilisateur peut souscrire depuis son navigateur et choisir **Vérifier mon abonnement** dans l’application.
 

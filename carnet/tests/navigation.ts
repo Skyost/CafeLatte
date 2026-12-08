@@ -85,6 +85,14 @@ test('la connexion ouvre la rubrique demandée après le code ou avec une sessio
   await page.getByRole('button', { name: 'Quitter ma session et ouvrir le carnet local' }).waitFor()
   await page.goto(origin + '/inscription')
   await page.getByRole('button', { name: 'Souscrire à l’abonnement' }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Annuel', exact: true }).count(), 0)
+  await page.route(new URL('/api/instance', origin).href, route => route.fulfill({
+    json: { emailLogin: true, offer: { mode: 'revenuecat', available: true, amount: '2 €', period: 'par mois', annualAmount: '20 €' } }
+  }))
+  await page.goto(origin + '/inscription?formule=annuelle')
+  await page.getByText('20 € par an').waitFor()
+  await page.getByRole('button', { name: 'Mensuel', exact: true }).click()
+  await page.getByText('2 € par mois').waitFor()
 })
 
 test('l’inscription ouvre le carnet si l’instance est gratuite ou si l’abonnement est actif', async (t) => {

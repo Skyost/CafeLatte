@@ -149,6 +149,8 @@ Gardez `CAFELATTE_BILLING_MODE=free` pour une instance gratuite. Pour proposer u
 2. Passez `CAFELATTE_BILLING_MODE` à `revenuecat`. Renseignez `CAFELATTE_REVENUECAT_PROJECT_ID`, la clé web publique (`CAFELATTE_REVENUECAT_WEB_KEY`), le droit (`CAFELATTE_REVENUECAT_ENTITLEMENT`, par défaut `carnet`) et la clé serveur v2 (`CAFELATTE_REVENUECAT_SECRET_KEY`) autorisée à lire les abonnements (`customer_information:subscriptions:read`).
 3. Sur une instance de test, réglez `CAFELATTE_REVENUECAT_ENVIRONMENT=sandbox` avec une clé web de test. Vérifiez l’achat, la synchronisation sur un autre appareil, puis la résiliation et l’expiration. En production, utilisez la clé web de production et l’environnement `production`. [Abonnements sur le mobile](../mobile/README.md#abonnements)
 
+Pour proposer aussi un paiement annuel, créez un second produit renouvelé tous les ans, associez-le au même droit et ajoutez-le au package annuel (`$rc_annual`) de l’offre courante. Renseignez ensuite `CAFELATTE_BILLING_ANNUAL_PRICE` avec le montant annuel complet et sa devise (par exemple `24 €`). La vitrine et le carnet proposent alors les deux périodicités. Laissez ce champ vide pour proposer uniquement le paiement mensuel sur le web.
+
 #### Offrir la synchronisation à certains comptes
 
 Pour utiliser votre propre instance payante gratuitement ou inviter des collègues, renseignez les adresses complètes dans `carnet/.env`, puis appliquez la configuration comme pour la [liste des adresses autorisées](#réserver-le-carnet-à-certaines-adresses).

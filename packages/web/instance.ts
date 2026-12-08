@@ -8,6 +8,9 @@ export function durationLabel(value: number, unit: 'minute' | 'hour' | 'day') {
   return new Intl.NumberFormat('fr-FR', { style: 'unit', unit, unitDisplay: 'long' }).format(value)
 }
 
+/** Recurring RevenueCat package selected at checkout. */
+export type BillingCycle = 'monthly' | 'annual'
+
 /**
  * Price advertised by this instance before sign-in. The checkout confirms the
  * store price. A teacher’s entitlement or billing exemption is account-specific
@@ -25,6 +28,53 @@ export interface PublicOffer {
   amount: string | null
   /** Localized recurring interval, when known. */
   period: string | null
+  /** Full annual web price. Omitted on monthly-only, free and older instances. */
+  annualAmount?: string
+}
+
+const currencySymbols: Record<string, string> = { '€': 'EUR', '£': 'GBP' }
+
+/** Read one advertised price with an explicit currency and an unambiguous decimal amount. */
+function readOfferPrice(label?: string | null) {
+  // French displays group thousands with spaces. Accept ungrouped decimal points as well.
+  const parts = label?.trim().match(/^(?:(€|£|[A-Z]{3})\s*)?(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[,.](\d+))?\s*(€|£|[A-Z]{3})?$/u)
+  if (!parts || !!parts[1] === !!parts[4]) return
+  const unit = parts[1] || parts[4]!
+  const currency = currencySymbols[unit] ?? unit
+  if (!Intl.supportedValuesOf('currency').includes(currency)) return
+  const format = new Intl.NumberFormat('fr-FR', { style: 'currency', currency })
+  const decimals = format.resolvedOptions().maximumFractionDigits ?? 2
+  const fraction = parts[3] ?? ''
+  if (fraction.length > decimals) return
+  const minorUnits = Number(parts[2]!.replace(/\s/g, '') + fraction.padEnd(decimals, '0'))
+  if (!Number.isSafeInteger(minorUnits)) return
+  return { currency, minorUnits, decimals, format }
+}
+
+/** Display values derived from the advertised annual price in its own currency. */
+export interface AnnualOfferQuote {
+  /** A twelfth of the annual charge, rounded to the nearest minor currency unit. */
+  monthlyEquivalent: string
+  /** Saving over twelve separate monthly payments, when both prices are comparable. */
+  saved?: string
+}
+
+/** Show the annual plan’s monthly equivalent even if the instance has no comparable monthly price. */
+export function annualOfferQuote(offer?: PublicOffer): AnnualOfferQuote | undefined {
+  if (offer?.mode !== 'revenuecat' || !offer.available) return
+  const annual = readOfferPrice(offer.annualAmount)
+  if (!annual) return
+  const divisor = 10 ** annual.decimals
+  const quote: AnnualOfferQuote = {
+    monthlyEquivalent: annual.format.format(Math.round(annual.minorUnits / 12) / divisor)
+  }
+  const monthly = readOfferPrice(offer.amount)
+  if (monthly && monthly.currency === annual.currency) {
+    const fullYear = 12 * monthly.minorUnits
+    if (Number.isSafeInteger(fullYear) && fullYear > annual.minorUnits)
+      quote.saved = annual.format.format((fullYear - annual.minorUnits) / divisor)
+  }
+  return quote
 }
 
 /**

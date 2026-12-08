@@ -132,6 +132,73 @@ void main() {
     });
   }
 
+  testWidgets('le choix annuel transmet le package affiché au paiement natif', (tester) async {
+    const String user = 'test-user';
+    final List<String> purchases = [];
+    Map<String, Object> package(String cycle, double price, String label) => {
+      'identifier': cycle,
+      'packageType': cycle.toUpperCase(),
+      'product': {
+        'identifier': 'carnet:$cycle',
+        'description': 'Carnet',
+        'title': 'Carnet',
+        'price': price,
+        'priceString': label,
+        'currencyCode': 'EUR',
+      },
+      'presentedOfferingContext': {'offeringIdentifier': 'default'},
+    };
+    const channel = MethodChannel('purchases_flutter');
+    final TestDefaultBinaryMessenger messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'isConfigured':
+          return true;
+        case 'getAppUserID':
+          return user;
+        case 'getOfferings':
+          return {
+            'all': {},
+            'current': {
+              'identifier': 'default',
+              'serverDescription': 'Carnet',
+              'metadata': {},
+              'availablePackages': [],
+              'monthly': package('monthly', 0.99, '0,99 €'),
+              'annual': package('annual', 9.99, '9,99 €'),
+            },
+          };
+        case 'purchasePackage':
+          purchases.add(call.arguments['packageIdentifier'] as String);
+          throw PlatformException(code: '1'); // The store sheet was cancelled.
+        default:
+          throw StateError(call.method);
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final client = MockClient((_) async => http.Response(jsonEncode({'enabled': true, 'active': false, 'appUserId': user}), 200));
+    addTearDown(client.close);
+    final workspace = Workspace(api: AgendaApi(client: client))..session = account;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [workspaceProvider.overrideWith((_) => workspace)],
+        child: MaterialApp(
+          builder: (context, child) => LatteFrame(child: child),
+          home: const Scaffold(
+            body: SubscriptionPanel(session: account, apiKey: 'appl_fixture'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    check(find.text('Souscrire · 0,99 € / mois')).findsOne();
+    await tester.tap(find.text('Annuel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Souscrire · 9,99 € / an'));
+    await tester.pumpAndSettle();
+    check(purchases).deepEquals(['annual']);
+  });
+
   testWidgets('restaurer un achat attend la confirmation du serveur', (
     tester,
   ) async {

@@ -137,7 +137,9 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[], exemptEmai
       environment: read('REVENUECAT_ENVIRONMENT') || 'production',
       /** Optional indicative price on the public website, before opening the store. */
       displayPrice: read('BILLING_DISPLAY_PRICE'),
-      displayPeriod: read('BILLING_DISPLAY_PERIOD')
+      displayPeriod: read('BILLING_DISPLAY_PERIOD'),
+      /** Advertise annual web checkout only when the operator has configured its package and price. */
+      annualPrice: read('BILLING_ANNUAL_PRICE').trim()
     },
     /** Provider access and school defaults used by the teacher connection form. */
     pronote: {

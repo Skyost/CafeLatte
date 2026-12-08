@@ -4,6 +4,7 @@ import { CreditCard, RefreshCw } from '@lucide/vue'
 type BillingAction = 'load' | 'refresh' | 'checkout' | 'portal'
 type BillingStatus = { enabled: boolean, active: boolean, exempt?: boolean }
 const { purchase } = useNotebookBilling()
+const { cycle, hasAnnual, annualQuote, price, period } = usePublicOffer()
 const { accountRequest } = useWorkspace()
 const status = ref<BillingStatus>()
 const pending = ref<BillingAction>()
@@ -16,7 +17,7 @@ async function run(action: BillingAction = 'load') {
   error.value = ''
   checked.value = false
   try {
-    if (action === 'checkout' && !await purchase()) return
+    if (action === 'checkout' && !await purchase(cycle.value)) return
     const readStatus = action === 'load' || action === 'checkout'
     const result = await accountRequest<BillingStatus & { url?: string }>(
       readStatus ? 'billing' : 'billing/' + action, readStatus ? 'GET' : 'POST')
@@ -65,6 +66,15 @@ onMounted(() => run(new URLSearchParams(location.search).get('subscription') ===
         L’abonnement contribue aux frais du serveur qui héberge et synchronise votre carnet.
       </template>
     </p>
+    <BillingPlanQuote
+      v-if="status?.enabled && !status.active && price && (hasAnnual || period)"
+      v-model="cycle"
+      :has-annual="hasAnnual"
+      :price="price"
+      :period="period"
+      :annual-quote="annualQuote"
+      :disabled="!!pending"
+    />
     <div
       v-if="!status?.exempt"
       class="billing-actions"

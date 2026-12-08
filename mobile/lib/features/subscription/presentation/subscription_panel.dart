@@ -5,6 +5,7 @@ import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
+import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -69,7 +70,15 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
   bool webAvailable = false;
   Future<void>? browserVisit;
   String? notice;
-  Package? monthly;
+
+  /// Current store packages, including the localized amount charged at renewal.
+  Offering? offering;
+
+  /// Preferred interval when this storefront offers both packages.
+  PackageType cycle = PackageType.monthly;
+
+  /// Keep a single available package purchasable even if the other is unavailable.
+  Package? get selectedPackage => cycle == PackageType.annual ? offering?.annual ?? offering?.monthly : offering?.monthly ?? offering?.annual;
 
   /// Web links in store builds depend on the storefront, independently of the server.
   Future<bool> permitsWebCheckout() async {
@@ -181,9 +190,10 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
         return;
       }
       await identify(status['appUserId'] as String);
-      monthly = (await Purchases.getOfferings()).current?.monthly;
-      if (monthly == null) {
-        notice = translations.subscription.monthlyUnavailable;
+      offering = null;
+      offering = (await Purchases.getOfferings()).current;
+      if (selectedPackage == null) {
+        notice = translations.subscription.plansUnavailable;
       }
     });
   }
@@ -235,7 +245,9 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
     }
   }
 
-  Future<void> subscribe({required bool restore}) => run(() async {
+  /// Purchase the exact package displayed at the time of the tap, or restore previous purchases.
+  Future<void> subscribe({Package? package}) => run(() async {
+    final bool restore = package == null;
     final Map<String, dynamic> status = await request(
       restore ? 'billing' : 'billing/checkout',
       post: !restore,
@@ -257,7 +269,7 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
     if (restore) {
       await Purchases.restorePurchases();
     } else {
-      await Purchases.purchase(PurchaseParams.package(monthly!));
+      await Purchases.purchase(PurchaseParams.package(package));
     }
     if (!mounted) {
       return;
@@ -325,12 +337,27 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
               child: Text(translations.subscription.check),
             ),
           ],
-          if (enabled == true && !active && monthly != null) ...[
+          if (selectedPackage case final Package package when enabled == true && !active) ...[
             const SizedBox(height: 12),
+            if (offering?.monthly != null && offering?.annual != null) ...[
+              Segmented<PackageType>(
+                label: translations.subscription.interval,
+                values: {
+                  PackageType.monthly: translations.subscription.monthly,
+                  PackageType.annual: translations.subscription.annual,
+                },
+                value: cycle,
+                expand: true,
+                onChanged: (value) => setState(() => cycle = value),
+              ),
+              const SizedBox(height: 8),
+            ],
             FButton(
-              onPress: busy ? null : () => subscribe(restore: false),
+              onPress: busy ? null : () => subscribe(package: package),
               child: Text(
-                translations.subscription.subscribeMonthly(priceString: monthly!.storeProduct.priceString),
+                package.packageType == PackageType.annual
+                    ? translations.subscription.subscribeAnnually(priceString: package.storeProduct.priceString)
+                    : translations.subscription.subscribeMonthly(priceString: package.storeProduct.priceString),
               ),
             ),
             const SizedBox(height: 8),
@@ -362,7 +389,7 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
                   ? null
                   : active
                   ? manage
-                  : () => subscribe(restore: true),
+                  : subscribe,
               child: Text(active ? translations.subscription.manage : translations.subscription.restorePurchases),
             ),
           ],
