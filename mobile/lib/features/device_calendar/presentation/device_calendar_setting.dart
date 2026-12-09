@@ -35,7 +35,7 @@ class _DeviceCalendarSettingState extends ConsumerState<DeviceCalendarSetting> {
       children: [
         Text(
           translations.deviceCalendar.title,
-          style: const TextStyle(fontWeight: FontWeight.w600),
+          style: const TextStyle(fontWeight: LatteWeight.semibold),
         ),
         const SizedBox(height: LatteSpace.xs),
         Text(

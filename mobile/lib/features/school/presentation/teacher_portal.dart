@@ -465,7 +465,7 @@ class _LinkedAccount extends StatelessWidget {
                     label,
                     style: TextStyle(
                       color: context.palette.espresso,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: LatteWeight.bold,
                     ),
                   ),
                   Text(
@@ -614,7 +614,7 @@ class _ConnectionModes extends StatelessWidget {
       const SizedBox(height: LatteSpace.md),
       Text(
         translations.school.mode,
-        style: const TextStyle(fontWeight: FontWeight.w600),
+        style: const TextStyle(fontWeight: LatteWeight.semibold),
       ),
       const SizedBox(height: LatteSpace.sm),
       Segmented<String>(

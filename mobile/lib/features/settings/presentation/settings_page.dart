@@ -168,7 +168,7 @@ class _CalendarPage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(translations.common.agendaView, style: context.theme.typography.body.md.copyWith(fontWeight: FontWeight.w600)),
+              Text(translations.common.agendaView, style: context.theme.typography.body.md.copyWith(fontWeight: LatteWeight.semibold)),
               Text(translations.account.agendaViewHint),
               const SizedBox(height: LatteSpace.sm),
               Segmented<bool>(

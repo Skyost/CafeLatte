@@ -97,7 +97,7 @@ class AccountPage extends ConsumerWidget {
                 const SizedBox(height: LatteSpace.lg),
                 Text(
                   s.local ? translations.account.localNotebook : translations.account.syncedNotebook,
-                  style: display.copyWith(fontSize: 28, color: context.palette.onChromeStrong),
+                  style: display.copyWith(fontSize: LatteTextSize.headline, color: context.palette.onChromeStrong),
                 ),
                 const SizedBox(height: LatteSpace.xs),
                 Text(

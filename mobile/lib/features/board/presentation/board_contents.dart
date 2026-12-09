@@ -55,7 +55,7 @@ class BoardCountdown extends StatelessWidget {
       children: [
         Text(
           text.value,
-          style: display.copyWith(fontSize: 56, color: LattePalette.light.ink),
+          style: display.copyWith(fontSize: LatteTextSize.boardClock, color: LattePalette.light.ink),
         ),
         if (text.caption.isNotEmpty)
           Text(
@@ -103,7 +103,7 @@ class BoardLesson extends StatelessWidget {
           Text(
             lessonTitle.isEmpty ? lesson.entry.title : lessonTitle,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: LattePalette.light.ink),
+            style: TextStyle(fontSize: LatteTextSize.headline, fontWeight: LatteWeight.bold, color: LattePalette.light.ink),
           ),
           if (lessonTitle.isNotEmpty) Text(lesson.entry.title, style: TextStyle(color: label)),
           if (content.isNotEmpty)
@@ -129,7 +129,7 @@ class BoardLesson extends StatelessWidget {
                 children: [
                   Text(
                     translations.common.homework,
-                    style: TextStyle(fontWeight: FontWeight.w600, color: label),
+                    style: TextStyle(fontWeight: LatteWeight.semibold, color: label),
                   ),
                   for (final String row in homework) Text('• $row', style: TextStyle(color: LattePalette.light.ink)),
                 ],

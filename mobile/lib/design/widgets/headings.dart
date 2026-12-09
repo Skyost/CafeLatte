@@ -17,7 +17,7 @@ class PageTitle extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(text, style: display.copyWith(fontSize: 38, letterSpacing: -1)),
+        Text(text, style: display.copyWith(fontSize: LatteTextSize.page, letterSpacing: -1)),
         if (subtitle != null)
           Padding(
             padding: const EdgeInsets.only(top: LatteSpace.xs),

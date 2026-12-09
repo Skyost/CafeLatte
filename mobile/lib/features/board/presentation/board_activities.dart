@@ -91,7 +91,7 @@ class BoardActivity extends StatelessWidget {
               child: Text(
                 activityValue(module),
                 textAlign: TextAlign.center,
-                style: display.copyWith(fontSize: 34, color: LattePalette.light.ink),
+                style: display.copyWith(fontSize: LatteTextSize.boardValue, color: LattePalette.light.ink),
               ),
             ),
             Wrap(
@@ -141,7 +141,7 @@ class BoardActivity extends StatelessWidget {
                           children: [
                             Text(
                               translations.board.groupName(number: index + 1),
-                              style: TextStyle(fontSize: LatteTextSize.xs, fontWeight: FontWeight.w600, color: LattePalette.light.roast),
+                              style: TextStyle(fontSize: LatteTextSize.xs, fontWeight: LatteWeight.semibold, color: LattePalette.light.roast),
                             ),
                             Text(group.join(', '), style: TextStyle(color: LattePalette.light.ink)),
                           ],
@@ -213,7 +213,7 @@ class BoardActivity extends StatelessWidget {
           child: Text(
             activityValue(module),
             textAlign: TextAlign.center,
-            style: display.copyWith(fontSize: 34, color: LattePalette.light.ink),
+            style: display.copyWith(fontSize: LatteTextSize.boardValue, color: LattePalette.light.ink),
           ),
         ),
         if (round.remaining.isNotEmpty || complete)
@@ -276,14 +276,14 @@ class _StepRow extends StatelessWidget {
                 ? Icon(FLucideIcons.check, size: 13, color: colors.roast, semanticLabel: translations.board.stepDone)
                 : Text(
                     '$number',
-                    style: TextStyle(fontSize: LatteTextSize.xs, fontWeight: FontWeight.w600, color: current ? colors.page : colors.roast),
+                    style: TextStyle(fontSize: LatteTextSize.xs, fontWeight: LatteWeight.semibold, color: current ? colors.page : colors.roast),
                   ),
           ),
           Flexible(
             child: Text(
               text,
               style: TextStyle(
-                fontWeight: current ? FontWeight.w600 : FontWeight.w400,
+                fontWeight: current ? LatteWeight.semibold : LatteWeight.regular,
                 color: done ? colors.muted : colors.ink,
               ),
             ),

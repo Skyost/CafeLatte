@@ -102,8 +102,8 @@ class AppLocalizations$account$fr {
   /// fr: 'Supprimer définitivement'
   String get eraseConfirm => 'Supprimer définitivement';
 
-  /// fr: 'Effacer votre carnet sur cette instance, ses fichiers et ses liaisons PRONOTE.'
-  String get eraseHint => 'Effacer votre carnet sur cette instance, ses fichiers et ses liaisons PRONOTE.';
+  /// fr: 'Effacer votre carnet sur ce serveur, ses fichiers et ses liaisons PRONOTE.'
+  String get eraseHint => 'Effacer votre carnet sur ce serveur, ses fichiers et ses liaisons PRONOTE.';
 
   /// fr: 'Supprimer le carnet local'
   String get eraseLocalAction => 'Supprimer le carnet local';
@@ -2359,8 +2359,8 @@ class AppLocalizations$signIn$fr {
   /// fr: 'Vérification anti-robot'
   String get challenge => 'Vérification anti-robot';
 
-  /// fr: 'Impossible d’ouvrir la vérification de cette instance.'
-  String get challengeUnavailable => 'Impossible d’ouvrir la vérification de cette instance.';
+  /// fr: 'Impossible d’ouvrir la vérification de ce serveur.'
+  String get challengeUnavailable => 'Impossible d’ouvrir la vérification de ce serveur.';
 
   /// fr: 'Consultez vos e-mails'
   String get checkEmails => 'Consultez vos e-mails';
@@ -2554,7 +2554,7 @@ extension on AppLocalizations {
           'account.deletedEntry' => 'Fiche supprimée',
           'account.eraseAction' => 'Supprimer mon compte',
           'account.eraseConfirm' => 'Supprimer définitivement',
-          'account.eraseHint' => 'Effacer votre carnet sur cette instance, ses fichiers et ses liaisons PRONOTE.',
+          'account.eraseHint' => 'Effacer votre carnet sur ce serveur, ses fichiers et ses liaisons PRONOTE.',
           'account.eraseLocalAction' => 'Supprimer le carnet local',
           'account.eraseLocalHint' => 'Effacer les fiches et les fichiers de ce carnet sur ce téléphone.',
           'account.eraseLocalPrompt' =>
@@ -3282,7 +3282,7 @@ extension on AppLocalizations {
           'settings.notebook' => 'Mon carnet',
           'signIn.advanced' => 'Paramètres avancés',
           'signIn.challenge' => 'Vérification anti-robot',
-          'signIn.challengeUnavailable' => 'Impossible d’ouvrir la vérification de cette instance.',
+          'signIn.challengeUnavailable' => 'Impossible d’ouvrir la vérification de ce serveur.',
           'signIn.checkEmails' => 'Consultez vos e-mails',
           'signIn.chooseStorage' => 'Où ranger vos fiches ?',
           'signIn.code' => 'Code temporaire',

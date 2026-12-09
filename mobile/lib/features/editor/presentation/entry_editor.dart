@@ -40,105 +40,11 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 part 'entry_editor_sections.dart';
+part 'entry_repeats.dart';
+part 'lesson_clipboard.dart';
+part 'refreshing_lesson_editor.dart';
 part 'lesson_journal.dart';
 part 'reminder_dialog.dart';
-
-/// Copies a saved lesson from the timetable, using the same snapshot as its editor.
-Future<String> copyStoredLesson(Workspace workspace, Entry entry) async {
-  final Session? session = workspace.session;
-  final draft = _LessonJournalDraft(old: entry.data);
-  try {
-    final EventContent snapshot = await draft.snapshot(entry.title, workspace, entry.id);
-    if (workspace.session != session) {
-      return translations.common.notebookChanged;
-    }
-    return await _copyEventContent(workspace, snapshot);
-  } finally {
-    draft.dispose();
-  }
-}
-
-/// Writes the notebook snapshot and reports whether any documents stayed with the original lesson.
-Future<String> _copyEventContent(Workspace workspace, EventContent content) async {
-  if (content.notes.isEmpty) {
-    workspace.eventClipboard.clear();
-    return content.omitted ? translations.editor.onlyPronoteDocuments : translations.editor.emptyCopy;
-  }
-  try {
-    await workspace.eventClipboard.copy(content);
-    if (workspace.eventClipboard.value == content) {
-      final String notice = content.omitted ? translations.editor.contentCopiedWithoutDocuments : translations.editor.contentCopied;
-      return content.mixedTypes ? '$notice ${translations.editor.combinedTypesOmitted}' : notice;
-    }
-  } on PlatformException {
-    return translations.editor.copyFailed;
-  }
-  return translations.editor.copyFailed;
-}
-
-/// Result of an editor's background read from its linked teacher account.
-typedef LessonObservation = ({Entry entry, String? notice, String? portal});
-
-/// Opens the stored lesson immediately and replaces a pristine form when its fresh revision arrives.
-class RefreshingLessonEditor extends StatefulWidget {
-  /// Starts with [entry] while [read] retrieves the teacher's current journal.
-  const RefreshingLessonEditor({super.key, required this.entry, required this.read, required this.day});
-
-  /// Last version stored on this device.
-  final Entry entry;
-
-  /// Scoped read started when the teacher opens this lesson.
-  final Future<LessonObservation> read;
-
-  /// Agenda date from which the editor was opened.
-  final DateTime day;
-
-  @override
-  State<RefreshingLessonEditor> createState() => _RefreshingLessonEditorState();
-}
-
-class _RefreshingLessonEditorState extends State<RefreshingLessonEditor> {
-  /// Carry the reading position between successive revisions of this open lesson.
-  final TrackingScrollController _scroll = TrackingScrollController(keepScrollOffset: false);
-  GlobalKey<_EntryEditorState> form = GlobalKey<_EntryEditorState>();
-  late Entry displayed = widget.entry;
-  LessonObservation? observation;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.read.then((result) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        observation = result;
-        if (result.entry.generation != displayed.generation && !(form.currentState?.hasActiveLessonDraft ?? false)) {
-          displayed = result.entry;
-          form = GlobalKey<_EntryEditorState>();
-        }
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => EntryEditor(
-    key: form,
-    scrollController: _scroll,
-    entry: displayed,
-    initialKind: displayed.kind,
-    day: widget.day,
-    reconcileRead: true,
-    reconnectPortal: observation?.portal,
-    notice: observation?.notice,
-  );
-}
 
 /// Editor of an agenda entry, a task or a note.
 class EntryEditor extends ConsumerStatefulWidget {
@@ -190,7 +96,7 @@ class EntryEditor extends ConsumerStatefulWidget {
   ConsumerState<EntryEditor> createState() => _EntryEditorState();
 }
 
-class _EntryEditorState extends ConsumerState<EntryEditor> {
+class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule {
   /// Entry as it was opened, or the template of a copy.
   Json get old => widget.entry?.data ?? widget.template ?? {};
 
@@ -206,6 +112,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
 
   /// Opens a text field on the stored value of [key].
   TextEditingController field(String key) => TextEditingController(text: old[key] as String? ?? '');
+  @override
   late String kind = widget.initialKind;
   final form = GlobalKey<FormState>();
   final titleFocus = FocusNode();
@@ -219,6 +126,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   late List<Json> todos = [
     for (final t in (old['todos'] as List? ?? [])) Map<String, dynamic>.from(t as Map),
   ];
+  @override
   late DateTime start = widget.entry?.start ?? DateTime.tryParse(widget.template?['start'] as String? ?? '')?.toLocal() ?? DateTime(widget.day.year, widget.day.month, widget.day.day, 8);
   late DateTime end = DateTime.tryParse(old['end'] as String? ?? '')?.toLocal() ?? start.add(const Duration(hours: 1));
   late int? minutes = old['reminderMinutes'] as int?;
@@ -236,34 +144,8 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   bool get linkedTimetable => old['fromFeed'] == true || old['schoolId'] != null || old['teacherSubject'] != null || (old['sourceId'] != null && old['sourceSnapshot'] == null);
   late bool hasDeadline = widget.entry == null || widget.entry!.start != null;
 
-  /// Weeks between two repeated occurrences of a new lesson or event. 0 creates one entry.
-  int repeatEvery = 0;
-  late DateTime repeatUntil = defaultRepeatEnd(start);
-  bool avoidHolidays = true;
-  List<SchoolHoliday> holidays = [];
-  String holidayState = 'idle';
-
   /// Whether the lesson is linked to a school and stored in an account, so that it can be published in PRONOTE.
   bool get canPublish => kind == 'lesson' && !journal.readOnly && old['schoolId'] is String && (old['schoolId'] as String).isNotEmpty && ref.read(workspaceProvider).session?.local == false;
-
-  bool get canRepeat => widget.entry == null && (kind == 'lesson' || kind == 'meeting');
-
-  List<DateTime> get allRepeats => canRepeat ? repeatedStarts(start, repeatEvery, repeatUntil) : const [];
-
-  /// Names of the holidays met by the following occurrences, once per occurrence.
-  List<String> get clashes => [
-    for (final date in allRepeats)
-      if (holidayAt(date, holidays) case final SchoolHoliday h) h.name,
-  ];
-
-  List<DateTime> get repeats => avoidHolidays && clashes.isNotEmpty
-      ? repeatedStarts(
-          start,
-          repeatEvery,
-          repeatUntil,
-          skip: (date) => holidayAt(date, holidays) != null,
-        )
-      : allRepeats;
 
   @override
   void initState() {
@@ -312,31 +194,6 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       ModalRoute.of(context)?.isCurrent == false ||
       FocusScope.of(context).focusedChild != null ||
       !const DeepCollectionEquality().equals(initialForm, lessonForm());
-
-  Future<void> loadHolidays(String? zone) async {
-    setState(() {
-      holidays = [];
-      holidayState = zone == null ? 'idle' : 'loading';
-    });
-    if (zone == null) {
-      return;
-    }
-    try {
-      final List<SchoolHoliday> result = await ref.read(schoolHolidaysProvider(zone).future);
-      if (mounted && ref.read(holidayZoneProvider) == zone) {
-        setState(() {
-          holidays = result;
-          holidayState = 'ready';
-        });
-      }
-    } catch (_) {
-      // Forget the failed download, so that choosing the zone again retries it.
-      ref.invalidate(schoolHolidaysProvider(zone));
-      if (mounted) {
-        setState(() => holidayState = 'error');
-      }
-    }
-  }
 
   bool get dated => timedKinds.contains(kind) && (kind != 'task' || hasDeadline);
   @override
@@ -616,12 +473,6 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     ),
   );
 
-  /// Remembers the holiday zone and loads its calendar.
-  void chooseHolidayZone(String? zone) {
-    ref.read(holidayZoneProvider.notifier).choose(zone);
-    loadHolidays(zone);
-  }
-
   /// Opens the teacher portal to renew the PRONOTE connection.
   Future<void> renewConnection() async {
     final bool ok = await reconnectTeacher(
@@ -648,18 +499,6 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       });
     }
   }
-
-  String reminderLabel(int n) => n == 0
-      ? translations.editor.reminderAtStart
-      : n == 1440
-      ? translations.editor.reminderDayBefore
-      : n == 4320
-      ? translations.editor.reminderThreeDays
-      : n % 1440 == 0
-      ? translations.editor.reminderDays(n: n ~/ 1440)
-      : n % 60 == 0
-      ? translations.editor.reminderHours(n: n ~/ 60)
-      : translations.editor.reminderMinutes(n: n);
 
   Widget _titleField(String label, {String? hint}) => Padding(
     padding: const EdgeInsets.only(bottom: LatteSpace.lg),

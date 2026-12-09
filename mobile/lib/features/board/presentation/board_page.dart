@@ -438,7 +438,7 @@ class _BoardSettings extends StatelessWidget {
         ] else ...[
           Text(
             translations.board.columns,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: const TextStyle(fontWeight: LatteWeight.semibold),
           ),
           const SizedBox(height: LatteSpace.sm),
           Align(
@@ -452,7 +452,7 @@ class _BoardSettings extends StatelessWidget {
           ),
           const SizedBox(height: LatteSpace.lg),
         ],
-        Text(translations.appearance.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(translations.appearance.title, style: const TextStyle(fontWeight: LatteWeight.semibold)),
         const SizedBox(height: LatteSpace.sm),
         FSelect<String>(
           label: Text(translations.board.background),
@@ -570,7 +570,7 @@ class _ModuleList extends StatelessWidget {
         for (final MapEntry<String, List<String>> family in moduleFamilies.entries) ...[
           Text(
             family.key,
-            style: TextStyle(fontSize: LatteTextSize.sm, fontWeight: FontWeight.w600, color: LattePalette.light.muted),
+            style: TextStyle(fontSize: LatteTextSize.sm, fontWeight: LatteWeight.semibold, color: LattePalette.light.muted),
           ),
           const SizedBox(height: LatteSpace.sm),
           Wrap(

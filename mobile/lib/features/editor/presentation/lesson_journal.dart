@@ -105,7 +105,7 @@ class _LessonJournalDraft {
   }
 
   /// Successful reads are shared across this draft's content and homework pickers.
-  Json? _catalogue;
+  DocumentLibrary? _catalogue;
   Session? _catalogueSession;
 
   /// Provides a catalogue only for a lesson connected to the active teacher account.
@@ -121,15 +121,15 @@ class _LessonJournalDraft {
       if (edit == null && _catalogueSession == session && _catalogue != null && workspace.session == session) {
         return _catalogue!;
       }
-      final List<Json> attached = (_catalogue?['attached'] as List? ?? []).cast<Json>();
+      final List<LessonFile> attached = _catalogue?.attached ?? [];
       _catalogue = null;
-      final Json result = await readDocumentLibrary(workspace, itemId, edit);
-      if (result['confirmation'] != null) {
-        _catalogue = {...result}..remove('confirmation');
+      final DocumentLibrary result = await readDocumentLibrary(workspace, itemId, edit);
+      if (result.confirmation != null) {
+        _catalogue = DocumentLibrary({...result}..remove('confirmation'));
         return result;
       }
       if (edit != null) {
-        for (final List<Json> files in [attachments, ...extraContents.map((b) => b.attachments), ...assignments.map((a) => a.attachments)]) {
+        for (final List<LessonFile> files in [attachments, ...extraContents.map((b) => b.attachments), ...assignments.map((a) => a.attachments)]) {
           edit.updateDraft(files, attached);
         }
       }
@@ -161,8 +161,8 @@ class _LessonJournalDraft {
     final LibraryAccess? load = libraryFor(workspace, itemId);
     if (snapshot.omitted && load != null) {
       try {
-        final Json library = await load();
-        return snapshotWith((library['attached'] as List).cast<Json>());
+        final DocumentLibrary library = await load();
+        return snapshotWith(library.attached);
       } on Exception {
         // Offline drafts can still copy their transferable text, local files and links.
         return snapshot;
@@ -786,7 +786,7 @@ class PreviousLesson extends ConsumerWidget {
               children: [
                 Text(
                   previous.data['lessonTitle'] as String? ?? previous.title,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontWeight: LatteWeight.semibold),
                 ),
                 if (lessonBody(previous.data).isNotEmpty) Text(lessonBody(previous.data)),
                 if (work.isNotEmpty)
@@ -794,7 +794,7 @@ class PreviousLesson extends ConsumerWidget {
                     translations.common.homework,
                     style: TextStyle(
                       color: context.palette.espresso,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: LatteWeight.semibold,
                     ),
                   ),
                 for (final task in work)

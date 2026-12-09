@@ -85,7 +85,7 @@ class _ProgressCard extends StatelessWidget {
                     child: ExcludeSemantics(
                       child: Text(
                         label,
-                        style: TextStyle(color: palette.ink, fontWeight: FontWeight.w600),
+                        style: TextStyle(color: palette.ink, fontWeight: LatteWeight.semibold),
                       ),
                     ),
                   ),

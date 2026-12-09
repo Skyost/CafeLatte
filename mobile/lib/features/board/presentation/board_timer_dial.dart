@@ -23,7 +23,7 @@ class BoardTimerDial extends StatelessWidget {
     final List<String> groups = formatTimer(seconds).split(':');
     final int minutes = groups.length - 2;
     groups[minutes] = groups[minutes].padLeft(2, '0');
-    final TextStyle style = display.copyWith(fontSize: 56, height: 1, color: LattePalette.light.ink, fontFeatures: const [FontFeature.tabularFigures()]);
+    final TextStyle style = display.copyWith(fontSize: LatteTextSize.boardClock, height: 1, color: LattePalette.light.ink, fontFeatures: const [FontFeature.tabularFigures()]);
     return Semantics(
       container: true,
       explicitChildNodes: true,

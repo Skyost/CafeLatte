@@ -274,7 +274,7 @@ class _ProjectedModule extends ConsumerWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       clockTime(module),
-                      style: display.copyWith(fontSize: 56, color: text, fontFeatures: const [FontFeature.tabularFigures()]),
+                      style: display.copyWith(fontSize: LatteTextSize.boardClock, color: text, fontFeatures: const [FontFeature.tabularFigures()]),
                     ),
                   ),
                   Text(
@@ -291,12 +291,17 @@ class _ProjectedModule extends ConsumerWidget {
                   Text(
                     (module['text'] ?? '') as String,
                     textAlign: TextAlign.center,
-                    style: display.copyWith(fontSize: 28, color: text),
+                    style: display.copyWith(fontSize: LatteTextSize.headline, color: text),
                   ),
                 if (timer)
                   _TimerConsole(
                     horizontal: box.maxWidth >= 280 || (box.hasBoundedHeight && box.maxWidth >= 150 && box.maxWidth >= box.maxHeight * 1.8),
-                    display: module.type == 'timer' ? BoardTimerDial(seconds: seconds, onAdjust: onAdjust) : Text(formatTimer(seconds), style: display.copyWith(fontSize: 56, color: text)),
+                    display: module.type == 'timer'
+                        ? BoardTimerDial(seconds: seconds, onAdjust: onAdjust)
+                        : Text(
+                            formatTimer(seconds),
+                            style: display.copyWith(fontSize: LatteTextSize.boardClock, color: text),
+                          ),
                     actions: Wrap(
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,

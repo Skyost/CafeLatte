@@ -53,7 +53,7 @@ class _ClockFace extends CustomPainter {
       final TextPainter text = TextPainter(
         text: TextSpan(
           text: numeral,
-          style: const TextStyle(color: ink, fontWeight: FontWeight.w600, fontSize: 9),
+          style: const TextStyle(color: ink, fontWeight: LatteWeight.semibold, fontSize: 9),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

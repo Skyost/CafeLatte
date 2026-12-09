@@ -8,6 +8,7 @@ import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/service_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
+import 'package:cafe_latte/features/notebook/data/lesson_parts.dart';
 import 'package:cafe_latte/features/school/data/document_library.dart';
 import 'package:cafe_latte/features/search/domain/notebook_search.dart' show fold;
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -28,7 +29,7 @@ class DocumentLibraryPage extends StatefulWidget {
   final LibraryAccess load;
 
   /// Resources already attached to this content or assignment.
-  final List<Json> selected;
+  final List<LessonFile> selected;
 
   @override
   State<DocumentLibraryPage> createState() => _DocumentLibraryPageState();
@@ -36,7 +37,7 @@ class DocumentLibraryPage extends StatefulWidget {
 
 class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
   /// One request per visit, independent of changes to the filters.
-  late Future<Json> library = widget.load();
+  late Future<DocumentLibrary> library = widget.load();
   String query = '';
   DateTime? since;
   bool filters = false;
@@ -57,10 +58,10 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
   }
 
   /// Keep the one-tap path for a single file or collect several library IDs.
-  void choose(Json file) {
-    final String id = file['libraryId'] as String;
+  void choose(LessonFile file) {
+    final String id = file.libraryId!;
     if (!multiple) {
-      Navigator.pop(context, [Map<String, dynamic>.from(file)]);
+      Navigator.pop(context, [LessonFile(Map<String, dynamic>.from(file))]);
     } else {
       setState(() {
         if (!chosen.remove(id)) {
@@ -71,42 +72,42 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
   }
 
   /// Applies the lesson-relative filters to the catalogue, already sorted by recency.
-  Iterable<Json> matches(Json data) {
+  Iterable<LibraryResource> matches(DocumentLibrary data) {
     final String date = since == null ? '' : DateFormat('yyyy-MM-dd').format(since!);
-    return (data['resources'] as List).cast<Json>().where((row) {
-      final Json file = row['attachment'] as Json;
-      return (file['url'] != null) == widget.links &&
-          (!sameClass || row['sameClass'] == true) &&
-          (!sameSubject || row['sameSubject'] == true) &&
-          (includeProgressions || row['progression'] != true) &&
-          ((row['date'] as String? ?? '').compareTo(date) >= 0) &&
-          fold('${file['label']} ${file['url'] ?? ''}').contains(fold(query.trim()));
+    return data.resources.where((row) {
+      final LessonFile file = row.attachment;
+      return (file.url != null) == widget.links &&
+          (!sameClass || row.sameClass) &&
+          (!sameSubject || row.sameSubject) &&
+          (includeProgressions || !row.progression) &&
+          ((row.date ?? '').compareTo(date) >= 0) &&
+          fold('${file.label} ${file.url ?? ''}').contains(fold(query.trim()));
     });
   }
 
   /// Recognizes an existing attachment, including an unambiguous older import.
-  bool isAttached(Json file, List<dynamic> original) => widget.selected.any((selected) {
-    if (selected['libraryId'] != null) {
-      return selected['libraryId'] == file['libraryId'];
+  bool isAttached(LessonFile file, List<LessonFile> original) => widget.selected.any((selected) {
+    if (selected.libraryId != null) {
+      return selected.libraryId == file.libraryId;
     }
-    if (selected['url'] != null) {
-      return selected['url'] == file['url'];
+    if (selected.url != null) {
+      return selected.url == file.url;
     }
-    if (selected['providerName'] == null) {
+    if (selected.providerName == null) {
       return false;
     }
-    final Iterable<Json> matches = original.cast<Json>().where((row) => row['providerName'] == selected['providerName']);
-    return matches.length == 1 && matches.single['libraryId'] == file['libraryId'];
+    final Iterable<LessonFile> matches = original.where((row) => row.providerName == selected.providerName);
+    return matches.length == 1 && matches.single.libraryId == file.libraryId;
   });
 
   /// Keep an already-attached resource identifiable and its management action accessible.
-  FTile resourceTile(Json row, List<dynamic> original) {
-    final Json file = row['attachment'] as Json;
+  FTile resourceTile(LibraryResource row, List<LessonFile> original) {
+    final LessonFile file = row.attachment;
     final bool attached = isAttached(file, original);
-    final bool selected = chosen.contains(file['libraryId']);
+    final bool selected = chosen.contains(file.libraryId);
     final List<String> details = [
-      if (row['date'] case final String date) DateFormat.yMMMd('fr_FR').format(DateTime.parse(date)),
-      if (widget.links) file['url'] as String,
+      if (row.date case final String date) DateFormat.yMMMd('fr_FR').format(DateTime.parse(date)),
+      if (widget.links) file.url!,
     ];
     return FTile(
       prefix: attached
@@ -114,12 +115,12 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
           : multiple
           ? Semantics(checked: selected, child: Icon(selected ? FLucideIcons.squareCheck : FLucideIcons.square))
           : Icon(widget.links ? FLucideIcons.link : FLucideIcons.fileText),
-      title: Text(file['label'] as String),
+      title: Text(file.label),
       subtitle: details.isEmpty ? null : Text(details.join(' · ')),
-      suffix: row['manageable'] == true
+      suffix: row.manageable
           ? IconAction(
               icon: FLucideIcons.ellipsis,
-              label: translations.editor.libraryManageNamed(name: file['label'] as String),
+              label: translations.editor.libraryManageNamed(name: file.label),
               onPress: () => manage(file),
             )
           : null,
@@ -128,8 +129,8 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
   }
 
   /// Opens management separately so browsing filters survive renames and deletions.
-  Future<void> manage(Json file) async {
-    final Json? result = await Navigator.push<Json>(
+  Future<void> manage(LessonFile file) async {
+    final DocumentLibrary? result = await Navigator.push<DocumentLibrary>(
       context,
       MaterialPageRoute(
         builder: (_) => _LibraryResourcePage(file: file, access: widget.load),
@@ -137,7 +138,7 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
     );
     if (mounted && result != null) {
       setState(() {
-        final Set<dynamic> available = (result['resources'] as List).map((r) => r['attachment']['libraryId']).toSet();
+        final Set<String?> available = result.resources.map((r) => r.attachment.libraryId).toSet();
         chosen.retainAll(available);
         library = Future.value(result);
       });
@@ -153,11 +154,11 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<Json>(
+  Widget build(BuildContext context) => FutureBuilder<DocumentLibrary>(
     future: library,
     builder: (context, result) {
-      final List<Json> found = result.hasData ? matches(result.requireData).toList() : [];
-      final Iterable<Json> visible = limit == 0 ? found : found.take(limit);
+      final List<LibraryResource> found = result.hasData ? matches(result.requireData).toList() : [];
+      final Iterable<LibraryResource> visible = limit == 0 ? found : found.take(limit);
       return SubPage(
         title: widget.links ? translations.common.addLink : translations.editor.attachFile,
         footer: multiple
@@ -168,9 +169,9 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
                   onPress: chosen.isEmpty || !result.hasData
                       ? null
                       : () {
-                          final List<Json> selected = [
-                            for (final Json row in (result.requireData['resources'] as List).cast<Json>())
-                              if (chosen.contains(row['attachment']['libraryId'])) Map<String, dynamic>.from(row['attachment'] as Json),
+                          final List<LessonFile> selected = [
+                            for (final LibraryResource row in result.requireData.resources)
+                              if (chosen.contains(row.attachment.libraryId)) LessonFile(Map<String, dynamic>.from(row.attachment)),
                           ];
                           Navigator.pop(context, selected);
                         },
@@ -250,7 +251,7 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
             ),
             FTileGroup(
               children: [
-                for (final row in visible) resourceTile(row, result.requireData['attached'] as List),
+                for (final row in visible) resourceTile(row, result.requireData.attached),
               ],
             ),
           ],
@@ -263,16 +264,16 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
 /// Management of one resource, leaving the lesson editor and its filters intact.
 class _LibraryResourcePage extends StatefulWidget {
   const _LibraryResourcePage({required this.file, required this.access});
-  final Json file;
+  final LessonFile file;
   final LibraryAccess access;
   @override
   State<_LibraryResourcePage> createState() => _LibraryResourcePageState();
 }
 
 class _LibraryResourcePageState extends State<_LibraryResourcePage> {
-  late final String original = widget.file['label'] as String;
+  late final String original = widget.file.label;
   late final int dot = original.lastIndexOf('.');
-  late final String extension = widget.file['providerName'] != null && dot > 0 && dot < original.length - 1 ? original.substring(dot) : '';
+  late final String extension = widget.file.providerName != null && dot > 0 && dot < original.length - 1 ? original.substring(dot) : '';
   late String name = original.substring(0, original.length - extension.length);
   bool busy = false;
   String? error;
@@ -300,13 +301,13 @@ class _LibraryResourcePageState extends State<_LibraryResourcePage> {
     });
     try {
       final LibraryEdit edit = LibraryEdit(widget.file, name: delete ? null : name.trim() + extension);
-      Json result = await widget.access(edit);
-      if (result['confirmation'] case final String warning) {
+      DocumentLibrary result = await widget.access(edit);
+      if (result.confirmation case final String warning) {
         if (!mounted || !await confirmAction(context, title: translations.editor.libraryConfirm, text: warning, confirm: translations.editor.libraryConfirmDelete)) {
           return;
         }
         result = await widget.access(LibraryEdit(widget.file, confirmation: warning));
-        if (result['confirmation'] != null) {
+        if (result.confirmation != null) {
           throw FormatException(translations.editor.libraryWarningChanged);
         }
       }
@@ -330,7 +331,7 @@ class _LibraryResourcePageState extends State<_LibraryResourcePage> {
     child: SubPage(
       title: translations.editor.libraryManage,
       children: [
-        CardTitle(text: original, icon: widget.file['url'] == null ? FLucideIcons.fileText : FLucideIcons.link),
+        CardTitle(text: original, icon: widget.file.url == null ? FLucideIcons.fileText : FLucideIcons.link),
         const SizedBox(height: LatteSpace.sm),
         Text(translations.editor.libraryRenameImpact, style: TextStyle(color: context.palette.muted)),
         const SizedBox(height: LatteSpace.xl),

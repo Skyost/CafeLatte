@@ -84,7 +84,7 @@ class AgendaTile extends StatelessWidget with FTileMixin {
                 softWrap: false,
                 style: TextStyle(
                   color: context.palette.espresso,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: LatteWeight.bold,
                 ),
               ),
       ),
@@ -134,7 +134,7 @@ class AgendaHolidayBadge extends StatelessWidget {
           holiday.label,
           maxLines: compact ? 1 : null,
           overflow: compact ? TextOverflow.ellipsis : null,
-          style: TextStyle(fontSize: compact ? 10.5 : 13, fontWeight: FontWeight.w600, color: holiday.ink(context.palette)),
+          style: TextStyle(fontSize: compact ? 10.5 : 13, fontWeight: LatteWeight.semibold, color: holiday.ink(context.palette)),
         ),
       ),
     ),
@@ -570,7 +570,7 @@ class _Period extends StatelessWidget {
                         notice,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: small.copyWith(fontWeight: FontWeight.w700),
+                        style: small.copyWith(fontWeight: LatteWeight.bold),
                       ),
                     Text(
                       entry.title,
@@ -579,7 +579,7 @@ class _Period extends StatelessWidget {
                       style: TextStyle(
                         fontSize: LatteTextSize.xs,
                         height: 1.2,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: LatteWeight.bold,
                         color: text,
                         decoration: cancelled ? TextDecoration.lineThrough : null,
                       ),

@@ -1,5 +1,18 @@
 part of 'entry_editor.dart';
 
+/// Names a reminder given in minutes before the event, using days or hours when they are exact.
+String reminderLabel(int n) => n == 0
+    ? translations.editor.reminderAtStart
+    : n == 1440
+    ? translations.editor.reminderDayBefore
+    : n == 4320
+    ? translations.editor.reminderThreeDays
+    : n % 1440 == 0
+    ? translations.editor.reminderDays(n: n ~/ 1440)
+    : n % 60 == 0
+    ? translations.editor.reminderHours(n: n ~/ 60)
+    : translations.editor.reminderMinutes(n: n);
+
 class _ReminderDialog extends StatefulWidget {
   const _ReminderDialog({required this.animation});
   final Animation<double> animation;

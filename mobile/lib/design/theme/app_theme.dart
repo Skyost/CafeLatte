@@ -214,6 +214,37 @@ abstract final class LatteTextSize {
 
   /// Serif titles of cards, sheets and dialogs.
   static const double title = 23;
+
+  /// Serif headlines of the account and welcome screens.
+  static const double headline = 28;
+
+  /// Serif title at the top of a page.
+  static const double page = 38;
+
+  /// Serif title of the first welcome screen.
+  static const double hero = 44;
+
+  /// Results of activities on the class screen, readable from the back of the room.
+  static const double boardValue = 34;
+
+  /// Clocks and timers of the class screen.
+  static const double boardClock = 56;
+}
+
+/// Font weights of the companion, matching `--weight-*` on the web. The bundled DM Sans has no
+/// 650 weight, so the bold of the web is drawn with the closest static file.
+abstract final class LatteWeight {
+  /// Running text.
+  static const FontWeight regular = FontWeight.w400;
+
+  /// Secondary labels.
+  static const FontWeight medium = FontWeight.w500;
+
+  /// Labels, buttons and titles inside text.
+  static const FontWeight semibold = FontWeight.w600;
+
+  /// Emphasis, such as hours in the agenda.
+  static const FontWeight bold = FontWeight.w700;
 }
 
 /// Spacing of the companion, taken from the web scale (`--space-1` to `--space-8`).

@@ -67,7 +67,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                     const SizedBox(height: LatteSpace.xxxl),
                     Text(
                       translations.signIn.chooseStorage,
-                      style: display.copyWith(fontSize: 30, letterSpacing: -0.6),
+                      style: display.copyWith(fontSize: LatteTextSize.headline, letterSpacing: -0.6),
                     ),
                     const SizedBox(height: LatteSpace.xl),
                     if (ref.watch(workspaceProvider).notice case final String notice) ...[
@@ -144,7 +144,7 @@ class _Cover extends StatelessWidget {
                 Text(
                   DateFormat('d MMMM', 'fr_FR').format(today),
                   style: display.copyWith(
-                    fontSize: 44,
+                    fontSize: LatteTextSize.hero,
                     color: context.palette.onChromeStrong,
                     letterSpacing: -1,
                   ),
@@ -220,7 +220,7 @@ class _Choice extends StatelessWidget {
                       style: TextStyle(
                         color: foreground,
                         fontSize: LatteTextSize.body,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: LatteWeight.semibold,
                       ),
                     ),
                     Text(

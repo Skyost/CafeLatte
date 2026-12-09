@@ -14,7 +14,7 @@ class ThemeSetting extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(translations.appearance.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      Text(translations.appearance.title, style: const TextStyle(fontWeight: LatteWeight.semibold)),
       Text(translations.appearance.hint, style: TextStyle(color: context.palette.muted)),
       const SizedBox(height: LatteSpace.sm),
       Segmented<ThemePreference>(

@@ -8,7 +8,7 @@
   "deletedEntry": "Fiche supprimée",
   "eraseAction": "Supprimer mon compte",
   "eraseConfirm": "Supprimer définitivement",
-  "eraseHint": "Effacer votre carnet sur cette instance, ses fichiers et ses liaisons PRONOTE.",
+  "eraseHint": "Effacer votre carnet sur ce serveur, ses fichiers et ses liaisons PRONOTE.",
   "eraseLocalAction": "Supprimer le carnet local",
   "eraseLocalHint": "Effacer les fiches et les fichiers de ce carnet sur ce téléphone.",
   "eraseLocalPrompt": "Les fiches, fichiers et rappels de ce carnet seront effacés de ce téléphone. Pour conserver une copie, sauvegardez d’abord votre carnet. Cette action est définitive.",

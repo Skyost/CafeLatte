@@ -81,7 +81,7 @@ class _ReminderPermissionState extends ConsumerState<ReminderPermission> with Wi
                   children: [
                     Text(
                       translations.account.remindersOn,
-                      style: TextStyle(color: palette.vacationMark, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: palette.vacationMark, fontWeight: LatteWeight.semibold),
                     ),
                     Text(
                       translations.account.remindersOnHint,
