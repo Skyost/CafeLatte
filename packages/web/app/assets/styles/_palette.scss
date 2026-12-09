@@ -16,6 +16,7 @@
   --on-danger: #fffdfa;
   --vacation-surface: #e2ecda;
   --vacation-mark: #516846;
+  --slate: #3b4d5f;
   --chrome: #2b1d16;
   --chrome-raised: #4a352a;
   --on-chrome: #f3e9dd;
@@ -41,6 +42,7 @@
   --on-danger: #18110d;
   --vacation-surface: #303d2c;
   --vacation-mark: #b3cda6;
+  --slate: #9fb6d2;
   --chrome: #0f0a07;
   --chrome-raised: #2a1e17;
   --on-chrome: #f3e9dd;
@@ -60,8 +62,8 @@
 @mixin module-tints {
   .module-clock,
   .module-analog {
-    --module-surface: color-mix(in srgb, var(--board-green) 14%, var(--page));
-    --module-label: color-mix(in srgb, var(--board-green) 55%, var(--espresso));
+    --module-surface: color-mix(in srgb, var(--vacation-mark) 20%, var(--page));
+    --module-label: color-mix(in srgb, var(--vacation-mark) 70%, var(--espresso));
   }
 
   .module-timer,
@@ -96,8 +98,8 @@
   }
 
   .module-voice {
-    --module-surface: color-mix(in srgb, var(--board-slate) 12%, var(--page));
-    --module-label: color-mix(in srgb, var(--board-slate) 28%, var(--espresso));
+    --module-surface: color-mix(in srgb, var(--slate) 18%, var(--page));
+    --module-label: color-mix(in srgb, var(--slate) 60%, var(--espresso));
   }
 
   .module-draw,

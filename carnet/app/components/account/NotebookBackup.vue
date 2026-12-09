@@ -3,7 +3,7 @@ import { Archive, Download, Upload } from '@lucide/vue'
 import type { NotebookArchive } from '#shared/notebook-archive'
 import { readArchive } from '~/utils/notebook-archive'
 import { saveBlob } from '~/utils/lesson-files'
-import { errorText } from '~/utils/planner'
+import { dateKey, errorText } from '~/utils/planner'
 
 const { exportNotebook, restoreNotebook, mode, email, acknowledgeError } = useWorkspace()
 const chooser = ref<HTMLInputElement>(), pending = shallowRef<NotebookArchive>()
@@ -29,7 +29,7 @@ async function run(label: string, work: () => Promise<void>) {
 function download() {
   return run('Préparation de la sauvegarde…', async () => {
     const blob = await exportNotebook()
-    saveBlob(blob, 'cafe-latte-' + new Date().toISOString().slice(0, 10) + '.json')
+    saveBlob(blob, 'cafe-latte-' + dateKey(new Date()) + '.json')
     notice.value = 'Sauvegarde prête à télécharger.'
   })
 }

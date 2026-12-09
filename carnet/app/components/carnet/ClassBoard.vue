@@ -3,7 +3,7 @@ import { nextLesson } from '#shared/next-lesson'
 import { Check, Grid2X2, Image as ImageIcon, Landmark, Mountain, Move, Orbit, Plus, SlidersHorizontal, Trash2 } from '@lucide/vue'
 import { families, icons, labels } from '~/utils/board-widgets'
 import type { PlannerItem } from '~/composables/useWorkspace'
-import { errorText } from '~/utils/planner'
+import { dateKey, errorText, plusDays } from '~/utils/planner'
 import {
   type BoardFrame,
   type BoardLayout,
@@ -134,15 +134,11 @@ function place(widget: Widget, frame: BoardFrame) {
   widget.frame = frame
   edit()
 }
-function inAWeek() {
-  const day = new Date(now.value.getFullYear(), now.value.getMonth(), now.value.getDate() + 7)
-  return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(n => String(n).padStart(2, '0')).join('-')
-}
 function addWidget(type: WidgetType) {
   const defaults: Partial<Record<WidgetType, Partial<Widget>>> = {
     timer: { minutes: 5 },
     instruction: { text: '' },
-    countdown: { date: inAWeek(), text: '' },
+    countdown: { date: dateKey(plusDays(now.value, 7)), text: '' },
     groups: { groupBy: 'count', groupValue: 4 }
   }
   widgets.value.push({ id: crypto.randomUUID(), type, ...defaults[type] })

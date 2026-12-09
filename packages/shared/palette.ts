@@ -30,6 +30,8 @@ const light = {
   vacationSurface: '#e2ecda',
   /** Foreground for the school vacation label. */
   vacationMark: '#516846',
+  /** Blue-grey of the voice level module, readable on `page`. */
+  slate: '#3b4d5f',
   /** Roasted surface that stays dark in both themes: navigation, covers and featured cards. */
   chrome: '#2b1d16',
   /** Raised element on `chrome`. */
@@ -63,6 +65,7 @@ const dark = {
   onDanger: '#18110d',
   vacationSurface: '#303d2c',
   vacationMark: '#b3cda6',
+  slate: '#9fb6d2',
   chrome: '#0f0a07',
   chromeRaised: '#2a1e17',
   // Roasted surfaces keep their pale lettering in both themes.
@@ -103,10 +106,11 @@ type Tint = TintColor | { mix: TintColor, amount: number, base: TintColor }
  * board, in its settings and in the companion. Each module type lists the types sharing its tint.
  */
 export const moduleTints: { types: string[], surface: Tint, label: Tint }[] = [
+  // Clocks and voice levels mix theme colors rather than the board ones, which stay dark in both themes.
   {
     types: ['clock', 'analog'],
-    surface: { mix: 'boardGreen', amount: 14, base: 'page' },
-    label: { mix: 'boardGreen', amount: 55, base: 'espresso' }
+    surface: { mix: 'vacationMark', amount: 20, base: 'page' },
+    label: { mix: 'vacationMark', amount: 70, base: 'espresso' }
   },
   { types: ['timer', 'stopwatch'], surface: { mix: 'caramel', amount: 25, base: 'page' }, label: 'roast' },
   { types: ['countdown'], surface: { mix: 'vacationSurface', amount: 80, base: 'page' }, label: 'vacationMark' },
@@ -120,8 +124,8 @@ export const moduleTints: { types: string[], surface: Tint, label: Tint }[] = [
   { types: ['instruction'], surface: 'paper', label: 'muted' },
   {
     types: ['voice'],
-    surface: { mix: 'boardSlate', amount: 12, base: 'page' },
-    label: { mix: 'boardSlate', amount: 28, base: 'espresso' }
+    surface: { mix: 'slate', amount: 18, base: 'page' },
+    label: { mix: 'slate', amount: 60, base: 'espresso' }
   },
   { types: ['draw', 'groups'], surface: { mix: 'caramel', amount: 16, base: 'page' }, label: 'roast' }
 ]
