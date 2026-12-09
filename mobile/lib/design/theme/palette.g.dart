@@ -19,6 +19,7 @@ const _lightPalette = LattePalette._(
   onDanger: Color(0xfffffdfa),
   vacationSurface: Color(0xffe2ecda),
   vacationMark: Color(0xff516846),
+  slate: Color(0xff3b4d5f),
   chrome: Color(0xff2b1d16),
   chromeRaised: Color(0xff4a352a),
   onChrome: Color(0xfff3e9dd),
@@ -45,6 +46,7 @@ const _darkPalette = LattePalette._(
   onDanger: Color(0xff18110d),
   vacationSurface: Color(0xff303d2c),
   vacationMark: Color(0xffb3cda6),
+  slate: Color(0xff9fb6d2),
   chrome: Color(0xff0f0a07),
   chromeRaised: Color(0xff2a1e17),
   onChrome: Color(0xfff3e9dd),
@@ -68,14 +70,14 @@ const boardCaptionInk = Color(0xffffffff);
 
 /// Surface of a class screen module of [type], blended from [palette] as on the web.
 Color moduleSurface(Object? type, LattePalette palette) => switch (type) {
-  'clock' || 'analog' => Color.lerp(palette.page, boardGreen, 0.14)!,
+  'clock' || 'analog' => Color.lerp(palette.page, palette.vacationMark, 0.2)!,
   'timer' || 'stopwatch' => Color.lerp(palette.page, palette.caramel, 0.25)!,
   'countdown' => Color.lerp(palette.page, palette.vacationSurface, 0.8)!,
   'steps' => Color.lerp(palette.page, palette.latte, 0.38)!,
   'lesson' => Color.lerp(palette.page, palette.crema, 0.1)!,
   'qr' => palette.page,
   'instruction' => palette.paper,
-  'voice' => Color.lerp(palette.page, boardSlate, 0.12)!,
+  'voice' => Color.lerp(palette.page, palette.slate, 0.18)!,
   'draw' || 'groups' => Color.lerp(palette.page, palette.caramel, 0.16)!,
   _ => palette.page,
 };

@@ -27,6 +27,7 @@ class LattePalette {
     required this.onDanger,
     required this.vacationSurface,
     required this.vacationMark,
+    required this.slate,
     required this.chrome,
     required this.chromeRaised,
     required this.onChrome,
@@ -92,6 +93,9 @@ class LattePalette {
 
   /// Foreground for the school vacation label.
   final Color vacationMark;
+
+  /// Blue-grey of the voice level module, readable on [page].
+  final Color slate;
 
   /// Roasted surface that stays dark in both themes: covers, the week strip and featured cards.
   final Color chrome;
