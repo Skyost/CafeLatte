@@ -434,6 +434,8 @@ usePublicPageSeo({
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 // The questions, grouped by theme, with a search field and an index of the themes.
 .faq-page {
   max-width: 1050px;
@@ -447,7 +449,7 @@ usePublicPageSeo({
 
   > h2 {
     padding-top: 13px;
-    font-size: 1.65rem;
+    font-size: var(--text-2xl);
     line-height: 1.08;
     color: var(--espresso);
   }
@@ -474,7 +476,7 @@ usePublicPageSeo({
   padding: 0 14px;
   min-height: 46px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--page);
   color: var(--muted);
 
@@ -502,8 +504,8 @@ usePublicPageSeo({
   a {
     padding: 6px var(--space-3);
     border: 1px solid var(--line);
-    border-radius: 99px;
-    font-size: 0.86rem;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-md);
     font-weight: 550;
     color: var(--ink);
     background: var(--page);
@@ -520,7 +522,7 @@ usePublicPageSeo({
   color: var(--muted);
 }
 
-@media (width <= 750px) {
+@media (width <= #{$public-compact}) {
   .faq-group {
     grid-template-columns: 1fr;
     gap: 10px;

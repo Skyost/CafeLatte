@@ -60,7 +60,7 @@ const days = computed(() => props.dates.map((date) => {
     align-items: center;
     justify-content: center;
     gap: 3px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     padding: 9px 2px 6px;
     background: var(--page);
     position: relative;
@@ -85,13 +85,13 @@ const days = computed(() => props.dates.map((date) => {
 
   button span {
     text-transform: capitalize;
-    font-size: 0.78rem;
+    font-size: var(--text-sm);
     color: var(--roast);
   }
 
   button strong {
     font-family: var(--serif);
-    font-size: 1.57rem;
+    font-size: var(--text-xl);
     font-weight: 400;
     line-height: 1.1;
   }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextLesson } from '#shared/next-lesson'
-import { ArrowDown, ArrowUp, Check, Grid2X2, Image as ImageIcon, Landmark, Mountain, Move, Orbit, Plus, SlidersHorizontal, Trash2, X } from '@lucide/vue'
-import { families, icons, labels, voices } from '~/utils/board-widgets'
+import { Check, Grid2X2, Image as ImageIcon, Landmark, Mountain, Move, Orbit, Plus, SlidersHorizontal, Trash2 } from '@lucide/vue'
+import { families, icons, labels } from '~/utils/board-widgets'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { errorText } from '~/utils/planner'
 import {
@@ -10,7 +10,6 @@ import {
   type BoardMode,
   type BoardPlay,
   type BoardWidget,
-  drawRound,
   placeWidgets,
   timerSeconds
 } from '#shared/board-layout'
@@ -140,17 +139,9 @@ function edit() {
   dirty.value = true
   notice.value = ''
 }
-function updateWidget(widget: Widget, patch: Pick<Widget, 'voice' | 'drawn'>) {
-  Object.assign(widget, patch)
-  edit()
-}
 // Drawing a name, forming groups or moving to the next step during class is not an edit of the screen, like starting a timer.
 function play(widget: Widget, patch: BoardPlay) {
   Object.assign(widget, patch)
-}
-function updateRoster(widget: Widget, text: string) {
-  widget.text = text
-  updateWidget(widget, { drawn: drawRound(text, widget.drawn).selected })
 }
 function setMode(next: BoardMode) {
   if (mode.value === next) return
@@ -344,49 +335,20 @@ function removeWidget(index: number) {
   widgets.value.splice(index, 1)
   edit()
 }
-function chooseLink(widget: Widget, id: string) {
-  const link = links.value.find(l => l.id === id)
-  if (link) {
-    widget.url = link.data.url
-    widget.text = link.data.title
-  }
-  edit()
-}
-function setUrl(widget: Widget, value: string) {
-  const url = value.trim()
-  if (url) widget.url = url
-  else delete widget.url
-  edit()
-}
-function setDuration(widget: Widget, unit: 'minutes' | 'seconds', event: Event) {
-  widget[unit] = Number((event.target as HTMLInputElement).value)
-  timerStates.delete(widget.id)
-  edit()
-}
-async function chooseScreen(event: Event) {
-  const el = event.target as HTMLSelectElement
-  const chosen = el.value
-  // Keep the current screen selected while the question is open.
-  el.value = activeId.value
-  await switchTo(chosen)
-  el.value = activeId.value
-}
+// The field follows `activeId`, so the current screen stays selected while a confirmation is open.
+const chooseScreen = (id: string) => switchTo(id)
 </script>
 
 <template>
   <div class="board-workspace">
     <div class="board-tools">
-      <label class="board-select">Disposition enregistrée<select
-        :value="activeId"
-        @change="chooseScreen"
-      >
-        <option value="">Nouvelle disposition</option>
-        <option
-          v-for="s in screens"
-          :key="s.id"
-          :value="s.id"
-        >{{ s.data.title }}</option>
-      </select></label>
+      <LatteSelect
+        class="board-select"
+        :model-value="activeId"
+        label="Disposition enregistrée"
+        :options="[{ label: 'Nouvelle disposition', value: '' }, ...screens.map(s => ({ label: s.data.title, value: s.id }))]"
+        @update:model-value="chooseScreen"
+      />
       <Button
         variant="outlined"
         @click="switchTo('')"
@@ -517,15 +479,13 @@ async function chooseScreen(event: Event) {
               /></span>
             </label>
           </fieldset>
-          <label v-if="background !== 'chalk' && background !== 'slate'">Ajustement du fond
-            <select
-              v-model="backgroundFit"
-              @change="edit"
-            >
-              <option value="cover">Remplir l’écran</option>
-              <option value="contain">Afficher l’image entière</option>
-            </select>
-          </label>
+          <LatteSelect
+            v-if="background !== 'chalk' && background !== 'slate'"
+            v-model="backgroundFit"
+            label="Ajustement du fond"
+            :options="[{ label: 'Remplir l’écran', value: 'cover' }, { label: 'Afficher l’image entière', value: 'contain' }]"
+            @update:model-value="edit"
+          />
           <small
             v-if="photoStatus"
             role="status"
@@ -551,204 +511,20 @@ async function chooseScreen(event: Event) {
         <section class="board-modules">
           <h3>Modules à projeter</h3>
           <div class="widget-rows">
-            <article
+            <BoardModuleSettings
               v-for="(w, index) in widgets"
               :key="w.id"
-              :class="'module-' + w.type"
-            >
-              <div class="widget-settings-head">
-                <component
-                  :is="icons[w.type]"
-                  :size="18"
-                /><strong>{{ labels[w.type] }}</strong><Button
-                  type="button"
-                  variant="text"
-                  size="small"
-                  aria-label="Déplacer vers le haut"
-                  :disabled="index === 0"
-                  @click="move(index, -1)"
-                >
-                  <template #icon>
-                    <ArrowUp :size="16" />
-                  </template>
-                </Button><Button
-                  type="button"
-                  variant="text"
-                  size="small"
-                  aria-label="Déplacer vers le bas"
-                  :disabled="index === widgets.length - 1"
-                  @click="move(index, 1)"
-                >
-                  <template #icon>
-                    <ArrowDown :size="16" />
-                  </template>
-                </Button><Button
-                  type="button"
-                  variant="text"
-                  size="small"
-                  aria-label="Retirer le module"
-                  @click="removeWidget(index)"
-                >
-                  <template #icon>
-                    <X :size="16" />
-                  </template>
-                </Button>
-              </div>
-              <label
-                v-if="w.type === 'clock' || w.type === 'analog'"
-                class="check-label"
-              ><input
-                v-model="w.showSeconds"
-                type="checkbox"
-                @change="edit"
-              > Afficher les secondes</label>
-              <label v-if="w.type === 'instruction'">Consigne à projeter<Textarea
-                v-model="w.text"
-                rows="2"
-                maxlength="3000"
-                @input="edit"
-              />
-              </label>
-              <label v-if="w.type === 'voice'">Niveau attendu<select
-                :value="w.voice ?? 'silent'"
-                @change="updateWidget(w, { voice: ($event.target as HTMLSelectElement).value as keyof typeof voices })"
-              >
-                <option
-                  v-for="(level, key) in voices"
-                  :key="key"
-                  :value="key"
-                >{{ level.label }}</option>
-              </select></label>
-              <label v-if="w.type === 'draw'">Liste de tirage · une entrée par ligne<textarea
-                :value="w.text"
-                rows="4"
-                maxlength="3000"
-                placeholder="Groupe bleu&#10;Groupe vert&#10;Groupe ocre"
-                @input="updateRoster(w, ($event.target as HTMLTextAreaElement).value)"
-              /></label>
-              <template v-if="w.type === 'countdown'">
-                <label>Événement<InputText
-                  v-model="w.text"
-                  maxlength="120"
-                  placeholder="le contrôle de géométrie"
-                  @input="edit"
-                /></label>
-                <label>Date<input
-                  v-model="w.date"
-                  type="date"
-                  required
-                  @input="edit"
-                ></label>
-              </template>
-              <label v-if="w.type === 'steps'">Étapes · une par ligne<textarea
-                :value="w.text"
-                rows="4"
-                maxlength="3000"
-                placeholder="Lire l’énoncé&#10;Chercher seul&#10;Comparer en binôme"
-                @input="w.text = ($event.target as HTMLTextAreaElement).value; edit()"
-              /></label>
-              <p
-                v-if="w.type === 'lesson'"
-                class="module-hint"
-              >
-                Affiche la séance en cours, ou la suivante de la journée, avec son contenu et le travail à faire.
-              </p>
-              <template v-if="w.type === 'qr'">
-                <label v-if="links.length">Lien du carnet<select
-                  :value="links.find(l => l.data.url === w.url)?.id ?? ''"
-                  @change="chooseLink(w, ($event.target as HTMLSelectElement).value)"
-                >
-                  <option value="">Autre adresse</option>
-                  <option
-                    v-for="link in links"
-                    :key="link.id"
-                    :value="link.id"
-                  >{{ link.data.title }}</option>
-                </select></label>
-                <label>Adresse<input
-                  :value="w.url"
-                  type="url"
-                  maxlength="2000"
-                  placeholder="https://"
-                  @input="setUrl(w, ($event.target as HTMLInputElement).value)"
-                ></label>
-                <label>Légende · facultative<InputText
-                  v-model="w.text"
-                  maxlength="120"
-                  @input="edit"
-                /></label>
-              </template>
-              <template v-if="w.type === 'groups'">
-                <label>Liste des élèves · un nom par ligne<Textarea
-                  v-model="w.text"
-                  rows="4"
-                  maxlength="3000"
-                  @input="edit"
-                /></label>
-                <div class="module-grid-options">
-                  <label>Former<select
-                    v-model="w.groupBy"
-                    @change="edit"
-                  >
-                    <option value="count">un nombre de groupes</option>
-                    <option value="size">des groupes de</option>
-                  </select></label>
-                  <label>{{ w.groupBy === 'size' ? 'Élèves par groupe' : 'Nombre de groupes' }}<input
-                    v-model.number="w.groupValue"
-                    type="number"
-                    min="2"
-                    max="30"
-                    required
-                    @input="edit"
-                  ></label>
-                </div>
-              </template>
-              <fieldset
-                v-if="w.type === 'timer'"
-                class="timer-duration"
-              >
-                <legend>Durée de départ</legend>
-                <label>Minutes<input
-                  type="number"
-                  min="0"
-                  max="240"
-                  :value="w.minutes ?? 5"
-                  @input="setDuration(w, 'minutes', $event)"
-                ></label>
-                <label>Secondes<input
-                  type="number"
-                  min="0"
-                  max="59"
-                  :value="w.seconds ?? 0"
-                  @input="setDuration(w, 'seconds', $event)"
-                ></label>
-              </fieldset>
-              <div
-                v-if="mode === 'grid' && columns > 1"
-                class="module-grid-options"
-              >
-                <label>Largeur<select
-                  :value="Math.min(w.span ?? 1, columns)"
-                  @change="w.span = Number(($event.target as HTMLSelectElement).value); edit()"
-                >
-                  <option
-                    v-for="span in columns"
-                    :key="span"
-                    :value="span"
-                  >
-                    {{ span }} {{ span === 1 ? 'colonne' : 'colonnes' }}
-                  </option>
-                </select></label>
-                <label
-                  v-if="index > 0"
-                  class="check-label"
-                ><input
-                  v-model="w.newRow"
-                  type="checkbox"
-                  @change="edit"
-                > Nouvelle ligne</label>
-              </div>
-            </article>
+              v-model:widget="widgets[index]!"
+              :index="index"
+              :count="widgets.length"
+              :mode="mode"
+              :columns="columns"
+              :links="links"
+              @edit="edit"
+              @move="move(index, $event)"
+              @remove="removeWidget(index)"
+              @reset-timer="timerStates.delete(w.id)"
+            />
           </div>
           <p
             v-if="!widgets.length"
@@ -821,6 +597,8 @@ async function chooseScreen(event: Event) {
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .board-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -845,49 +623,16 @@ async function chooseScreen(event: Event) {
 
 .placement-hint {
   margin: -.5rem 0 0;
-  font-size: .85rem;
+  font-size: var(--text-md);
   color: var(--board-caption-ink);
   width: fit-content;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   padding: .25rem .45rem;
   background: var(--board-caption);
 }
 
-.module-grid-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem 1rem;
-  align-items: end;
-
-  .check-label {
-    min-height: 42px;
-  }
-}
-
-.timer-duration {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 7rem));
-  gap: .65rem;
-  margin: 0;
-  border: 0;
-  padding: 0;
-
-  legend {
-    margin-block-end: .4rem;
-    padding: 0;
-    font-weight: 600;
-  }
-}
-
 .board-select {
   width: min(310px, 100%);
-}
-
-// Settings rows use the same tint as the module they configure on the board.
-.widget-rows article {
-  color: var(--ink);
-  border: 1px solid var(--line);
-  background: var(--module-surface);
 }
 
 .board-editor {
@@ -895,7 +640,7 @@ async function chooseScreen(event: Event) {
   gap: 1.35rem;
 
   h3 {
-    font-size: 1rem;
+    font-size: var(--text-body);
     color: var(--espresso);
   }
 
@@ -905,7 +650,7 @@ async function chooseScreen(event: Event) {
 
   .dialog-actions span {
     color: var(--muted);
-    font-size: .86rem;
+    font-size: var(--text-md);
   }
 }
 
@@ -944,7 +689,7 @@ async function chooseScreen(event: Event) {
   legend {
     padding: 0;
     margin-bottom: .4rem;
-    font-size: .88rem;
+    font-size: var(--text-md);
     font-weight: 600;
   }
 
@@ -970,7 +715,7 @@ async function chooseScreen(event: Event) {
     min-height: 42px;
     padding: .45rem .6rem;
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--radius-md);
     background: var(--page);
   }
 
@@ -1042,13 +787,13 @@ async function chooseScreen(event: Event) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 
   label > span {
-    font-size: .83rem;
+    font-size: var(--text-sm);
   }
 
   i {
     width: 20px;
     height: 20px;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     flex: none;
     display: grid;
     place-items: center;
@@ -1090,36 +835,6 @@ async function chooseScreen(event: Event) {
 
 .widget-rows {
   gap: .5rem;
-
-  article {
-    padding: .55rem .75rem;
-    border-radius: 8px;
-  }
-
-  label {
-    margin-top: .55rem;
-  }
-
-  input[type='number'] {
-    max-width: 7rem;
-  }
-}
-
-.widget-settings-head {
-  gap: .35rem;
-
-  strong {
-    margin-right: auto;
-  }
-
-  > svg {
-    color: var(--module-label);
-  }
-
-  .icon-button {
-    width: 32px;
-    height: 32px;
-  }
 }
 
 .module-families {
@@ -1135,7 +850,7 @@ async function chooseScreen(event: Event) {
   .button {
     min-height: 38px;
     padding: .4rem .65rem;
-    font-size: .85rem;
+    font-size: var(--text-md);
     background: var(--module-surface);
     border-color: var(--line);
 
@@ -1151,14 +866,8 @@ async function chooseScreen(event: Event) {
 
 .family-name {
   flex-basis: 100%;
-  font-size: .8rem;
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--muted);
-}
-
-.module-hint {
-  margin: 0;
-  font-size: .88rem;
   color: var(--muted);
 }
 
@@ -1200,7 +909,7 @@ async function chooseScreen(event: Event) {
   }
 }
 
-@media (width <= 465px) {
+@media (width <= #{$sm}) {
   .board-select {
     flex: 1;
     min-width: 0;
@@ -1220,10 +929,6 @@ async function chooseScreen(event: Event) {
 
   .module-add {
     align-items: stretch;
-
-    select {
-      flex: 1;
-    }
 
     .button {
       padding-inline: 8px;

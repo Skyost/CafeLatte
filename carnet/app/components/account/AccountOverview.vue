@@ -237,7 +237,7 @@ async function copyOrigin() {
   flex-wrap: wrap;
   gap: .85rem 1.15rem;
   padding: clamp(var(--space-5), 3vw, 2.1rem);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--chrome);
   color: var(--on-chrome-strong);
 
@@ -262,7 +262,7 @@ async function copyOrigin() {
   place-items: center;
   width: 3.4rem;
   height: 3.4rem;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--chrome-raised);
   color: var(--on-chrome-accent);
 }
@@ -276,7 +276,7 @@ async function copyOrigin() {
   background: var(--chrome-raised);
   color: var(--on-chrome-strong);
   border: 1px solid color-mix(in srgb, var(--on-chrome-muted) 30%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 
   &:hover {
     background: color-mix(in srgb, var(--chrome-raised) 80%, var(--on-chrome));
@@ -298,7 +298,7 @@ async function copyOrigin() {
   padding: clamp(1.15rem, 2.6vw, 1.75rem);
   background: var(--page);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 
   :deep(h2) {
     display: flex;
@@ -309,12 +309,12 @@ async function copyOrigin() {
   }
 
   h3 {
-    font-size: .94rem;
+    font-size: var(--text-control);
   }
 
   :deep(p), li {
     color: var(--muted);
-    font-size: .94rem;
+    font-size: var(--text-control);
   }
 
   h3 + p, h2 + p {
@@ -364,7 +364,7 @@ async function copyOrigin() {
   gap: var(--space-3);
   padding: .65rem .85rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--page);
   color: var(--espresso);
   text-align: start;
@@ -379,7 +379,7 @@ async function copyOrigin() {
   }
 
   strong {
-    font-size: .94rem;
+    font-size: var(--text-control);
   }
 
   small {
@@ -392,7 +392,7 @@ async function copyOrigin() {
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--vacation-surface);
     color: var(--vacation-mark);
   }

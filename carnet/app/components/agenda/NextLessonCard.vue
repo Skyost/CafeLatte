@@ -279,7 +279,7 @@ async function checkTodo(done: boolean, id: string) {
 
 .expand {
   margin-block-start: .2rem;
-  font-size: .8rem;
+  font-size: var(--text-sm);
 }
 
 .lesson-details {
@@ -326,7 +326,7 @@ async function checkTodo(done: boolean, id: string) {
 }
 
 .add-homework, .publish {
-  font-size: .82rem;
+  font-size: var(--text-sm);
 }
 
 .homework + .add-homework {

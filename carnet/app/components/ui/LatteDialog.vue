@@ -56,6 +56,8 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
 
 <!-- OpenVue renders these elements in its portal. Pass the local classes through its part API. -->
 <style module lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .mask {
   position: fixed;
   inset: 0;
@@ -87,7 +89,7 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
   border-bottom: 1px solid var(--line);
 
   h2 {
-    font-size: 1.8rem;
+    font-size: var(--text-2xl);
   }
 }
 
@@ -102,10 +104,6 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
   > :is(:global(.button), :global(.text-button)) {
     justify-self: start;
   }
-
-  :global(.alert) > :global(.reconnect) {
-    margin-block-start: .65rem;
-  }
 }
 
 .wide {
@@ -119,11 +117,11 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    font-size: 1rem;
+    font-size: var(--text-body);
   }
 }
 
-@media (width <= 720px) {
+@media (width <= #{$compact}) {
   .mask {
     padding: var(--space-2);
   }

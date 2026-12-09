@@ -3,7 +3,7 @@ import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 export { kindNames, sectionNames, sectionPaths, type Section } from '@cafe-latte/web/notebook'
 
 /** Check whether an item belongs on the agenda. */
-export const isScheduled = (data: ItemData) =>
+const isScheduled = (data: ItemData) =>
   Boolean(data.start && ['lesson', 'meeting', 'council', 'task'].includes(data.kind))
 /** Show the school's hostname when the supplied portal is a URL. */
 export function schoolName(portal: string) {

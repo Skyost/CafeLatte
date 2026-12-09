@@ -48,7 +48,7 @@ function complete(token: string) {
   padding: 1.25rem;
 
   h1 {
-    font-size: 1.55rem;
+    font-size: var(--text-xl);
   }
 }
 </style>

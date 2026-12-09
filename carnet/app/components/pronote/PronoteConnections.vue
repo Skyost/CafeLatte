@@ -173,7 +173,7 @@ function upload(event: Event) {
   padding-top: 18px;
 
   h3 {
-    font-size: 1.02rem;
+    font-size: var(--text-body);
   }
 
   form {
@@ -182,7 +182,7 @@ function upload(event: Event) {
 }
 
 .help {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
 }
 
 details > .notice,

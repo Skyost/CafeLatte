@@ -80,9 +80,9 @@ async function openFile(file: LessonAttachment) {
     gap: .45rem;
     width: 100%;
     padding: .5rem;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--panel-tint);
-    font-size: .82rem;
+    font-size: var(--text-sm);
     text-align: start;
     overflow-wrap: anywhere;
   }

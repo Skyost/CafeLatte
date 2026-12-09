@@ -194,7 +194,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--roast);
-    font-size: .72rem;
+    font-size: var(--text-xs);
   }
 
   .vacation {
@@ -207,7 +207,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
 
   .vacation-label {
     padding: .08rem .4rem;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     background: var(--vacation-surface);
     color: var(--vacation-mark);
     font-weight: 600;
@@ -230,7 +230,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
 
     button {
       min-height: 30px;
-      border-radius: 5px;
+      border-radius: var(--radius-xs);
       color: var(--espresso);
 
       &:hover {
@@ -274,7 +274,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
       height: var(--hour);
       text-align: center;
       color: var(--muted);
-      font-size: 0.78rem;
+      font-size: var(--text-sm);
     }
   }
 
@@ -298,10 +298,10 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     padding: 0.22rem 0.3rem;
     border: 1px solid var(--page);
     border-left: 3px solid var(--roast);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     text-align: left;
     line-height: 1.15;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     background: var(--latte);
     color: var(--espresso);
 
@@ -319,7 +319,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
 
     small,
     span {
-      font-size: 0.7rem;
+      font-size: var(--text-xs);
       color: inherit;
     }
 

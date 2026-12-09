@@ -92,6 +92,8 @@ onMounted(() => {
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .assignment-editor {
   display: grid;
   gap: var(--space-3);
@@ -108,7 +110,7 @@ onMounted(() => {
   gap: var(--space-3);
   padding: .85rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--page);
 }
 
@@ -121,7 +123,7 @@ onMounted(() => {
   background: transparent;
 }
 
-@media (width <= 600px) {
+@media (width <= #{$md}) {
   .assignment-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }

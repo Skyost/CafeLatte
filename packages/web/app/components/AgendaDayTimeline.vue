@@ -113,6 +113,8 @@ const services = computed(() => {
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .timeline {
   padding: 0 20px;
 }
@@ -124,7 +126,7 @@ const services = computed(() => {
   padding: 16px 2px 2px;
   font-family: var(--serif);
   font-weight: 400;
-  font-size: 1rem;
+  font-size: var(--text-body);
   color: var(--crema);
 
   &::after {
@@ -165,11 +167,11 @@ button.timeline-row:hover {
   align-self: start;
 
   strong {
-    font-size: 0.96rem;
+    font-size: var(--text-control);
   }
 
   small {
-    font-size: 0.77rem;
+    font-size: var(--text-xs);
   }
 }
 
@@ -191,7 +193,7 @@ button.timeline-row:hover {
 
 .event-body strong {
   overflow-wrap: anywhere;
-  font-size: 1.06rem;
+  font-size: var(--text-body);
 }
 
 .kind,
@@ -204,7 +206,7 @@ button.timeline-row:hover {
 
 .kind {
   color: var(--roast);
-  font-size: 0.73rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 
   &.meeting,
@@ -220,7 +222,7 @@ button.timeline-row:hover {
   align-items: center;
   margin-left: 4px;
   padding: 1px 7px 1px 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--foam);
   color: var(--roast);
   font-weight: 600;
@@ -242,11 +244,11 @@ button.timeline-row:hover {
 .source-flag {
   width: fit-content;
   padding: 2px 7px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: var(--foam);
   color: var(--roast);
   font-weight: 600;
-  font-size: 0.73rem;
+  font-size: var(--text-xs);
 }
 
 .lesson-summary,
@@ -257,7 +259,7 @@ button.timeline-row:hover {
   -webkit-box-orient: vertical;
   white-space: pre-line;
   color: var(--roast-dark);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 
 .event-body .lesson-assignment {
@@ -280,7 +282,7 @@ button.timeline-row:hover {
   }
 }
 
-@media (width <= 465px) {
+@media (width <= #{$sm}) {
   .timeline {
     padding: 0 12px;
   }

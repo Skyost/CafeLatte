@@ -43,10 +43,10 @@ const options = [
 
 .cycle-saving {
   padding: .18em .55em;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: var(--accent-tint);
   color: var(--espresso);
-  font-size: .75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   line-height: 1.35;
   white-space: nowrap;

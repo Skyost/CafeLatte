@@ -20,6 +20,8 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .page-heading {
   min-width: 0;
 }
@@ -34,7 +36,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
 
 .today-line {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   margin-bottom: 6px;
   display: flex;
   align-items: center;
@@ -53,9 +55,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
   }
 }
 
-@media (width <= 720px) {
+@media (width <= #{$compact}) {
   .today-line {
-    font-size: 0.76rem;
+    font-size: var(--text-xs);
     gap: 5px;
   }
 }

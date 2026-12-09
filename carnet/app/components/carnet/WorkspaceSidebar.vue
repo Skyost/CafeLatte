@@ -75,6 +75,8 @@ function search() {
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .sidebar {
   position: sticky;
   top: 0;
@@ -116,10 +118,10 @@ function search() {
   margin-bottom: 18px;
   padding: 8px 10px 8px 12px;
   border: 1px solid color-mix(in srgb, var(--on-chrome-muted) 22%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--on-chrome) 6%, transparent);
   color: var(--on-chrome-muted);
-  font-size: 0.88rem;
+  font-size: var(--text-md);
   text-align: left;
 
   span {
@@ -128,9 +130,9 @@ function search() {
 
   kbd {
     font: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
     padding: 1px 6px;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     border: 1px solid color-mix(in srgb, var(--on-chrome-muted) 30%, transparent);
   }
 
@@ -154,18 +156,18 @@ function search() {
     display: grid;
     gap: 3px;
     padding: 7px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     color: var(--on-chrome);
     text-align: left;
   }
 
   b {
-    font-size: 0.85rem;
+    font-size: var(--text-md);
   }
 
   small {
     color: var(--on-chrome-muted);
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -192,7 +194,7 @@ function search() {
   display: grid;
   place-items: center;
   padding: 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 
   &:hover {
     background: color-mix(in srgb, var(--on-chrome) 11%, transparent);
@@ -203,13 +205,13 @@ function search() {
   display: none;
 }
 
-@media (width <= 1180px) {
+@media (width <= #{$xl}) {
   .sidebar {
     padding-inline: 12px;
   }
 }
 
-@media (width <= 960px) {
+@media (width <= #{$lg}) {
   .sidebar {
     --brand-width: 141px;
   }
@@ -223,7 +225,7 @@ function search() {
   }
 }
 
-@media (width <= 720px) {
+@media (width <= #{$compact}) {
   .sidebar {
     --brand-width: 145px;
 

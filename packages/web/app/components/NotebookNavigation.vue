@@ -47,6 +47,8 @@ function linkProps(section: Section) {
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .notebook-navigation {
   display: grid;
   gap: 5px;
@@ -58,10 +60,10 @@ function linkProps(section: Section) {
   display: flex;
   align-items: center;
   gap: 11px;
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   text-align: left;
   color: var(--on-chrome, var(--foam));
-  font-size: 0.92rem;
+  font-size: var(--text-control);
   font-weight: 500;
 
   &.active,
@@ -85,14 +87,14 @@ function linkProps(section: Section) {
   }
 }
 
-@media (width <= 960px) {
+@media (width <= #{$lg}) {
   .section-link {
     padding-inline: 8px;
     gap: 8px;
   }
 }
 
-@media (width <= 720px) {
+@media (width <= #{$compact}) {
   .section-link:last-child {
     margin-top: 2px;
   }

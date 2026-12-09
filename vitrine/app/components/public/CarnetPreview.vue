@@ -160,6 +160,8 @@ const entries = computed(() => week[selectedIndex.value]!)
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .public-preview {
   container-type: inline-size;
   min-width: 0;
@@ -170,7 +172,7 @@ const entries = computed(() => week[selectedIndex.value]!)
   grid-template-columns: 8.6rem minmax(0, 1fr);
   overflow: clip;
   border: 1px solid var(--control-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--paper);
   box-shadow: 0 3px 0 var(--line), 0 16px 32px -22px color-mix(in srgb, var(--roast) 40%, transparent);
 }
@@ -200,7 +202,7 @@ const entries = computed(() => week[selectedIndex.value]!)
   padding: 10px 4px 0;
   margin-top: auto;
   border-top: 1px solid color-mix(in srgb, var(--on-chrome-muted, var(--latte)) 18%, transparent);
-  font-size: 0.69rem;
+  font-size: var(--text-xs);
 }
 
 .preview-main {
@@ -241,7 +243,7 @@ const entries = computed(() => week[selectedIndex.value]!)
   }
 }
 
-@media (width <= 750px) {
+@media (width <= #{$public-compact}) {
   .public-preview {
     width: 100%;
     max-width: 560px;

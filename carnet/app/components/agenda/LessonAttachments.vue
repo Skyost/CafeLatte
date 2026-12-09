@@ -351,7 +351,7 @@ async function open(a: LessonAttachment, inline = false) {
   padding: 0.7rem;
   border: 1px solid var(--line);
   background: var(--page);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
 }
 
 .file-actions a {
@@ -397,7 +397,7 @@ async function open(a: LessonAttachment, inline = false) {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--foam);
   color: var(--espresso);
 }

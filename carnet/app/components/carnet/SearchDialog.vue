@@ -122,7 +122,7 @@ function choose(index = active.value) {
   gap: 10px;
   padding: 0 14px;
   border: 1px solid var(--control-border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--page);
   color: var(--muted);
 
@@ -139,7 +139,7 @@ function choose(index = active.value) {
     outline: 0;
     background: transparent;
     color: var(--ink);
-    font-size: 1rem;
+    font-size: var(--text-body);
   }
 }
 
@@ -158,7 +158,7 @@ li {
   align-items: flex-start;
   gap: var(--space-3);
   padding: 10px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   cursor: pointer;
 
   &.active {
@@ -172,7 +172,7 @@ li {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--panel-tint);
   border: 1px solid var(--line);
   color: var(--roast);
@@ -190,7 +190,7 @@ li {
 
   small {
     color: var(--muted);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
 
@@ -203,7 +203,7 @@ li {
 .search-empty {
   margin: var(--space-1) 2px;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   line-height: 1.5;
 }
 </style>

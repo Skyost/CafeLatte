@@ -109,7 +109,7 @@ defineExpose({ focusAction: () => action.value?.focus({ preventScroll: true }) }
   position: relative;
   width: 100%;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background-color: var(--board-green);
   background-image: radial-gradient(color-mix(in srgb, var(--page) 9%, transparent) .75px, transparent .75px);
   background-size: 14px 14px;
@@ -202,10 +202,10 @@ defineExpose({ focusAction: () => action.value?.focus({ preventScroll: true }) }
   align-self: start;
   max-width: 100%;
   padding: .25rem .55rem;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--board-caption);
   color: var(--board-caption-ink);
-  font-size: .8rem;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 

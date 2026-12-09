@@ -182,7 +182,7 @@ function placement(widget: BoardWidget, index: number) {
   gap: 7px;
   min-width: 0;
   min-height: 145px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   padding: 15px;
   color: var(--ink);
   border: 1px solid var(--line);
@@ -263,7 +263,7 @@ function placement(widget: BoardWidget, index: number) {
     height: 26px;
     background: var(--page);
     border: 1px solid var(--control-border);
-    border-radius: 5px;
+    border-radius: var(--radius-xs);
     color: var(--roast);
 
     &:hover {

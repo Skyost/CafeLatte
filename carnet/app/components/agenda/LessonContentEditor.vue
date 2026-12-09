@@ -114,7 +114,7 @@ onBeforeUnmount(() => {
   :deep(.ql-toolbar) {
     background: var(--paper);
     border-color: var(--control-border);
-    border-radius: 0.5rem 0.5rem 0 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
     color: var(--roast);
   }
 
@@ -145,7 +145,7 @@ onBeforeUnmount(() => {
     font: inherit;
     background: var(--page);
     border-color: var(--control-border);
-    border-radius: 0 0 0.5rem 0.5rem;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
   }
 
   :deep(.ql-editor) {

@@ -96,7 +96,7 @@ function toggle() {
   min-height: 2.5rem;
   width: calc(100% + .5rem);
   margin-inline: -.25rem;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: .15rem .25rem;
   color: var(--espresso);
   text-align: start;

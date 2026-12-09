@@ -18,8 +18,17 @@ const amount = ref<number | string>(custom.value ? minutes.value! : 2)
 function update() {
   minutes.value = amount.value === '' ? undefined : Number(amount.value) * unit.value
 }
-function select(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
+const options: { label: string, value: number | string }[] = [
+  { label: 'Aucun rappel', value: '' },
+  ...choices.map(([value, label]) => ({ label, value })),
+  { label: 'Délai personnalisé…', value: 'custom' }
+]
+const units = [
+  { label: 'Minutes', value: 1 },
+  { label: 'Heures', value: 60 },
+  { label: 'Jours', value: 1440 }
+]
+function select(value: number | string) {
   custom.value = value === 'custom'
   if (custom.value) update()
   else minutes.value = value === '' ? undefined : Number(value)
@@ -28,21 +37,13 @@ function select(event: Event) {
 
 <template>
   <div class="reminder-field">
-    <label>Rappel sur le téléphone
-      <select
-        :value="custom ? 'custom' : (minutes ?? '')"
-        :aria-describedby="hintId"
-        @change="select"
-      >
-        <option value="">Aucun rappel</option>
-        <option
-          v-for="[n, label] in choices"
-          :key="n"
-          :value="n"
-        >{{ label }}</option>
-        <option value="custom">Délai personnalisé…</option>
-      </select>
-    </label>
+    <LatteSelect
+      :model-value="custom ? 'custom' : (minutes ?? '')"
+      label="Rappel sur le téléphone"
+      :options="options"
+      :describedby="hintId"
+      @update:model-value="select"
+    />
     <div
       v-if="custom"
       class="field-row"
@@ -56,14 +57,12 @@ function select(event: Event) {
         required
         @input="update"
       ></label>
-      <label>Unité<select
-        v-model.number="unit"
-        @change="update"
-      >
-        <option :value="1">Minutes</option>
-        <option :value="60">Heures</option>
-        <option :value="1440">Jours</option>
-      </select></label>
+      <LatteSelect
+        v-model="unit"
+        label="Unité"
+        :options="units"
+        @update:model-value="update"
+      />
     </div>
     <small
       :id="hintId"

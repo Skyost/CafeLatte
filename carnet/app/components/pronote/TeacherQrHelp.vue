@@ -31,12 +31,12 @@ const target = computed(() => {
         <li>À côté de votre nom, ouvrez le QR d’ajout de compte mobile et choisissez un code à quatre chiffres.</li>
         <li>Revenez dans Café Latte, scannez le QR ou importez son image, puis saisissez ce code.</li>
       </ol>
-      <LatteSearchSelect
+      <LatteSelect
         v-if="portals?.length"
         v-model="ent"
         label="Portail de l’établissement"
-        empty-label="Espace Professeurs PRONOTE"
-        :options="portals.map(provider => ({ label: provider.name, value: provider.id }))"
+        searchable
+        :options="[{ label: 'Espace Professeurs PRONOTE', value: '' }, ...portals.map(provider => ({ label: provider.name, value: provider.id }))]"
       />
       <label v-if="!ent && !linked">Code UAI ou adresse du portail PRONOTE
         <InputText

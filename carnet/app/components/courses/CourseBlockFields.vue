@@ -15,15 +15,10 @@ const options = computed(() => [...new Set([...commonLessonCategories, ...(categ
         maxlength="1000"
       />
     </label>
-    <label>{{ number ? 'Type du contenu ' + number : 'Type de contenu' }}
-      <select v-model="category">
-        <option :value="undefined">Aucun type</option>
-        <option
-          v-for="name in options"
-          :key="name"
-          :value="name"
-        >{{ name }}</option>
-      </select>
-    </label>
+    <LatteSelect
+      v-model="category"
+      :label="number ? 'Type du contenu ' + number : 'Type de contenu'"
+      :options="[{ label: 'Aucun type', value: undefined }, ...options.map(name => ({ label: name, value: name }))]"
+    />
   </div>
 </template>

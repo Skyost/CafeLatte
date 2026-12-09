@@ -174,7 +174,7 @@ const plan = computed(() => stepList(props.widget))
     justify-content: center;
     align-items: center;
     min-height: max(28px, 2.1em);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     font-size: inherit;
     color: var(--module-label);
     background: var(--page);
@@ -199,7 +199,7 @@ const plan = computed(() => stepList(props.widget))
   display: inline-flex;
   max-width: 100%;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--page);
   padding: 2px;
 
@@ -243,7 +243,7 @@ const plan = computed(() => stepList(props.widget))
     align-content: start;
     gap: .1em;
     padding: .4em .6em;
-    border-radius: 7px;
+    border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--page) 75%, transparent);
     text-align: start;
     overflow-wrap: break-word;
@@ -269,7 +269,7 @@ const plan = computed(() => stepList(props.widget))
     align-items: baseline;
     gap: .55em;
     padding: .25em .5em;
-    border-radius: 7px;
+    border-radius: var(--radius-md);
     overflow-wrap: break-word;
     hyphens: auto;
   }

@@ -48,6 +48,8 @@ async function act() {
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .toast {
   position: fixed;
   bottom: 23px;
@@ -60,11 +62,11 @@ async function act() {
   align-items: center;
   max-width: min(90vw, 560px);
   width: max-content;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 11px 16px;
   box-shadow: 0 8px 26px color-mix(in srgb, var(--shadow) 26%, transparent);
   z-index: 1100;
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 
   > svg {
     flex: none;
@@ -79,7 +81,7 @@ async function act() {
 .toast-action {
   margin-inline-start: 6px;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--accent-light);
   font-weight: 650;
 
@@ -92,7 +94,7 @@ async function act() {
   display: grid;
   place-items: center;
   padding: 4px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   color: var(--on-chrome-muted);
 
   &:hover {
@@ -100,19 +102,19 @@ async function act() {
   }
 }
 
-@media (width <= 1180px) {
+@media (width <= #{$xl}) {
   .toast {
     left: calc(50% + 102px);
   }
 }
 
-@media (width <= 960px) {
+@media (width <= #{$lg}) {
   .toast {
     left: calc(50% + 92px);
   }
 }
 
-@media (width <= 720px) {
+@media (width <= #{$compact}) {
   .toast {
     left: 50%;
     bottom: 16px;

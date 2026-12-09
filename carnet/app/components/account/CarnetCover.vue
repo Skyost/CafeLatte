@@ -108,11 +108,13 @@ onUnmounted(() => obs?.disconnect())
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .carnet-cover {
   position: relative;
   min-height: 515px;
   overflow: hidden;
-  border-radius: 11px 2px 2px 11px;
+  border-radius: var(--radius-lg) 2px 2px var(--radius-lg);
   color: var(--on-chrome);
   background-color: var(--chrome-raised);
   background-image: repeating-linear-gradient(105deg, transparent 0 2px, color-mix(in srgb, var(--shadow) 7%, transparent) 3px 4px);
@@ -206,23 +208,23 @@ onUnmounted(() => obs?.disconnect())
   background: var(--caramel);
 }
 
-@media (width <= 960px) {
+@media (width <= #{$lg}) {
   .carnet-cover {
     padding-left: 44px;
   }
 }
 
-@media (width <= 720px) {
+@media (width <= #{$compact}) {
   .carnet-cover {
     min-height: 142px;
     border-right: 0;
     border-bottom: 2px solid var(--chrome);
-    border-radius: 11px 17px 0 0;
+    border-radius: var(--radius-lg) 17px 0 0;
     padding: 29px 28px var(--space-6) 35px;
   }
 
   .cover-date {
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
     gap: 7px;
 
     svg {

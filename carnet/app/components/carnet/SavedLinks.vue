@@ -183,6 +183,8 @@ onMounted(async () => {
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .bookmark-list li {
   display: flex;
   gap: 0.8rem;
@@ -231,7 +233,7 @@ onMounted(async () => {
   color: var(--muted);
 }
 
-@media (width <= 480px) {
+@media (width <= #{$sm}) {
   .open-icon {
     display: none;
   }

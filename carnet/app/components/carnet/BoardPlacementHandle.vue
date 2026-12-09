@@ -96,7 +96,7 @@ function keyboard(event: KeyboardEvent) {
   background: var(--page);
   color: var(--roast);
   border: 1px solid var(--control-border);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   touch-action: none;
   cursor: grab;
 

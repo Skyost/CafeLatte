@@ -15,7 +15,7 @@ export interface SchoolHoliday {
 }
 
 /** Public dataset of school calendars, read by the server and by the mobile application. */
-export const holidaySource = 'https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records'
+const holidaySource = 'https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records'
 
 /** Address of the ministry's records for one zone, from the school year in progress onwards. */
 export function holidayQuery(zone: HolidayZone, now = new Date()) {

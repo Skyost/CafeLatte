@@ -537,6 +537,8 @@ useHead({
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .workspace {
   display: grid;
   grid-template-columns: 235px minmax(0, 1fr);
@@ -590,7 +592,7 @@ useHead({
   gap: var(--space-2);
 }
 
-@media (width <= 1180px) {
+@media (width <= #{$xl}) {
   .workspace {
     grid-template-columns: 205px minmax(0, 1fr);
   }
@@ -600,7 +602,7 @@ useHead({
   }
 }
 
-@media (width <= 960px) {
+@media (width <= #{$lg}) {
   .workspace {
     grid-template-columns: 185px minmax(0, 1fr);
   }
@@ -610,7 +612,7 @@ useHead({
   }
 }
 
-@media (width <= 900px) {
+@media (width <= #{$lg}) {
   .library-head {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -620,13 +622,13 @@ useHead({
   }
 }
 
-@media (width <= 380px) {
+@media (width <= #{$xs}) {
   .course-creation > .button {
     flex: 1 1 100%;
   }
 }
 
-@media (width <= 720px) {
+@media (width <= #{$compact}) {
   .workspace {
     display: block;
   }
@@ -650,7 +652,7 @@ useHead({
   }
 }
 
-@media (width <= 465px) {
+@media (width <= #{$sm}) {
   .page-head {
     align-items: end;
   }

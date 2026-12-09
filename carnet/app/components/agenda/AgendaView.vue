@@ -427,6 +427,8 @@ function openDay(day: Date) {
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .range {
   margin-inline-start: auto;
 }
@@ -477,7 +479,7 @@ function openDay(day: Date) {
   container-type: inline-size;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--page);
 }
 
@@ -490,7 +492,7 @@ function openDay(day: Date) {
   p {
     margin: 13px 0 var(--space-2);
     color: var(--muted);
-    font-size: 0.9rem;
+    font-size: var(--text-md);
   }
 }
 
@@ -501,7 +503,7 @@ function openDay(day: Date) {
 .memo-card .text-button {
   margin-top: 7px;
   color: var(--roast);
-  font-size: 0.85rem;
+  font-size: var(--text-md);
 }
 
 .quick-tasks {
@@ -528,7 +530,7 @@ function openDay(day: Date) {
   margin-top: .45rem;
   padding-block: .45rem;
   color: var(--muted);
-  font-size: .85rem;
+  font-size: var(--text-md);
   cursor: pointer;
 }
 
@@ -539,7 +541,7 @@ function openDay(day: Date) {
   padding: .65rem var(--space-5);
   background: var(--accent-tint);
   color: var(--roast);
-  font-size: .875rem;
+  font-size: var(--text-md);
 }
 
 .day-holiday.vacation {
@@ -552,7 +554,7 @@ function openDay(day: Date) {
   background: var(--foam);
 }
 
-@media (width <= 1180px) {
+@media (width <= #{$xl}) {
   .agenda-layout {
     grid-template-columns: minmax(0, 1fr) 218px;
     gap: 17px;
@@ -566,7 +568,7 @@ function openDay(day: Date) {
   }
 }
 
-@media (width <= 960px) {
+@media (width <= #{$lg}) {
   .agenda-layout,
   .agenda-layout.weekly {
     display: grid;
@@ -574,13 +576,13 @@ function openDay(day: Date) {
   }
 }
 
-@media (width <= 720px) {
+@media (width <= #{$compact}) {
   .agenda-layout {
     gap: var(--space-4);
   }
 }
 
-@media (width <= 465px) {
+@media (width <= #{$sm}) {
   .agenda-aside {
     grid-template-columns: 1fr;
   }
@@ -592,15 +594,15 @@ function openDay(day: Date) {
 
       button {
         padding: var(--space-2) 1px 5px;
-        border-radius: 6px;
+        border-radius: var(--radius-sm);
       }
 
       button strong {
-        font-size: 1.33rem;
+        font-size: var(--text-xl);
       }
 
       button span {
-        font-size: 0.69rem;
+        font-size: var(--text-xs);
       }
     }
   }

@@ -264,6 +264,7 @@ usePublicPageSeo({
 
 <style scoped lang="scss">
 @use '@cafe-latte/web/styles/typography';
+@use '@cafe-latte/web/styles/breakpoints' as *;
 
 // The plans, their comparison and the questions asked before subscribing.
 .pricing-columns {
@@ -276,7 +277,7 @@ usePublicPageSeo({
   position: relative;
   background: var(--page);
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: var(--radius-lg);
   padding: clamp(18px, 2.25vw, 35px);
   display: flex;
   flex-direction: column;
@@ -291,11 +292,11 @@ usePublicPageSeo({
   p {
     color: var(--roast);
     line-height: 1.6;
-    font-size: 0.96rem;
+    font-size: var(--text-control);
   }
 
   > p {
-    font-size: 0.91rem;
+    font-size: var(--text-control);
     margin: var(--space-2) 0 0;
     min-height: 3.1em;
   }
@@ -308,7 +309,7 @@ usePublicPageSeo({
   place-items: center;
   background: var(--foam);
   color: var(--roast);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   margin-bottom: var(--space-5);
 
   svg {
@@ -347,7 +348,7 @@ usePublicPageSeo({
     display: flex;
     align-items: start;
     gap: var(--space-2);
-    font-size: 0.88rem;
+    font-size: var(--text-md);
     line-height: 1.45;
   }
 
@@ -399,7 +400,7 @@ usePublicPageSeo({
   }
 
   p.plan-note {
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     min-height: 0;
     margin: 0 0 15px;
     color: var(--on-chrome);
@@ -407,7 +408,7 @@ usePublicPageSeo({
 }
 
 .price-terms {
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   color: var(--muted);
   margin-top: 17px;
 }
@@ -430,7 +431,7 @@ usePublicPageSeo({
 .compare-scroll {
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: var(--radius-lg);
   background: var(--page);
 }
 
@@ -438,7 +439,7 @@ usePublicPageSeo({
   width: 100%;
   min-width: 560px;
   border-collapse: collapse;
-  font-size: 0.92rem;
+  font-size: var(--text-control);
 
   th,
   td {
@@ -478,7 +479,7 @@ usePublicPageSeo({
   }
 
   h3 {
-    font-size: 1.02rem;
+    font-size: var(--text-body);
     font-weight: 650;
     margin-bottom: 6px;
   }
@@ -486,7 +487,7 @@ usePublicPageSeo({
   p {
     color: var(--roast);
     line-height: 1.55;
-    font-size: 0.93rem;
+    font-size: var(--text-control);
   }
 
   > .text-button {
@@ -494,7 +495,7 @@ usePublicPageSeo({
   }
 }
 
-@media (width <= 1000px) {
+@media (width <= #{$public-wide}) {
   .plan {
     padding: 18px;
   }
@@ -508,7 +509,7 @@ usePublicPageSeo({
   }
 }
 
-@media (width <= 750px) {
+@media (width <= #{$public-compact}) {
   .pricing-columns {
     grid-template-columns: 1fr;
   }
@@ -532,7 +533,7 @@ usePublicPageSeo({
   .compare table {
     min-width: 0;
     table-layout: fixed;
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
 
     th,
     td {

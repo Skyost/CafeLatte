@@ -57,7 +57,7 @@ const stores = [
   min-height: 46px;
   padding: 6px 14px;
   border: 1px solid var(--control-border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--espresso);
   color: var(--page);
   text-align: left;
@@ -96,11 +96,11 @@ const stores = [
 
   small {
     color: inherit;
-    font-size: 0.72rem;
+    font-size: var(--text-xs);
   }
 
   strong {
-    font-size: 1.05rem;
+    font-size: var(--text-body);
   }
 }
 </style>

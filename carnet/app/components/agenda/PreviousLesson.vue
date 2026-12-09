@@ -38,14 +38,14 @@ const work = computed(() => assignmentsOf(props.lesson.data))
 .previous {
   background: var(--panel-tint);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 10px 12px;
 
   summary {
     cursor: pointer;
     font-weight: 600;
     color: var(--espresso);
-    font-size: 0.86rem;
+    font-size: var(--text-md);
   }
 
   summary svg {
@@ -55,7 +55,7 @@ const work = computed(() => assignmentsOf(props.lesson.data))
   strong,
   p {
     display: block;
-    font-size: 0.87rem;
+    font-size: var(--text-md);
     margin-top: 6px;
     white-space: pre-line;
   }

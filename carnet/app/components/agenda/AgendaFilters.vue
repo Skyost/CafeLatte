@@ -46,25 +46,18 @@ async function close() {
         class="filter-fields"
         :class="{ paired: schools.length > 1 && hasClasses, dialog: open }"
       >
-        <label v-if="schools.length > 1">Établissement
-          <select
-            v-model="school"
-            aria-label="Établissement"
-          >
-            <option value="">Tous les établissements</option>
-            <option
-              v-for="portal in schools"
-              :key="portal"
-              :value="portal"
-            >{{ schoolName(portal) }}</option>
-          </select>
-        </label>
-        <LatteSearchSelect
+        <LatteSelect
+          v-if="schools.length > 1"
+          v-model="school"
+          label="Établissement"
+          :options="[{ label: 'Tous les établissements', value: '' }, ...schools.map(portal => ({ label: schoolName(portal), value: portal }))]"
+        />
+        <LatteSelect
           v-if="hasClasses"
           v-model="group"
           label="Classe"
-          :empty-label="groups.length ? 'Toutes les classes' : 'Aucune classe'"
-          :options="groups.map(name => ({ label: name, value: name }))"
+          searchable
+          :options="[{ label: groups.length ? 'Toutes les classes' : 'Aucune classe', value: '' }, ...groups.map(name => ({ label: name, value: name }))]"
           :disabled="!groups.length"
         />
       </div>
@@ -109,14 +102,6 @@ async function close() {
   &.dialog {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  label {
-    min-width: 0;
-  }
-
-  select {
-    text-overflow: ellipsis;
-  }
 }
 
 .filter-trigger {
@@ -126,7 +111,7 @@ async function close() {
   .filter-summary {
     border-inline-start: 1px solid var(--line);
     padding-inline-start: .55rem;
-    font-size: .86rem;
+    font-size: var(--text-md);
     font-weight: 500;
     overflow: hidden;
     white-space: nowrap;

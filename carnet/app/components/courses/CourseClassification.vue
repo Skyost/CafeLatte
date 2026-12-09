@@ -15,6 +15,7 @@ const tabs = [
 ]
 const levelId = ref(''), label = ref(''), editing = ref<PlannerItem>(), error = ref(''), busy = ref(false)
 const levels = computed(() => items.value.filter(i => i.data.kind === 'courseLevel'))
+const levelOptions = computed(() => levels.value.map(level => ({ label: level.data.title, value: level.id })))
 const chapters = computed(() => items.value.filter(i => i.data.kind === 'courseChapter' && i.data.levelId === levelId.value))
 const assignments = computed(() => new Map(items.value.filter(i => i.data.kind === 'courseClass').map(i => [classKey(i.data), i])))
 const classes = computed(() => {
@@ -88,36 +89,23 @@ function assign(key: string, data: ItemData, level: string) {
       <p v-if="!classes.length">
         Les classes apparaîtront ici dès qu’une séance de l’agenda indiquera une classe.
       </p>
-      <label
+      <LatteSelect
         v-for="[key, data] in classes"
         :key="key"
-      >{{ data.kind === 'lesson' ? data.group : data.title }} {{ visibilitySchool(data) && ' · ' + schoolName(visibilitySchool(data)) }}
-        <select
-          :value="assignments.get(key)?.data.levelId || ''"
-          :disabled="busy"
-          @change="assign(key, data, ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">Sans niveau</option>
-          <option
-            v-for="level in levels"
-            :key="level.id"
-            :value="level.id"
-          >{{ level.data.title }}</option>
-        </select>
-      </label>
+        :model-value="assignments.get(key)?.data.levelId || ''"
+        :label="(data.kind === 'lesson' ? data.group : data.title) + (visibilitySchool(data) ? ' · ' + schoolName(visibilitySchool(data)) : '')"
+        :options="[{ label: 'Sans niveau', value: '' }, ...levelOptions]"
+        :disabled="busy"
+        @update:model-value="assign(key, data, $event)"
+      />
     </template>
     <template v-else>
-      <label v-if="tab === 'Chapitres'">Niveau<select v-model="levelId">
-        <option
-          v-if="!levels.length"
-          value=""
-        >Créez d’abord un niveau</option>
-        <option
-          v-for="level in levels"
-          :key="level.id"
-          :value="level.id"
-        >{{ level.data.title }}</option>
-      </select></label>
+      <LatteSelect
+        v-if="tab === 'Chapitres'"
+        v-model="levelId"
+        label="Niveau"
+        :options="levels.length ? levelOptions : [{ label: 'Créez d’abord un niveau', value: '' }]"
+      />
       <div
         v-for="row in tab === 'Niveaux' ? levels : chapters"
         :key="row.id"

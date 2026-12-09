@@ -403,6 +403,7 @@ function checkout() {
 
 <style scoped lang="scss">
 @use '@cafe-latte/web/styles/typography';
+@use '@cafe-latte/web/styles/breakpoints' as *;
 
 .auth-book {
   position: relative;
@@ -412,7 +413,7 @@ function checkout() {
   margin: clamp(var(--space-5), 6vh, 85px) auto 0;
   isolation: isolate;
   border: 1px solid var(--control-border);
-  border-radius: 12px 19px 19px 12px;
+  border-radius: var(--radius-lg) 19px 19px var(--radius-lg);
   background: var(--page);
   box-shadow:
     0 4px 0 -1px var(--panel-tint),
@@ -481,7 +482,7 @@ function checkout() {
   padding: var(--space-3) 15px;
   border-left: 3px solid var(--caramel);
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
   line-height: 1.55;
   background: var(--panel-tint);
 }
@@ -497,13 +498,13 @@ function checkout() {
   padding-block: var(--space-3);
 }
 
-@media (width <= 960px) {
+@media (width <= #{$lg}) {
   .auth-page {
     padding: 34px;
   }
 }
 
-@media (width <= 720px) {
+@media (width <= #{$compact}) {
   .auth-book {
     grid-template-columns: 1fr;
     margin: var(--space-2) auto 0;
@@ -562,17 +563,17 @@ function checkout() {
   gap: 6px;
   border: 1px solid var(--line);
   background: var(--panel-tint);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 
   > span {
-    font-size: 0.83rem;
+    font-size: var(--text-sm);
     color: var(--muted);
   }
 
   strong {
     @include typography.menu-type;
 
-    font-size: 1.65rem;
+    font-size: var(--text-2xl);
     line-height: 1.1;
   }
 
@@ -583,7 +584,7 @@ function checkout() {
 }
 
 .auth-caption {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--muted);
 
@@ -592,13 +593,13 @@ function checkout() {
   }
 }
 
-@media (width <= 1000px) {
+@media (width <= #{$public-wide}) {
   .public-auth .auth-page {
     padding: 35px;
   }
 }
 
-@media (width <= 750px) {
+@media (width <= #{$public-compact}) {
   .public-auth {
     padding-block: 28px 50px;
 
@@ -612,7 +613,7 @@ function checkout() {
   }
 }
 
-@media (width <= 450px) {
+@media (width <= #{$sm}) {
   .public-auth {
     .auth-page {
       padding: 23px 19px;

@@ -261,6 +261,8 @@ usePublicPageSeo({
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .settings-alert {
   margin-block-end: var(--space-6);
 
@@ -271,12 +273,12 @@ usePublicPageSeo({
 
 .legal-summary {
   background: var(--foam);
-  border-radius: 11px;
+  border-radius: var(--radius-lg);
   padding: 20px 24px;
   margin-bottom: 36px;
 
   h2 {
-    font-size: 1.4rem;
+    font-size: var(--text-xl);
     line-height: normal;
     color: var(--espresso);
     margin-bottom: 8px;
@@ -310,11 +312,11 @@ usePublicPageSeo({
     font-size: 0.9em;
     background: var(--foam);
     padding: 1px 5px;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
   }
 }
 
-@media (width <= 750px) {
+@media (width <= #{$public-compact}) {
   .legal-text dl {
     grid-template-columns: 1fr;
     gap: 4px;

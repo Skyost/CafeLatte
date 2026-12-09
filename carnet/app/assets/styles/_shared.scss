@@ -1,3 +1,5 @@
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .cover-date span,
 .cover-day,
 .month-heading h3,
@@ -15,7 +17,7 @@
   place-items: center;
   background: var(--foam);
   color: var(--espresso);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 .month-card,
@@ -25,7 +27,7 @@
 .connection-card,
 .board-editor {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--page);
 }
 
@@ -51,7 +53,7 @@
 
 .month-heading h3,
 .memo-head h3 {
-  font-size: 1rem;
+  font-size: var(--text-body);
   flex: 1;
   letter-spacing: -0.02em;
 }
@@ -83,46 +85,8 @@
   min-width: 0;
   padding: clamp(var(--space-3), 2vw, var(--space-4));
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--panel-tint);
-}
-
-.source-info {
-  font-size: 0.88rem;
-  color: var(--roast);
-  background: var(--accent-tint);
-  border: 1px solid var(--latte);
-  border-radius: 7px;
-  padding: 9px var(--space-3);
-  white-space: pre-line;
-}
-
-// A notice that offers to renew the PRONOTE connection keeps its button beside the message.
-.source-info:has(> .reconnect) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) 14px;
-  white-space: normal;
-
-  > p {
-    margin: 0;
-    flex: 1 1 16rem;
-  }
-}
-
-.source-info > .reconnect {
-  min-height: 34px;
-  padding: 6px var(--space-3);
-  font-size: 0.85rem;
-  color: var(--roast);
-  border-color: color-mix(in srgb, var(--caramel) 60%, var(--latte));
-  background: var(--page);
-
-  &:hover {
-    background: var(--accent-tint);
-  }
 }
 
 .entry-form,
@@ -164,7 +128,7 @@
   }
 
   .text-button {
-    font-size: 0.83rem;
+    font-size: var(--text-sm);
   }
 }
 
@@ -205,24 +169,24 @@
 .connection-sub > div > p {
   margin: 13px 0 var(--space-4);
   color: var(--muted);
-  font-size: 0.93rem;
+  font-size: var(--text-control);
 }
 
 .connection-card form .button {
   width: fit-content;
 }
 
-@media (width <= 960px) {
+@media (width <= #{$lg}) {
   .notes-sheet,
   .task-sheet {
     padding: var(--space-4);
   }
 }
 
-@media (width <= 465px) {
+@media (width <= #{$sm}) {
   .seg button {
     padding: 5px 9px;
-    font-size: 0.84rem;
+    font-size: var(--text-sm);
   }
 
   .field-row {

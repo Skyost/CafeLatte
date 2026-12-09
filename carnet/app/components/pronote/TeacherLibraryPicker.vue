@@ -192,10 +192,16 @@ onMounted(refresh)
               v-model="since"
               type="date"
             ></label>
-            <label>Afficher<select v-model="limit">
-              <option :value="10">Les 10 derniers</option><option :value="20">Les 20 derniers</option>
-              <option :value="50">Les 50 derniers</option><option :value="0">Tous les résultats</option>
-            </select></label>
+            <LatteSelect
+              v-model="limit"
+              label="Afficher"
+              :options="[
+                { label: 'Les 10 derniers', value: 10 },
+                { label: 'Les 20 derniers', value: 20 },
+                { label: 'Les 50 derniers', value: 50 },
+                { label: 'Tous les résultats', value: 0 },
+              ]"
+            />
             <label class="check"><input
               v-model="sameClass"
               type="checkbox"
@@ -370,7 +376,7 @@ ul {
   overflow: auto;
   max-height: 36vh;
   border: 1px solid var(--line);
-  border-radius: .6rem;
+  border-radius: var(--radius-md);
 
   li + li {
     border-top: 1px solid var(--line);

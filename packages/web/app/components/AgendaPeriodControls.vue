@@ -48,6 +48,8 @@ defineEmits<{ step: [direction: number], today: [] }>()
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .agenda-controls {
   display: flex;
   align-items: center;
@@ -57,7 +59,7 @@ defineEmits<{ step: [direction: number], today: [] }>()
 
 .arrows {
   border: 1px solid var(--control-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: flex;
 
   .icon-button {
@@ -71,13 +73,13 @@ defineEmits<{ step: [direction: number], today: [] }>()
   padding: 7px 18px;
 }
 
-@media (width <= 465px) {
+@media (width <= #{$sm}) {
   .agenda-controls {
     gap: 5px;
   }
 
   .agenda-controls .today-button {
-    font-size: 0.83rem;
+    font-size: var(--text-sm);
     padding-inline: var(--space-2);
   }
 }

@@ -33,7 +33,7 @@ defineProps<{ icon: LucideIcon, title: string }>()
   p {
     margin: 0;
     color: var(--muted);
-    font-size: 0.88rem;
+    font-size: var(--text-md);
     line-height: 1.5;
   }
 
@@ -58,7 +58,7 @@ defineProps<{ icon: LucideIcon, title: string }>()
   color: var(--muted);
   background: var(--empty-icon-background, var(--page));
   border: 1px solid var(--latte);
-  border-radius: 10px 10px 10px 2px;
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 2px;
   rotate: -4deg;
 
   svg {

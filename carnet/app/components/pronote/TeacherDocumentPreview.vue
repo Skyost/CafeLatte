@@ -50,7 +50,7 @@ watch(() => props.file, (file, _, onCleanup) => {
   img, iframe {
     width: 100%;
     border: 1px solid var(--line);
-    border-radius: .5rem;
+    border-radius: var(--radius-md);
   }
 
   iframe {

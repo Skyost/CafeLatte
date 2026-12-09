@@ -164,26 +164,14 @@ onMounted(() => {
     :aria-busy="busy"
   >
     <template v-if="state?.native">
-      <label
+      <LatteSelect
         v-if="state.schools.length"
-        class="school-picker"
-      ><span id="teacher-school-label">Établissement</span>
-        <select
-          aria-labelledby="teacher-school-label"
-          :value="selected"
-          :disabled="busy"
-          @change="pick(($event.target as HTMLSelectElement).value)"
-        >
-          <option
-            v-for="s in state.schools"
-            :key="s.portal"
-            :value="s.portal"
-          >
-            {{ hostOf(s.portal) }}
-          </option>
-          <option value="">Ajouter un établissement…</option>
-        </select>
-      </label>
+        :model-value="selected"
+        label="Établissement"
+        :options="[...state.schools.map(s => ({ label: hostOf(s.portal), value: s.portal })), { label: 'Ajouter un établissement…', value: '' }]"
+        :disabled="busy"
+        @update:model-value="pick"
+      />
       <div
         v-if="selectedSchool"
         class="teacher-identity"
@@ -383,6 +371,8 @@ onMounted(() => {
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .teacher-link {
   display: grid;
   gap: var(--space-5);
@@ -415,13 +405,8 @@ onMounted(() => {
 .pairing-secondary {
   min-height: 32px;
   padding: .3rem .7rem;
-  font-size: .85rem;
+  font-size: var(--text-md);
   font-weight: 500;
-}
-
-.school-picker select {
-  width: 100%;
-  min-width: 0;
 }
 
 .teacher-identity {
@@ -431,7 +416,7 @@ onMounted(() => {
   padding: var(--space-4) 1.15rem;
   background: var(--panel-tint);
   color: var(--espresso);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-lg);
 
   div {
     display: grid;
@@ -444,7 +429,7 @@ onMounted(() => {
   }
 
   span {
-    font-size: 0.84rem;
+    font-size: var(--text-sm);
     color: var(--roast);
   }
 }
@@ -480,7 +465,7 @@ onMounted(() => {
   }
 }
 
-@media (width <= 540px) {
+@media (width <= #{$md}) {
   .teacher-actions {
     display: grid;
 

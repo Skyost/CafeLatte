@@ -1,0 +1,26 @@
+// Viewport widths where the layouts of the notebook and the public website change.
+// Media queries cannot read custom properties, so they are Sass variables: `@media (width <= #{$compact})`.
+
+// Very narrow phones, where choices stack one per row.
+$xs: 380px;
+
+// Phones.
+$sm: 465px;
+
+// Large phones and small tablets in portrait.
+$md: 600px;
+
+// The notebook replaces its sidebar with the mobile navigation.
+$compact: 720px;
+
+// The public website opens its menu from a button.
+$public-compact: 750px;
+
+// Tablets: narrower sidebar and stacked headers.
+$lg: 960px;
+
+// The public website stacks its two-column sections.
+$public-wide: 1000px;
+
+// Small laptops.
+$xl: 1180px;

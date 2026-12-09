@@ -115,7 +115,7 @@ function richHtml(ops: TextOp[]) {
     flex-wrap: wrap;
     gap: .45rem;
     margin: 0 0 .55rem;
-    font-size: .92rem;
+    font-size: var(--text-control);
     color: var(--roast-dark);
 
     small {
@@ -129,9 +129,9 @@ function richHtml(ops: TextOp[]) {
     table-layout: fixed;
     border-spacing: 0;
     border: 1px solid var(--line);
-    border-radius: .6rem;
+    border-radius: var(--radius-md);
     overflow: hidden;
-    font-size: .9rem;
+    font-size: var(--text-md);
   }
 
   th, td {
@@ -156,7 +156,7 @@ function richHtml(ops: TextOp[]) {
     color: var(--muted);
     background: var(--paper);
     border-block: 1px solid var(--line);
-    font-size: .79rem;
+    font-size: var(--text-sm);
     font-weight: 600;
   }
 

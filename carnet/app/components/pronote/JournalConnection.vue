@@ -228,7 +228,7 @@ const listId = useId()
   .journal-intro, .review-body p {
     color: var(--muted);
     line-height: 1.5;
-    font-size: .9rem;
+    font-size: var(--text-md);
   }
 
   .journal-intro {
@@ -248,7 +248,7 @@ const listId = useId()
 .lesson-review {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: .75rem;
+  border-radius: var(--radius-lg);
 
   &:has([aria-expanded='true']) {
     border-color: var(--control-border);
@@ -279,7 +279,7 @@ const listId = useId()
     min-width: 2.8rem;
     padding: var(--space-1);
     border: 1px solid var(--line);
-    border-radius: .45rem;
+    border-radius: var(--radius-md);
     line-height: 1.1;
     background: var(--page);
     color: var(--roast-dark);
@@ -289,7 +289,7 @@ const listId = useId()
     }
 
     small {
-      font-size: .72rem;
+      font-size: var(--text-xs);
     }
   }
 
@@ -313,10 +313,10 @@ const listId = useId()
 
 .review-state {
   padding: .22rem .55rem;
-  border-radius: .4rem;
+  border-radius: var(--radius-sm);
   background: var(--panel-tint);
   color: var(--roast-dark);
-  font-size: .76rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 
   &.disputed {

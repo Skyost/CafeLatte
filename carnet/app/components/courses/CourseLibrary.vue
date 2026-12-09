@@ -98,14 +98,12 @@ function pdf() {
     <div class="course-shelf">
       <header class="shelf-head">
         <div class="course-actions">
-          <label>Niveau<select v-model="filter">
-            <option value="">Tous les niveaux</option>
-            <option
-              v-for="level in levels"
-              :key="level.id"
-              :value="level.id"
-            >{{ level.data.title }}</option>
-          </select></label>
+          <LatteSelect
+            v-model="filter"
+            class="level-filter"
+            label="Niveau"
+            :options="[{ label: 'Tous les niveaux', value: '' }, ...levels.map(level => ({ label: level.data.title, value: level.id }))]"
+          />
           <Button
             variant="outlined"
             @click="dialog = 'organize'"
@@ -280,7 +278,7 @@ function pdf() {
   padding: clamp(var(--space-4), 3vw, var(--space-8));
   border: 1px solid var(--line);
   background: var(--page);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 
   > :deep(.latte-message) {
     margin-bottom: var(--space-3);
@@ -295,14 +293,8 @@ function pdf() {
   gap: var(--space-3);
   padding-bottom: var(--space-4);
 
-  select {
-    min-width: 12rem;
-  }
-}
-
-@media (width <= 480px) {
-  .shelf-head select {
-    min-width: 0;
+  .level-filter {
+    min-width: min(12rem, 100%);
   }
 }
 
@@ -325,7 +317,7 @@ function pdf() {
     flex: none;
     width: 2.4rem;
     height: 2.4rem;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--foam);
     color: var(--crema);
   }

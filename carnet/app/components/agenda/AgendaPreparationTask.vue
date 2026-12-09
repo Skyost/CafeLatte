@@ -30,7 +30,7 @@ defineProps<{
   align-items: start;
   gap: .6rem;
   padding: .45rem .4rem;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   font: var(--agenda-copy);
   cursor: pointer;

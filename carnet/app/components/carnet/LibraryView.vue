@@ -126,6 +126,8 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .library-search {
   display: flex;
   gap: var(--space-3);
@@ -133,11 +135,6 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 
   label {
     width: min(100%, 380px);
-  }
-
-  select {
-    width: fit-content;
-    max-width: 48%;
   }
 }
 
@@ -176,10 +173,10 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
   min-height: 32px;
   padding: 5px 11px 5px var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--page);
   color: var(--espresso);
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 
   &:hover {
@@ -200,7 +197,7 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 .check-label,
 .task-sheet .muted,
 .notes-sheet .muted {
-  font-size: 0.87rem;
+  font-size: var(--text-md);
 }
 
 .check-label {
@@ -222,30 +219,25 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
   span {
     white-space: pre-line;
     color: var(--muted);
-    font-size: 0.88rem;
+    font-size: var(--text-md);
   }
 }
 
-@media (width <= 960px) {
+@media (width <= #{$lg}) {
   .notebook-columns {
     gap: var(--space-3);
   }
 }
 
-@media (width <= 720px) {
+@media (width <= #{$compact}) {
   .notebook-columns {
     grid-template-columns: 1fr;
   }
 }
 
-@media (width <= 465px) {
+@media (width <= #{$sm}) {
   .library-search {
     gap: 6px;
-
-    select {
-      font-size: 0.8rem;
-      padding-inline-start: 5px;
-    }
   }
 }
 </style>

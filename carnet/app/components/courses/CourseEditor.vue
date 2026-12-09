@@ -72,22 +72,17 @@ async function submit(erase = false) {
         placeholder="Ex. Partager une fraction"
       /></label>
       <div class="course-fields">
-        <label>Niveau<select
-          v-model="form.levelId"
-          @change="form.chapterId = undefined"
-        >
-          <option :value="undefined">Non classé</option>
-          <option
-            v-for="level in levels"
-            :key="level.id"
-            :value="level.id"
-          >{{ level.data.title }}</option>
-        </select></label>
-        <LatteSearchSelect
+        <LatteSelect
+          :model-value="form.levelId"
+          label="Niveau"
+          :options="[{ label: 'Non classé', value: undefined }, ...levels.map(level => ({ label: level.data.title, value: level.id }))]"
+          @update:model-value="form.levelId = $event; form.chapterId = undefined"
+        />
+        <LatteSelect
           :model-value="form.chapterId || ''"
           label="Chapitre"
-          empty-label="Sans chapitre"
-          :options="chapters.map(chapter => ({ label: chapter.data.title, value: chapter.id }))"
+          searchable
+          :options="[{ label: 'Sans chapitre', value: '' }, ...chapters.map(chapter => ({ label: chapter.data.title, value: chapter.id }))]"
           :disabled="!chapters.length"
           @update:model-value="form.chapterId = $event || undefined"
         />

@@ -72,9 +72,11 @@ function selectDate(event: Event) {
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .day-sheet {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--page);
 }
 
@@ -82,7 +84,7 @@ function selectDate(event: Event) {
 .empty-fold {
   display: inline-grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   color: var(--espresso);
 }
 
@@ -152,7 +154,7 @@ function selectDate(event: Event) {
   transform: rotate(-4deg);
   border: 1px solid var(--latte);
   margin-bottom: 4px;
-  border-radius: 11px 11px 11px 2px;
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 2px;
 }
 
 .day-empty h3 {
@@ -162,7 +164,7 @@ function selectDate(event: Event) {
 
 .day-empty :slotted(p) {
   color: var(--muted);
-  font-size: 0.94rem;
+  font-size: var(--text-control);
   max-width: 40ch;
 }
 
@@ -170,13 +172,13 @@ function selectDate(event: Event) {
   margin-top: 7px;
 }
 
-@media (width <= 720px) {
+@media (width <= #{$compact}) {
   .sheet-title {
     padding: 16px;
   }
 }
 
-@media (width <= 465px) {
+@media (width <= #{$sm}) {
   .day-empty {
     padding: 30px 14px;
   }

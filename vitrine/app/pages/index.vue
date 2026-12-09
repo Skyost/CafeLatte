@@ -151,6 +151,7 @@ usePublicPageSeo({
 
 <style scoped lang="scss">
 @use '@cafe-latte/web/styles/typography';
+@use '@cafe-latte/web/styles/breakpoints' as *;
 
 // The home page opening: its title, actions and the points under them.
 .hero {
@@ -193,7 +194,7 @@ usePublicPageSeo({
   }
 
   .text-button {
-    font-size: 0.94rem;
+    font-size: var(--text-control);
   }
 }
 
@@ -209,7 +210,7 @@ usePublicPageSeo({
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font-size: 0.88rem;
+    font-size: var(--text-md);
     font-weight: 550;
     color: var(--ink);
   }
@@ -219,13 +220,13 @@ usePublicPageSeo({
   }
 }
 
-@media (width <= 1000px) {
+@media (width <= #{$public-wide}) {
   .hero {
     gap: 35px;
   }
 }
 
-@media (width <= 750px) {
+@media (width <= #{$public-compact}) {
   .hero {
     grid-template-columns: 1fr;
     gap: 35px;
@@ -241,7 +242,7 @@ usePublicPageSeo({
   }
 }
 
-@media (width <= 450px) {
+@media (width <= #{$sm}) {
   .public-actions {
     gap: 13px;
   }
@@ -307,7 +308,7 @@ usePublicPageSeo({
   time {
     @include typography.menu-type(700);
 
-    font-size: 1.1875rem;
+    font-size: var(--text-lg);
     color: var(--crema);
   }
 
@@ -322,7 +323,7 @@ usePublicPageSeo({
 
   p {
     color: var(--roast);
-    font-size: 1.06rem;
+    font-size: var(--text-body);
     line-height: 1.6;
     max-width: 36ch;
   }
@@ -338,10 +339,10 @@ usePublicPageSeo({
 
   li {
     padding: 5px var(--space-3);
-    border-radius: 99px;
+    border-radius: var(--radius-pill);
     background: var(--page);
     border: 1px solid var(--line);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
     font-weight: 550;
     color: var(--ink);
   }
@@ -375,7 +376,7 @@ usePublicPageSeo({
   }
 }
 
-@media (width <= 750px) {
+@media (width <= #{$public-compact}) {
   .scene,
   .scene:nth-of-type(even) {
     grid-template-columns: 1fr;

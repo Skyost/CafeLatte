@@ -122,7 +122,7 @@ const homework = computed(() => data.value ? assignmentsOf(data.value).map(row =
   justify-self: stretch;
   margin-top: .35em;
   padding: .5em .75em;
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--page) 70%, transparent);
   text-align: start;
 

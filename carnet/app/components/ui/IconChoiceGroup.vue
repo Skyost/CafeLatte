@@ -31,6 +31,8 @@ defineEmits<{ 'update:modelValue': [value: T] }>()
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .icon-choices {
   max-width: 100%;
   flex-wrap: wrap;
@@ -48,7 +50,7 @@ defineEmits<{ 'update:modelValue': [value: T] }>()
   }
 }
 
-@media (width <= 380px) {
+@media (width <= #{$xs}) {
   .icon-choices {
     width: 100%;
     flex-wrap: nowrap;

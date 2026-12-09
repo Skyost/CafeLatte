@@ -120,7 +120,7 @@ const pasteHint = computed(() => {
 
   .paste-options {
     border-inline-start: 1px solid var(--line);
-    border-radius: 0 .3rem .3rem 0;
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
     padding-inline: .35rem;
   }
 }

@@ -164,6 +164,7 @@ watch(() => route.fullPath, () => {
 
 <style scoped lang="scss">
 @use '@cafe-latte/web/styles/typography';
+@use '@cafe-latte/web/styles/breakpoints' as *;
 
 .about-link {
   width: fit-content;
@@ -190,7 +191,7 @@ watch(() => route.fullPath, () => {
   }
 
   nav > :is(a:not(.button), .about-link) {
-    font-size: 0.91rem;
+    font-size: var(--text-control);
     font-weight: 550;
     color: var(--ink);
   }
@@ -241,7 +242,7 @@ watch(() => route.fullPath, () => {
 
     a,
     .about-link {
-      font-size: 0.84rem;
+      font-size: var(--text-sm);
       font-weight: 550;
       color: var(--ink);
     }
@@ -256,7 +257,7 @@ watch(() => route.fullPath, () => {
   h2 {
     @include typography.menu-type(700);
 
-    font-size: 1rem;
+    font-size: var(--text-body);
     letter-spacing: 0;
     color: var(--espresso);
     margin-bottom: 3px;
@@ -269,7 +270,7 @@ watch(() => route.fullPath, () => {
 
   p {
     color: var(--muted);
-    font-size: 0.86rem;
+    font-size: var(--text-md);
     line-height: 1.5;
   }
 }
@@ -279,12 +280,12 @@ watch(() => route.fullPath, () => {
   align-items: center;
   gap: 7px;
   width: fit-content;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--espresso);
 }
 
-@media (width <= 1000px) {
+@media (width <= #{$public-wide}) {
   .public-nav nav {
     gap: 17px;
   }
@@ -294,12 +295,12 @@ watch(() => route.fullPath, () => {
   }
 }
 
-@media (width <= 750px) {
+@media (width <= #{$public-compact}) {
   .public-menu {
     display: grid;
     place-items: center;
     border: 1px solid var(--line);
-    border-radius: 7px;
+    border-radius: var(--radius-md);
     width: 38px;
     height: 36px;
     color: var(--espresso);

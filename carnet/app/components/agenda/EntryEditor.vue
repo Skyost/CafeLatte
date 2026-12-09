@@ -11,11 +11,10 @@ import { hasPronoteTimetable, timetableNotice } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import { commonLessonCategories, lessonCategoryKey } from '#shared/lesson-categories'
 import { assignmentsOf, homeworkText } from '#shared/assignments'
-import { CalendarClock, Check, Copy, NotebookPen, Plus, Repeat, Send, Trash2, Users } from '@lucide/vue'
+import { CalendarClock, Check, Copy, NotebookPen, Plus, Send, Trash2, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { errorText, formatDate, kindNames, localInput } from '~/utils/planner'
-import { copyOfEntry, defaultRepeatEnd, repeatedEntries } from '~/utils/repeat'
-import { holidayAt } from '#shared/school-holidays'
+import { copyOfEntry } from '~/utils/repeat'
 
 const props = defineProps<{
   item?: PlannerItem
@@ -136,8 +135,7 @@ const contentRows = computed(() => [
   return { ...row, categoryKey: key, categories }
 }))
 /** Store a type against its existing provider key or alongside a new block. */
-function setCategory(index: number, category: { key?: string, name: string }, event: Event) {
-  const value = (event.target as HTMLSelectElement).value
+function setCategory(index: number, category: { key?: string, name: string }, value: string) {
   if ((index === 0 && observedCategories.value.length <= 1) || categoryDrafts.get('single') === value) categoryDrafts.delete('single')
   if (category.key) {
     if (!value || value === category.name) categoryDrafts.delete(category.key)
@@ -204,25 +202,10 @@ function setContent(text: string, ops: TextOp[]) {
 }
 const todoInput = ref('')
 const scheduled = computed(() => ['lesson', 'meeting', 'council'].includes(kind.value))
-// Weeks between two repeated occurrences. 0 creates a single entry.
-const repeatEvery = ref(0)
-const repeatUntil = ref(defaultRepeatEnd(props.day))
 const canRepeat = computed(() => !props.item && scheduled.value)
-const { zone: holidayZone, zones: holidayZones, holidays, status: holidayStatus } = useSchoolHolidays()
-const avoidHolidays = ref(true)
-const repeatBase = computed(() => canRepeat.value && repeatEvery.value && start.value && end.value
-  ? { kind: kind.value, title: title.value, start: start.value, end: end.value }
-  : undefined)
-const allRepeats = computed(() => repeatBase.value ? repeatedEntries(repeatBase.value, repeatEvery.value, repeatUntil.value) : [])
-// Occurrences after the first one that fall during the selected zone's holidays.
-const clashes = computed(() => allRepeats.value.flatMap((entry) => {
-  const holiday = holidayAt(entry.start!, holidays.value)
-  return holiday ? [holiday.name] : []
-}))
-const clashNames = computed(() => [...new Set(clashes.value)].join(', '))
-const repeats = computed(() => repeatBase.value && avoidHolidays.value && clashes.value.length
-  ? repeatedEntries(repeatBase.value, repeatEvery.value, repeatUntil.value, date => !!holidayAt(date, holidays.value))
-  : allRepeats.value)
+const repeatFields = useTemplateRef<{ repeats: ItemData[], incomplete: boolean }>('repeatFields')
+// Occurrences created after the first one, once the repetition is valid.
+const repeats = computed<ItemData[]>(() => repeatFields.value?.repeats ?? [])
 const working = ref(false)
 const message = ref('')
 const owner = mode.value === 'account' ? email.value : 'local'
@@ -493,7 +476,7 @@ async function persist(deleting = false, exchange = false) {
     message.value = 'La fin doit suivre le début.'
     return
   }
-  if (!deleting && canRepeat.value && repeatEvery.value && !repeats.value.length) {
+  if (!deleting && repeatFields.value?.incomplete) {
     message.value = 'Choisissez une date de fin de répétition après le premier cours.'
     return
   }
@@ -601,10 +584,9 @@ async function persist(deleting = false, exchange = false) {
       @compositionend="composing = false"
       @submit.prevent="persist(false, ($event as SubmitEvent).submitter?.getAttribute('value') === 'publish')"
     >
-      <div
+      <LatteMessage
         v-if="updated"
-        class="source-info"
-        role="status"
+        severity="info"
       >
         <p>La séance a été actualisée pendant votre saisie. Vos modifications sont conservées en brouillon.</p>
         <Button
@@ -615,7 +597,7 @@ async function persist(deleting = false, exchange = false) {
         >
           Revoir la fiche actualisée
         </Button>
-      </div>
+      </LatteMessage>
       <LatteMessage
         v-if="draft.conflicting.value"
         severity="error"
@@ -642,24 +624,22 @@ async function persist(deleting = false, exchange = false) {
       >
         Le navigateur ne peut pas conserver le brouillon. Gardez cette fiche ouverte jusqu’à son enregistrement.
       </LatteMessage>
-      <p
+      <LatteMessage
         v-else-if="draft.restored.value"
-        class="source-info"
-        role="status"
+        severity="info"
       >
         Votre brouillon a été repris sur cet appareil.
-      </p>
-      <div
+      </LatteMessage>
+      <LatteMessage
         v-if="notice && !(readOnlyJournal && reconnectPortal)"
-        role="status"
-        class="source-info"
+        severity="info"
       >
         <p>{{ notice }}</p>
         <TeacherReconnect
           v-if="reconnectPortal && !readOnlyJournal"
           :portal="reconnectPortal"
         />
-      </div>
+      </LatteMessage>
       <IconChoiceGroup
         v-if="scheduled && !item"
         :model-value="formKind"
@@ -670,25 +650,19 @@ async function persist(deleting = false, exchange = false) {
         ]"
         @update:model-value="kind = $event"
       />
-      <p
+      <LatteMessage
         v-if="timetableNotice(original)"
-        class="source-info"
+        severity="info"
       >
-        <strong v-if="original.sourceStatus === 'absent'">Cours absent du dernier calendrier PRONOTE. Vérifiez la séance.</strong>
-        <strong v-else>{{ timetableNotice(original) }}</strong>
-      </p>
-      <label v-if="kind === 'lesson' && libraryCourses.length">Fiche dans Mes séances
-        <select v-model="fields.courseId">
-          <option value="">Aucune fiche liée</option>
-          <option
-            v-for="course in libraryCourses"
-            :key="course.id"
-            :value="course.id"
-          >
-            {{ course.data.title }}
-          </option>
-        </select>
-      </label>
+        <strong>{{ original.sourceStatus === 'absent' ? 'Cours absent du dernier calendrier PRONOTE. Vérifiez la séance.' : timetableNotice(original) }}</strong>
+      </LatteMessage>
+      <LatteSelect
+        v-if="kind === 'lesson' && libraryCourses.length"
+        v-model="fields.courseId"
+        label="Fiche dans Mes séances"
+        searchable
+        :options="[{ label: 'Aucune fiche liée', value: '' }, ...libraryCourses.map(course => ({ label: course.data.title, value: course.id }))]"
+      />
       <Button
         v-if="selectedCourse && kind === 'lesson' && !readOnlyJournal"
         type="button"
@@ -771,72 +745,15 @@ async function persist(deleting = false, exchange = false) {
               :value="name"
             />
           </datalist>
-          <div
+          <RepeatFields
             v-if="canRepeat"
-            class="repeat-row"
-          >
-            <label><span class="label-with-icon"><Repeat
-              :size="15"
-              aria-hidden="true"
-            />Répétition</span><select v-model.number="repeatEvery">
-              <option :value="0">Une seule fois</option>
-              <option :value="1">Chaque semaine</option>
-              <option :value="2">Une semaine sur deux</option>
-            </select></label>
-            <label v-if="repeatEvery">Jusqu’au<input
-              v-model="repeatUntil"
-              type="date"
-              required
-              :min="start.slice(0, 10)"
-            ></label>
-            <label v-if="repeatEvery">Vacances scolaires<select v-model="holidayZone">
-              <option value="">Ne pas en tenir compte</option>
-              <option
-                v-for="name in holidayZones"
-                :key="name"
-                :value="name"
-              >{{ name }}</option>
-            </select></label>
-            <label
-              v-if="repeatEvery && clashes.length"
-              class="check-label avoid-holidays"
-            ><input
-              v-model="avoidHolidays"
-              type="checkbox"
-            > Ne pas créer {{ clashes.length > 1 ? 'les ' + clashes.length : 'celui' }} qui {{ clashes.length > 1 ? 'tombent' : 'tombe' }} pendant les vacances</label>
-            <p
-              v-if="repeatEvery"
-              class="repeat-summary"
-              :class="{ warning: clashes.length && !avoidHolidays }"
-              role="status"
-            >
-              <template v-if="repeats.length">
-                {{ repeats.length + 1 }} {{ kind === 'lesson' ? 'cours' : 'événements' }}, jusqu’au {{ formatDate(repeats.at(-1)!.start!, { weekday: 'long', day: 'numeric', month: 'long' }) }}.
-                <template v-if="clashes.length && avoidHolidays">
-                  {{ clashes.length }} {{ clashes.length > 1 ? 'semaines de vacances sont sautées' : 'semaine de vacances est sautée' }} : {{ clashNames }}.
-                </template>
-                <template v-else-if="clashes.length">
-                  Attention, {{ clashes.length }} {{ clashes.length > 1 ? 'tombent' : 'tombe' }} pendant les vacances : {{ clashNames }}.
-                </template>
-                <template v-else-if="holidayStatus === 'loading'">
-                  Lecture du calendrier des vacances…
-                </template>
-                <template v-else-if="holidayStatus === 'error'">
-                  Le calendrier des vacances est indisponible. Vérifiez les semaines de vacances après l’ajout.
-                </template>
-                <template v-else-if="!holidayZone">
-                  Indiquez votre zone pour sauter les semaines de vacances scolaires.
-                </template>
-                <template v-else>
-                  Aucune séance ne tombe pendant les vacances.
-                </template>
-                Le contenu reste propre à chaque séance.
-              </template>
-              <template v-else>
-                Choisissez une date après le premier {{ kind === 'lesson' ? 'cours' : 'événement' }}.
-              </template>
-            </p>
-          </div>
+            ref="repeatFields"
+            :kind="kind"
+            :title="title"
+            :start="start"
+            :end="end"
+            :day="day"
+          />
         </fieldset>
       </template>
       <TodoChecklist
@@ -871,12 +788,12 @@ async function persist(deleting = false, exchange = false) {
             />Cahier de textes
           </h3>
         </EventContentActions>
-        <p
+        <LatteMessage
           v-if="readOnlyJournal"
-          class="source-info"
+          severity="info"
         >
           La saisie est indisponible dans PRONOTE pour ce créneau. Vous pouvez modifier votre pense-bête et votre rappel.
-        </p>
+        </LatteMessage>
         <p v-if="!readOnlyJournal && observedCategories.length > 1 && categoryDrafts.get('single')">
           Vous aviez préparé le type « {{ categoryDrafts.get('single') }} ». Choisissez le contenu auquel il s’applique.
         </p>
@@ -893,26 +810,18 @@ async function persist(deleting = false, exchange = false) {
               maxlength="1000"
               :placeholder="readOnlyJournal ? 'Non renseigné' : 'Ex. Triangles et constructions'"
             /></label>
-            <label
+            <LatteSelect
               v-for="(category, j) in row.categories"
               :key="j"
-            >{{ category.label }}
-              <select
-                :value="category.selected"
-                :disabled="readOnlyJournal || category.ambiguous"
-                @change="setCategory(i, category, $event)"
-              >
-                <option
-                  v-if="!category.name"
-                  value=""
-                >{{ readOnlyJournal ? 'Non renseigné' : 'Choisir un type' }}</option>
-                <option
-                  v-for="name in [...new Set([...categoryOptions, category.name, category.selected].filter(Boolean))]"
-                  :key="name"
-                  :value="name"
-                >{{ name }}</option>
-              </select>
-            </label>
+              :model-value="category.selected"
+              :label="category.label"
+              :options="[
+                ...category.name ? [] : [{ label: readOnlyJournal ? 'Non renseigné' : 'Choisir un type', value: '' }],
+                ...[...new Set([...categoryOptions, category.name, category.selected].filter(Boolean))].map(name => ({ label: name, value: name })),
+              ]"
+              :disabled="readOnlyJournal || category.ambiguous"
+              @update:model-value="setCategory(i, category, $event)"
+            />
           </div>
           <LessonContentEditor
             :key="readOnlyJournal ? 'locked' : i === 0 ? editorVersion : row.key"
@@ -1102,6 +1011,8 @@ async function persist(deleting = false, exchange = false) {
 </template>
 
 <style scoped lang="scss">
+@use '@cafe-latte/web/styles/breakpoints' as *;
+
 .visibility-rule {
   grid-column: 1 / -1;
 
@@ -1155,45 +1066,6 @@ async function persist(deleting = false, exchange = false) {
   min-width: 0;
 }
 
-.repeat-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3) 13px;
-
-  @media (width <= 465px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.label-with-icon {
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-}
-
-.avoid-holidays {
-  align-self: end;
-  min-height: 42px;
-}
-
-.repeat-summary {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: 10px var(--space-3);
-  border-radius: 8px;
-  background: var(--panel-tint);
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: .86rem;
-  line-height: 1.5;
-
-  &.warning {
-    color: var(--crema);
-    background: var(--accent-tint);
-    border-color: var(--latte);
-  }
-}
-
 .lesson-content {
   display: grid;
   gap: .85rem;
@@ -1231,18 +1103,18 @@ async function persist(deleting = false, exchange = false) {
   gap: var(--space-2);
   margin: 0;
   font-family: var(--serif);
-  font-size: 1.25rem;
+  font-size: var(--text-lg);
   font-weight: 400;
   color: var(--espresso);
 }
 
 .timetable-source {
   background: var(--paper);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: var(--space-4);
 
   strong {
-    font-size: 1.12rem;
+    font-size: var(--text-lg);
   }
 
   small {
@@ -1254,7 +1126,7 @@ async function persist(deleting = false, exchange = false) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 
-  @media (width >= 800px) {
+  @media (width > #{$compact}) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
@@ -1263,7 +1135,7 @@ async function persist(deleting = false, exchange = false) {
 
   dt {
     color: var(--muted);
-    font-size: .85rem;
+    font-size: var(--text-md);
   }
 
   dd {
@@ -1294,7 +1166,7 @@ async function persist(deleting = false, exchange = false) {
 .school-source {
   justify-self: end;
   color: var(--muted);
-  font-size: .8rem;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 </style>

@@ -42,7 +42,7 @@ const deadline = computed(() => {
   margin-bottom: var(--space-5);
   background: var(--foam);
   border-inline-start: 3px solid var(--caramel);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 
   svg {
     flex-shrink: 0;

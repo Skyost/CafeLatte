@@ -44,6 +44,7 @@ const cycle = defineModel<BillingCycle>({ required: true })
 
 <style scoped lang="scss">
 @use '@cafe-latte/web/styles/typography';
+@use '@cafe-latte/web/styles/breakpoints' as *;
 
 .billing-quote {
   display: flex;
@@ -81,13 +82,13 @@ const cycle = defineModel<BillingCycle>({ required: true })
   }
 
   > span {
-    font-size: .9rem;
+    font-size: var(--text-md);
     color: var(--muted);
   }
 }
 
 .quote-comparison {
-  font-size: .82rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
   color: var(--muted);
 }
@@ -113,12 +114,12 @@ const cycle = defineModel<BillingCycle>({ required: true })
     background: var(--chrome-raised);
     border-color: color-mix(in srgb, var(--on-chrome-muted) 24%, var(--chrome));
     padding: var(--space-1);
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
 
     button {
       flex: 1 1 auto;
       padding-inline: var(--space-2);
-      border-radius: 6px;
+      border-radius: var(--radius-sm);
       color: var(--on-chrome);
 
       &:enabled:not([aria-pressed='true']):hover {
@@ -143,7 +144,7 @@ const cycle = defineModel<BillingCycle>({ required: true })
   }
 }
 
-@media (width <= 600px) {
+@media (width <= #{$md}) {
   .billing-quote {
     align-items: start;
     flex-direction: column;

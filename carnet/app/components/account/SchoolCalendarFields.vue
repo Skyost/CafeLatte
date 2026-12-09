@@ -5,27 +5,20 @@ const { zone, zones, selection, automaticTerritory, status: schoolStatus, public
 </script>
 
 <template>
-  <label>Vacances scolaires
-    <select v-model="zone">
-      <option value="">Ne pas afficher</option>
-      <option
-        v-for="name in zones"
-        :key="name"
-        :value="name"
-      >{{ name }}</option>
-    </select>
-  </label>
-  <label>Jours fériés
-    <select v-model="selection">
-      <option value="auto">Automatique · {{ publicHolidayTerritories[automaticTerritory] }}</option>
-      <option
-        v-for="(name, key) in publicHolidayTerritories"
-        :key="key"
-        :value="key"
-      >{{ name }}</option>
-      <option value="off">Ne pas afficher</option>
-    </select>
-  </label>
+  <LatteSelect
+    v-model="zone"
+    label="Vacances scolaires"
+    :options="[{ label: 'Ne pas afficher', value: '' }, ...zones.map(name => ({ label: name, value: name }))]"
+  />
+  <LatteSelect
+    v-model="selection"
+    label="Jours fériés"
+    :options="[
+      { label: 'Automatique · ' + publicHolidayTerritories[automaticTerritory], value: 'auto' },
+      ...Object.entries(publicHolidayTerritories).map(([value, label]) => ({ label, value })),
+      { label: 'Ne pas afficher', value: 'off' },
+    ]"
+  />
   <p
     v-if="schoolStatus === 'error' || publicStatus === 'error'"
     role="status"

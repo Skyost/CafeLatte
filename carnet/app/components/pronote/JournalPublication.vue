@@ -169,16 +169,16 @@ onMounted(publish)
       <p v-else-if="reply.journalMissing">
         PRONOTE n’a renvoyé aucun cahier pour cette séance. Votre préparation reste dans Café Latte.
       </p>
-      <div
+      <LatteMessage
         v-else-if="reply.connectPortal"
-        class="source-info"
+        severity="info"
       >
         <p>Reliez votre compte professeur pour publier dans le cahier de cet établissement.</p>
         <TeacherReconnect
           connect
           :portal="reply.connectPortal"
         />
-      </div>
+      </LatteMessage>
       <ul
         v-if="!reply.journalMissing && rows.length"
         class="publication-rows"

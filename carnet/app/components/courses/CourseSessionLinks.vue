@@ -84,7 +84,7 @@ async function toggle(row: PlannerItem, input: HTMLInputElement) {
 .session-links {
   background: var(--foam);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 
   summary {
     cursor: pointer;

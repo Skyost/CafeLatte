@@ -1,4 +1,5 @@
 @use 'typography';
+@use 'breakpoints' as *;
 
 .public-site {
   background: color-mix(in srgb, var(--page) 75%, var(--paper));
@@ -16,7 +17,7 @@
   }
 
   .button {
-    border-radius: 99px;
+    border-radius: var(--radius-pill);
     padding-inline: var(--space-5);
   }
 }
@@ -96,11 +97,11 @@
 
 .legal-updated {
   margin-top: 40px;
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   color: var(--muted);
 }
 
-@media (width <= 1000px) {
+@media (width <= #{$public-wide}) {
   .public-width,
   .public-nav,
   .public-footer {
@@ -108,7 +109,7 @@
   }
 }
 
-@media (width <= 750px) {
+@media (width <= #{$public-compact}) {
   .public-width,
   .public-nav,
   .public-footer {

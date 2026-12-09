@@ -159,7 +159,7 @@ async function check(row: typeof preparations.value[number], done: boolean, inpu
     flex: 1;
     min-width: 0;
     padding-inline: .35rem;
-    font-size: .8rem;
+    font-size: var(--text-sm);
 
     &::first-letter {
       text-transform: uppercase;
@@ -192,7 +192,7 @@ async function check(row: typeof preparations.value[number], done: boolean, inpu
 
 .completed-toggle {
   margin-block-start: var(--space-3);
-  font-size: .85rem;
+  font-size: var(--text-md);
 
   &[aria-expanded='true'] svg {
     transform: rotate(180deg);
