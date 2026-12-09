@@ -37,17 +37,17 @@ class ServicePanel extends StatelessWidget {
       crossAxisAlignment: .stretch,
       children: [
         CardTitle(text: title, icon: icon),
-        const SizedBox(height: 10),
+        const SizedBox(height: LatteSpace.md),
         ...children,
         if (message case final String text) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: LatteSpace.sm),
           Semantics(
             liveRegion: true,
             child: Text(text, style: TextStyle(color: context.palette.muted)),
           ),
         ],
         for (final action in actions) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: LatteSpace.sm),
           FButton(
             variant: .outline,
             onPress: action.onPress,

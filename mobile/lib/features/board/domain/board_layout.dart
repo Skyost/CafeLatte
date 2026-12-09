@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/painting.dart' show BoxFit;
 
@@ -65,7 +66,7 @@ class BoardLayout {
   );
 
   /// Stores this layout with its [modules], over the fields of a previous [stored] layout.
-  Json toJson(List<Json> modules, [Json? stored]) => {
+  Json toJson(List<BoardModule> modules, [Json? stored]) => {
     ...?stored,
     'columns': columns,
     'mode': free ? 'free' : 'grid',
@@ -82,13 +83,13 @@ class BoardLayout {
 typedef BoardCell = ({int row, int column, int span});
 
 /// Places modules in reading order, honoring explicit breaks and available space.
-List<BoardCell> gridCells(List<Json> modules, int columns) {
+List<BoardCell> gridCells(List<BoardModule> modules, int columns) {
   int row = 0;
   int column = 0;
   final List<BoardCell> cells = [];
-  for (final Json module in modules) {
-    final int span = (module['span'] as int? ?? 1).clamp(1, columns);
-    if (column > 0 && (module['newRow'] == true || column + span > columns)) {
+  for (final BoardModule module in modules) {
+    final int span = module.span.clamp(1, columns);
+    if (column > 0 && (module.newRow || column + span > columns)) {
       row++;
       column = 0;
     }
@@ -99,10 +100,10 @@ List<BoardCell> gridCells(List<Json> modules, int columns) {
 }
 
 /// Seeds missing positions in thousandths of the board, following the web grid.
-void placeModules(List<Json> modules, int columns) {
+void placeModules(List<BoardModule> modules, int columns) {
   final List<BoardCell> cells = gridCells(modules, columns);
   final int rows = math.max(2, (cells.lastOrNull?.row ?? 0) + 1);
-  for (final (int index, Json module) in modules.indexed) {
+  for (final (int index, BoardModule module) in modules.indexed) {
     final BoardCell cell = cells[index];
     module['frame'] ??= <String, dynamic>{
       'x': cell.column * 1000 ~/ columns + 6,
@@ -120,7 +121,7 @@ bool validBoardFrame(Object? frame) => switch (frame) {
 };
 
 /// Reads the normalized rectangle of a placed module.
-Rect boardFrame(Json module) {
+Rect boardFrame(BoardModule module) {
   final Json frame = module['frame'] as Json;
   return Rect.fromLTWH(
     (frame['x'] as num).toDouble(),

@@ -129,7 +129,7 @@ class AgendaHolidayBadge extends StatelessWidget {
     child: DecoratedBox(
       decoration: BoxDecoration(color: holiday.surface(context.palette), borderRadius: BorderRadius.circular(LatteRadius.xs)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: LatteSpace.sm, vertical: 2),
         child: Text(
           holiday.label,
           maxLines: compact ? 1 : null,
@@ -334,7 +334,7 @@ class _HourAxis extends StatelessWidget {
               SizedBox(
                 height: _hourHeight,
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: const EdgeInsets.only(top: LatteSpace.xs),
                   child: Text(
                     '$hour h',
                     textAlign: TextAlign.center,
@@ -439,7 +439,7 @@ class _DayColumn extends StatelessWidget {
                         child: ExcludeSemantics(child: Bookmark(width: 11, height: 26)),
                       ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 7, 26, 6),
+                      padding: const EdgeInsets.fromLTRB(LatteSpace.md, LatteSpace.sm, LatteSpace.xxl, LatteSpace.sm),
                       child: ExcludeSemantics(
                         child: OverflowBox(
                           alignment: Alignment.topLeft,
@@ -457,7 +457,7 @@ class _DayColumn extends StatelessWidget {
                                 style: display.copyWith(fontSize: LatteTextSize.title, height: 1, color: today ? palette.crema : palette.espresso),
                               ),
                               if (holiday.label.isNotEmpty) ...[
-                                const SizedBox(height: 4),
+                                const SizedBox(height: LatteSpace.xs),
                                 AgendaHolidayBadge(holiday: holiday, compact: true),
                               ],
                             ],
@@ -545,7 +545,7 @@ class _Period extends StatelessWidget {
       onSecondaryPress: onLongPress,
       child: Container(
         margin: const EdgeInsets.all(1.5),
-        padding: const EdgeInsets.fromLTRB(5, 3, 4, 3),
+        padding: const EdgeInsets.fromLTRB(LatteSpace.xs, 3, LatteSpace.xs, 3),
         clipBehavior: Clip.hardEdge,
         decoration: BoxDecoration(
           color: cancelled ? palette.foam : (event ? palette.espresso : palette.latte),

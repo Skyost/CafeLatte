@@ -13,14 +13,14 @@ class PageTitle extends StatelessWidget {
   final String? subtitle;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.only(bottom: LatteSpace.lg),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(text, style: display.copyWith(fontSize: 38, letterSpacing: -1)),
         if (subtitle != null)
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: LatteSpace.xs),
             child: Text(subtitle!, style: TextStyle(color: context.palette.muted)),
           ),
       ],
@@ -46,7 +46,7 @@ class CardTitle extends StatelessWidget {
     children: [
       if (icon != null) ...[
         Icon(icon, size: 20, color: context.palette.espresso),
-        const SizedBox(width: 10),
+        const SizedBox(width: LatteSpace.md),
       ],
       Expanded(
         child: Text(
@@ -73,7 +73,7 @@ class ServiceHeading extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     header: true,
     child: Padding(
-      padding: EdgeInsets.only(top: first ? 0 : 18, bottom: 8, left: 2),
+      padding: EdgeInsets.only(top: first ? 0 : LatteSpace.xl, bottom: LatteSpace.sm, left: 2),
       child: LayoutBuilder(
         builder: (context, box) => Row(
           children: [
@@ -90,7 +90,7 @@ class ServiceHeading extends StatelessWidget {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 12),
+                padding: const EdgeInsetsDirectional.only(start: LatteSpace.md),
                 child: SizedBox(height: 1, child: ColoredBox(color: context.palette.line)),
               ),
             ),
@@ -110,7 +110,7 @@ class SectionLabel extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 22, bottom: 10),
+    padding: const EdgeInsets.only(top: LatteSpace.xxl, bottom: LatteSpace.md),
     child: Text(
       text,
       style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),

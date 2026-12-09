@@ -1,6 +1,7 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
+import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
@@ -11,7 +12,7 @@ class BoardCanvas extends StatelessWidget {
   const BoardCanvas({super.key, required this.modules, required this.columns, required this.free, required this.builder, this.onPlace, this.snap = true});
 
   /// Modules in reading and stacking order.
-  final List<Json> modules;
+  final List<BoardModule> modules;
 
   /// Columns in the structured layout.
   final int columns;
@@ -23,10 +24,10 @@ class BoardCanvas extends StatelessWidget {
   final bool snap;
 
   /// Supplies the interactive preview or projected content.
-  final Widget Function(Json) builder;
+  final Widget Function(BoardModule) builder;
 
   /// Stores the new bounds during a gesture.
-  final void Function(Json, Json)? onPlace;
+  final void Function(BoardModule, Json)? onPlace;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -39,14 +40,14 @@ class BoardCanvas extends StatelessWidget {
       final List<BoardCell> cells = gridCells(modules, columns);
       final double unit = (box.maxWidth - 8 * (columns - 1)) / columns;
       final List<List<Widget>> rows = [];
-      for (final (int index, Json module) in modules.indexed) {
+      for (final (int index, BoardModule module) in modules.indexed) {
         final BoardCell cell = cells[index];
         if (cell.row == rows.length) {
           rows.add([]);
         }
         rows.last.add(
           SizedBox(
-            key: ValueKey(module['id']),
+            key: ValueKey(module.id),
             width: unit * cell.span + 8 * (cell.span - 1),
             child: builder(module),
           ),
@@ -67,9 +68,9 @@ class BoardCanvas extends StatelessWidget {
 class _FreeCanvas extends StatefulWidget {
   const _FreeCanvas({required this.size, required this.modules, required this.builder, required this.snap, this.onPlace});
   final Size size;
-  final List<Json> modules;
-  final Widget Function(Json) builder;
-  final void Function(Json, Json)? onPlace;
+  final List<BoardModule> modules;
+  final Widget Function(BoardModule) builder;
+  final void Function(BoardModule, Json)? onPlace;
   final bool snap;
 
   @override
@@ -93,7 +94,7 @@ class _FreeCanvasState extends State<_FreeCanvas> {
       size: size,
       child: Stack(
         children: [
-          for (final Json module in widget.modules) _placed(module, size),
+          for (final BoardModule module in widget.modules) _placed(module, size),
           if (widget.snap && widget.onPlace != null) ...[
             if (guides.x case final double x) Positioned(left: x * size.width / 1000, top: 0, bottom: 0, width: 1, child: const _Guide()),
             if (guides.y case final double y) Positioned(top: y * size.height / 1000, left: 0, right: 0, height: 1, child: const _Guide()),
@@ -104,10 +105,10 @@ class _FreeCanvasState extends State<_FreeCanvas> {
   }
 
   /// Scales a saved rectangle to the current board size.
-  Widget _placed(Json module, Size size) {
+  Widget _placed(BoardModule module, Size size) {
     final Rect frame = boardFrame(module);
     return Positioned(
-      key: ValueKey(module['id']),
+      key: ValueKey(module.id),
       left: frame.left * size.width / 1000,
       top: frame.top * size.height / 1000,
       width: frame.width * size.width / 1000,
@@ -125,7 +126,7 @@ class _FreeCanvasState extends State<_FreeCanvas> {
                   canvas: size,
                   resize: resize,
                   snap: widget.snap,
-                  targets: () => alignmentTargets(widget.modules.where((other) => other['id'] != module['id']).map(boardFrame)),
+                  targets: () => alignmentTargets(widget.modules.where((other) => other.id != module.id).map(boardFrame)),
                   onGuides: showGuides,
                   onChange: (value) => place(module, value),
                 ),
@@ -224,7 +225,7 @@ class _HandleState extends State<_Handle> {
             border: Border.all(color: LattePalette.light.line),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(LatteSpace.sm),
             child: Icon(widget.resize ? FLucideIcons.scaling : FLucideIcons.move, size: 15, color: LattePalette.light.roast),
           ),
         ),

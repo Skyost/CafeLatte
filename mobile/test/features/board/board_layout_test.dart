@@ -1,5 +1,6 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
+import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:checks/checks.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,8 +18,8 @@ void main() {
   test('la mise en page enregistrée garde les champs inconnus et les modules', () {
     final Json stored = {'background': 'bing', 'backgroundFit': 'contain', 'mode': 'free', 'columns': 3, 'future': true};
     final BoardLayout layout = BoardLayout.fromJson(stored).copyWith(cardOpacity: 70, snap: false);
-    final List<Json> modules = [
-      {'id': 'a', 'type': 'clock'},
+    final List<BoardModule> modules = [
+      BoardModule({'id': 'a', 'type': 'clock'}),
     ];
     check(layout.toJson(modules, stored)).deepEquals({
       'background': 'bing',

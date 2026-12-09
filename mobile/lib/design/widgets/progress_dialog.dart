@@ -69,7 +69,7 @@ class _ProgressCard extends StatelessWidget {
             label: label,
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 40),
-              padding: const EdgeInsets.fromLTRB(20, 18, 24, 18),
+              padding: const EdgeInsets.fromLTRB(LatteSpace.xl, LatteSpace.xl, LatteSpace.xxl, LatteSpace.xl),
               decoration: BoxDecoration(
                 color: palette.page,
                 border: Border.all(color: palette.line),

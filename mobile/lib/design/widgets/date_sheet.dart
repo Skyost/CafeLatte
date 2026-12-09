@@ -20,13 +20,13 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+          padding: const EdgeInsets.fromLTRB(LatteSpace.lg, LatteSpace.xl, LatteSpace.lg, LatteSpace.md),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(translations.common.goToDate, style: display.copyWith(fontSize: LatteTextSize.title)),
-              const SizedBox(height: 10),
+              const SizedBox(height: LatteSpace.md),
               FCalendar.grid(
                 selectionControl: FDateSelectionControl.managedSingle(
                   initial: utc,
@@ -37,7 +37,7 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
                 ),
                 onDayPress: (d) => Navigator.pop(context, DateTime(d.year, d.month, d.day)),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: LatteSpace.sm),
               FButton(
                 variant: FButtonVariant.outline,
                 onPress: () {

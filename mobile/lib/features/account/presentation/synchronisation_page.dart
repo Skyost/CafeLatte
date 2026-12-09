@@ -64,7 +64,7 @@ class SynchronisationPage extends ConsumerWidget {
                   text: translations.account.twoVersionsOf(title: e.title),
                   icon: FLucideIcons.triangleAlert,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: LatteSpace.md),
                 for (final (title, text) in [
                   (translations.account.onThisPhone, describe(e.data, e.deleted)),
                   (
@@ -73,11 +73,11 @@ class SynchronisationPage extends ConsumerWidget {
                   ),
                 ]) ...[
                   VersionPanel(title: title, children: [Text(text)]),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: LatteSpace.sm),
                 ],
                 for (final useLocal in [true, false])
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.only(top: LatteSpace.sm),
                     child: FButton(
                       variant: useLocal ? FButtonVariant.primary : FButtonVariant.outline,
                       onPress: w.syncing
@@ -95,12 +95,12 @@ class SynchronisationPage extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: LatteSpace.lg),
         ],
         if (!s.local)
           for (final notice in [w.notice, journal.notice].nonNulls)
             Padding(
-              padding: const EdgeInsets.only(bottom: 14),
+              padding: const EdgeInsets.only(bottom: LatteSpace.lg),
               child: NotebookAlert(notice, icon: FLucideIcons.info),
             ),
         if (!s.local)
@@ -113,7 +113,7 @@ class SynchronisationPage extends ConsumerWidget {
                   style: TextStyle(color: context.palette.muted),
                 ),
                 if (journal.conflicts.isNotEmpty) const JournalConflictLink(),
-                const SizedBox(height: 14),
+                const SizedBox(height: LatteSpace.lg),
                 FButton(
                   onPress: w.syncing ? null : w.sync,
                   prefix: w.syncing
@@ -125,7 +125,7 @@ class SynchronisationPage extends ConsumerWidget {
                     w.syncing ? translations.account.synchronising : translations.account.syncNow,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: LatteSpace.sm),
                 FButton(
                   variant: FButtonVariant.ghost,
                   onPress: w.syncing

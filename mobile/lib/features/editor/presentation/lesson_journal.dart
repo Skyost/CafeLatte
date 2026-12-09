@@ -15,16 +15,7 @@ class _LessonJournalDraft {
     : readOnly = journalIsReadOnly(old['journalAccess']),
       categoryDrafts = Map<String, dynamic>.from(old['categoryDrafts'] as Map<dynamic, dynamic>? ?? {}),
       categoryBlocks = (old['lessonCategories'] as List<dynamic>? ?? []).whereType<Map<dynamic, dynamic>>().toList(),
-      assignments = courseAssignments(old)
-          .map(
-            (a) => <String, dynamic>{
-              ...a,
-              'attachments': [
-                for (final f in a['attachments'] as List<dynamic>? ?? []) Map<String, dynamic>.from(f as Map<dynamic, dynamic>),
-              ],
-            },
-          )
-          .toList() {
+      assignments = courseAssignments(old) {
     primary = _BlockDraft(
       row: {
         'id': old['contentId'],
@@ -77,7 +68,7 @@ class _LessonJournalDraft {
   q.QuillController get rich => primary.body;
 
   /// Documents of the main content.
-  List<Json> get attachments => primary.attachments;
+  List<LessonFile> get attachments => primary.attachments;
 
   /// Contents after the first one.
   late final List<_BlockDraft> extraContents;
@@ -86,7 +77,7 @@ class _LessonJournalDraft {
   final List<_BlockDraft> retiredBlocks = [];
 
   /// Homework, each with its due date and documents.
-  final List<Json> assignments;
+  final List<Assignment> assignments;
 
   /// Types offered for the contents.
   List<String> get categoryNames {
@@ -138,7 +129,7 @@ class _LessonJournalDraft {
         return result;
       }
       if (edit != null) {
-        for (final List<Json> files in [attachments, ...extraContents.map((b) => b.attachments), ...assignments.map((a) => a['attachments'] as List<Json>)]) {
+        for (final List<Json> files in [attachments, ...extraContents.map((b) => b.attachments), ...assignments.map((a) => a.attachments)]) {
           edit.updateDraft(files, attached);
         }
       }
@@ -225,10 +216,12 @@ class _LessonJournalDraft {
       assignments.clear();
     }
     for (final Json row in copied.assignments) {
-      assignments.add({
-        ...row,
-        'attachments': (row['attachments'] as List<Json>).map(portable).toList(),
-      });
+      assignments.add(
+        Assignment({
+          ...row,
+          'attachments': (row['attachments'] as List<Json>).map(portable).toList(),
+        }),
+      );
     }
   }
 
@@ -238,7 +231,7 @@ class _LessonJournalDraft {
       for (final Json a in [
         ...attachments,
         for (final b in extraContents) ...b.attachments,
-        for (final task in assignments) ...task['attachments'] as List<Json>,
+        for (final task in assignments) ...task.attachments,
       ]) {
         if ((a['label'] as String).trim().isEmpty) {
           throw FormatException(translations.editor.documentNameRequired);
@@ -315,7 +308,7 @@ class _EditorField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
+    padding: const EdgeInsets.only(bottom: LatteSpace.lg),
     child: lines == 1
         ? FTextField(
             control: FTextFieldControl.managed(controller: controller),
@@ -393,11 +386,11 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
         widget.heading,
         if (readOnly) ...[
           NotebookAlert(translations.editor.journalUnavailableHint, title: translations.editor.journalUnavailable, icon: FLucideIcons.lock),
-          const SizedBox(height: 14),
+          const SizedBox(height: LatteSpace.lg),
         ],
         if (!readOnly && draft.categoryBlocks.length > 1 && draft.categoryDrafts['single'] != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: LatteSpace.md),
             child: Text(
               translations.editor.plannedCategory(single: draft.categoryDrafts['single'] as Object),
               style: TextStyle(color: context.palette.muted),
@@ -456,7 +449,7 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
             variant: FButtonVariant.outline,
             prefix: const Icon(FLucideIcons.plus),
             onPress: () => setState(
-              () => draft.assignments.add({'text': '', 'attachments': <Json>[]}),
+              () => draft.assignments.add(Assignment.empty()),
             ),
             child: Text(translations.editor.addAssignment),
           ),
@@ -518,7 +511,7 @@ class _JournalContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (index > 0) const SizedBox(height: 16),
+        if (index > 0) const SizedBox(height: LatteSpace.lg),
         _EditorField(
           controller: block.title,
           label: multiple ? translations.editor.contentTitleNumber(index: index + 1) : translations.editor.lessonTitle,
@@ -526,7 +519,7 @@ class _JournalContent extends StatelessWidget {
         ),
         for (final (j, categoryKey) in keys.indexed)
           Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.only(bottom: LatteSpace.lg),
             child: _ContentType(
               draft: draft,
               block: block,
@@ -633,7 +626,7 @@ class _AssignmentEditor extends StatefulWidget {
   final LibraryAccess? loadLibrary;
 
   /// Homework, edited in place.
-  final Json task;
+  final Assignment task;
 
   /// Whether PRONOTE refuses edits for this lesson.
   final bool readOnly;
@@ -662,19 +655,19 @@ class _AssignmentEditorState extends State<_AssignmentEditor> {
   Future<void> chooseDue() async {
     final DateTime? picked = await pickDate(
       context,
-      parseDueDate(widget.task['due'] as String?) ?? widget.start!,
+      parseDueDate(widget.task.due) ?? widget.start!,
     );
     if (picked != null && mounted) {
-      setState(() => widget.task['due'] = DateFormat('dd/MM/yyyy').format(picked));
+      setState(() => widget.task.due = DateFormat('dd/MM/yyyy').format(picked));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final Json task = widget.task;
+    final Assignment task = widget.task;
     final bool readOnly = widget.readOnly;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: LatteSpace.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -684,26 +677,26 @@ class _AssignmentEditorState extends State<_AssignmentEditor> {
               children: [
                 FTextField.multiline(
                   control: FTextFieldControl.managed(
-                    initial: TextEditingValue(text: (task['text'] ?? '') as String),
-                    onChange: (v) => task['text'] = v.text,
+                    initial: TextEditingValue(text: task.text),
+                    onChange: (v) => task.text = v.text,
                   ),
                   readOnly: readOnly,
                   minLines: 2,
                   label: Text(translations.editor.assignmentText),
-                  description: !readOnly || task['due'] == null ? null : Text(translations.editor.dueOn(due: dueLabel(task['due'] as String))),
+                  description: !readOnly || task.due == null ? null : Text(translations.editor.dueOn(due: dueLabel(task.due!))),
                 ),
                 if (!readOnly && widget.start != null)
                   FButton(
                     variant: FButtonVariant.ghost,
                     onPress: chooseDue,
                     child: Text(
-                      task['due'] == null ? translations.editor.chooseDue : translations.editor.dueOn(due: dueLabel(task['due'] as String)),
+                      task.due == null ? translations.editor.chooseDue : translations.editor.dueOn(due: dueLabel(task.due!)),
                     ),
                   ),
-                if (!readOnly || (task['attachments'] as List<dynamic>).isNotEmpty)
+                if (!readOnly || task.attachments.isNotEmpty)
                   LessonFiles(
                     heading: translations.editor.homeworkDocuments,
-                    rows: task['attachments'] as List<Json>,
+                    rows: task.attachments,
                     loadLibrary: widget.loadLibrary,
                     workspace: widget.workspace,
                     itemId: widget.itemId,
@@ -715,7 +708,7 @@ class _AssignmentEditorState extends State<_AssignmentEditor> {
           ),
           if (!readOnly)
             Padding(
-              padding: const EdgeInsets.only(top: 24),
+              padding: const EdgeInsets.only(top: LatteSpace.xxl),
               child: IconAction(
                 icon: FLucideIcons.x,
                 label: translations.editor.removeAssignment,
@@ -778,9 +771,9 @@ class PreviousLesson extends ConsumerWidget {
     if (previous == null) {
       return const SizedBox.shrink();
     }
-    final List<Json> work = courseAssignments(previous.data);
+    final List<Assignment> work = courseAssignments(previous.data);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: LatteSpace.lg),
       child: FAccordion(
         children: [
           FAccordionItem(
@@ -806,7 +799,7 @@ class PreviousLesson extends ConsumerWidget {
                   ),
                 for (final task in work)
                   Text(
-                    '• ${task['text']}${task['due'] == null ? '' : ' · ${dueLabel(task['due'] as String)}'}',
+                    '• ${task.text}${task.due == null ? '' : ' · ${dueLabel(task.due!)}'}',
                   ),
                 if (lessonBody(previous.data).isEmpty && work.isEmpty)
                   Text(
@@ -834,7 +827,7 @@ class _BlockDraft {
         'content': row['content'] ?? (row['ops'] as List? ?? []).map((o) => o['insert']).join().replaceFirst(RegExp(r'\n$'), ''),
       })..readOnly = locked,
       attachments = [
-        for (final a in row['attachments'] as List? ?? []) Map<String, dynamic>.from(a as Map<dynamic, dynamic>),
+        for (final a in row['attachments'] as List? ?? []) LessonFile(Map<String, dynamic>.from(a as Map<dynamic, dynamic>)),
       ];
 
   /// Key retained by older backups without the provider ID.
@@ -866,7 +859,7 @@ class _BlockDraft {
   final q.QuillController body;
 
   /// Documents attached to this content.
-  final List<Json> attachments;
+  final List<LessonFile> attachments;
 
   /// Serializes an additional content for the notebook.
   Json toJson() => {

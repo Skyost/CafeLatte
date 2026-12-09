@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
@@ -19,8 +18,7 @@ import 'package:cafe_latte/features/board/presentation/board_activities.dart';
 import 'package:cafe_latte/features/board/presentation/board_analog_clock.dart';
 import 'package:cafe_latte/features/board/presentation/board_background.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
-import 'package:cafe_latte/features/board/presentation/board_contents.dart';
-import 'package:cafe_latte/features/board/presentation/board_timer_dial.dart';
+import 'package:cafe_latte/features/board/presentation/board_projection.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -96,8 +94,8 @@ class _BoardPageState extends ConsumerState<BoardPage> {
   late BoardLayout layout = BoardLayout.fromJson(old['layout'] as Json?);
 
   /// Modules in reading order, changed in place by the editor.
-  late final List<Json> modules = [
-    for (final m in (old['layout']?['widgets'] as List? ?? [])) Json.from(m as Map),
+  late final List<BoardModule> modules = [
+    for (final m in (old['layout']?['widgets'] as List? ?? [])) BoardModule.from(m as Map),
   ];
 
   /// Origin of the synchronization server, used to load daily images.
@@ -126,8 +124,8 @@ class _BoardPageState extends ConsumerState<BoardPage> {
     super.dispose();
   }
 
-  Future<void> configure(String type, [Json? current]) async {
-    final Json? configured = await showFDialog<Json>(
+  Future<void> configure(String type, [BoardModule? current]) async {
+    final BoardModule? configured = await showFDialog<BoardModule>(
       context: context,
       builder: (context, style, animation) => _ModuleDialog(
         type: type,
@@ -201,7 +199,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
     final Entry? selected = await Navigator.push<Entry>(
       context,
       MaterialPageRoute(
-        builder: (_) => _Projection(title: name.text, modules: modules, layout: layout, origin: origin),
+        builder: (_) => BoardProjection(title: name.text, modules: modules, layout: layout, origin: origin),
       ),
     );
     if (mounted) {
@@ -216,7 +214,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
     }
   }
 
-  void move(Json m, int offset) => setState(() {
+  void move(BoardModule m, int offset) => setState(() {
     final int i = modules.indexOf(m);
     modules
       ..removeAt(i)
@@ -244,9 +242,9 @@ class _BoardPageState extends ConsumerState<BoardPage> {
         origin: origin,
         onProject: project,
         onPlace: (module, frame) => setState(() => module['frame'] = frame),
-        onConfigure: (module) => configure(module['type'] as String, module),
+        onConfigure: (module) => configure(module.type, module),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: LatteSpace.lg),
       _BoardSettings(
         layout: layout,
         name: name,
@@ -256,14 +254,14 @@ class _BoardPageState extends ConsumerState<BoardPage> {
       ),
     ],
     children: [
-      const SizedBox(height: 16),
+      const SizedBox(height: LatteSpace.lg),
       _ModuleList(
         modules: modules,
         onConfigure: configure,
         onMoveUp: (module) => move(module, -1),
         onRemove: (module) => setState(() => modules.remove(module)),
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: LatteSpace.xl),
       FButton(
         onPress: save,
         prefix: const Icon(FLucideIcons.check),
@@ -292,7 +290,7 @@ class _BoardPreview extends StatelessWidget {
   final BoardLayout layout;
 
   /// Modules shown on the board.
-  final List<Json> modules;
+  final List<BoardModule> modules;
 
   /// Origin of the synchronization server, used to load daily images.
   final String origin;
@@ -301,10 +299,10 @@ class _BoardPreview extends StatelessWidget {
   final VoidCallback onProject;
 
   /// Stores the frame of a module moved or resized on the board.
-  final void Function(Json module, Json frame) onPlace;
+  final void Function(BoardModule module, Json frame) onPlace;
 
   /// Opens the settings of a module.
-  final void Function(Json module) onConfigure;
+  final void Function(BoardModule module) onConfigure;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -315,7 +313,7 @@ class _BoardPreview extends StatelessWidget {
       origin: origin,
       expand: false,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(LatteSpace.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -337,10 +335,10 @@ class _BoardPreview extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: LatteSpace.md),
             if (modules.isEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 18),
+                padding: const EdgeInsets.symmetric(vertical: LatteSpace.xl),
                 child: Text(
                   translations.board.emptyHint,
                   textAlign: TextAlign.center,
@@ -364,7 +362,7 @@ class _BoardPreview extends StatelessWidget {
               ),
             if (layout.free && modules.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.only(top: LatteSpace.sm),
                 child: BoardCaption(translations.board.freeHint),
               ),
           ],
@@ -408,7 +406,7 @@ class _BoardSettings extends StatelessWidget {
           text: translations.board.settings,
           icon: FLucideIcons.slidersHorizontal,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: LatteSpace.lg),
         FTextFormField(
           focusNode: nameFocus,
           autovalidateMode: AutovalidateMode.onUserInteractionIfError,
@@ -419,7 +417,7 @@ class _BoardSettings extends StatelessWidget {
           ),
           label: Text(translations.board.name),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: LatteSpace.lg),
         Segmented<bool>(
           label: translations.board.placement,
           icons: const {false: FLucideIcons.grid2x2, true: FLucideIcons.move},
@@ -429,20 +427,20 @@ class _BoardSettings extends StatelessWidget {
           expand: true,
           onChanged: (free) => onChanged(layout.copyWith(free: free)),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: LatteSpace.lg),
         if (layout.free) ...[
           FCheckbox(
             label: Text(translations.board.snap),
             value: layout.snap,
             onChange: (snap) => onChanged(layout.copyWith(snap: snap)),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: LatteSpace.lg),
         ] else ...[
           Text(
             translations.board.columns,
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: LatteSpace.sm),
           Align(
             alignment: Alignment.centerLeft,
             child: Segmented<int>(
@@ -452,10 +450,10 @@ class _BoardSettings extends StatelessWidget {
               onChanged: (columns) => onChanged(layout.copyWith(columns: columns)),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: LatteSpace.lg),
         ],
         Text(translations.appearance.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
+        const SizedBox(height: LatteSpace.sm),
         FSelect<String>(
           label: Text(translations.board.background),
           items: {
@@ -466,7 +464,7 @@ class _BoardSettings extends StatelessWidget {
             onChange: (background) => onChanged(layout.copyWith(background: background)),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: LatteSpace.lg),
         if (layout.background != 'chalk' && layout.background != 'slate') ...[
           FSelect<BoxFit>(
             label: Text(translations.board.backgroundFit),
@@ -476,7 +474,7 @@ class _BoardSettings extends StatelessWidget {
               onChange: (fit) => onChanged(layout.copyWith(backgroundFit: fit)),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: LatteSpace.lg),
         ],
         FSlider(
           label: Text('${translations.board.cardOpacity} · ${layout.cardOpacity} %'),
@@ -486,7 +484,7 @@ class _BoardSettings extends StatelessWidget {
             onChange: (value) => onChanged(layout.copyWith(cardOpacity: (40 + value.max * 60).round())),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         FCheckbox(
           label: Text(translations.board.showModuleTitles),
           value: layout.showModuleTitles,
@@ -507,16 +505,16 @@ class _ModuleList extends StatelessWidget {
   });
 
   /// Modules in reading order.
-  final List<Json> modules;
+  final List<BoardModule> modules;
 
   /// Opens the settings of a new module of a type, or of an existing module.
-  final void Function(String type, [Json? module]) onConfigure;
+  final void Function(String type, [BoardModule? module]) onConfigure;
 
   /// Moves a module one place up.
-  final ValueChanged<Json> onMoveUp;
+  final ValueChanged<BoardModule> onMoveUp;
 
   /// Removes a module from the screen.
-  final ValueChanged<Json> onRemove;
+  final ValueChanged<BoardModule> onRemove;
 
   @override
   Widget build(BuildContext context) => PaperPanel(
@@ -527,22 +525,22 @@ class _ModuleList extends StatelessWidget {
           text: translations.board.modules,
           icon: FLucideIcons.layoutGrid,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: LatteSpace.lg),
         if (modules.isNotEmpty) ...[
           FTileGroup(
             children: [
               for (final m in modules)
                 FTile(
-                  onPress: moduleNames.containsKey(m['type']) ? () => onConfigure(m['type'] as String, m) : null,
+                  onPress: moduleNames.containsKey(m.type) ? () => onConfigure(m.type, m) : null,
                   prefix: Icon(
-                    moduleIcons[m['type']] ?? FLucideIcons.layoutGrid,
+                    moduleIcons[m.type] ?? FLucideIcons.layoutGrid,
                   ),
-                  title: Text(moduleNames[m['type']] ?? translations.board.module),
-                  subtitle: ['clock', 'analog'].contains(m['type'])
+                  title: Text(moduleNames[m.type] ?? translations.board.module),
+                  subtitle: ['clock', 'analog'].contains(m.type)
                       ? null
                       : Text(
-                          switch (m['type']) {
-                            'instruction' => m['text'] as String? ?? '',
+                          switch (m.type) {
+                            'instruction' => m.text,
                             'timer' => formatTimer(timerSeconds(m)),
                             _ => activityValue(m),
                           },
@@ -567,14 +565,14 @@ class _ModuleList extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: LatteSpace.lg),
         ],
         for (final MapEntry<String, List<String>> family in moduleFamilies.entries) ...[
           Text(
             family.key,
             style: TextStyle(fontSize: LatteTextSize.sm, fontWeight: FontWeight.w600, color: LattePalette.light.muted),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: LatteSpace.sm),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -590,34 +588,25 @@ class _ModuleList extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: LatteSpace.md),
         ],
       ],
     ),
   );
 }
 
-/// Opaque paper colours distinguish activities in the editor and in projection.
-Color _modulePaper(Object? type, int opacity) => (switch (type) {
-  'clock' || 'analog' => const Color(0xffe3eae2),
-  'timer' || 'stopwatch' => const Color(0xffefe3bf),
-  'countdown' => const Color(0xffe8efe0),
-  'steps' => const Color(0xfff4ece2),
-  'lesson' => const Color(0xfff6ede5),
-  'voice' => const Color(0xffe3eaf0),
-  'draw' || 'groups' => const Color(0xfff3e5d4),
-  _ => LattePalette.light.page,
-}).withValues(alpha: opacity / 100);
+/// Opaque paper colours distinguish activities in the editor and in projection, which keep the daytime palette.
+Color modulePaper(Object? type, int opacity) => moduleSurface(type, LattePalette.light).withValues(alpha: opacity / 100);
 
 /// Shares a single tick between editor clocks displaying seconds.
 final StreamProvider<int> _previewTick = StreamProvider.autoDispose<int>((ref) => Stream<int>.periodic(const Duration(seconds: 1), (tick) => tick));
 
 /// Displays the configured clock precision in the editor and in projection.
-String _clockTime(Json module) => DateFormat(module['showSeconds'] == true ? 'HH:mm:ss' : 'HH:mm', 'fr_FR').format(clock.now());
+String clockTime(BoardModule module) => DateFormat(module.showSeconds ? 'HH:mm:ss' : 'HH:mm', 'fr_FR').format(clock.now());
 
 class _ModuleChip extends ConsumerWidget {
   const _ModuleChip({required this.module, required this.placing, required this.cardOpacity, required this.showModuleTitles, required this.onPress});
-  final Json module;
+  final BoardModule module;
 
   /// Keeps the content clear of the placement handles in the corners.
   final bool placing;
@@ -628,18 +617,18 @@ class _ModuleChip extends ConsumerWidget {
   final VoidCallback onPress;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (['clock', 'analog'].contains(module['type'])) {
+    if (['clock', 'analog'].contains(module.type)) {
       ref.watch(_previewTick);
     }
-    final BoardLessonSelection? lesson = module['type'] == 'lesson' ? ref.watch(boardLessonProvider) : null;
+    final BoardLessonSelection? lesson = module.type == 'lesson' ? ref.watch(boardLessonProvider) : null;
     final Color label = LattePalette.light.muted;
     return FTappable(
       onPress: onPress,
-      semanticsLabel: moduleNames[module['type']],
+      semanticsLabel: moduleNames[module.type],
       child: Container(
-        padding: placing ? const EdgeInsets.symmetric(horizontal: 36, vertical: 6) : const EdgeInsets.all(6),
+        padding: placing ? const EdgeInsets.symmetric(horizontal: 36, vertical: LatteSpace.sm) : const EdgeInsets.all(LatteSpace.sm),
         decoration: BoxDecoration(
-          color: _modulePaper(module['type'], cardOpacity),
+          color: modulePaper(module.type, cardOpacity),
           borderRadius: BorderRadius.circular(LatteRadius.md),
         ),
         child: FittedBox(
@@ -653,29 +642,29 @@ class _ModuleChip extends ConsumerWidget {
                   Row(
                     children: [
                       Icon(
-                        moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
+                        moduleIcons[module.type] ?? FLucideIcons.layoutGrid,
                         size: 14,
                         color: label,
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: LatteSpace.xs),
                       Flexible(
                         child: Text(
-                          moduleNames[module['type']] ?? translations.board.module,
+                          moduleNames[module.type] ?? translations.board.module,
                           style: TextStyle(fontSize: LatteTextSize.xs, color: label),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: LatteSpace.xs),
                 ],
-                if (module['type'] == 'analog')
+                if (module.type == 'analog')
                   Center(
-                    child: BoardAnalogClock(now: clock.now(), seconds: module['showSeconds'] == true, diameter: 65),
+                    child: BoardAnalogClock(now: clock.now(), seconds: module.showSeconds, diameter: 65),
                   )
                 else
                   Text(
-                    (switch (module['type']) {
-                      'clock' => _clockTime(module),
+                    (switch (module.type) {
+                      'clock' => clockTime(module),
                       'timer' => formatTimer(timerSeconds(module)),
                       'stopwatch' => formatTimer(0),
                       'instruction' => module['text'] ?? '',
@@ -688,7 +677,7 @@ class _ModuleChip extends ConsumerWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: display.copyWith(
-                      fontSize: module['type'] == 'instruction' ? 16 : 26,
+                      fontSize: module.type == 'instruction' ? 16 : 26,
                       color: LattePalette.light.ink,
                     ),
                   ),
@@ -720,7 +709,7 @@ class _ModuleDialog extends StatefulWidget {
   /// Enables grid-specific placement controls.
   final bool grid;
   final String type;
-  final Json? current;
+  final BoardModule? current;
   final Animation<double> animation;
   @override
   State<_ModuleDialog> createState() => _ModuleDialogState();
@@ -732,9 +721,9 @@ class _ModuleDialogState extends State<_ModuleDialog> {
   );
 
   /// Grid choices are committed together with the module content.
-  late int span = (widget.current?['span'] as int? ?? 1).clamp(1, widget.columns);
+  late int span = (widget.current?.span ?? 1).clamp(1, widget.columns);
   late String voice = widget.current?['voice'] as String? ?? 'silent';
-  late bool newRow = widget.current?['newRow'] == true;
+  late bool newRow = widget.current?.newRow == true;
 
   /// Whether this clock includes seconds in its time display.
   late bool showSeconds = widget.current?['showSeconds'] == true;
@@ -776,28 +765,31 @@ class _ModuleDialogState extends State<_ModuleDialog> {
       return;
     }
     final String text = field.text.trim();
-    Navigator.pop(context, <String, dynamic>{
-      ...?widget.current,
-      'id': widget.current?['id'] ?? const Uuid().v4(),
-      'type': widget.type,
-      if (widget.grid && widget.columns > 1) 'span': span,
-      if (widget.grid) 'newRow': newRow,
-      if (widget.type == 'voice') 'voice': voice,
-      if (widget.type == 'draw') 'drawn': drawRound(field.text, (widget.current?['drawn'] as List? ?? []).cast<String>()).selected,
-      if (['instruction', 'draw', 'steps', 'groups', 'countdown', 'qr'].contains(widget.type)) 'text': text,
-      if (widget.type == 'clock' || widget.type == 'analog') 'showSeconds': showSeconds,
-      if (widget.type == 'timer') ...{'minutes': minutes, 'seconds': seconds},
-      if (widget.type == 'countdown') 'date': formatDay(day),
-      if (widget.type == 'qr') 'url': url.text.trim(),
-      if (widget.type == 'groups') ...{'groupBy': groupBy, 'groupValue': groupValue},
-    });
+    Navigator.pop(
+      context,
+      BoardModule({
+        ...?widget.current,
+        'id': widget.current?.id ?? const Uuid().v4(),
+        'type': widget.type,
+        if (widget.grid && widget.columns > 1) 'span': span,
+        if (widget.grid) 'newRow': newRow,
+        if (widget.type == 'voice') 'voice': voice,
+        if (widget.type == 'draw') 'drawn': drawRound(field.text, (widget.current?['drawn'] as List? ?? []).cast<String>()).selected,
+        if (['instruction', 'draw', 'steps', 'groups', 'countdown', 'qr'].contains(widget.type)) 'text': text,
+        if (widget.type == 'clock' || widget.type == 'analog') 'showSeconds': showSeconds,
+        if (widget.type == 'timer') ...{'minutes': minutes, 'seconds': seconds},
+        if (widget.type == 'countdown') 'date': formatDay(day),
+        if (widget.type == 'qr') 'url': url.text.trim(),
+        if (widget.type == 'groups') ...{'groupBy': groupBy, 'groupValue': groupValue},
+      }),
+    );
   }
 
   @override
   Widget build(BuildContext context) => FDialog(
     animation: widget.animation,
     builder: (context, style) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+      padding: const EdgeInsets.fromLTRB(LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xl),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -956,333 +948,4 @@ class _ModuleDialogState extends State<_ModuleDialog> {
       ),
     ),
   );
-}
-
-class _Projection extends StatefulWidget {
-  const _Projection({required this.title, required this.modules, required this.layout, required this.origin});
-
-  /// Name of the projected screen.
-  final String title;
-
-  /// Modules in reading order.
-  final List<Json> modules;
-
-  /// Appearance and arrangement of the screen.
-  final BoardLayout layout;
-
-  /// Origin of the synchronization server, used to load daily images.
-  final String origin;
-  @override
-  State<_Projection> createState() => _ProjectionState();
-}
-
-class _ProjectionState extends State<_Projection> {
-  /// Redraws the clock and running timers every second.
-  late final Timer ticker;
-  final running = <String, DateTime>{};
-  final remaining = <String, int>{};
-
-  /// Start of running stopwatches, shifted back by the time already measured.
-  final watchSince = <String, DateTime>{};
-
-  /// Time measured by paused stopwatches.
-  final watchElapsed = <String, Duration>{};
-  @override
-  void initState() {
-    super.initState();
-    ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) {
-        setState(() {});
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    ticker.cancel();
-    super.dispose();
-  }
-
-  int seconds(Json m) {
-    if (m['type'] == 'stopwatch') {
-      final DateTime? since = watchSince[m['id']];
-      return (since == null ? (watchElapsed[m['id']] ?? Duration.zero) : clock.now().difference(since)).inSeconds;
-    }
-    final DateTime? end = running[m['id']];
-    if (end == null) {
-      return remaining[m['id']] ?? timerSeconds(m);
-    }
-    final Duration left = end.difference(clock.now());
-    return left.isNegative ? 0 : (left.inMilliseconds / 1000).ceil();
-  }
-
-  @override
-  Widget build(BuildContext context) => FScaffold(
-    childPad: false,
-    scaffoldStyle: const .delta(backgroundColor: boardGreen),
-    header: FHeader.nested(
-      title: Text(widget.title, style: TextStyle(color: LattePalette.light.page)),
-      style: .delta(
-        titleTextStyle: .delta(color: LattePalette.light.page),
-        actionStyle: .delta(
-          iconStyle: .delta([.all(.delta(color: LattePalette.light.page))]),
-        ),
-      ),
-      prefixes: [
-        FHeaderAction.back(
-          semanticsLabel: translations.common.back,
-          onPress: () => Navigator.maybePop(context),
-        ),
-      ],
-    ),
-    child: BoardBackground(
-      source: widget.layout.background,
-      fit: widget.layout.backgroundFit,
-      origin: widget.origin,
-      child: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final Widget canvas = BoardCanvas(
-              columns: widget.layout.columns,
-              modules: widget.modules,
-              free: widget.layout.free,
-              builder: (module) => _ProjectedModule(
-                cardOpacity: widget.layout.cardOpacity,
-                showModuleTitles: widget.layout.showModuleTitles,
-                module: module,
-                seconds: seconds(module),
-                running: (running[module['id']]?.isAfter(clock.now()) ?? false) || watchSince.containsKey(module['id']),
-                onToggle: () => toggle(module),
-                onAdjust: (delta) => adjust(module, delta),
-                onReset: () => reset(module),
-                onChange: (patch) => setState(() => module.addAll(patch)),
-              ),
-            );
-            return widget.layout.free
-                ? Padding(
-                    padding: const EdgeInsets.all(14),
-                    // Same proportions as the editor, with bands on other screens.
-                    child: Center(
-                      child: AspectRatio(aspectRatio: 16 / 9, child: canvas),
-                    ),
-                  )
-                : ScrollConfiguration(
-                    behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-                    child: SingleChildScrollView(padding: const EdgeInsets.all(14), child: canvas),
-                  );
-          },
-        ),
-      ),
-    ),
-  );
-
-  /// Starts or pauses the timer of module [m].
-  void toggle(Json m) => setState(() {
-    final String id = m['id'] as String;
-    if (m['type'] == 'stopwatch') {
-      if (watchSince.remove(id) case final DateTime since) {
-        watchElapsed[id] = clock.now().difference(since);
-      } else {
-        watchSince[id] = clock.now().subtract(watchElapsed[id] ?? Duration.zero);
-      }
-      return;
-    }
-    if (running.containsKey(id)) {
-      remaining[id] = seconds(m);
-      running.remove(id);
-    } else {
-      running[id] = clock.now().add(Duration(seconds: seconds(m)));
-    }
-  });
-
-  /// Shifts the live deadline or paused balance, stopping cleanly at zero.
-  void adjust(Json module, int delta) => setState(() {
-    final String id = module['id'] as String;
-    final DateTime? end = running[id];
-    final DateTime now = clock.now();
-    if (end != null && end.isAfter(now)) {
-      final DateTime adjusted = end.add(Duration(seconds: delta));
-      if (adjusted.isAfter(now)) {
-        running[id] = adjusted;
-        return;
-      }
-    }
-    final int balance = seconds(module) + delta;
-    remaining[id] = balance > 0 ? balance : 0;
-    running.remove(id);
-  });
-
-  /// Puts the timer of module [m] back to its full duration.
-  void reset(Json m) => setState(() {
-    running.remove(m['id']);
-    remaining.remove(m['id']);
-    watchSince.remove(m['id']);
-    watchElapsed.remove(m['id']);
-  });
-}
-
-/// One projected module with a tinted surface shared with the editor.
-class _ProjectedModule extends ConsumerWidget {
-  /// Creates the card of [module].
-  const _ProjectedModule({
-    required this.module,
-    required this.seconds,
-    required this.cardOpacity,
-    required this.showModuleTitles,
-    required this.running,
-    required this.onToggle,
-    required this.onAdjust,
-    required this.onReset,
-    required this.onChange,
-  });
-
-  /// Module settings.
-  final Json module;
-
-  /// Seconds left on a timer, or measured by a stopwatch.
-  final int seconds;
-
-  /// Percentage of the card surface that covers the background.
-  final int cardOpacity;
-
-  /// Includes the visual heading above each module.
-  final bool showModuleTitles;
-
-  /// Whether the timer is running.
-  final bool running;
-
-  /// Starts or pauses the timer.
-  final VoidCallback onToggle;
-
-  /// Adds or removes time from this run independently of the configured duration.
-  final ValueChanged<int> onAdjust;
-
-  /// Puts the timer back to its full duration.
-  final VoidCallback onReset;
-
-  /// Updates the active voice level or draw round.
-  final ValueChanged<Json> onChange;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final BoardLessonSelection? lesson = module['type'] == 'lesson' ? ref.watch(boardLessonProvider) : null;
-    final bool timer = module['type'] == 'timer' || module['type'] == 'stopwatch';
-    final Color text = LattePalette.light.ink;
-    final Widget card = Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: _modulePaper(module['type'], cardOpacity),
-        borderRadius: BorderRadius.circular(LatteRadius.lg),
-        border: Border.all(color: const Color(0x22ffffff)),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) => FittedBox(
-          fit: BoxFit.scaleDown,
-          child: SizedBox(
-            width: box.maxWidth.clamp(220.0, double.infinity),
-            child: Column(
-              children: [
-                if (showModuleTitles) ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        moduleIcons[module['type']] ?? FLucideIcons.layoutGrid,
-                        size: 16,
-                        color: chalkAccent,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          moduleNames[module['type']] ?? translations.board.module,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: LattePalette.light.muted),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                if (module['type'] == 'clock') ...[
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      _clockTime(module),
-                      style: display.copyWith(fontSize: 56, color: text, fontFeatures: const [FontFeature.tabularFigures()]),
-                    ),
-                  ),
-                  Text(
-                    DateFormat('EEEE d MMMM', 'fr_FR').format(clock.now()),
-                    style: TextStyle(color: text),
-                  ),
-                ],
-                if (module['type'] == 'analog')
-                  BoardAnalogClock(now: clock.now(), seconds: module['showSeconds'] == true, diameter: math.min(box.maxWidth, box.hasBoundedHeight ? box.maxHeight * .74 : 180)),
-                if (['voice', 'draw', 'steps', 'groups'].contains(module['type'])) BoardActivity(module: module, onChange: onChange),
-                if (module['type'] == 'countdown') BoardCountdown(module: module, now: clock.now()),
-                if (module['type'] == 'lesson') BoardLesson(lesson: lesson),
-                if (module['type'] == 'qr') BoardQr(module: module),
-                if (module['type'] == 'instruction')
-                  Text(
-                    (module['text'] ?? '') as String,
-                    textAlign: TextAlign.center,
-                    style: display.copyWith(fontSize: 28, color: text),
-                  ),
-                if (timer)
-                  _TimerConsole(
-                    horizontal: box.maxWidth >= 280 || (box.hasBoundedHeight && box.maxWidth >= 150 && box.maxWidth >= box.maxHeight * 1.8),
-                    display: module['type'] == 'timer' ? BoardTimerDial(seconds: seconds, onAdjust: onAdjust) : Text(formatTimer(seconds), style: display.copyWith(fontSize: 56, color: text)),
-                    actions: Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
-                      children: [
-                        FButton(
-                          size: FButtonSizeVariant.sm,
-                          mainAxisSize: MainAxisSize.min,
-                          onPress: seconds == 0 && module['type'] == 'timer' ? null : onToggle,
-                          prefix: Icon(running ? FLucideIcons.pause : FLucideIcons.play),
-                          child: Text(running ? translations.board.pause : translations.board.start),
-                        ),
-                        IconAction(icon: FLucideIcons.rotateCcw, label: translations.common.reset, onPress: onReset),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    return showModuleTitles
-        ? card
-        : Semantics(
-            container: true,
-            explicitChildNodes: true,
-            label: moduleNames[module['type']] ?? translations.board.module,
-            child: card,
-          );
-  }
-}
-
-/// Reflows playback controls beside the digits in a wide or shallow card.
-class _TimerConsole extends StatelessWidget {
-  const _TimerConsole({required this.horizontal, required this.display, required this.actions});
-  final bool horizontal;
-  final Widget display;
-  final Widget actions;
-
-  @override
-  Widget build(BuildContext context) => horizontal
-      ? Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 12,
-          children: [
-            Flexible(
-              child: FittedBox(fit: BoxFit.scaleDown, child: display),
-            ),
-            Flexible(child: actions),
-          ],
-        )
-      : Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [display, actions]);
 }

@@ -19,7 +19,7 @@ Future<LessonClipboardAction?> showLessonClipboard(BuildContext context, Entry e
     child: SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(LatteSpace.lg),
         child: ValueListenableBuilder<EventContent?>(
           valueListenable: clipboard,
           builder: (context, copy, _) {
@@ -29,7 +29,7 @@ Future<LessonClipboardAction?> showLessonClipboard(BuildContext context, Entry e
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text([entry.title, if (entry.data['group'] case final String group when group.isNotEmpty) group].join(' · '), style: display.copyWith(fontSize: LatteTextSize.title)),
-                const SizedBox(height: 12),
+                const SizedBox(height: LatteSpace.md),
                 FTileGroup(
                   children: [
                     FTile(prefix: const Icon(FLucideIcons.clipboardCopy), title: Text(translations.editor.copyAction), onPress: () => Navigator.pop(context, LessonClipboardAction.copy)),

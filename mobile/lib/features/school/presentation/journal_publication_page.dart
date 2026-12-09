@@ -204,7 +204,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
             [entry.title, entry.data['group']].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
             style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: LatteSpace.md),
         ],
         if (working) ...[
           Text(
@@ -217,7 +217,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
             },
             style: TextStyle(color: context.palette.muted),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: LatteSpace.md),
           const FProgress(),
         ] else if (result != null) ...[
           if (readOnly)
@@ -226,7 +226,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
             Text(translations.school.journalMissing)
           else if (connectPortal is String) ...[
             Text(translations.school.linkToPublish),
-            const SizedBox(height: 8),
+            const SizedBox(height: LatteSpace.sm),
             FButton(
               variant: FButtonVariant.outline,
               onPress: () => reconnect(connectPortal),
@@ -235,7 +235,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
             ),
           ],
           if (!missing && fields.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: LatteSpace.md),
             PaperPanel(
               child: Column(
                 spacing: 12,
@@ -246,22 +246,22 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
             ),
           ],
           if (result.types.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: LatteSpace.md),
             Text(translations.school.typesChanged(types: result.types.join(', '))),
           ],
           for (final name in result.unknownTypes) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: LatteSpace.md),
             Text(translations.school.unknownType(type: name)),
           ],
           if (reply['publication'] case final String publication when result.published.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: LatteSpace.md),
             Text(
               translations.school.publicationDate(publication: publication),
               style: TextStyle(color: context.palette.muted),
             ),
           ],
           if (conflicting.isNotEmpty) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: LatteSpace.lg),
             _ConflictChoice(
               fields: conflicting,
               conflict: conflict,
@@ -271,7 +271,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
           ],
         ],
         if (!working && (notice.isNotEmpty || reconnectPortal != null)) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: LatteSpace.lg),
           ServicePanel(
             title: translations.school.publicationInterrupted,
             icon: FLucideIcons.bookOpen,
@@ -283,11 +283,11 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
           ),
         ] else if (!working) ...[
           if (summary.isNotEmpty) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: LatteSpace.lg),
             NotebookAlert(summary, icon: FLucideIcons.check),
           ],
           if (result?.declined == true || result?.unknownTypes.isNotEmpty == true) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: LatteSpace.md),
             FButton(
               variant: .ghost,
               onPress: publish,
@@ -407,7 +407,7 @@ class _ConflictChoice extends StatelessWidget {
           ])
             VersionPanel(
               title: "$name · ${field == 'content' ? translations.common.lessonContent : translations.common.homework}",
-              padding: const .all(10),
+              padding: const .all(LatteSpace.md),
               children: [
                 Text(switch (version?[field]) {
                   final String text when text.isNotEmpty => text,

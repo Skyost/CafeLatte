@@ -80,12 +80,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               autofocus: true,
               hint: translations.search.placeholder,
               prefixBuilder: (context, style, variants) => Padding(
-                padding: const EdgeInsetsDirectional.only(start: 12),
+                padding: const EdgeInsetsDirectional.only(start: LatteSpace.md),
                 child: Icon(FLucideIcons.search, size: 18, color: context.palette.muted),
               ),
               textInputAction: TextInputAction.search,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: LatteSpace.lg),
             if (results.isNotEmpty)
               FTileGroup(
                 children: [
@@ -114,7 +114,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               SearchResultMessage(translations.search.noResult(text: text))
             else
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: LatteSpace.xs),
                 child: Text(
                   translations.search.hint,
                   style: TextStyle(color: context.palette.muted),

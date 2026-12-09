@@ -28,7 +28,7 @@ class LatteSheet extends StatelessWidget {
     child: SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: LatteSpace.xl, vertical: LatteSpace.md),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -38,7 +38,7 @@ class LatteSheet extends StatelessWidget {
               icon: icon,
               trailing: IconAction(icon: FLucideIcons.x, label: translations.common.done, onPress: () => Navigator.pop(context)),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: LatteSpace.sm),
             ...children,
           ],
         ),

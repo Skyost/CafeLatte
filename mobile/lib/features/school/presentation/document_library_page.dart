@@ -162,7 +162,7 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
         title: widget.links ? translations.common.addLink : translations.editor.attachFile,
         footer: multiple
             ? Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                padding: const EdgeInsets.fromLTRB(LatteSpace.lg, LatteSpace.sm, LatteSpace.lg, LatteSpace.md),
                 child: FButton(
                   prefix: const Icon(FLucideIcons.paperclip),
                   onPress: chosen.isEmpty || !result.hasData
@@ -227,7 +227,7 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
               },
               control: FSelectControl.managed(initial: limit, onChange: (v) => setState(() => limit = v ?? 20)),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: LatteSpace.sm),
           ],
           if (result.connectionState == ConnectionState.waiting)
             const FProgress()
@@ -242,7 +242,7 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
             SearchResultMessage(translations.editor.libraryEmpty)
           else ...[
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: LatteSpace.sm),
               child: Text(
                 translations.editor.libraryCount(shown: visible.length, total: found.length),
                 style: TextStyle(color: context.palette.muted),
@@ -331,9 +331,9 @@ class _LibraryResourcePageState extends State<_LibraryResourcePage> {
       title: translations.editor.libraryManage,
       children: [
         CardTitle(text: original, icon: widget.file['url'] == null ? FLucideIcons.fileText : FLucideIcons.link),
-        const SizedBox(height: 8),
+        const SizedBox(height: LatteSpace.sm),
         Text(translations.editor.libraryRenameImpact, style: TextStyle(color: context.palette.muted)),
-        const SizedBox(height: 18),
+        const SizedBox(height: LatteSpace.xl),
         FTextField(
           label: Text(translations.editor.libraryName),
           enabled: !busy,
@@ -342,20 +342,25 @@ class _LibraryResourcePageState extends State<_LibraryResourcePage> {
             initial: TextEditingValue(text: original.substring(0, original.length - extension.length)),
             onChange: (v) => setState(() => name = v.text),
           ),
-          suffixBuilder: extension.isEmpty ? null : (_, _, _) => Padding(padding: const EdgeInsets.only(right: 12), child: Text(extension)),
+          suffixBuilder: extension.isEmpty
+              ? null
+              : (_, _, _) => Padding(
+                  padding: const EdgeInsets.only(right: LatteSpace.md),
+                  child: Text(extension),
+                ),
         ),
         if (error != null)
           Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: LatteSpace.md),
             child: NotebookAlert(error!, icon: FLucideIcons.info),
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: LatteSpace.lg),
         FButton(
           prefix: const Icon(FLucideIcons.pencil),
           onPress: busy || name.trim().isEmpty || name.trim() + extension == original ? null : () => apply(delete: false),
           child: Text(translations.editor.libraryRename),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         FButton(
           variant: .ghost,
           prefix: Icon(FLucideIcons.trash2, color: context.palette.danger),

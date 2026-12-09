@@ -1,3 +1,4 @@
+import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
@@ -47,7 +48,7 @@ class _SessionLinksState extends ConsumerState<CourseSessionLinks> {
       title: translations.courses.sessionLinks,
       children: [
         Text(translations.courses.linkHint),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         FTextField(
           label: Text(translations.courses.searchLessons),
           control: FTextFieldControl.managed(
@@ -57,7 +58,7 @@ class _SessionLinksState extends ConsumerState<CourseSessionLinks> {
             }),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         if (choices.isEmpty) SearchResultMessage(translations.courses.emptyLessons),
         if (choices.isNotEmpty)
           FTileGroup(

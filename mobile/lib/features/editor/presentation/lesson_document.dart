@@ -8,6 +8,7 @@ import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
+import 'package:cafe_latte/features/notebook/data/lesson_parts.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/school/data/document_library.dart';
@@ -79,7 +80,7 @@ class LessonBodyEditor extends StatelessWidget {
                 listenable: controller,
                 builder: (context, _) => SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.all(4),
+                  padding: const EdgeInsets.all(LatteSpace.xs),
                   child: Row(
                     children: [
                       for (final (icon, name, attr) in formats)
@@ -111,7 +112,7 @@ class LessonBodyEditor extends StatelessWidget {
             child: q.QuillEditor.basic(
               controller: controller,
               config: q.QuillEditorConfig(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(LatteSpace.md),
                 minHeight: 120,
                 scrollable: false,
                 enableInteractiveSelection: true,
@@ -146,7 +147,7 @@ class LessonFiles extends StatefulWidget {
   final LibraryAccess? loadLibrary;
 
   /// Attachments, edited in place.
-  final List<Json> rows;
+  final List<LessonFile> rows;
 
   /// Entry the attachments belong to, used to open PRONOTE documents.
   final String? itemId;
@@ -198,7 +199,7 @@ class _LessonFilesState extends State<LessonFiles> {
     }
     final LibraryAccess? load = widget.loadLibrary;
     if (load != null) {
-      final List<Json>? selection = await Navigator.push<List<Json>>(
+      final List<LessonFile>? selection = await Navigator.push<List<LessonFile>>(
         context,
         MaterialPageRoute(
           builder: (_) => DocumentLibraryPage(links: links, load: load, selected: widget.rows),
@@ -213,7 +214,7 @@ class _LessonFilesState extends State<LessonFiles> {
       }
     }
     if (links) {
-      setState(() => widget.rows.add({'label': '', 'url': ''}));
+      setState(() => widget.rows.add(LessonFile({'label': '', 'url': ''})));
     } else {
       await pick();
     }
@@ -229,7 +230,7 @@ class _LessonFilesState extends State<LessonFiles> {
     if (i == null && widget.rows.length + files.length > 100) {
       throw FormatException(translations.editor.tooManyDocuments);
     }
-    final List<Json> selected = [];
+    final List<LessonFile> selected = [];
     for (final PlatformFile file in files) {
       if ((await file.length() ?? 0) > 8 * 1024 * 1024) {
         throw FormatException(translations.editor.fileTooLarge);
@@ -246,7 +247,7 @@ class _LessonFilesState extends State<LessonFiles> {
       }
       final String id = sha256.convert(bytes).toString();
       w.store.cacheFile(session.scope, id, bytes);
-      selected.add({'label': file.name, 'fileId': id});
+      selected.add(LessonFile({'label': file.name, 'fileId': id}));
     }
     if (i == null) {
       widget.rows.addAll(selected);
@@ -265,16 +266,16 @@ class _LessonFilesState extends State<LessonFiles> {
     }
   }
 
-  Future<void> open(Json row) async {
+  Future<void> open(LessonFile row) async {
     final Workspace w = widget.workspace;
     final Session session = w.session!;
     reconnectPortal = null;
-    if (row['url'] != null) {
-      return openLink(row['url'] as String);
+    if (row.url != null) {
+      return openLink(row.url!);
     }
     Uint8List? bytes;
-    String name = row['label'] as String;
-    if (row['providerName'] != null) {
+    String name = row.label;
+    if (row.providerName != null) {
       if (session.local || widget.itemId == null) {
         throw FormatException(
           translations.editor.openInTeacherSpace,
@@ -291,8 +292,8 @@ class _LessonFilesState extends State<LessonFiles> {
           body: {
             'action': 'resource',
             'itemId': widget.itemId,
-            'name': row['providerName'],
-            'libraryId': ?row['libraryId'],
+            'name': row.providerName,
+            'libraryId': ?row.libraryId,
           },
         ),
       );
@@ -308,7 +309,7 @@ class _LessonFilesState extends State<LessonFiles> {
       bytes = base64Decode(result['bytes'] as String);
       name = (result['name'] ?? name) as String;
     } else {
-      final String id = row['fileId'] as String;
+      final String id = row.fileId!;
       bytes = w.store.fileBytes(session.scope, id);
       if (bytes == null && !session.local) {
         final Json result = await runWithProgress(
@@ -338,14 +339,14 @@ class _LessonFilesState extends State<LessonFiles> {
   }
 
   /// Opens [row] unless a transfer runs or its link is empty.
-  Future<void> Function()? openAction(Json row) => busy || row['url'] == '' ? null : () => run(() => open(row));
+  Future<void> Function()? openAction(LessonFile row) => busy || row.url == '' ? null : () => run(() => open(row));
 
   /// Replaces the document of [row] by an empty link.
-  void useLink(Json row) => setState(
-    () => widget.rows[widget.rows.indexOf(row)] = {
-      'label': row['label'],
+  void useLink(LessonFile row) => setState(
+    () => widget.rows[widget.rows.indexOf(row)] = LessonFile({
+      'label': row.label,
       'url': '',
-    },
+    }),
   );
 
   @override
@@ -355,7 +356,7 @@ class _LessonFilesState extends State<LessonFiles> {
       SectionLabel(text: widget.heading ?? translations.editor.documents),
       if (reconnectPortal case final String school) ...[
         NotebookAlert(translations.editor.pronoteReconnectDocument, title: translations.common.pronoteReconnect, icon: FLucideIcons.triangleAlert),
-        const SizedBox(height: 8),
+        const SizedBox(height: LatteSpace.sm),
         FButton(
           variant: FButtonVariant.outline,
           onPress: busy
@@ -377,7 +378,7 @@ class _LessonFilesState extends State<LessonFiles> {
           prefix: const Icon(FLucideIcons.rotateCw),
           child: Text(translations.common.renewConnection),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: LatteSpace.md),
       ],
       if (widget.readOnly && widget.rows.isNotEmpty)
         FTileGroup(
@@ -424,17 +425,17 @@ class _LessonFilesState extends State<LessonFiles> {
 }
 
 /// How a document is described: a PRONOTE document, a file or a link.
-String _documentKind(Json row) => row['providerName'] != null
+String _documentKind(LessonFile row) => row.providerName != null
     ? translations.editor.pronoteDocument
-    : row['fileId'] != null
+    : row.fileId != null
     ? translations.editor.file
     : translations.editor.link;
 
 /// Icon of a document: a link or a file.
-IconData _documentIcon(Json row) => row['url'] != null ? FLucideIcons.link2 : FLucideIcons.fileText;
+IconData _documentIcon(LessonFile row) => row.url != null ? FLucideIcons.link2 : FLucideIcons.fileText;
 
 /// Icon of the action that opens a document: a download or an external link.
-IconData _openIcon(Json row) => row['fileId'] != null ? FLucideIcons.download : FLucideIcons.externalLink;
+IconData _openIcon(LessonFile row) => row.fileId != null ? FLucideIcons.download : FLucideIcons.externalLink;
 
 /// A document of a lesson whose journal can only be read.
 class _ReadOnlyDocument extends StatelessWidget with FTileMixin {
@@ -442,7 +443,7 @@ class _ReadOnlyDocument extends StatelessWidget with FTileMixin {
   const _ReadOnlyDocument({required this.row, required this.onOpen});
 
   /// Document or link.
-  final Json row;
+  final LessonFile row;
 
   /// Opens the document, or null while it cannot be opened.
   final Future<void> Function()? onOpen;
@@ -451,7 +452,7 @@ class _ReadOnlyDocument extends StatelessWidget with FTileMixin {
   Widget build(BuildContext context) => FTile(
     onPress: onOpen,
     prefix: Icon(_documentIcon(row)),
-    title: Text(row['label'] as String),
+    title: Text(row.label),
     subtitle: Text(_documentKind(row)),
     suffix: Icon(_openIcon(row)),
   );
@@ -472,7 +473,7 @@ class _EditableDocument extends StatelessWidget {
   });
 
   /// Document or link, edited in place.
-  final Json row;
+  final LessonFile row;
 
   /// Whether a file transfer is running.
   final bool busy;
@@ -494,15 +495,15 @@ class _EditableDocument extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String openLabel = row['providerName'] != null
+    final String openLabel = row.providerName != null
         ? translations.editor.viewInPronote
-        : row['fileId'] != null
+        : row.fileId != null
         ? translations.editor.download
         : translations.editor.openLink;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: LatteSpace.md),
       child: PaperPanel(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(LatteSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
@@ -510,7 +511,7 @@ class _EditableDocument extends StatelessWidget {
             Row(
               children: [
                 Icon(_documentIcon(row), size: 18, color: context.palette.roast),
-                const SizedBox(width: 8),
+                const SizedBox(width: LatteSpace.sm),
                 Expanded(
                   child: Text(
                     _documentKind(row),
@@ -531,23 +532,23 @@ class _EditableDocument extends StatelessWidget {
             ),
             FTextField(
               control: FTextFieldControl.managed(
-                initial: TextEditingValue(text: (row['label'] ?? '') as String),
-                onChange: (v) => row['label'] = v.text,
+                initial: TextEditingValue(text: row.label),
+                onChange: (v) => row.label = v.text,
               ),
-              readOnly: row['libraryId'] != null,
+              readOnly: row.libraryId != null,
               label: Text(translations.editor.documentName),
               maxLength: 500,
             ),
             if (row.containsKey('url'))
               FTextField(
                 control: FTextFieldControl.managed(
-                  initial: TextEditingValue(text: (row['url'] ?? '') as String),
+                  initial: TextEditingValue(text: row.url ?? ''),
                   onChange: (v) {
-                    row['url'] = v.text.trim();
+                    row.url = v.text.trim();
                     onUrlChanged();
                   },
                 ),
-                readOnly: row['libraryId'] != null,
+                readOnly: row.libraryId != null,
                 label: Text(translations.editor.linkAddress),
                 hint: 'https://…',
                 keyboardType: TextInputType.url,
@@ -565,7 +566,7 @@ class _EditableDocument extends StatelessWidget {
                   prefix: const Icon(FLucideIcons.paperclip),
                   child: Text(translations.editor.replaceWithFile),
                 ),
-                if (row['url'] == null)
+                if (row.url == null)
                   FButton(
                     variant: FButtonVariant.outline,
                     size: FButtonSizeVariant.sm,

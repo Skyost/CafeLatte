@@ -488,7 +488,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
             if (!local) (icon: FLucideIcons.refreshCw, label: translations.home.sync, onPress: w.syncing ? null : () => w.sync(refreshCourses: true)),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         _WeekStrip(
           day: day,
           monday: monday,
@@ -501,7 +501,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           onShift: (offset) => setState(() => selectedDay = shift(day, offset)),
           onPick: () => pickDay(day),
         ),
-        if (!showWeek || selectedDay != null) const SizedBox(height: 16),
+        if (!showWeek || selectedDay != null) const SizedBox(height: LatteSpace.lg),
         if (showWeek && selectedDay != null)
           Align(
             alignment: AlignmentDirectional.centerEnd,
@@ -514,7 +514,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
             onToday: selectedDay == null ? null : () => setState(() => selectedDay = null),
           ),
         if (!showWeek && dayHoliday.label.isNotEmpty) AgendaHolidayBadge(holiday: dayHoliday),
-        const SizedBox(height: 10),
+        const SizedBox(height: LatteSpace.md),
       ],
       if (showWeek) ...[
         WeekAgenda(
@@ -529,13 +529,13 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
             ref.read(weeklyAgendaProvider.notifier).choose(weekly: false);
           }),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         NavigationTile(
           icon: FLucideIcons.clipboardCheck,
           title: translations.editor.toPrepare,
           onPress: prepareWeek,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         FCheckbox(
           label: Text(translations.agenda.hideEmptyWeekends),
           value: hideEmptyWeekends,

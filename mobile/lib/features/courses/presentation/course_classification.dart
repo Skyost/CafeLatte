@@ -1,4 +1,5 @@
 import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/form_validation.dart';
@@ -116,7 +117,7 @@ class _ClassificationState extends ConsumerState<CourseClassification> {
           value: tab,
           onChanged: (v) => setState(() => tab = v),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: LatteSpace.lg),
         if (tab == 2) ...[
           if (classes.isEmpty) Text(translations.courses.emptyClasses),
           for (final pair in classes.entries)
@@ -128,7 +129,7 @@ class _ClassificationState extends ConsumerState<CourseClassification> {
                 final String id = notebookSourceId('course-class:${pair.key}');
                 final Entry? old = w.store.get(w.session!.scope, id);
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: LatteSpace.md),
                   child: CourseSelect(
                     label: [title, if (school.isNotEmpty) Uri.tryParse(school)?.host ?? school].join(' · '),
                     empty: translations.courses.unclassified,
@@ -154,7 +155,7 @@ class _ClassificationState extends ConsumerState<CourseClassification> {
         ] else ...[
           if (tab == 1) ...[
             CourseSelect(label: translations.courses.level, empty: translations.courses.unclassified, rows: levels, value: level, onChanged: (v) => setState(() => selected = v)),
-            const SizedBox(height: 12),
+            const SizedBox(height: LatteSpace.md),
           ],
           if (names.isNotEmpty)
             FTileGroup(
@@ -168,7 +169,7 @@ class _ClassificationState extends ConsumerState<CourseClassification> {
                   ),
               ],
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: LatteSpace.md),
           FButton(
             variant: FButtonVariant.outline,
             onPress: tab == 0 || level.isNotEmpty ? () => rename(w, level) : null,

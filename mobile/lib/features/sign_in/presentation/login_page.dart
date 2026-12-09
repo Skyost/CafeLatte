@@ -140,7 +140,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     child: SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(6, 12, 6, 24),
+        padding: const EdgeInsets.fromLTRB(LatteSpace.sm, LatteSpace.md, LatteSpace.sm, LatteSpace.xxl),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
@@ -151,7 +151,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   text: sent ? translations.signIn.checkEmails : translations.signIn.openMyNotebook,
                   subtitle: sent ? translations.signIn.codeSent(text: email.text.trim()) : translations.signIn.codeHint,
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: LatteSpace.sm),
                 if (sent)
                   FTextField(
                     control: FTextFieldControl.managed(controller: code),
@@ -171,10 +171,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     onSubmit: (_) => submit(),
                   ),
                 if (error != null) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: LatteSpace.lg),
                   ErrorNotice(error!),
                 ],
-                const SizedBox(height: 18),
+                const SizedBox(height: LatteSpace.xl),
                 FButton(
                   onPress: waiting ? null : submit,
                   prefix: waiting ? const FCircularProgress(size: FCircularProgressSizeVariant.sm) : null,
@@ -188,7 +188,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                 ),
                 if (sent) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: LatteSpace.sm),
                   FButton(
                     variant: FButtonVariant.outline,
                     onPress: waiting
@@ -203,7 +203,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ] else ...[
                   const SizedBox(height: 36),
                   if (!widget.reconnect) _AdvancedSettings(enabled: !waiting),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: LatteSpace.xl),
                   _PrivacyFooter(onOpen: waiting ? null : openPrivacy),
                 ],
               ],

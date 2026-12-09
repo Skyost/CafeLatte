@@ -1,3 +1,4 @@
+import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/navigation_tile.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
@@ -88,9 +89,9 @@ class _InstancePageState extends ConsumerState<_InstancePage> {
               textInputAction: TextInputAction.done,
               onSubmit: (_) => save(),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: LatteSpace.xl),
             FButton(onPress: save, prefix: const Icon(FLucideIcons.check), child: Text(translations.common.save)),
-            const SizedBox(height: 6),
+            const SizedBox(height: LatteSpace.sm),
             FButton(
               variant: FButtonVariant.ghost,
               onPress: () => setState(() {

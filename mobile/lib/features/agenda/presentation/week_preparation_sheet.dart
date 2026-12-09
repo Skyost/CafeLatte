@@ -98,7 +98,7 @@ class _PreparationSheetState extends ConsumerState<_PreparationSheet> {
             _showDone = false;
           }),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: LatteSpace.lg),
         if (visible.isEmpty) ...[
           ServiceHeading(text: caption, first: true),
           Text(completed > 0 ? translations.agenda.allPrepared : translations.agenda.nothingToPrepare, style: TextStyle(color: context.palette.muted)),

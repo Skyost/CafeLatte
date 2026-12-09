@@ -30,9 +30,9 @@ void main() {
   setUpAll(prepareLocalApp);
 
   test('les durées de départ acceptent les secondes et conservent les anciens minuteurs', () {
-    check(timerSeconds({})).equals(300);
-    check(timerSeconds({'minutes': 6})).equals(360);
-    check(formatTimer(timerSeconds({'minutes': 0, 'seconds': 7}))).equals('0:07');
+    check(timerSeconds(BoardModule({}))).equals(300);
+    check(timerSeconds(BoardModule({'minutes': 6}))).equals(360);
+    check(formatTimer(timerSeconds(BoardModule({'minutes': 0, 'seconds': 7})))).equals('0:07');
     check(validTimerDuration(0, 0)).isFalse;
     check(validTimerDuration(0, 1)).isTrue;
     check(validTimerDuration(0, 60)).isFalse;
@@ -42,22 +42,24 @@ void main() {
 
   test('les groupes sont équilibrés et suivent la liste comme sur le web', () {
     const roster = 'Ada\nBen\nCléo\nDan\nEva\nFlo\nGus';
-    final List<List<String>> byCount = formGroups({'text': roster, 'groupBy': 'count', 'groupValue': 3}, Random(1));
+    final List<List<String>> byCount = formGroups(BoardModule({'text': roster, 'groupBy': 'count', 'groupValue': 3}), Random(1));
     check(byCount.map((group) => group.length)).deepEquals([3, 2, 2]);
     check(byCount.expand((group) => group).toSet()).deepEquals(roster.split('\n').toSet());
-    check(formGroups({'text': roster, 'groupBy': 'size', 'groupValue': 2}).map((group) => group.length)).deepEquals([2, 2, 2, 1]);
+    check(formGroups(BoardModule({'text': roster, 'groupBy': 'size', 'groupValue': 2})).map((group) => group.length)).deepEquals([2, 2, 2, 1]);
     check(
-      currentGroups({
-        'text': 'ada\nBen',
-        'groups': [
-          ['Ada', 'Cléo'],
-          ['Dan'],
-        ],
-      }),
+      currentGroups(
+        BoardModule({
+          'text': 'ada\nBen',
+          'groups': [
+            ['Ada', 'Cléo'],
+            ['Dan'],
+          ],
+        }),
+      ),
     ).deepEquals([
       ['ada'],
     ]);
-    final ({List<String> steps, int current}) plan = stepList({'text': 'Lire\n\nChercher ', 'step': 9});
+    final ({List<String> steps, int current}) plan = stepList(BoardModule({'text': 'Lire\n\nChercher ', 'step': 9}));
     check(plan.steps).deepEquals(['Lire', 'Chercher']);
     check(plan.current).equals(1);
   });

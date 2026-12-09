@@ -37,17 +37,17 @@ class _DeviceCalendarSettingState extends ConsumerState<DeviceCalendarSetting> {
           translations.deviceCalendar.title,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: LatteSpace.xs),
         Text(
           translations.deviceCalendar.description,
           style: TextStyle(color: context.palette.muted),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: LatteSpace.md),
         if (draft == null) ...[
           Text(
             saved.isEmpty ? translations.deviceCalendar.disabled : calendarTypes.entries.where((item) => saved.contains(item.key)).map((item) => item.value).join(' · '),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: LatteSpace.sm),
           FButton(
             variant: FButtonVariant.outline,
             mainAxisSize: MainAxisSize.min,
@@ -65,7 +65,7 @@ class _DeviceCalendarSettingState extends ConsumerState<DeviceCalendarSetting> {
           ),
           for (final type in calendarTypes.entries)
             Padding(
-              padding: const EdgeInsets.only(left: 14, top: 8),
+              padding: const EdgeInsets.only(left: LatteSpace.lg, top: LatteSpace.sm),
               child: FCheckbox(
                 label: Text(type.value),
                 value: selected.contains(type.key),
@@ -78,12 +78,12 @@ class _DeviceCalendarSettingState extends ConsumerState<DeviceCalendarSetting> {
                 }),
               ),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: LatteSpace.md),
           Text(
             translations.deviceCalendar.typesHint,
             style: TextStyle(color: context.palette.muted),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: LatteSpace.md),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -107,11 +107,11 @@ class _DeviceCalendarSettingState extends ConsumerState<DeviceCalendarSetting> {
         ],
         if (calendar.updating)
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: LatteSpace.sm),
             child: Text(translations.deviceCalendar.updating),
           )
         else if (warning != null) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: LatteSpace.sm),
           Text(warning),
           FButton(
             variant: FButtonVariant.outline,

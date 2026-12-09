@@ -6,8 +6,36 @@ import 'package:cafe_latte/features/notebook/data/entry.dart';
 /// Modules of a class screen, in the order the editor offers them.
 const List<String> boardModuleTypes = ['clock', 'analog', 'timer', 'stopwatch', 'countdown', 'instruction', 'steps', 'lesson', 'qr', 'voice', 'draw', 'groups'];
 
+/// A module of a class screen, kept in its stored form so that the editor can change it in place
+/// and the web notebook reads the same fields. Typed getters cover the fields shared by every module.
+extension type BoardModule(Json json) implements Json {
+  /// Copies a stored module.
+  BoardModule.from(Map<dynamic, dynamic> stored) : json = Json.from(stored);
+
+  /// Stable identifier of the module within its screen.
+  String get id => json['id'] as String;
+
+  /// Kind of module, one of [boardModuleTypes].
+  String get type => json['type'] as String;
+
+  /// Free text of the module: instruction, steps, roster or link, depending on [type].
+  String get text => json['text'] as String? ?? '';
+
+  /// Saved rectangle in free placement, in thousandths of the board.
+  Json? get frame => json['frame'] as Json?;
+
+  /// Whether the clock shows seconds.
+  bool get showSeconds => json['showSeconds'] == true;
+
+  /// Whether the module starts a new row of the grid.
+  bool get newRow => json['newRow'] == true;
+
+  /// Number of grid columns the module spans.
+  int get span => json['span'] as int? ?? 1;
+}
+
 /// Reads the starting duration of a timer, including older minute-only layouts.
-int timerSeconds(Json module) => (module['minutes'] as int? ?? 5) * 60 + (module['seconds'] as int? ?? 0);
+int timerSeconds(BoardModule module) => (module['minutes'] as int? ?? 5) * 60 + (module['seconds'] as int? ?? 0);
 
 /// Checks the two components of a starting duration between one second and four hours.
 bool validTimerDuration(Object? minutes, Object? seconds) =>
@@ -33,8 +61,8 @@ Map<String, String> rosterEntries(String roster) {
 }
 
 /// Shuffles the roster into balanced groups, by number of groups or by number of members.
-List<List<String>> formGroups(Json module, [Random? random]) {
-  final List<String> entries = rosterEntries(module['text'] as String? ?? '').values.toList()..shuffle(random);
+List<List<String>> formGroups(BoardModule module, [Random? random]) {
+  final List<String> entries = rosterEntries(module.text).values.toList()..shuffle(random);
   final int value = module['groupValue'] as int? ?? 2;
   final int count = min(entries.length, module['groupBy'] == 'size' ? (entries.length / value).ceil() : value);
   final List<List<String>> groups = [for (int i = 0; i < count; i++) <String>[]];
@@ -45,8 +73,8 @@ List<List<String>> formGroups(Json module, [Random? random]) {
 }
 
 /// Groups still matching the roster after an edit, with the spelling of the roster.
-List<List<String>> currentGroups(Json module) {
-  final Map<String, String> entries = rosterEntries(module['text'] as String? ?? '');
+List<List<String>> currentGroups(BoardModule module) {
+  final Map<String, String> entries = rosterEntries(module.text);
   return [
     for (final group in (module['groups'] as List? ?? []).whereType<List<dynamic>>())
       if ([for (final name in group.whereType<String>()) ?entries[name.toLowerCase()]] case final List<String> members when members.isNotEmpty) members,
@@ -54,8 +82,8 @@ List<List<String>> currentGroups(Json module) {
 }
 
 /// Non-empty lines of a list of steps, with the step in progress kept within the list.
-({List<String> steps, int current}) stepList(Json module) {
-  final List<String> steps = (module['text'] as String? ?? '').split('\n').map((line) => line.trim()).where((line) => line.isNotEmpty).toList();
+({List<String> steps, int current}) stepList(BoardModule module) {
+  final List<String> steps = (module.text).split('\n').map((line) => line.trim()).where((line) => line.isNotEmpty).toList();
   return (steps: steps, current: (module['step'] as int? ?? 0).clamp(0, max(0, steps.length - 1)));
 }
 

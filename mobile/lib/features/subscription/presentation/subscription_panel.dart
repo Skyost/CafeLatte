@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cafe_latte/core/utils/background.dart';
+import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/service_panel.dart';
@@ -297,7 +298,7 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.only(bottom: LatteSpace.lg),
     child: ServicePanel(
       title: translations.subscription.title,
       icon: FLucideIcons.bookOpen,
@@ -314,11 +315,11 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
           ),
         if (enabled == true && widget.apiKey == null) ...[
           if (webAvailable) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: LatteSpace.sm),
             Text(
               translations.subscription.accountHint(authority: Uri.parse(widget.session.origin).authority, email: widget.session.email),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: LatteSpace.md),
             FButton(
               onPress: busy ? null : openWeb,
               suffix: const Icon(FLucideIcons.externalLink),
@@ -327,7 +328,7 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
               ),
             ),
           ],
-          const SizedBox(height: 8),
+          const SizedBox(height: LatteSpace.sm),
           FButton(
             variant: FButtonVariant.outline,
             onPress: busy ? null : () => load(refresh: true),
@@ -335,7 +336,7 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
           ),
         ],
         if (selectedPackage case final Package package when enabled == true && !active) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: LatteSpace.md),
           if (offering?.monthly != null && offering?.annual != null) ...[
             Segmented<PackageType>(
               label: translations.subscription.interval,
@@ -347,7 +348,7 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
               expand: true,
               onChanged: (value) => setState(() => cycle = value),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: LatteSpace.sm),
           ],
           FButton(
             onPress: busy ? null : () => subscribe(package: package),
@@ -357,7 +358,7 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
                   : translations.subscription.subscribeMonthly(priceString: package.storeProduct.priceString),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: LatteSpace.sm),
           Text(
             translations.subscription.renewalHint,
           ),
@@ -379,7 +380,7 @@ class _SubscriptionPanelState extends ConsumerState<SubscriptionPanel> with Widg
             ),
         ],
         if (enabled == true && widget.apiKey != null) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: LatteSpace.sm),
           FButton(
             variant: FButtonVariant.outline,
             onPress: busy

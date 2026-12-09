@@ -67,7 +67,7 @@ class _TeacherQrScannerState extends State<TeacherQrScanner> {
                 onDetect: detected,
                 errorBuilder: (_, _) => Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(LatteSpace.xxl),
                     child: Text(
                       translations.school.cameraPermission,
                       textAlign: TextAlign.center,
@@ -91,7 +91,7 @@ class _TeacherQrScannerState extends State<TeacherQrScanner> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(LatteSpace.xl),
           child: error.isEmpty
               ? Text(
                   translations.school.frameQr,

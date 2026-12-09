@@ -55,7 +55,7 @@ class _LatteAppState extends ConsumerState<LatteApp> {
                             workspace.initError!,
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: LatteSpace.md),
                           FButton(
                             mainAxisSize: MainAxisSize.min,
                             onPress: workspace.initialize,

@@ -7,6 +7,7 @@ import 'package:cafe_latte/features/backup/data/notebook_archive.dart';
 import 'package:cafe_latte/features/board/data/board_photo.dart';
 import 'package:cafe_latte/features/board/domain/board_draw.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
+import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/board/presentation/board_background.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
@@ -75,15 +76,15 @@ void main() {
   });
 
   test('les rectangles du web survivent à la sauvegarde et restent dans les limites de l’écran', () {
-    final List<Json> modules = [
-      {'id': 'c', 'type': 'instruction', 'span': 2},
-      {
+    final List<BoardModule> modules = [
+      BoardModule({'id': 'c', 'type': 'instruction', 'span': 2}),
+      BoardModule({
         'id': 'h',
         'type': 'clock',
         'showSeconds': true,
         'newRow': true,
         'frame': {'x': 250, 'y': 150, 'width': 320, 'height': 200},
-      },
+      }),
     ];
     placeModules(modules, 3);
     check(gridCells(modules, 3)).deepEquals([(row: 0, column: 0, span: 2), (row: 1, column: 0, span: 1)]);
@@ -161,8 +162,8 @@ void main() {
   });
 
   testWidgets('le glisser et le redimensionnement tactiles sont repris en projection', (tester) async {
-    final List<Json> modules = [
-      {'id': 'h', 'type': 'clock'},
+    final List<BoardModule> modules = [
+      BoardModule({'id': 'h', 'type': 'clock'}),
     ];
     placeModules(modules, 2);
     Widget canvas({required bool edit}) => Directionality(

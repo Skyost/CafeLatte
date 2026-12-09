@@ -17,7 +17,7 @@ class _ReminderDialogState extends State<_ReminderDialog> {
     return FDialog(
       animation: widget.animation,
       builder: (context, style) => Padding(
-        padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+        padding: const EdgeInsets.fromLTRB(LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

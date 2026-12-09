@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/notebook/data/lesson_parts.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -32,19 +33,26 @@ String lessonBody(Json data) {
 }
 
 /// Return structured homework when current, otherwise preserve the plain-text entry.
-List<Json> courseAssignments(Json data) {
+/// Each homework is a copy with its own list of documents, so that the editor can change it in place.
+List<Assignment> courseAssignments(Json data) {
   final dynamic raw = data['assignments'];
   final String text = data['homework'] as String? ?? '';
   if (raw is List) {
-    final List<Map<String, dynamic>> list = raw.whereType<Map<dynamic, dynamic>>().map(Map<String, dynamic>.from).toList();
-    if (!data.containsKey('homework') || list.map((r) => r['text']).join('\n\n') == text) {
+    final List<Assignment> list = [
+      for (final Map<dynamic, dynamic> row in raw.whereType<Map<dynamic, dynamic>>())
+        Assignment({
+          ...Map<String, dynamic>.from(row),
+          'attachments': <LessonFile>[for (final file in row['attachments'] as List<dynamic>? ?? []) LessonFile(Map<String, dynamic>.from(file as Map<dynamic, dynamic>))],
+        }),
+    ];
+    if (!data.containsKey('homework') || list.map((r) => r.text).join('\n\n') == text) {
       return list;
     }
   }
   return text.isEmpty
       ? []
       : [
-          {'text': text},
+          Assignment({'text': text, 'attachments': <LessonFile>[]}),
         ];
 }
 

@@ -1,3 +1,4 @@
+import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/latte_sheet.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -135,7 +136,7 @@ class AgendaToolbar extends StatelessWidget {
             children: [
               Expanded(child: range),
               if (actions.isNotEmpty) ...[
-                const SizedBox(width: 8),
+                const SizedBox(width: LatteSpace.sm),
                 FPopoverMenu.tiles(
                   menuAnchor: AlignmentDirectional.topEnd,
                   childAnchor: AlignmentDirectional.bottomEnd,
@@ -165,10 +166,10 @@ class AgendaToolbar extends StatelessWidget {
             ],
           ),
           if (hasFilters && inline) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: LatteSpace.md),
             _FilterFields(direction: Axis.horizontal, schools: schools, classesFor: classesFor, school: school, group: group, onChanged: onChanged),
           ] else if (summary.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: LatteSpace.sm),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: FButton(

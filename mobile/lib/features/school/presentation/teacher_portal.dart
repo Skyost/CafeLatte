@@ -302,7 +302,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
                 }),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: LatteSpace.lg),
           ],
           if (linked)
             _LinkedAccount(
@@ -339,9 +339,9 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
             ),
         ],
         if (!working && state != null && !native) NotebookAlert(translations.school.teacherUnavailable, icon: FLucideIcons.info),
-        if (working) ...[const SizedBox(height: 16), const FProgress()],
+        if (working) ...[const SizedBox(height: LatteSpace.lg), const FProgress()],
         if (error != null || reconnectPortal != null) ...[
-          if (state != null) const SizedBox(height: 16),
+          if (state != null) const SizedBox(height: LatteSpace.lg),
           if (state == null || reconnectPortal != null)
             ServicePanel(
               title: translations.school.teacherConnection,
@@ -356,7 +356,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
             ErrorNotice(error!),
         ],
         if (notice.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: LatteSpace.lg),
           NotebookAlert(notice, icon: FLucideIcons.info),
         ],
       ],
@@ -400,7 +400,7 @@ class _PortalField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.only(bottom: LatteSpace.md),
     child: FTextField(
       control: FTextFieldControl.managed(controller: controller),
       label: Text(label),
@@ -452,11 +452,11 @@ class _LinkedAccount extends StatelessWidget {
       PaperPanel(
         color: context.palette.foam,
         border: context.palette.foam,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(LatteSpace.lg),
         child: Row(
           children: [
             Icon(FLucideIcons.circleUser, color: context.palette.espresso, size: 26),
-            const SizedBox(width: 14),
+            const SizedBox(width: LatteSpace.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -478,14 +478,14 @@ class _LinkedAccount extends StatelessWidget {
           ],
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: LatteSpace.md),
       if (!showModes) ...[
         FButton(
           onPress: onRefresh,
           prefix: const Icon(FLucideIcons.refreshCw),
           child: Text(translations.school.refreshCourses),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: LatteSpace.sm),
       ],
       Row(
         children: [
@@ -597,7 +597,7 @@ class _ConnectionModes extends StatelessWidget {
   /// Keeps both QR actions readable in equal-width buttons on a narrow phone.
   static const FButtonStyleDelta _qrButtonStyle = FButtonStyleDelta.delta(
     contentStyle: FButtonContentStyleDelta.delta(
-      padding: EdgeInsetsGeometryDelta.value(EdgeInsets.symmetric(horizontal: 6, vertical: 14)),
+      padding: EdgeInsetsGeometryDelta.value(EdgeInsets.symmetric(horizontal: LatteSpace.sm, vertical: LatteSpace.lg)),
       spacing: 4,
     ),
   );
@@ -611,12 +611,12 @@ class _ConnectionModes extends StatelessWidget {
         translations.school.linkHint,
         style: TextStyle(color: context.palette.muted),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: LatteSpace.md),
       Text(
         translations.school.mode,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: LatteSpace.sm),
       Segmented<String>(
         label: translations.school.mode,
         icons: const {'qr': FLucideIcons.qrCode, 'password': FLucideIcons.keyRound},
@@ -628,7 +628,7 @@ class _ConnectionModes extends StatelessWidget {
         value: method,
         onChanged: onMethod,
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: LatteSpace.lg),
       if (needsPin) ...[
         _PortalField(
           controller: pin,
@@ -651,7 +651,7 @@ class _ConnectionModes extends StatelessWidget {
         if (method == 'qr') ...[
           if (qr case final Json qr) ...[
             NotebookAlert(translations.school.qrRead(host: Uri.parse(qr['url'] as String).host), icon: FLucideIcons.qrCode),
-            const SizedBox(height: 12),
+            const SizedBox(height: LatteSpace.md),
             _PortalField(
               controller: temporary,
               label: translations.school.qrCodeLabel,
@@ -686,7 +686,7 @@ class _ConnectionModes extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: LatteSpace.md),
         ],
         if (method == 'password') ...[
           _PortalField(
@@ -704,7 +704,7 @@ class _ConnectionModes extends StatelessWidget {
             translations.school.credentialsWarning,
             style: TextStyle(color: context.palette.muted),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: LatteSpace.md),
         ],
         if (method == 'qr' && qr == null)
           _QrHelp(

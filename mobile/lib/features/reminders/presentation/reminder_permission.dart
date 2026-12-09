@@ -65,7 +65,7 @@ class _ReminderPermissionState extends ConsumerState<ReminderPermission> with Wi
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(translations.account.remindersHint, style: TextStyle(color: palette.muted)),
-        const SizedBox(height: 8),
+        const SizedBox(height: LatteSpace.sm),
         if (allowed)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

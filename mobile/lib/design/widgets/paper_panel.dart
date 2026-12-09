@@ -9,7 +9,7 @@ class PaperPanel extends StatelessWidget {
     required this.child,
     this.color,
     this.border,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(LatteSpace.xl),
   });
 
   /// Panel content.
@@ -55,14 +55,14 @@ class EmptyPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PaperPanel(
-    padding: const EdgeInsets.all(22),
+    padding: const EdgeInsets.all(LatteSpace.xxl),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, color: context.palette.roast, size: 26),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         Text(title, style: display.copyWith(fontSize: LatteTextSize.title)),
-        const SizedBox(height: 6),
+        const SizedBox(height: LatteSpace.sm),
         Text(text, style: TextStyle(color: context.palette.muted)),
       ],
     ),
@@ -72,7 +72,7 @@ class EmptyPanel extends StatelessWidget {
 /// Inner panel containing one source's version of a conflicting entry.
 class VersionPanel extends StatelessWidget {
   /// Keeps the source heading and its version contents on the same paper surface.
-  const VersionPanel({super.key, required this.title, required this.children, this.padding = const EdgeInsets.all(12)});
+  const VersionPanel({super.key, required this.title, required this.children, this.padding = const EdgeInsets.all(LatteSpace.md)});
 
   /// Name of the source and, when needed, the field being compared.
   final String title;

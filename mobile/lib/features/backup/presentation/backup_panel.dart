@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
@@ -103,7 +104,7 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
         Text(
           translations.backup.description,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         Wrap(
           spacing: 8,
           runSpacing: 8,

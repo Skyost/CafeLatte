@@ -9,7 +9,7 @@ Future<T?> showLatteDialog<T>(
   required String title,
   Widget? body,
   required List<Widget> Function(BuildContext context) actions,
-  EdgeInsets padding = const EdgeInsets.fromLTRB(22, 22, 22, 18),
+  EdgeInsets padding = const EdgeInsets.fromLTRB(LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xl),
 }) => showFDialog<T>(
   context: context,
   builder: (context, style, animation) => FDialog(
@@ -22,8 +22,8 @@ Future<T?> showLatteDialog<T>(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(title, style: display.copyWith(fontSize: LatteTextSize.title)),
-          if (body != null) ...[const SizedBox(height: 14), Flexible(child: SingleChildScrollView(child: body))],
-          const SizedBox(height: 20),
+          if (body != null) ...[const SizedBox(height: LatteSpace.lg), Flexible(child: SingleChildScrollView(child: body))],
+          const SizedBox(height: LatteSpace.xl),
           Wrap(
             alignment: WrapAlignment.end,
             spacing: 8,

@@ -216,6 +216,30 @@ abstract final class LatteTextSize {
   static const double title = 23;
 }
 
+/// Spacing of the companion, taken from the web scale (`--space-1` to `--space-8`).
+abstract final class LatteSpace {
+  /// Between an icon and its text, or inside a tag.
+  static const double xs = 4;
+
+  /// Between closely related items.
+  static const double sm = 8;
+
+  /// Between the fields of a form.
+  static const double md = 12;
+
+  /// Around and between cards.
+  static const double lg = 16;
+
+  /// Inside large panels.
+  static const double xl = 20;
+
+  /// Between sections of a page.
+  static const double xxl = 24;
+
+  /// Before a new part of a page.
+  static const double xxxl = 32;
+}
+
 /// Corner radii of the companion, taken from the web scale.
 ///
 /// A surface nested in another takes the next size down, so that both corners stay concentric.

@@ -1,4 +1,5 @@
 import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/backup/presentation/backup_panel.dart';
@@ -35,7 +36,7 @@ class AnnualResetNotice extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: LatteSpace.md),
       child: Column(
         spacing: 6,
         crossAxisAlignment: CrossAxisAlignment.stretch,

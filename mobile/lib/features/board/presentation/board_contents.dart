@@ -9,13 +9,13 @@ import 'package:intl/intl.dart';
 import 'package:qr/qr.dart';
 
 /// Number of days and the words around it, as the countdown shows them.
-({String value, String caption, String day})? countdownText(Json module, DateTime now) {
+({String value, String caption, String day})? countdownText(BoardModule module, DateTime now) {
   final DateTime? day = parseDay(module['date']);
   if (day == null) {
     return null;
   }
   final int days = daysUntil(day, now);
-  final String event = (module['text'] as String? ?? '').trim();
+  final String event = (module.text).trim();
   return (
     value: days > 0
         ? '$days'
@@ -39,7 +39,7 @@ class BoardCountdown extends StatelessWidget {
   const BoardCountdown({super.key, required this.module, required this.now});
 
   /// Countdown settings.
-  final Json module;
+  final BoardModule module;
 
   /// Current time, refreshed by the board.
   final DateTime now;
@@ -117,8 +117,8 @@ class BoardLesson extends StatelessWidget {
           if (homework.isNotEmpty)
             Container(
               width: double.infinity,
-              margin: const EdgeInsets.only(top: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              margin: const EdgeInsets.only(top: LatteSpace.xs),
+              padding: const EdgeInsets.symmetric(horizontal: LatteSpace.md, vertical: LatteSpace.sm),
               decoration: BoxDecoration(
                 color: LattePalette.light.page.withValues(alpha: 0.7),
                 borderRadius: BorderRadius.circular(LatteRadius.sm),
@@ -170,7 +170,7 @@ class BoardQr extends StatelessWidget {
   const BoardQr({super.key, required this.module, this.size = 150});
 
   /// QR code settings.
-  final Json module;
+  final BoardModule module;
 
   /// Side of the code, quiet zone included.
   final double size;
@@ -182,7 +182,7 @@ class BoardQr extends StatelessWidget {
     if (uri == null || !['http', 'https'].contains(uri.scheme) || uri.host.isEmpty) {
       return const SizedBox.shrink();
     }
-    final String caption = (module['text'] as String? ?? '').trim();
+    final String caption = (module.text).trim();
     return Column(
       spacing: 6,
       children: [

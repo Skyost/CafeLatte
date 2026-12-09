@@ -22,11 +22,11 @@ const Map<String, IconData> _voiceIcons = {
 };
 
 /// The round stored on a draw module.
-DrawRound moduleRound(Json module) => drawRound(module['text'] as String? ?? '', (module['drawn'] as List? ?? []).cast<String>());
+DrawRound moduleRound(BoardModule module) => drawRound(module.text, (module['drawn'] as List? ?? []).cast<String>());
 
 /// Number of names in the roster of a draw or groups module, as a sentence.
-String rosterSize(Json module) {
-  final int count = rosterEntries(module['text'] as String? ?? '').length;
+String rosterSize(BoardModule module) {
+  final int count = rosterEntries(module.text).length;
   return count == 0
       ? translations.board.drawEmpty
       : count == 1
@@ -35,8 +35,8 @@ String rosterSize(Json module) {
 }
 
 /// A short summary of a module, shown in the editor's previews and list.
-String activityValue(Json module) {
-  switch (module['type']) {
+String activityValue(BoardModule module) {
+  switch (module.type) {
     case 'voice':
       return voiceLabels[module['voice']] ?? translations.board.silent;
     case 'draw':
@@ -63,7 +63,7 @@ String activityValue(Json module) {
     case 'lesson':
       return translations.board.lessonHint;
   }
-  return module['text'] as String? ?? '';
+  return module.text;
 }
 
 /// The controls and result of an activity module during projection: voice level, draw, groups or steps.
@@ -72,7 +72,7 @@ class BoardActivity extends StatelessWidget {
   const BoardActivity({super.key, required this.module, required this.onChange});
 
   /// Editable settings of this module.
-  final Json module;
+  final BoardModule module;
 
   /// Applies a change to the current screen.
   final ValueChanged<Json> onChange;
@@ -80,7 +80,7 @@ class BoardActivity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextStyle muted = TextStyle(color: LattePalette.light.muted);
-    switch (module['type']) {
+    switch (module.type) {
       case 'voice':
         final String voice = module['voice'] as String? ?? 'silent';
         return Column(
@@ -131,7 +131,7 @@ class BoardActivity extends StatelessWidget {
                     for (final (int index, List<String> group) in groups.indexed)
                       Container(
                         constraints: const BoxConstraints(minWidth: 110, maxWidth: 200),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: LatteSpace.md, vertical: LatteSpace.sm),
                         decoration: BoxDecoration(
                           color: LattePalette.light.page.withValues(alpha: 0.75),
                           borderRadius: BorderRadius.circular(LatteRadius.sm),
@@ -157,7 +157,7 @@ class BoardActivity extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 variant: FButtonVariant.secondary,
                 prefix: const Icon(FLucideIcons.shuffle),
-                onPress: rosterEntries(module['text'] as String? ?? '').length < 2 ? null : () => onChange({'groups': formGroups(module)}),
+                onPress: rosterEntries(module.text).length < 2 ? null : () => onChange({'groups': formGroups(module)}),
                 child: Text(groups.isEmpty ? translations.board.formGroups : translations.board.newGroups),
               ),
             ),
@@ -250,7 +250,7 @@ class _StepRow extends StatelessWidget {
   Widget build(BuildContext context) {
     const LattePalette colors = LattePalette.light;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: LatteSpace.sm, vertical: LatteSpace.xs),
       decoration: BoxDecoration(
         color: current ? colors.page : null,
         borderRadius: BorderRadius.circular(LatteRadius.sm),

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/notebook_tab_body.dart';
@@ -104,11 +105,11 @@ class _CourseLibraryState extends ConsumerState<CourseLibraryView> {
       addLabel: translations.courses.newCourse,
       onAdd: edit,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
+        padding: const EdgeInsets.fromLTRB(0, LatteSpace.xs, 0, 96),
         children: [
           if (!hasCourses) ...[
             EmptyPanel(icon: FLucideIcons.bookOpen, title: translations.courses.emptyLibrary, text: translations.courses.emptyHint),
-            const SizedBox(height: 16),
+            const SizedBox(height: LatteSpace.lg),
           ],
           Wrap(
             spacing: 8,
@@ -144,7 +145,7 @@ class _CourseLibraryState extends ConsumerState<CourseLibraryView> {
             ],
           ),
           if (showFilters) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: LatteSpace.lg),
             PaperPanel(
               child: Column(
                 spacing: 8,
@@ -237,7 +238,7 @@ class _AgendaImportState extends ConsumerState<_AgendaImport> {
             }),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         if (lessons.isEmpty) SearchResultMessage(translations.courses.emptyLessons),
         if (lessons.isNotEmpty)
           FTileGroup(

@@ -28,7 +28,7 @@ class _WeekStrip extends StatelessWidget {
   Widget build(BuildContext context) => PaperPanel(
     color: context.palette.chrome,
     border: context.palette.chromeRaised,
-    padding: const EdgeInsets.fromLTRB(6, 6, 6, 10),
+    padding: const EdgeInsets.fromLTRB(LatteSpace.sm, LatteSpace.sm, LatteSpace.sm, LatteSpace.md),
     child: Column(
       children: [
         Row(
@@ -44,7 +44,7 @@ class _WeekStrip extends StatelessWidget {
                 semanticsLabel: translations.common.goToDate,
                 onPress: onPick,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: LatteSpace.sm),
                   child: Text(
                     showDays ? capitalized(DateFormat('MMMM y', 'fr_FR').format(day)) : translations.home.weekOf(monday: DateFormat('d MMMM y', 'fr_FR').format(monday)),
                     textAlign: TextAlign.center,
@@ -91,7 +91,7 @@ class _WeekStrip extends StatelessWidget {
                             children: [
                               Container(
                                 margin: const EdgeInsets.symmetric(horizontal: 2),
-                                padding: const EdgeInsets.symmetric(vertical: 7),
+                                padding: const EdgeInsets.symmetric(vertical: LatteSpace.sm),
                                 decoration: BoxDecoration(
                                   color: marked ? holiday.surface(LattePalette.light) : todaySurface,
                                   border: marked && today && !selected ? Border.all(color: holiday.ink(LattePalette.light)) : null,
@@ -169,7 +169,7 @@ class _NoticeBanner extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: LatteSpace.lg),
       child: FTileGroup(
         children: [
           if (journal.conflicts.isNotEmpty) const JournalConflictLink(),
@@ -291,7 +291,7 @@ class _NotesAndTasks extends StatelessWidget {
       ])
         if (entries.where((e) => e.kind == kind).toList() case final list when list.isNotEmpty) ...[
           CardTitle(text: label, icon: icon),
-          const SizedBox(height: 10),
+          const SizedBox(height: LatteSpace.md),
           FTileGroup(
             children: [
               for (final e in list)
@@ -322,7 +322,7 @@ class _NotesAndTasks extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: LatteSpace.xxl),
         ],
     ],
   );
@@ -345,11 +345,11 @@ class _HomeBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => showLinks
       ? SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
+          padding: const EdgeInsets.fromLTRB(0, LatteSpace.xs, 0, 96),
           child: BookmarkList(key: bookmarks),
         )
       : ListView(
-          padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
+          padding: const EdgeInsets.fromLTRB(0, LatteSpace.xs, 0, 96),
           children: children,
         );
 }

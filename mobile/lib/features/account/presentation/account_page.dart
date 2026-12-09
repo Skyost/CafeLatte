@@ -81,7 +81,7 @@ class AccountPage extends ConsumerWidget {
             borderRadius: BorderRadius.circular(LatteRadius.lg),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(LatteSpace.xl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -94,12 +94,12 @@ class AccountPage extends ConsumerWidget {
                   ),
                   child: Icon(FLucideIcons.bookOpen, color: context.palette.onChromeAccent),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: LatteSpace.lg),
                 Text(
                   s.local ? translations.account.localNotebook : translations.account.syncedNotebook,
                   style: display.copyWith(fontSize: 28, color: context.palette.onChromeStrong),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: LatteSpace.xs),
                 Text(
                   s.local ? translations.account.savedOnDevice : s.email,
                   style: TextStyle(color: context.palette.onChromeMuted),
@@ -109,7 +109,7 @@ class AccountPage extends ConsumerWidget {
                     s.origin,
                     style: TextStyle(color: context.palette.onChromeMuted),
                   ),
-                const SizedBox(height: 16),
+                const SizedBox(height: LatteSpace.lg),
                 FButton(
                   variant: FButtonVariant.secondary,
                   mainAxisSize: MainAxisSize.min,
@@ -123,7 +123,7 @@ class AccountPage extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: LatteSpace.lg),
         if (!s.local)
           SubscriptionPanel(
             key: ObjectKey(s),
@@ -136,7 +136,7 @@ class AccountPage extends ConsumerWidget {
             children: [
               const InstanceSetting(),
               if (s.local || w.preferredInstance != s.origin) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: LatteSpace.sm),
                 FButton(
                   variant: FButtonVariant.outline,
                   onPress: w.syncing ? null : () => leave(signIn: true),
@@ -146,7 +146,7 @@ class AccountPage extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: LatteSpace.lg),
         PaperPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

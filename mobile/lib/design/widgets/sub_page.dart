@@ -52,12 +52,12 @@ class SubPage extends StatelessWidget {
     ),
     footer: footer,
     child: formKey == null
-        ? ListView(controller: scrollController, padding: const EdgeInsets.fromLTRB(4, 8, 4, 32), children: children)
+        ? ListView(controller: scrollController, padding: const EdgeInsets.fromLTRB(LatteSpace.xs, LatteSpace.sm, LatteSpace.xs, LatteSpace.xxxl), children: children)
         : CustomScrollView(
             controller: scrollController,
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                padding: const EdgeInsets.fromLTRB(LatteSpace.xs, LatteSpace.sm, LatteSpace.xs, 0),
                 sliver: SliverToBoxAdapter(
                   child: Form(
                     key: formKey,
@@ -66,7 +66,7 @@ class SubPage extends StatelessWidget {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(4, 0, 4, 32),
+                padding: const EdgeInsets.fromLTRB(LatteSpace.xs, 0, LatteSpace.xs, LatteSpace.xxxl),
                 sliver: SliverList.list(children: children),
               ),
             ],

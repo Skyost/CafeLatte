@@ -16,7 +16,7 @@ class ThemeSetting extends ConsumerWidget {
     children: [
       Text(translations.appearance.title, style: const TextStyle(fontWeight: FontWeight.w600)),
       Text(translations.appearance.hint, style: TextStyle(color: context.palette.muted)),
-      const SizedBox(height: 8),
+      const SizedBox(height: LatteSpace.sm),
       Segmented<ThemePreference>(
         label: translations.appearance.title,
         expand: true,

@@ -232,7 +232,7 @@ class _LinkEditorState extends State<_LinkEditor> {
               onSubmit: (_) => submit(),
               validator: (v) => bookmarkUri(v ?? '') == null ? translations.bookmarks.addressRequired : null,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: LatteSpace.xs),
             FButton(
               onPress: submit,
               prefix: const Icon(FLucideIcons.check),

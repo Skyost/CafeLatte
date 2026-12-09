@@ -1,4 +1,5 @@
 import 'package:cafe_latte/core/diagnostics/diagnostics.dart';
+import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/navigation_tile.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
@@ -78,7 +79,7 @@ class _DevicePreferences extends StatelessWidget {
     children: [
       ServiceHeading(text: translations.account.onThisDevice, first: true),
       const PaperPanel(child: ThemeSetting()),
-      const SizedBox(height: 8),
+      const SizedBox(height: LatteSpace.sm),
       FTileGroup(
         children: [
           NavigationTile(icon: FLucideIcons.calendarDays, title: translations.settings.calendars, onPress: () => _open(context, const _CalendarPage())),
@@ -96,7 +97,7 @@ class _DevicePreferences extends StatelessWidget {
           ),
         ],
       ),
-      if (!hasNotebook) ...[const SizedBox(height: 8), const InstanceSetting()],
+      if (!hasNotebook) ...[const SizedBox(height: LatteSpace.sm), const InstanceSetting()],
     ],
   );
 }
@@ -169,7 +170,7 @@ class _CalendarPage extends ConsumerWidget {
             children: [
               Text(translations.common.agendaView, style: context.theme.typography.body.md.copyWith(fontWeight: FontWeight.w600)),
               Text(translations.account.agendaViewHint),
-              const SizedBox(height: 8),
+              const SizedBox(height: LatteSpace.sm),
               Segmented<bool>(
                 expand: true,
                 minimumChoiceWidth: 90,
@@ -181,9 +182,9 @@ class _CalendarPage extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         const CalendarSettings(),
-        const SizedBox(height: 12),
+        const SizedBox(height: LatteSpace.md),
         if (scope != null) PaperPanel(child: DeviceCalendarSetting(key: ValueKey(scope))),
       ],
     );

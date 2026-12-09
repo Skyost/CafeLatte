@@ -51,7 +51,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
     child: SafeArea(
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(6, 16, 6, 20),
+          padding: const EdgeInsets.fromLTRB(LatteSpace.sm, LatteSpace.lg, LatteSpace.sm, LatteSpace.xl),
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(
@@ -64,15 +64,15 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                   children: [
                     // The cover takes the free height so the choices sit within reach of the thumb.
                     const Expanded(child: _Cover()),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: LatteSpace.xxxl),
                     Text(
                       translations.signIn.chooseStorage,
                       style: display.copyWith(fontSize: 30, letterSpacing: -0.6),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: LatteSpace.xl),
                     if (ref.watch(workspaceProvider).notice case final String notice) ...[
                       NotebookAlert(notice),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: LatteSpace.md),
                     ],
                     _Choice(
                       icon: FLucideIcons.cloud,
@@ -81,14 +81,14 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                       primary: true,
                       onPress: signIn,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: LatteSpace.md),
                     _Choice(
                       icon: FLucideIcons.smartphone,
                       title: translations.signIn.useOffline,
                       description: translations.signIn.offlineHint,
                       onPress: openLocal,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: LatteSpace.sm),
                     FButton(
                       variant: .ghost,
                       prefix: const Icon(FLucideIcons.settings),
@@ -96,7 +96,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                       child: Text(translations.settings.title),
                     ),
                     if (error != null) ...[
-                      const SizedBox(height: 14),
+                      const SizedBox(height: LatteSpace.lg),
                       ErrorNotice(error!),
                     ],
                   ],
@@ -130,7 +130,7 @@ class _Cover extends StatelessWidget {
             child: ExcludeSemantics(child: Bookmark(width: 18, height: 64)),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 26),
+            padding: const EdgeInsets.fromLTRB(LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xxl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -196,7 +196,7 @@ class _Choice extends StatelessWidget {
           borderRadius: BorderRadius.circular(LatteRadius.xl),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+          padding: const EdgeInsets.fromLTRB(LatteSpace.lg, LatteSpace.lg, LatteSpace.lg, LatteSpace.lg),
           child: Row(
             spacing: 14,
             children: [
@@ -206,7 +206,7 @@ class _Choice extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(LatteSpace.md),
                   child: Icon(icon, size: 20, color: primary ? palette.onChromeStrong : palette.crema),
                 ),
               ),

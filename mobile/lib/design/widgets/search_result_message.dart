@@ -13,7 +13,7 @@ class SearchResultMessage extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: LatteSpace.xs),
       child: Text(message, style: TextStyle(color: context.palette.muted)),
     ),
   );

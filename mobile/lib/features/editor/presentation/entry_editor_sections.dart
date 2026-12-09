@@ -28,7 +28,7 @@ class _EventContentHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 18, bottom: 8),
+    padding: const EdgeInsets.only(top: LatteSpace.xl, bottom: LatteSpace.sm),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -115,7 +115,7 @@ class _EventContentHeading extends StatelessWidget {
           Semantics(
             liveRegion: true,
             child: Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: LatteSpace.xs),
               child: Text(
                 notice,
                 style: TextStyle(fontSize: LatteTextSize.sm, color: context.palette.muted),
@@ -147,7 +147,7 @@ class _ReconnectNotice extends StatelessWidget {
       else
         NotebookAlert(translations.editor.pronoteReconnectJournal, title: translations.common.pronoteReconnect, icon: FLucideIcons.triangleAlert),
       if (!restored) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: LatteSpace.sm),
         FButton(
           variant: FButtonVariant.outline,
           prefix: const Icon(FLucideIcons.rotateCw),
@@ -155,7 +155,7 @@ class _ReconnectNotice extends StatelessWidget {
           child: Text(translations.common.renewConnection),
         ),
       ],
-      const SizedBox(height: 18),
+      const SizedBox(height: LatteSpace.xl),
     ],
   );
 }
@@ -199,7 +199,7 @@ class _TimetableSummary extends StatelessWidget {
         Row(
           children: [
             Icon(FLucideIcons.lock, size: 14, color: context.palette.muted),
-            const SizedBox(width: 6),
+            const SizedBox(width: LatteSpace.sm),
             Flexible(
               child: Text(
                 translations.editor.pronoteReadOnly,
@@ -208,7 +208,7 @@ class _TimetableSummary extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: LatteSpace.lg),
         Wrap(
           spacing: 28,
           runSpacing: 10,
@@ -268,7 +268,7 @@ class _TodoList extends StatelessWidget {
     children: [
       for (final todo in todos)
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.only(bottom: LatteSpace.sm),
           child: Row(
             children: [
               Expanded(
@@ -362,7 +362,7 @@ class _ScheduleFields extends StatelessWidget {
           },
         ),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: LatteSpace.lg),
       Row(
         spacing: 12,
         children: [
@@ -399,12 +399,12 @@ class _ScheduleFields extends StatelessWidget {
             ),
         ],
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: LatteSpace.lg),
       if (kind != 'task') ...[
         _EditorField(controller: group, label: translations.editor.group, hint: translations.editor.groupHint),
         if (groups.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.only(bottom: LatteSpace.lg),
             child: ValueListenableBuilder(
               valueListenable: group,
               builder: (context, value, _) => Wrap(
@@ -507,7 +507,7 @@ class _RepeatFields extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 14),
+        const SizedBox(height: LatteSpace.lg),
         FSelect<int>(
           label: Text(translations.editor.repeat),
           items: {
@@ -521,7 +521,7 @@ class _RepeatFields extends ConsumerWidget {
           ),
         ),
         if (every > 0) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: LatteSpace.lg),
           FDateField.calendar(
             label: Text(translations.editor.repeatUntil),
             selectionControl: FDateSelectionControl.managedSingle(
@@ -533,7 +533,7 @@ class _RepeatFields extends ConsumerWidget {
               },
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: LatteSpace.lg),
           FSelect<String>(
             label: Text(translations.editor.holidays),
             items: {
@@ -546,7 +546,7 @@ class _RepeatFields extends ConsumerWidget {
             ),
           ),
           if (clashes.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: LatteSpace.md),
             FCheckbox(
               label: Text(
                 clashes.length > 1 ? translations.editor.skipHolidays(clashCount: clashes.length) : translations.editor.skipHoliday,
@@ -555,7 +555,7 @@ class _RepeatFields extends ConsumerWidget {
               onChange: onAvoidHolidays,
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: LatteSpace.md),
           NotebookAlert(summary(zone), icon: FLucideIcons.repeat, variant: clashes.isNotEmpty && !avoidHolidays ? FAlertVariant.destructive : FAlertVariant.primary),
         ],
       ],
@@ -595,7 +595,7 @@ class _SaveActions extends StatelessWidget {
         child: Text(translations.common.save),
       ),
       if (onPublish != null) ...[
-        const SizedBox(height: 8),
+        const SizedBox(height: LatteSpace.sm),
         FButton(
           variant: .outline,
           prefix: const Icon(FLucideIcons.send),
@@ -604,12 +604,12 @@ class _SaveActions extends StatelessWidget {
         ),
       ],
       if (portal case final Uri portal) ...[
-        const SizedBox(height: 4),
+        const SizedBox(height: LatteSpace.xs),
         FTappable(
           semanticsLabel: translations.common.openPronote,
           onPress: () => launchUrl(portal, mode: LaunchMode.externalApplication),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.symmetric(vertical: LatteSpace.md),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -621,7 +621,7 @@ class _SaveActions extends StatelessWidget {
                     style: TextStyle(color: context.palette.muted, fontSize: LatteTextSize.sm),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: LatteSpace.sm),
                 Icon(FLucideIcons.externalLink, size: 14, color: context.palette.muted),
               ],
             ),

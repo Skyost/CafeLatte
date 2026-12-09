@@ -42,13 +42,13 @@ class _JournalConflicts extends ConsumerWidget {
       children: [
         if (journal.notice != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.only(bottom: LatteSpace.lg),
             child: NotebookAlert(journal.notice!, icon: FLucideIcons.info),
           ),
         if (journal.conflicts.isEmpty && journal.notice == null) PaperPanel(child: Text(translations.journal.upToDate)),
         for (final conflict in journal.conflicts)
           Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.only(bottom: LatteSpace.lg),
             child: PaperPanel(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,18 +57,18 @@ class _JournalConflicts extends ConsumerWidget {
                     text: w.store.get(w.session!.scope, conflict.itemId)?.title ?? translations.common.lesson,
                     icon: FLucideIcons.bookOpen,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: LatteSpace.xs),
                   Text(
                     translations.journal.hint,
                     style: TextStyle(color: context.palette.muted),
                   ),
                   for (final useRemote in [false, true]) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: LatteSpace.lg),
                     _Version(
                       name: useRemote ? 'PRONOTE' : translations.common.appName,
                       values: useRemote ? conflict.remote : conflict.local,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: LatteSpace.sm),
                     FButton(
                       variant: useRemote ? FButtonVariant.outline : FButtonVariant.primary,
                       onPress: w.syncing
@@ -112,7 +112,7 @@ class _Version extends StatelessWidget {
         ('homework', translations.common.homework),
       ])
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: LatteSpace.xs),
           child: Text(
             translations.journal.valueLine(label: label, value: (values[key] as String? ?? '').isEmpty ? translations.common.notProvided : values[key] as String),
           ),

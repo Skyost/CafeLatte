@@ -65,3 +65,17 @@ const boardCaption = Color(0xff111111);
 
 /// Class screen color that stays the same whatever the theme.
 const boardCaptionInk = Color(0xffffffff);
+
+/// Surface of a class screen module of [type], blended from [palette] as on the web.
+Color moduleSurface(Object? type, LattePalette palette) => switch (type) {
+  'clock' || 'analog' => Color.lerp(palette.page, boardGreen, 0.14)!,
+  'timer' || 'stopwatch' => Color.lerp(palette.page, palette.caramel, 0.25)!,
+  'countdown' => Color.lerp(palette.page, palette.vacationSurface, 0.8)!,
+  'steps' => Color.lerp(palette.page, palette.latte, 0.38)!,
+  'lesson' => Color.lerp(palette.page, palette.crema, 0.1)!,
+  'qr' => palette.page,
+  'instruction' => palette.paper,
+  'voice' => Color.lerp(palette.page, boardSlate, 0.12)!,
+  'draw' || 'groups' => Color.lerp(palette.page, palette.caramel, 0.16)!,
+  _ => palette.page,
+};

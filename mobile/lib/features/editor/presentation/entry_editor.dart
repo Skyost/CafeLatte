@@ -21,6 +21,7 @@ import 'package:cafe_latte/features/editor/presentation/lesson_document.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
 import 'package:cafe_latte/features/holidays/domain/school_holidays_providers.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/lesson_parts.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/school/data/document_library.dart';
@@ -661,7 +662,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       : translations.editor.reminderMinutes(n: n);
 
   Widget _titleField(String label, {String? hint}) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
+    padding: const EdgeInsets.only(bottom: LatteSpace.lg),
     child: FTextFormField(
       control: FTextFieldControl.managed(controller: title),
       label: Text(label),
@@ -705,7 +706,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           ],
         ),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: LatteSpace.lg),
       if (widget.entry case final Entry sheet)
         FButton(
           variant: FButtonVariant.outline,
@@ -713,7 +714,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           onPress: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CourseSessionLinks(courseId: sheet.id))),
           child: Text(translations.courses.sessionLinks),
         ),
-      const SizedBox(height: 8),
+      const SizedBox(height: LatteSpace.sm),
       _LessonJournalSection(
         draft: journal,
         heading: SectionLabel(text: translations.common.lessonContent),
@@ -721,7 +722,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         itemId: null,
         onBusy: (v) => setState(() => fileBusy = v),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: LatteSpace.md),
       FButton(onPress: fileBusy || saving ? null : save, prefix: const Icon(FLucideIcons.check), child: Text(translations.common.save)),
     ],
   );
@@ -797,7 +798,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             value: kind,
             onChanged: (value) => setState(() => kind = value),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: LatteSpace.lg),
         ],
         if (kind == 'lesson' && entries.any((e) => !e.deleted && e.kind == 'course')) ...[
           CourseSelect(
@@ -829,7 +830,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                     },
               child: Text(translations.courses.useContent),
             ),
-          const SizedBox(height: 14),
+          const SizedBox(height: LatteSpace.lg),
         ],
         if (linkedTimetable) ...[
           _TimetableSummary(
@@ -839,7 +840,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             group: group.text,
             room: location.text,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: LatteSpace.lg),
         ] else
           _titleField(translations.editor.title, hint: kind == 'lesson' ? translations.editor.titleHint : null),
       ],
@@ -855,7 +856,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           ),
         ],
         if (kind == 'task') ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: LatteSpace.sm),
           FCheckbox(
             label: Text(translations.editor.addDue),
             value: hasDeadline,
@@ -895,7 +896,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
               onZone: chooseHolidayZone,
               onAvoidHolidays: (avoid) => setState(() => avoidHolidays = avoid),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: LatteSpace.lg),
           ],
           FSelect<int>(
             key: ValueKey((minutes, reminderKey)),
@@ -918,11 +919,11 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           ),
         ],
         if (widget.entry?.timetableNotice case final String notice) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: LatteSpace.lg),
           NotebookAlert(notice, icon: old['sourceStatus'] == 'cancelled' ? FLucideIcons.calendarX : FLucideIcons.calendarDays),
         ],
         if (kind != 'lesson') ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: LatteSpace.lg),
           if (dated) ...[
             contentHeading,
             Semantics(
@@ -940,7 +941,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             itemId: widget.entry?.id,
             onBusy: (busy) => setState(() => fileBusy = busy),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: LatteSpace.xl),
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: group,
             builder: (context, value, _) => PreviousLesson(
@@ -959,7 +960,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             onChange: (v) => setState(() => hidden = v),
           ),
           if (current != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: LatteSpace.sm),
             FCheckbox(
               label: Text(translations.editor.hideLessonType(title: current.title)),
               description: Text(
@@ -980,14 +981,14 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           ],
         ],
         if (kind == 'task' || kind == 'note') ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: LatteSpace.sm),
           FCheckbox(
             label: Text(translations.common.done),
             value: done,
             onChange: (v) => setState(() => done = v),
           ),
         ],
-        const SizedBox(height: 26),
+        const SizedBox(height: LatteSpace.xxl),
         _SaveActions(
           enabled: !saving && !fileBusy,
           portal: switch (Uri.tryParse(old['schoolPortal']?.toString() ?? '')) {
