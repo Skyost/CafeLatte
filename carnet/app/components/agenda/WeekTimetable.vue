@@ -175,7 +175,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
   &.annotated .day-head {
     height: 4.25rem;
     justify-content: flex-start;
-    padding-top: .45rem;
+    padding-top: var(--space-2);
   }
 
   &.overlapping .day-head {
@@ -189,7 +189,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
 
   .holiday-label {
     max-width: 100%;
-    padding-inline: .25rem;
+    padding-inline: var(--space-1);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -206,15 +206,15 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
   }
 
   .vacation-label {
-    padding: .08rem .4rem;
+    padding: .08rem var(--space-2);
     border-radius: var(--radius-xs);
     background: var(--vacation-surface);
     color: var(--vacation-mark);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
   }
 
   .festive-label {
-    font-weight: 700;
+    font-weight: var(--weight-bold);
   }
 
   .day-head {
@@ -295,7 +295,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     align-items: flex-start;
     flex-direction: column;
     overflow: hidden;
-    padding: 0.22rem 0.3rem;
+    padding: var(--space-1);
     border: 1px solid var(--page);
     border-left: 3px solid var(--roast);
     border-radius: var(--radius-sm);
@@ -332,7 +332,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     }
 
     .period-status {
-      font-weight: 700;
+      font-weight: var(--weight-bold);
     }
 
     // A folded corner, like the dog-ear of a page already written on. It takes no room from the text.

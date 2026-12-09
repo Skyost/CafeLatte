@@ -170,7 +170,7 @@ function placement(widget: BoardWidget, index: number) {
 .widget-grid {
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-4);
 }
 
 .widget {
@@ -179,11 +179,11 @@ function placement(widget: BoardWidget, index: number) {
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 7px;
+  gap: var(--space-2);
   min-width: 0;
   min-height: 145px;
   border-radius: var(--radius-md);
-  padding: 15px;
+  padding: var(--space-4);
   color: var(--ink);
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--module-surface) var(--card-opacity), transparent);
@@ -202,7 +202,7 @@ function placement(widget: BoardWidget, index: number) {
     font: 600 0.86rem var(--sans);
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: var(--space-2);
     color: var(--module-label);
   }
 
@@ -234,7 +234,7 @@ function placement(widget: BoardWidget, index: number) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: .5rem;
+  gap: var(--space-2);
   max-width: 100%;
 }
 
@@ -254,7 +254,7 @@ function placement(widget: BoardWidget, index: number) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 5px;
+  gap: var(--space-1);
 
   button {
     display: grid;
@@ -332,11 +332,11 @@ function placement(widget: BoardWidget, index: number) {
     position: absolute;
     container: module-frame / size;
     min-height: 0;
-    padding: 4px;
+    padding: var(--space-1);
     overflow: auto;
     align-items: safe center;
     justify-content: safe center;
-    gap: 4px;
+    gap: var(--space-1);
   }
 
   // Reserve space for the heading and both rows of dial controls in shallow frames.
@@ -438,14 +438,14 @@ function placement(widget: BoardWidget, index: number) {
 
 @container board-scene (max-width: 720px) {
   .widget-grid:not(.free) {
-    gap: 6px;
+    gap: var(--space-2);
 
     .widget {
       --module-display: clamp(1.1rem, calc(5 * var(--board-vw)), 2.8rem);
       --module-text: .9rem;
       --module-caption: .8rem;
 
-      padding: 6px;
+      padding: var(--space-2);
       overflow-wrap: break-word;
       hyphens: auto;
     }

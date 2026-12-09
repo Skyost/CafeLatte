@@ -70,12 +70,12 @@ defineEmits<{ step: [direction: number], today: [] }>()
 
 .agenda-controls .today-button {
   min-height: 38px;
-  padding: 7px 18px;
+  padding: var(--space-2) var(--space-5);
 }
 
 @media (width <= #{$sm}) {
   .agenda-controls {
-    gap: 5px;
+    gap: var(--space-1);
   }
 
   .agenda-controls .today-button {

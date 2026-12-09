@@ -572,7 +572,7 @@ useHead({
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: 30px;
+  margin-bottom: var(--space-8);
 }
 
 .library-head {
@@ -608,7 +608,7 @@ useHead({
   }
 
   .work-content {
-    padding-inline: 21px;
+    padding-inline: var(--space-5);
   }
 }
 
@@ -634,7 +634,7 @@ useHead({
   }
 
   .work-content {
-    padding: 25px var(--space-4) 40px;
+    padding: var(--space-6) var(--space-4) var(--space-10);
   }
 
   .page-head {
@@ -647,7 +647,7 @@ useHead({
 
   .head-actions .button,
   .course-creation .button {
-    padding: 9px 11px;
+    padding: var(--space-2) var(--space-3);
     min-height: 37px;
   }
 }
@@ -670,7 +670,7 @@ useHead({
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 18px;
+  gap: var(--space-5);
   min-height: 100svh;
 }
 </style>

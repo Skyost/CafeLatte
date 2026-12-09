@@ -232,11 +232,11 @@ const listId = useId()
   }
 
   .journal-intro {
-    margin: .45rem 0 0;
+    margin: var(--space-2) 0 0;
   }
 
   .review-body p {
-    margin: .45rem 0 var(--space-4);
+    margin: var(--space-2) 0 var(--space-4);
   }
 
   .review-list {
@@ -259,8 +259,8 @@ const listId = useId()
   display: flex;
   align-items: center;
   width: 100%;
-  gap: .8rem;
-  padding: .8rem var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   text-align: start;
   border-radius: inherit;
   background: var(--page);
@@ -312,12 +312,12 @@ const listId = useId()
 }
 
 .review-state {
-  padding: .22rem .55rem;
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--panel-tint);
   color: var(--roast-dark);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 
   &.disputed {
     background: var(--accent-tint);
@@ -343,7 +343,7 @@ const listId = useId()
   .review-toggle {
     display: grid;
     grid-template-columns: auto 1fr auto;
-    gap: var(--space-1) .65rem;
+    gap: var(--space-1) var(--space-3);
 
     time, > svg {
       grid-row: 1 / 3;

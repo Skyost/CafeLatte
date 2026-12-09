@@ -79,7 +79,7 @@ function toggle() {
   --agenda-copy: 400 .9rem / 1.45 var(--sans);
   --agenda-meta: 400 .83rem / 1.4 var(--sans);
 
-  padding: .65rem var(--card-inset) .95rem;
+  padding: var(--space-3) var(--card-inset) var(--space-4);
   overflow-wrap: anywhere;
   color: var(--ink);
 
@@ -92,12 +92,12 @@ function toggle() {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: .55rem;
+  gap: var(--space-2);
   min-height: 2.5rem;
   width: calc(100% + .5rem);
-  margin-inline: -.25rem;
+  margin-inline: calc(-1 * var(--space-1));
   border-radius: var(--radius-sm);
-  padding: .15rem .25rem;
+  padding: .15rem var(--space-1);
   color: var(--espresso);
   text-align: start;
   font: 400 clamp(1.15rem, 7.5cqw, var(--card-title)) / 1.12 var(--serif);
@@ -114,7 +114,7 @@ function toggle() {
 
   .chevron {
     box-sizing: content-box;
-    padding: .25rem;
+    padding: var(--space-1);
   }
 
   &[aria-expanded='true'] .chevron {
@@ -126,8 +126,8 @@ function toggle() {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: .15rem .35rem;
-  margin-block-start: .25rem;
+  gap: .15rem var(--space-1);
+  margin-block-start: var(--space-1);
 }
 
 .preview-label,
@@ -139,7 +139,7 @@ function toggle() {
 
 .preview-action {
   display: flex;
-  margin-block: -.25rem;
+  margin-block: calc(-1 * var(--space-1));
 }
 
 .preview-detail {
@@ -149,11 +149,11 @@ function toggle() {
 }
 
 .disclosure-body {
-  margin-block-start: .8rem;
+  margin-block-start: var(--space-3);
   font: var(--agenda-copy);
 
   :deep(h4) {
-    margin: 0 0 .3rem;
+    margin: 0 0 var(--space-1);
   }
 }
 </style>

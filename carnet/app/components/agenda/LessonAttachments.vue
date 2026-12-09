@@ -332,14 +332,14 @@ async function open(a: LessonAttachment, inline = false) {
 
 .files {
   display: grid;
-  gap: 0.65rem;
+  gap: var(--space-3);
 }
 
 .files h3,
 .file-actions {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--space-2);
   margin: 0;
   flex-wrap: wrap;
 }
@@ -347,8 +347,8 @@ async function open(a: LessonAttachment, inline = false) {
 .attachment {
   container-type: inline-size;
   display: grid;
-  gap: 0.45rem;
-  padding: 0.7rem;
+  gap: var(--space-2);
+  padding: var(--space-3);
   border: 1px solid var(--line);
   background: var(--page);
   border-radius: var(--radius-md);
@@ -413,8 +413,8 @@ async function open(a: LessonAttachment, inline = false) {
 
 .file-edit {
   display: grid;
-  gap: .65rem;
+  gap: var(--space-3);
   border-top: 1px solid var(--line);
-  padding-top: .7rem;
+  padding-top: var(--space-3);
 }
 </style>

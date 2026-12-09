@@ -87,12 +87,12 @@ async function close() {
 <style scoped lang="scss">
 .agenda-filters {
   container-type: inline-size;
-  margin-block: 0 1.1rem;
+  margin-block: 0 var(--space-4);
 }
 
 .filter-fields {
   display: grid;
-  gap: .75rem 1rem;
+  gap: var(--space-3) var(--space-4);
   grid-template-columns: minmax(0, 23rem);
 
   &.paired {
@@ -110,9 +110,9 @@ async function close() {
 
   .filter-summary {
     border-inline-start: 1px solid var(--line);
-    padding-inline-start: .55rem;
+    padding-inline-start: var(--space-2);
     font-size: var(--text-md);
-    font-weight: 500;
+    font-weight: var(--weight-medium);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -122,9 +122,9 @@ async function close() {
 .filter-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: .75rem;
+  gap: var(--space-3);
   align-items: center;
-  margin-top: 1.35rem;
+  margin-top: var(--space-5);
 
   .primary {
     margin-inline-start: auto;

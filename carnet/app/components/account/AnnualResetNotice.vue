@@ -37,8 +37,8 @@ const deadline = computed(() => {
 .summer-notice {
   display: flex;
   align-items: flex-start;
-  gap: .85rem;
-  padding: var(--space-4) 1.2rem;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
   margin-bottom: var(--space-5);
   background: var(--foam);
   border-inline-start: 3px solid var(--caramel);
@@ -49,7 +49,7 @@ const deadline = computed(() => {
   }
 
   p {
-    margin: .3rem 0;
+    margin: var(--space-1) 0;
   }
 }
 </style>

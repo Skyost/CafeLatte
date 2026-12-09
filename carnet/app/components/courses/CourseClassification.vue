@@ -166,8 +166,8 @@ function assign(key: string, data: ItemData, level: string) {
 .classification-row {
   display: flex;
   align-items: center;
-  gap: .3rem;
-  padding-block: .4rem;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
   border-bottom: 1px solid var(--line);
 
   strong {

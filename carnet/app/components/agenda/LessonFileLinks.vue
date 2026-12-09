@@ -68,7 +68,7 @@ async function openFile(file: LessonAttachment) {
 .compact-files {
   ul {
     display: grid;
-    gap: .3rem;
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -77,9 +77,9 @@ async function openFile(file: LessonAttachment) {
   li > * {
     display: flex;
     align-items: center;
-    gap: .45rem;
+    gap: var(--space-2);
     width: 100%;
-    padding: .5rem;
+    padding: var(--space-2);
     border-radius: var(--radius-sm);
     background: var(--panel-tint);
     font-size: var(--text-sm);

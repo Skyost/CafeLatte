@@ -451,11 +451,11 @@ const chooseScreen = (id: string) => switchTo(id)
           <label
             v-if="mode === 'free'"
             class="check-label"
-          ><input
+          ><Checkbox
             v-model="snap"
-            type="checkbox"
-            @change="edit"
-          > Aligner sur les repères</label>
+            binary
+            @update:model-value="edit"
+          /> Aligner sur les repères</label>
           <fieldset class="board-backgrounds">
             <legend>Fond de l’écran</legend>
             <label
@@ -502,11 +502,11 @@ const chooseScreen = (id: string) => switchTo(id)
               @input="edit"
             >
           </label>
-          <label class="check-label"><input
+          <label class="check-label"><Checkbox
             v-model="showModuleTitles"
-            type="checkbox"
-            @change="edit"
-          > Afficher les titres des modules</label>
+            binary
+            @update:model-value="edit"
+          /> Afficher les titres des modules</label>
         </section>
         <section class="board-modules">
           <h3>Modules à projeter</h3>
@@ -602,7 +602,7 @@ const chooseScreen = (id: string) => switchTo(id)
 .board-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 19px;
+  gap: var(--space-5);
   container-type: inline-size;
 }
 
@@ -610,7 +610,7 @@ const chooseScreen = (id: string) => switchTo(id)
 .module-add {
   display: flex;
   align-items: end;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .board-tools {
@@ -622,12 +622,12 @@ const chooseScreen = (id: string) => switchTo(id)
 }
 
 .placement-hint {
-  margin: -.5rem 0 0;
+  margin: calc(-1 * var(--space-2)) 0 0;
   font-size: var(--text-md);
   color: var(--board-caption-ink);
   width: fit-content;
   border-radius: var(--radius-xs);
-  padding: .25rem .45rem;
+  padding: var(--space-1) var(--space-2);
   background: var(--board-caption);
 }
 
@@ -637,7 +637,7 @@ const chooseScreen = (id: string) => switchTo(id)
 
 .board-editor {
   padding: clamp(16px, 2.4vw, 28px);
-  gap: 1.35rem;
+  gap: var(--space-5);
 
   h3 {
     font-size: var(--text-body);
@@ -657,7 +657,7 @@ const chooseScreen = (id: string) => switchTo(id)
 .board-settings-title {
   display: flex;
   align-items: center;
-  gap: .65rem;
+  gap: var(--space-3);
   color: var(--espresso);
 
   h2 {
@@ -667,7 +667,7 @@ const chooseScreen = (id: string) => switchTo(id)
 
 .board-settings-grid {
   display: grid;
-  gap: 1.75rem;
+  gap: var(--space-8);
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
 }
 
@@ -675,12 +675,12 @@ const chooseScreen = (id: string) => switchTo(id)
   min-width: 0;
   align-content: start;
   display: grid;
-  gap: .9rem;
+  gap: var(--space-4);
 }
 
 .board-appearance fieldset {
   display: grid;
-  gap: .45rem;
+  gap: var(--space-2);
   padding: 0;
   margin: 0;
   border: none;
@@ -688,9 +688,9 @@ const chooseScreen = (id: string) => switchTo(id)
 
   legend {
     padding: 0;
-    margin-bottom: .4rem;
+    margin-bottom: var(--space-2);
     font-size: var(--text-md);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
   }
 
   label {
@@ -711,9 +711,9 @@ const chooseScreen = (id: string) => switchTo(id)
   label > span {
     display: flex;
     align-items: center;
-    gap: .5rem;
+    gap: var(--space-2);
     min-height: 42px;
-    padding: .45rem .6rem;
+    padding: var(--space-2);
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
     background: var(--page);
@@ -726,14 +726,14 @@ const chooseScreen = (id: string) => switchTo(id)
   }
 
   input:focus-visible + span {
-    outline: 2px solid var(--crema);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
 }
 
 .opacity-control {
   display: grid;
-  gap: .3rem;
+  gap: var(--space-1);
 
   span {
     display: flex;
@@ -834,22 +834,22 @@ const chooseScreen = (id: string) => switchTo(id)
 }
 
 .widget-rows {
-  gap: .5rem;
+  gap: var(--space-2);
 }
 
 .module-families {
   display: grid;
-  gap: .6rem;
+  gap: var(--space-2);
 }
 
 .board-modules .module-add {
   align-items: center;
-  gap: .45rem;
+  gap: var(--space-2);
   flex-wrap: wrap;
 
   .button {
     min-height: 38px;
-    padding: .4rem .65rem;
+    padding: var(--space-2) var(--space-3);
     font-size: var(--text-md);
     background: var(--module-surface);
     border-color: var(--line);
@@ -867,7 +867,7 @@ const chooseScreen = (id: string) => switchTo(id)
 .family-name {
   flex-basis: 100%;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--muted);
 }
 
@@ -924,14 +924,14 @@ const chooseScreen = (id: string) => switchTo(id)
   }
 
   .board-editor {
-    padding: 14px;
+    padding: var(--space-4);
   }
 
   .module-add {
     align-items: stretch;
 
     .button {
-      padding-inline: 8px;
+      padding-inline: var(--space-2);
     }
   }
 }

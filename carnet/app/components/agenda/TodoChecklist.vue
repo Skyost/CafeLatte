@@ -61,7 +61,7 @@ function addTodo() {
 
 <style scoped lang="scss">
 .todo-editor h3 {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 
 .todo-row {
@@ -70,7 +70,7 @@ function addTodo() {
 
 .inline-input {
   display: flex;
-  gap: 5px;
+  gap: var(--space-1);
   align-items: center;
 
   input {

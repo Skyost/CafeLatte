@@ -72,7 +72,7 @@ const host = computed(() => {
   .qr:has(.code) {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: .75rem;
+    gap: var(--space-3);
   }
 }
 

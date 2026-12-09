@@ -101,26 +101,26 @@ function move(n: number) {
 @use '@cafe-latte/web/styles/breakpoints' as *;
 
 .month-card {
-  padding: 15px;
+  padding: var(--space-4);
 }
 
 .month-heading {
   gap: 1px;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .month-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: .35rem .75rem;
-  margin-top: .65rem;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-3);
   font-size: var(--text-xs);
   color: var(--muted);
 
   span {
     display: inline-flex;
     align-items: center;
-    gap: .3rem;
+    gap: var(--space-1);
   }
 
   span::before {
@@ -149,9 +149,9 @@ function move(n: number) {
 
   > span {
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     color: var(--muted);
-    padding: 5px;
+    padding: var(--space-1);
   }
 
   button {
@@ -213,7 +213,7 @@ function move(n: number) {
 
 @media (width <= #{$xl}) {
   .month-card {
-    padding: 13px;
+    padding: var(--space-3);
   }
 }
 

@@ -170,7 +170,7 @@ function upload(event: Event) {
 .connection-sub {
   border-top: 1px solid var(--line);
   margin-top: var(--space-5);
-  padding-top: 18px;
+  padding-top: var(--space-5);
 
   h3 {
     font-size: var(--text-body);

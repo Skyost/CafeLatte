@@ -321,10 +321,10 @@ function checkout() {
             v-if="sent && rememberDays"
             class="check-label"
           >
-            <input
+            <Checkbox
               v-model="rememberMe"
-              type="checkbox"
-            >
+              binary
+            />
             <span>Rester connecté pendant {{ durationLabel(rememberDays, 'day') }} sur mon appareil personnel</span>
           </label>
           <LoginChallenge
@@ -433,7 +433,7 @@ function checkout() {
 .auth-symbol {
   width: 46px;
   height: 46px;
-  margin-bottom: 18px;
+  margin-bottom: var(--space-5);
 }
 
 .auth-intro {
@@ -443,7 +443,7 @@ function checkout() {
   }
 
   p {
-    margin: var(--space-3) 0 25px;
+    margin: var(--space-3) 0 var(--space-6);
     color: var(--muted);
     max-width: 38ch;
     overflow-wrap: anywhere;
@@ -452,25 +452,25 @@ function checkout() {
 
 .auth-form {
   display: grid;
-  gap: 9px;
+  gap: var(--space-2);
 
   > .button {
-    margin-top: 7px;
+    margin-top: var(--space-2);
     width: 100%;
     justify-content: space-between;
-    padding-block: 13px;
+    padding-block: var(--space-3);
   }
 }
 
 .auth-local {
   display: grid;
-  gap: 3px;
+  gap: var(--space-1);
   border-top: 1px solid var(--line);
-  margin-top: 25px;
-  padding-top: 19px;
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
 
   .text-button {
-    gap: 11px;
+    gap: var(--space-3);
   }
 }
 
@@ -479,7 +479,7 @@ function checkout() {
 }
 
 .local-explainer {
-  padding: var(--space-3) 15px;
+  padding: var(--space-3) var(--space-4);
   border-left: 3px solid var(--caramel);
   color: var(--muted);
   font-size: var(--text-md);
@@ -488,7 +488,7 @@ function checkout() {
 }
 
 .auth-local.local-first {
-  margin-top: 18px;
+  margin-top: var(--space-5);
   padding-top: 0;
   border: 0;
 }
@@ -500,7 +500,7 @@ function checkout() {
 
 @media (width <= #{$lg}) {
   .auth-page {
-    padding: 34px;
+    padding: var(--space-8);
   }
 }
 
@@ -512,7 +512,7 @@ function checkout() {
   }
 
   .auth-page {
-    padding: 28px 27px 25px;
+    padding: var(--space-8) var(--space-6) var(--space-6);
   }
 
   .auth-symbol {
@@ -530,8 +530,8 @@ function checkout() {
   }
 
   .auth-local {
-    margin-top: 18px;
-    padding-top: 15px;
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
   }
 }
 
@@ -548,7 +548,7 @@ function checkout() {
   }
 
   .auth-page > .text-button {
-    margin-top: 10px;
+    margin-top: var(--space-3);
   }
 
   .auth-page > .alert {
@@ -557,10 +557,10 @@ function checkout() {
 }
 
 .signup-offer {
-  margin: 15px 0;
-  padding: 13px 15px;
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
   border: 1px solid var(--line);
   background: var(--panel-tint);
   border-radius: var(--radius-md);
@@ -595,16 +595,16 @@ function checkout() {
 
 @media (width <= #{$public-wide}) {
   .public-auth .auth-page {
-    padding: 35px;
+    padding: var(--space-8);
   }
 }
 
 @media (width <= #{$public-compact}) {
   .public-auth {
-    padding-block: 28px 50px;
+    padding-block: var(--space-8) 50px;
 
     .auth-page {
-      padding: 26px;
+      padding: var(--space-6);
     }
 
     .auth-book {
@@ -616,7 +616,7 @@ function checkout() {
 @media (width <= #{$sm}) {
   .public-auth {
     .auth-page {
-      padding: 23px 19px;
+      padding: var(--space-6) var(--space-5);
     }
 
     .auth-book {

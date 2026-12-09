@@ -41,14 +41,14 @@ useHead({
   display: grid;
   align-content: center;
   justify-items: start;
-  gap: 1rem;
+  gap: var(--space-4);
   max-width: 38rem;
   min-height: 100svh;
   margin-inline: auto;
-  padding: 1.5rem;
+  padding: var(--space-6);
 
   .brand {
-    margin-block-end: 1rem;
+    margin-block-end: var(--space-4);
   }
 
   h1 {

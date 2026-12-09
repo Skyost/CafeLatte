@@ -29,6 +29,11 @@
   --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  // Keyboard focus ring of every control on light surfaces. Dark surfaces override its color.
+  --focus-ring: 3px solid var(--crema);
+  --focus-offset: 2px;
 
   // Type scale. Labels and notes use `md`, controls `control`, running text `body`.
   --text-xs: .75rem;
@@ -40,11 +45,18 @@
   --text-xl: 1.45rem;
   --text-2xl: 1.65rem;
 
+  // Font weights. Labels and controls are semibold; titles inside text and emphasis are bold.
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 650;
+
   // Corner radii, from tags and options to panels. Nested surfaces take the next size down.
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
+  --radius-xl: 24px;
   --radius-pill: 999px;
 
   // Shared size of the serif titles that head each card.
@@ -138,7 +150,7 @@ input,
 textarea,
 a,
 summary {
-  outline-offset: 3px;
+  outline-offset: var(--focus-offset);
 }
 
 // Disclosures share the chevron used by the rest of the interface instead of the native triangle.
@@ -171,7 +183,7 @@ details[open] > summary::after {
 }
 
 :focus-visible {
-  outline: 3px solid var(--crema);
+  outline: var(--focus-ring);
 }
 
 button {
@@ -202,7 +214,7 @@ p {
 h1,
 h2 {
   font-family: var(--serif);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 h2 {
@@ -211,7 +223,7 @@ h2 {
 }
 
 h3 {
-  font-weight: 650;
+  font-weight: var(--weight-bold);
 }
 
 p {
@@ -229,7 +241,7 @@ small {
 }
 
 strong {
-  font-weight: 650;
+  font-weight: var(--weight-bold);
 }
 
 input:not([type='checkbox']),
@@ -237,7 +249,7 @@ textarea {
   background: var(--page);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
-  padding: .625rem var(--space-3);
+  padding: var(--space-3);
   min-height: 42px;
   width: 100%;
   min-width: 0;
@@ -253,17 +265,10 @@ textarea {
   line-height: 1.5;
 }
 
-input[type='checkbox'] {
-  accent-color: var(--espresso);
-  width: 17px;
-  height: 17px;
-  flex: none;
-}
-
 label,
 .field-label {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 label {
@@ -273,8 +278,8 @@ label {
 
 input:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--roast);
-  outline-offset: 1px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 button .lucide {
@@ -289,7 +294,7 @@ button .lucide {
   justify-content: center;
   gap: var(--space-2);
   line-height: 1.25;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .button {
@@ -297,7 +302,7 @@ button .lucide {
   border-radius: var(--radius-pill);
   background: var(--page);
   color: var(--espresso);
-  padding: .625rem var(--space-5);
+  padding: var(--space-3) var(--space-5);
   min-height: 41px;
   text-align: center;
 }
@@ -322,7 +327,7 @@ button .lucide {
 
 .text-button {
   color: var(--roast-dark);
-  padding: 6px 2px;
+  padding: var(--space-2) 2px;
   width: fit-content;
   border-radius: 3px;
   text-align: left;
@@ -365,7 +370,7 @@ button .lucide {
   }
 
   > input {
-    padding-left: 40px;
+    padding-left: var(--space-10);
   }
 }
 

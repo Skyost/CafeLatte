@@ -73,22 +73,22 @@ const target = computed(() => {
   summary {
     width: fit-content;
     padding-block: var(--space-3);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     cursor: pointer;
   }
 
   div, label {
     display: grid;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 
   div {
-    gap: 0.9rem;
+    gap: var(--space-4);
   }
 
   ol {
     display: grid;
-    gap: 0.35rem;
+    gap: var(--space-1);
     margin: 0;
     padding-inline-start: var(--space-6);
   }

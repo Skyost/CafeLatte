@@ -1,0 +1,119 @@
+import type { JournalConflict } from '#shared/journal'
+import type { PlannerItem } from '#shared/planner'
+import { ApiError, isJournalBusy } from '~/utils/api-response'
+import type { JournalReply } from '~/utils/journal-publication'
+import { errorText } from '~/utils/planner'
+import { action, api } from './api'
+import { adoptItem, loadRemote } from './remote'
+import { conflicts, journalState, mode, onClear, records, session, syncError } from './state'
+import { notebookSession } from './storage'
+
+type LessonRead = JournalReply & { item?: PlannerItem, categoryState?: string }
+const lessonReads = new Map<string, Promise<LessonRead>>()
+let lastLessonRead: { id: string, at: number } | undefined
+let journalQueue: Promise<void> = Promise.resolve()
+let lastJournal = 0
+onClear(() => {
+  lessonReads.clear()
+  lastLessonRead = undefined
+  lastJournal = 0
+})
+
+/** Whether the background exchange with the lesson journal is due again. */
+export const journalStale = () => Date.now() - lastJournal >= 60_000
+
+/** Share an ongoing PRONOTE read between the agenda, the board and the lesson editor. */
+export function readLesson(id: string): Promise<LessonRead> {
+  const running = lessonReads.get(id)
+  if (running) return running
+  const { check } = notebookSession()
+  const request = api<LessonRead>('integrations/teacher', 'POST', { action: 'read', itemId: id, preferCalendar: true })
+    .then((result) => {
+      check()
+      if (result.item) adoptItem(result.item)
+      lastLessonRead = { id, at: Date.now() }
+      return result
+    })
+    .finally(() => {
+      if (lessonReads.get(id) === request) lessonReads.delete(id)
+    })
+  lessonReads.set(id, request)
+  return request
+}
+
+/** Reopening a preview shortly after reading this lesson can use the copy already in the notebook. */
+export async function previewLesson(id: string) {
+  if (lastLessonRead?.id !== id || Date.now() - lastLessonRead.at >= 3 * 60_000) await readLesson(id)
+}
+
+async function loadJournalState(generation: number) {
+  const state = await api<NonNullable<typeof journalState.value>>('integrations/journal/sync', 'POST')
+  if (generation !== session.generation) return
+  const result = state.conflicts
+    ? await api<{ conflicts: JournalConflict[] }>('integrations/journal/conflicts')
+    : { conflicts: [] }
+  if (generation !== session.generation) return
+  journalState.value = state
+  conflicts.value = result.conflicts
+  await loadRemote()
+}
+
+/** Automatic sync uses saved observations. Only an explicit refresh rereads flagged lessons from PRONOTE. */
+export function syncJournalNow(verify = false, portal?: string) {
+  const generation = session.generation
+  const work = journalQueue
+    .catch(() => {})
+    .then(async () => {
+      if (generation !== session.generation || mode.value !== 'account') return
+      lastJournal = Date.now()
+      await loadJournalState(generation)
+      if (!verify || generation !== session.generation) return
+      const flagged = new Set([...(journalState.value?.pendingItems || []), ...conflicts.value.map(c => c.itemId)])
+      const lessons = records.value.filter(item => flagged.has(item.id) && !item.deleted && (!portal || item.data.schoolPortal === portal))
+      if (!lessons.length) return
+      const incomplete = new Set<string>()
+      try {
+        for (const lesson of lessons) {
+          if (generation !== session.generation) return
+          try {
+            const reply = await api<JournalReply>('integrations/teacher', 'POST', { action: 'read', itemId: lesson.id, nativeOnly: true })
+            if (reply.provider !== 'device' || reply.journalMissing || Object.values(reply.fields).some(field => field.state === 'unavailable'))
+              incomplete.add(lesson.id)
+          }
+          catch (error) {
+            if (!(error instanceof ApiError && (error.code === 'journal_unreadable' || error.status === 404))) throw error
+            incomplete.add(lesson.id)
+          }
+        }
+      }
+      finally {
+        // Earlier reads can already have resolved differences, even if a later lesson was inaccessible.
+        if (generation === session.generation) await loadJournalState(generation)
+      }
+      if (generation === session.generation && (journalState.value?.pendingItems?.some(id => incomplete.has(id)) || conflicts.value.some(c => incomplete.has(c.itemId))))
+        throw new Error('PRONOTE n’a pas permis de vérifier toutes les rubriques des séances signalées.')
+    })
+  journalQueue = work
+  return work
+}
+
+/** Keep one side of a difference between the notebook and the lesson journal. */
+export function resolveConflict(conflict: Pick<JournalConflict, 'itemId' | 'revision' | 'remoteVersion'>, choice: 'local' | 'remote') {
+  return action(async () => {
+    await api('integrations/journal/resolve', 'POST', {
+      itemId: conflict.itemId,
+      revision: conflict.revision,
+      remoteVersion: conflict.remoteVersion,
+      choice
+    })
+    await syncJournalNow()
+  })
+}
+
+/** A deferred background exchange will be retried; surface failures that require attention. */
+export function syncAfterSave(saved: string) {
+  const generation = session.generation
+  void syncJournalNow().catch((issue) => {
+    if (generation === session.generation && !isJournalBusy(issue)) syncError.value = new Error(saved + ' ' + errorText(issue))
+  })
+}

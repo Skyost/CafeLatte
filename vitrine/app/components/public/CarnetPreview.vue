@@ -180,14 +180,14 @@ const entries = computed(() => week[selectedIndex.value]!)
 .preview-sidebar {
   display: flex;
   flex-direction: column;
-  padding: 20px 7px 13px;
+  padding: var(--space-5) var(--space-2) var(--space-3);
   color: var(--on-chrome, var(--foam));
   background: var(--chrome, var(--espresso));
 
   .brand {
     width: 91%;
     height: auto;
-    margin: 0 auto 23px;
+    margin: 0 auto var(--space-6);
   }
 
   .notebook-navigation {
@@ -198,8 +198,8 @@ const entries = computed(() => week[selectedIndex.value]!)
 .preview-account {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 4px 0;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-1) 0;
   margin-top: auto;
   border-top: 1px solid color-mix(in srgb, var(--on-chrome-muted, var(--latte)) 18%, transparent);
   font-size: var(--text-xs);
@@ -216,7 +216,7 @@ const entries = computed(() => week[selectedIndex.value]!)
   zoom: 0.78;
 
   .page-heading {
-    margin-bottom: 14px;
+    margin-bottom: var(--space-4);
   }
 
   .day-sheet {
@@ -230,7 +230,7 @@ const entries = computed(() => week[selectedIndex.value]!)
   }
 
   .preview-sidebar {
-    padding: 8px 13px;
+    padding: var(--space-2) var(--space-3);
 
     .brand {
       width: 74px;

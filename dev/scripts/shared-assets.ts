@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { holidayZones, publicHolidayTerritories } from '../../packages/shared/calendar.ts'
-import { board, palette } from '../../packages/shared/palette.ts'
+import { board, moduleTints, palette } from '../../packages/shared/palette.ts'
 
 const root = new URL('../../', import.meta.url)
 const check = process.argv.includes('--check')
@@ -54,6 +54,24 @@ const boardColors = Object.entries(board).map(([key, value]) => ({ key: 'board' 
 scss.push(`@mixin board {\n${boardColors.map(({ key, value }) => color(key, value).css).join('\n')}\n}`)
 for (const { key, value } of boardColors)
   dart.push(`/// Class screen color that stays the same whatever the theme.\nconst ${key} = ${color(key, value).dart};`)
+type Tint = (typeof moduleTints)[number]['surface']
+const kebab = (key: string) => key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase())
+const dartColor = (key: string) => key.startsWith('board') ? key : 'palette.' + key
+/** Write a module tint as a CSS value that follows the current theme. */
+const cssTint = (tint: Tint) => typeof tint === 'string'
+  ? `var(--${kebab(tint)})`
+  : `color-mix(in srgb, var(--${kebab(tint.mix)}) ${tint.amount}%, var(--${kebab(tint.base)}))`
+/** Write a module tint as a Dart expression reading the given palette. */
+const dartTint = (tint: Tint) => typeof tint === 'string'
+  ? dartColor(tint)
+  : `Color.lerp(${dartColor(tint.base)}, ${dartColor(tint.mix)}, ${tint.amount / 100})!`
+scss.push(`@mixin module-tints {\n${moduleTints.map(({ types, surface, label }) =>
+  `  ${types.map(type => '.module-' + type).join(',\n  ')} {\n    --module-surface: ${cssTint(surface)};\n    --module-label: ${cssTint(label)};\n  }`).join('\n\n')}\n}`)
+dart.push(`/// Surface of a class screen module of [type], blended from [palette] as on the web.
+Color moduleSurface(Object? type, LattePalette palette) => switch (type) {
+${moduleTints.map(({ types, surface }) => `  ${types.map(dartString).join(' || ')} => ${dartTint(surface)},`).join('\n')}
+  _ => palette.page,
+};`)
 output('packages/web/app/assets/styles/_palette.scss', 'palette.ts', scss.join('\n\n'))
 output('mobile/lib/design/theme/palette.g.dart', 'palette.ts', dart.join('\n\n'))
 

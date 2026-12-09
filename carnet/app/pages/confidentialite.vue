@@ -274,21 +274,21 @@ usePublicPageSeo({
 .legal-summary {
   background: var(--foam);
   border-radius: var(--radius-lg);
-  padding: 20px 24px;
-  margin-bottom: 36px;
+  padding: var(--space-5) var(--space-6);
+  margin-bottom: var(--space-10);
 
   h2 {
     font-size: var(--text-xl);
     line-height: normal;
     color: var(--espresso);
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
 
   ul {
     margin: 0;
-    padding-left: 20px;
+    padding-left: var(--space-5);
     display: grid;
-    gap: 5px;
+    gap: var(--space-1);
     line-height: 1.5;
   }
 }
@@ -297,11 +297,11 @@ usePublicPageSeo({
   dl {
     display: grid;
     grid-template-columns: minmax(150px, 0.3fr) 1fr;
-    gap: 10px 22px;
+    gap: var(--space-3) var(--space-6);
   }
 
   dt {
-    font-weight: 650;
+    font-weight: var(--weight-bold);
   }
 
   dd {
@@ -311,7 +311,7 @@ usePublicPageSeo({
   code {
     font-size: 0.9em;
     background: var(--foam);
-    padding: 1px 5px;
+    padding: 1px var(--space-1);
     border-radius: var(--radius-xs);
   }
 }
@@ -319,10 +319,10 @@ usePublicPageSeo({
 @media (width <= #{$public-compact}) {
   .legal-text dl {
     grid-template-columns: 1fr;
-    gap: 4px;
+    gap: var(--space-1);
 
     dd {
-      margin-bottom: 8px;
+      margin-bottom: var(--space-2);
     }
   }
 }

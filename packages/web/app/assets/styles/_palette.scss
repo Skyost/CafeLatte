@@ -56,3 +56,53 @@
   --board-caption: #111;
   --board-caption-ink: #fff;
 }
+
+@mixin module-tints {
+  .module-clock,
+  .module-analog {
+    --module-surface: color-mix(in srgb, var(--board-green) 14%, var(--page));
+    --module-label: color-mix(in srgb, var(--board-green) 55%, var(--espresso));
+  }
+
+  .module-timer,
+  .module-stopwatch {
+    --module-surface: color-mix(in srgb, var(--caramel) 25%, var(--page));
+    --module-label: var(--roast);
+  }
+
+  .module-countdown {
+    --module-surface: color-mix(in srgb, var(--vacation-surface) 80%, var(--page));
+    --module-label: var(--vacation-mark);
+  }
+
+  .module-steps {
+    --module-surface: color-mix(in srgb, var(--latte) 38%, var(--page));
+    --module-label: var(--roast);
+  }
+
+  .module-lesson {
+    --module-surface: color-mix(in srgb, var(--crema) 10%, var(--page));
+    --module-label: color-mix(in srgb, var(--crema) 80%, var(--espresso));
+  }
+
+  .module-qr {
+    --module-surface: var(--page);
+    --module-label: var(--muted);
+  }
+
+  .module-instruction {
+    --module-surface: var(--paper);
+    --module-label: var(--muted);
+  }
+
+  .module-voice {
+    --module-surface: color-mix(in srgb, var(--board-slate) 12%, var(--page));
+    --module-label: color-mix(in srgb, var(--board-slate) 28%, var(--espresso));
+  }
+
+  .module-draw,
+  .module-groups {
+    --module-surface: color-mix(in srgb, var(--caramel) 16%, var(--page));
+    --module-label: var(--roast);
+  }
+}

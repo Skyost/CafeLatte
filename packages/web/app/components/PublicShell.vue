@@ -181,18 +181,18 @@ watch(() => route.fullPath, () => {
   min-height: 82px;
   display: flex;
   align-items: center;
-  gap: 25px;
+  gap: var(--space-6);
   justify-content: space-between;
 
   nav {
     display: flex;
     align-items: center;
-    gap: 26px;
+    gap: var(--space-6);
   }
 
   nav > :is(a:not(.button), .about-link) {
     font-size: var(--text-control);
-    font-weight: 550;
+    font-weight: var(--weight-medium);
     color: var(--ink);
   }
 
@@ -206,12 +206,12 @@ watch(() => route.fullPath, () => {
 
   .public-login {
     border-left: 1px solid var(--line);
-    padding-left: 25px;
+    padding-left: var(--space-6);
   }
 
   .button {
     min-height: 43px;
-    padding-block: 11px;
+    padding-block: var(--space-3);
   }
 }
 
@@ -226,8 +226,8 @@ watch(() => route.fullPath, () => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 40px;
-  padding: 34px 0 40px;
+  gap: var(--space-10);
+  padding: var(--space-8) 0 var(--space-10);
 
   nav {
     display: grid;
@@ -237,13 +237,13 @@ watch(() => route.fullPath, () => {
 
     > div {
       display: grid;
-      gap: 9px;
+      gap: var(--space-2);
     }
 
     a,
     .about-link {
       font-size: var(--text-sm);
-      font-weight: 550;
+      font-weight: var(--weight-medium);
       color: var(--ink);
     }
   }
@@ -260,7 +260,7 @@ watch(() => route.fullPath, () => {
     font-size: var(--text-body);
     letter-spacing: 0;
     color: var(--espresso);
-    margin-bottom: 3px;
+    margin-bottom: var(--space-1);
   }
 }
 
@@ -278,16 +278,16 @@ watch(() => route.fullPath, () => {
 .footer-source {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-2);
   width: fit-content;
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--espresso);
 }
 
 @media (width <= #{$public-wide}) {
   .public-nav nav {
-    gap: 17px;
+    gap: var(--space-4);
   }
 
   .public-footer nav {
@@ -331,18 +331,18 @@ watch(() => route.fullPath, () => {
     .about-link,
     .public-login {
       border: 0;
-      padding: 9px 3px;
+      padding: var(--space-2) var(--space-1);
     }
 
     nav > a.button {
       width: fit-content;
-      padding: 9px 15px;
+      padding: var(--space-2) var(--space-4);
     }
   }
 
   .public-footer {
     flex-direction: column;
-    gap: 28px;
+    gap: var(--space-8);
 
     nav {
       width: 100%;

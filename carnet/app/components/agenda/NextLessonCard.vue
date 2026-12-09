@@ -226,7 +226,7 @@ async function checkTodo(done: boolean, id: string) {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: .2rem var(--space-2);
+  gap: var(--space-1) var(--space-2);
 }
 
 .schedule time {
@@ -236,7 +236,7 @@ async function checkTodo(done: boolean, id: string) {
 .live {
   display: inline-flex;
   align-items: center;
-  gap: .3rem;
+  gap: var(--space-1);
   color: var(--roast);
 
   &::before {
@@ -263,13 +263,13 @@ async function checkTodo(done: boolean, id: string) {
 }
 
 .lesson-block + .lesson-block {
-  margin-block-start: .55rem;
+  margin-block-start: var(--space-2);
 }
 
 .lesson-block strong {
   display: block;
   color: var(--espresso);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .lesson-block, .homework {
@@ -278,7 +278,7 @@ async function checkTodo(done: boolean, id: string) {
 }
 
 .expand {
-  margin-block-start: .2rem;
+  margin-block-start: var(--space-1);
   font-size: var(--text-sm);
 }
 
@@ -294,8 +294,8 @@ async function checkTodo(done: boolean, id: string) {
   summary {
     display: flex;
     align-items: center;
-    gap: .45rem;
-    padding-block: .65rem;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
     cursor: pointer;
 
     span {
@@ -311,14 +311,14 @@ async function checkTodo(done: boolean, id: string) {
   }
 
   details[open] > :last-child {
-    margin-block-end: .65rem;
+    margin-block-end: var(--space-3);
   }
 }
 
 .homework {
   display: grid;
-  gap: .4rem;
-  padding-inline-start: 1.1rem;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-4);
 
   small {
     display: block;
@@ -330,6 +330,6 @@ async function checkTodo(done: boolean, id: string) {
 }
 
 .homework + .add-homework {
-  margin-block-start: .65rem;
+  margin-block-start: var(--space-3);
 }
 </style>

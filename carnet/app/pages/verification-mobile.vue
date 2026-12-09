@@ -45,7 +45,7 @@ function complete(token: string) {
 .mobile-challenge {
   max-width: 30rem;
   margin-inline: auto;
-  padding: 1.25rem;
+  padding: var(--space-5);
 
   h1 {
     font-size: var(--text-xl);

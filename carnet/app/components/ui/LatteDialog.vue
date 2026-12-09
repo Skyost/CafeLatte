@@ -66,12 +66,12 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
   align-items: center;
   justify-content: center;
   background: color-mix(in srgb, var(--shadow) 70%, transparent);
-  padding: 18px;
+  padding: var(--space-5);
 }
 
 .panel {
   background: var(--page);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--line);
   width: min(575px, 100%);
   max-height: min(91svh, 920px);

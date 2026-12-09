@@ -91,3 +91,37 @@ export const board = {
   /** Text of the captions. */
   captionInk: '#ffffff'
 } as const
+
+/** A palette or board color, by its key in `light` or `board`. */
+type TintColor = keyof typeof light | `board${Capitalize<keyof typeof board>}`
+
+/** A color of the palette, or `amount` percent of `mix` blended into `base`, as CSS `color-mix()` does in sRGB. */
+type Tint = TintColor | { mix: TintColor, amount: number, base: TintColor }
+
+/**
+ * Surface and label colors of each class screen module, so that a module keeps its tint on the
+ * board, in its settings and in the companion. Each module type lists the types sharing its tint.
+ */
+export const moduleTints: { types: string[], surface: Tint, label: Tint }[] = [
+  {
+    types: ['clock', 'analog'],
+    surface: { mix: 'boardGreen', amount: 14, base: 'page' },
+    label: { mix: 'boardGreen', amount: 55, base: 'espresso' }
+  },
+  { types: ['timer', 'stopwatch'], surface: { mix: 'caramel', amount: 25, base: 'page' }, label: 'roast' },
+  { types: ['countdown'], surface: { mix: 'vacationSurface', amount: 80, base: 'page' }, label: 'vacationMark' },
+  { types: ['steps'], surface: { mix: 'latte', amount: 38, base: 'page' }, label: 'roast' },
+  {
+    types: ['lesson'],
+    surface: { mix: 'crema', amount: 10, base: 'page' },
+    label: { mix: 'crema', amount: 80, base: 'espresso' }
+  },
+  { types: ['qr'], surface: 'page', label: 'muted' },
+  { types: ['instruction'], surface: 'paper', label: 'muted' },
+  {
+    types: ['voice'],
+    surface: { mix: 'boardSlate', amount: 12, base: 'page' },
+    label: { mix: 'boardSlate', amount: 28, base: 'espresso' }
+  },
+  { types: ['draw', 'groups'], surface: { mix: 'caramel', amount: 16, base: 'page' }, label: 'roast' }
+]

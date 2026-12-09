@@ -88,14 +88,14 @@ function search() {
   color: var(--on-chrome);
   background-color: var(--chrome);
   background-image: linear-gradient(110deg, color-mix(in srgb, var(--on-chrome-strong) 1%, transparent), transparent);
-  padding: 32px 17px 17px;
+  padding: var(--space-8) var(--space-4) var(--space-4);
 }
 
 .side-top {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 7px 30px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-8);
 
   :deep(.brand) {
     margin-inline-end: auto;
@@ -113,10 +113,10 @@ function search() {
 .side-search {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   min-height: 40px;
-  margin-bottom: 18px;
-  padding: 8px 10px 8px 12px;
+  margin-bottom: var(--space-5);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid color-mix(in srgb, var(--on-chrome-muted) 22%, transparent);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--on-chrome) 6%, transparent);
@@ -131,7 +131,7 @@ function search() {
   kbd {
     font: inherit;
     font-size: var(--text-xs);
-    padding: 1px 6px;
+    padding: 1px var(--space-2);
     border-radius: var(--radius-xs);
     border: 1px solid color-mix(in srgb, var(--on-chrome-muted) 30%, transparent);
   }
@@ -144,18 +144,18 @@ function search() {
 
 .account-panel {
   margin-top: auto;
-  padding: 18px 4px 0;
+  padding: var(--space-5) var(--space-1) 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   border-top: 1px solid color-mix(in srgb, var(--on-chrome-muted) 18%, transparent);
 
   .account-name {
     flex: 1;
     min-width: 0;
     display: grid;
-    gap: 3px;
-    padding: 7px;
+    gap: 2px;
+    padding: var(--space-2) var(--space-1);
     border-radius: var(--radius-sm);
     color: var(--on-chrome);
     text-align: left;
@@ -193,7 +193,7 @@ function search() {
   color: var(--on-chrome);
   display: grid;
   place-items: center;
-  padding: 7px;
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
 
   &:hover {
@@ -207,7 +207,7 @@ function search() {
 
 @media (width <= #{$xl}) {
   .sidebar {
-    padding-inline: 12px;
+    padding-inline: var(--space-3);
   }
 }
 
@@ -217,7 +217,7 @@ function search() {
   }
 
   .side-top {
-    padding-inline: 3px;
+    padding-inline: var(--space-1);
   }
 
   .side-search kbd {
@@ -233,7 +233,7 @@ function search() {
     min-height: 0;
     position: relative;
     z-index: 3;
-    padding: 11px 18px;
+    padding: var(--space-3) var(--space-5);
     display: block;
   }
 
@@ -255,12 +255,12 @@ function search() {
 
   .sidebar.expanded .side-inner {
     display: flex;
-    padding-top: 12px;
+    padding-top: var(--space-3);
   }
 
   .account-panel {
-    margin-top: 10px;
-    padding-block: 12px 2px;
+    margin-top: var(--space-3);
+    padding-block: var(--space-3) 2px;
   }
 }
 </style>

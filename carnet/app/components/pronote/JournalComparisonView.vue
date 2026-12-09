@@ -106,21 +106,21 @@ function richHtml(ops: TextOp[]) {
 <style scoped lang="scss">
 .comparison {
   display: grid;
-  gap: 1.15rem;
+  gap: var(--space-5);
   container-type: inline-size;
 
   h4 {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: .45rem;
-    margin: 0 0 .55rem;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
     font-size: var(--text-control);
     color: var(--roast-dark);
 
     small {
       color: var(--muted);
-      font-weight: 400;
+      font-weight: var(--weight-regular);
     }
   }
 
@@ -135,7 +135,7 @@ function richHtml(ops: TextOp[]) {
   }
 
   th, td {
-    padding: .55rem .85rem;
+    padding: var(--space-2) var(--space-3);
     text-align: start;
     overflow-wrap: anywhere;
   }
@@ -143,7 +143,7 @@ function richHtml(ops: TextOp[]) {
   thead th {
     background: var(--foam);
     color: var(--roast-dark);
-    font-weight: 650;
+    font-weight: var(--weight-bold);
 
     &:last-child {
       background: var(--panel-tint);
@@ -152,12 +152,12 @@ function richHtml(ops: TextOp[]) {
   }
 
   tbody th {
-    padding-block: .35rem;
+    padding-block: var(--space-1);
     color: var(--muted);
     background: var(--paper);
     border-block: 1px solid var(--line);
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
   }
 
   td {
@@ -182,7 +182,7 @@ function richHtml(ops: TextOp[]) {
     border-radius: .18rem;
     background: var(--accent-tint);
     color: inherit;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
   }
 
   em, .mobile-source {
@@ -216,7 +216,7 @@ function richHtml(ops: TextOp[]) {
   .comparison .mobile-source {
     display: block;
     margin-bottom: .15rem;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
   }
 
   .comparison .remote {

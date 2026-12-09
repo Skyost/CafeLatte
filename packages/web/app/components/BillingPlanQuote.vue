@@ -74,7 +74,7 @@ const cycle = defineModel<BillingCycle>({ required: true })
 
   strong {
     font-family: var(--serif);
-    font-weight: 400;
+    font-weight: var(--weight-regular);
     font-size: clamp(2rem, 3vw, 2.65rem);
     line-height: 1;
     letter-spacing: -.035em;
@@ -132,8 +132,9 @@ const cycle = defineModel<BillingCycle>({ required: true })
       }
 
       &:focus-visible {
-        outline: 2px solid var(--on-chrome-accent);
-        outline-offset: 1px;
+        outline: var(--focus-ring);
+        outline-color: var(--on-chrome-accent);
+        outline-offset: var(--focus-offset);
       }
     }
 

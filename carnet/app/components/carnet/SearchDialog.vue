@@ -119,8 +119,8 @@ function choose(index = active.value) {
 .search-field {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 14px;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-lg);
   background: var(--page);
@@ -147,7 +147,7 @@ function choose(index = active.value) {
   display: grid;
   gap: 2px;
   max-height: min(55svh, 460px);
-  margin: 0 -8px;
+  margin: 0 calc(-1 * var(--space-2));
   padding: 0 var(--space-2);
   overflow: auto;
   list-style: none;
@@ -157,7 +157,7 @@ li {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: 10px;
+  padding: var(--space-3);
   border-radius: var(--radius-md);
   cursor: pointer;
 
@@ -184,7 +184,7 @@ li {
   min-width: 0;
 
   strong {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
   }
 

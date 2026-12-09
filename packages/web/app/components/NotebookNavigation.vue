@@ -51,20 +51,20 @@ function linkProps(section: Section) {
 
 .notebook-navigation {
   display: grid;
-  gap: 5px;
+  gap: var(--space-1);
 }
 
 .section-link {
   min-height: 43px;
-  padding: 10px 12px;
+  padding: var(--space-3);
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: var(--space-3);
   border-radius: var(--radius-md);
   text-align: left;
   color: var(--on-chrome, var(--foam));
   font-size: var(--text-control);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 
   &.active,
   &:any-link:hover {
@@ -77,7 +77,7 @@ function linkProps(section: Section) {
   }
 
   &:last-child {
-    margin-top: 17px;
+    margin-top: var(--space-4);
   }
 }
 
@@ -89,8 +89,8 @@ function linkProps(section: Section) {
 
 @media (width <= #{$lg}) {
   .section-link {
-    padding-inline: 8px;
-    gap: 8px;
+    padding-inline: var(--space-2);
+    gap: var(--space-2);
   }
 }
 

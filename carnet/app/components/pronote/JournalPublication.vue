@@ -279,7 +279,7 @@ onMounted(publish)
 
 .publication-rows {
   display: grid;
-  gap: .6rem;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -287,7 +287,7 @@ onMounted(publish)
   li {
     display: flex;
     align-items: flex-start;
-    gap: .6rem;
+    gap: var(--space-2);
     color: var(--muted);
 
     svg {
@@ -312,7 +312,7 @@ onMounted(publish)
 .publication-conflict {
   display: grid;
   gap: var(--space-3);
-  padding-top: .9rem;
+  padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 
   h3, h4 {

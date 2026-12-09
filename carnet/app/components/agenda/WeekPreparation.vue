@@ -158,7 +158,7 @@ async function check(row: typeof preparations.value[number], done: boolean, inpu
   :deep(button) {
     flex: 1;
     min-width: 0;
-    padding-inline: .35rem;
+    padding-inline: var(--space-1);
     font-size: var(--text-sm);
 
     &::first-letter {
@@ -177,7 +177,7 @@ async function check(row: typeof preparations.value[number], done: boolean, inpu
 }
 
 .preparation-day {
-  margin-block-start: .45rem;
+  margin-block-start: var(--space-2);
 
   & + & {
     margin-block-start: var(--space-4);

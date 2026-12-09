@@ -95,21 +95,21 @@ function selectDate(event: Event) {
 .sheet-title {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 20px 22px;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-6);
   border-bottom: 1px solid var(--line);
 
   .sheet-heading {
     margin: 0;
     font-family: var(--serif);
-    font-weight: 400;
+    font-weight: var(--weight-regular);
     font-size: var(--card-title);
     letter-spacing: -0.035em;
   }
 
   small {
     display: block;
-    margin-top: 4px;
+    margin-top: var(--space-1);
   }
 }
 
@@ -132,8 +132,8 @@ function selectDate(event: Event) {
   }
 
   &:focus-within {
-    outline: 2px solid var(--roast);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
 }
 
@@ -143,7 +143,7 @@ function selectDate(event: Event) {
   align-items: center;
   text-align: center;
   padding: clamp(32px, 5vw, 70px) 16px;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .empty-fold {
@@ -153,7 +153,7 @@ function selectDate(event: Event) {
   background: var(--panel-tint);
   transform: rotate(-4deg);
   border: 1px solid var(--latte);
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 2px;
 }
 
@@ -169,18 +169,18 @@ function selectDate(event: Event) {
 }
 
 .day-empty :slotted(.button) {
-  margin-top: 7px;
+  margin-top: var(--space-2);
 }
 
 @media (width <= #{$compact}) {
   .sheet-title {
-    padding: 16px;
+    padding: var(--space-4);
   }
 }
 
 @media (width <= #{$sm}) {
   .day-empty {
-    padding: 30px 14px;
+    padding: var(--space-8) var(--space-4);
   }
 }
 </style>

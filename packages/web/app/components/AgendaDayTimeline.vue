@@ -116,16 +116,16 @@ const services = computed(() => {
 @use '@cafe-latte/web/styles/breakpoints' as *;
 
 .timeline {
-  padding: 0 20px;
+  padding: 0 var(--space-5);
 }
 
 .timeline-service > h3 {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 2px 2px;
+  gap: var(--space-3);
+  padding: var(--space-4) 2px 2px;
   font-family: var(--serif);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   font-size: var(--text-body);
   color: var(--crema);
 
@@ -140,10 +140,10 @@ const services = computed(() => {
   width: 100%;
   display: grid;
   grid-template-columns: 52px 5px minmax(0, 1fr) auto;
-  gap: 13px;
+  gap: var(--space-3);
   align-items: center;
   text-align: left;
-  padding: 17px 2px;
+  padding: var(--space-4) 2px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -158,7 +158,7 @@ button.timeline-row:hover {
 .time-block,
 .event-body {
   display: grid;
-  gap: 3px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -200,14 +200,14 @@ button.timeline-row:hover {
 .event-body small,
 .event-body small span {
   display: flex;
-  gap: 5px;
+  gap: var(--space-1);
   align-items: center;
 }
 
 .kind {
   color: var(--roast);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 
   &.meeting,
   &.council,
@@ -218,18 +218,18 @@ button.timeline-row:hover {
 
 .filled {
   display: inline-flex;
-  gap: 3px;
+  gap: var(--space-1);
   align-items: center;
-  margin-left: 4px;
-  padding: 1px 7px 1px 5px;
+  margin-left: var(--space-1);
+  padding: 1px var(--space-2) 1px var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--foam);
   color: var(--roast);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .event-body small {
-  gap: 12px;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -243,11 +243,11 @@ button.timeline-row:hover {
 
 .source-flag {
   width: fit-content;
-  padding: 2px 7px;
+  padding: 2px var(--space-2);
   border-radius: var(--radius-xs);
   background: var(--foam);
   color: var(--roast);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-size: var(--text-xs);
 }
 
@@ -271,7 +271,7 @@ button.timeline-row:hover {
   display: inline;
   margin-right: 0.4em;
   font: inherit;
-  font-weight: 650;
+  font-weight: var(--weight-bold);
 }
 
 .assignment-line {
@@ -284,12 +284,12 @@ button.timeline-row:hover {
 
 @media (width <= #{$sm}) {
   .timeline {
-    padding: 0 12px;
+    padding: 0 var(--space-3);
   }
 
   .timeline-row {
     grid-template-columns: 44px 4px minmax(0, 1fr) auto;
-    gap: 8px;
+    gap: var(--space-2);
   }
 }
 </style>

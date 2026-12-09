@@ -28,8 +28,8 @@ defineProps<{
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  gap: .6rem;
-  padding: .45rem .4rem;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--ink);
   font: var(--agenda-copy);

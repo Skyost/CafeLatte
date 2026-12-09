@@ -119,7 +119,7 @@ onUnmounted(() => obs?.disconnect())
   background-color: var(--chrome-raised);
   background-image: repeating-linear-gradient(105deg, transparent 0 2px, color-mix(in srgb, var(--shadow) 7%, transparent) 3px 4px);
   border-right: 2px solid var(--chrome);
-  padding: 45px 42px 65px 57px;
+  padding: 45px var(--space-10) 65px 57px;
 }
 
 .cover-binding {
@@ -134,9 +134,9 @@ onUnmounted(() => obs?.disconnect())
 .cover-date {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: var(--space-3);
   color: var(--on-chrome-muted);
-  font-weight: 550;
+  font-weight: var(--weight-medium);
 }
 
 .cover-day {
@@ -210,7 +210,7 @@ onUnmounted(() => obs?.disconnect())
 
 @media (width <= #{$lg}) {
   .carnet-cover {
-    padding-left: 44px;
+    padding-left: var(--space-10);
   }
 }
 
@@ -220,12 +220,12 @@ onUnmounted(() => obs?.disconnect())
     border-right: 0;
     border-bottom: 2px solid var(--chrome);
     border-radius: var(--radius-lg) 17px 0 0;
-    padding: 29px 28px var(--space-6) 35px;
+    padding: var(--space-8) var(--space-8) var(--space-6);
   }
 
   .cover-date {
     font-size: var(--text-sm);
-    gap: 7px;
+    gap: var(--space-2);
 
     svg {
       width: 16px;

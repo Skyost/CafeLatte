@@ -322,7 +322,7 @@ usePublicPageSeo({
 
   font-size: clamp(1.8rem, 3vw, 2.7rem);
   line-height: 1.12;
-  margin: 22px 0 var(--space-3);
+  margin: var(--space-6) 0 var(--space-3);
   overflow-wrap: anywhere;
 
   small {
@@ -337,11 +337,11 @@ usePublicPageSeo({
   ul {
     align-self: stretch;
     border-top: 1px solid var(--line);
-    margin: 0 0 22px;
-    padding: 18px 0 0;
+    margin: 0 0 var(--space-6);
+    padding: var(--space-5) 0 0;
     list-style: none;
     display: grid;
-    gap: 9px;
+    gap: var(--space-2);
   }
 
   li {
@@ -402,7 +402,7 @@ usePublicPageSeo({
   p.plan-note {
     font-size: var(--text-sm);
     min-height: 0;
-    margin: 0 0 15px;
+    margin: 0 0 var(--space-4);
     color: var(--on-chrome);
   }
 }
@@ -410,11 +410,11 @@ usePublicPageSeo({
 .price-terms {
   font-size: var(--text-md);
   color: var(--muted);
-  margin-top: 17px;
+  margin-top: var(--space-4);
 }
 
 .pronote-notice {
-  margin-block: 22px 14px;
+  margin-block: var(--space-6) var(--space-4);
 }
 
 .compare,
@@ -424,7 +424,7 @@ usePublicPageSeo({
   > h2 {
     font-size: clamp(1.8rem, 3vw, 2.5rem);
     color: var(--espresso);
-    margin-bottom: 18px;
+    margin-bottom: var(--space-5);
   }
 }
 
@@ -453,13 +453,13 @@ usePublicPageSeo({
   }
 
   thead th {
-    font-weight: 700;
+    font-weight: var(--weight-bold);
     color: var(--espresso);
   }
 
   tbody th {
     text-align: left;
-    font-weight: 500;
+    font-weight: var(--weight-medium);
   }
 }
 
@@ -480,8 +480,8 @@ usePublicPageSeo({
 
   h3 {
     font-size: var(--text-body);
-    font-weight: 650;
-    margin-bottom: 6px;
+    font-weight: var(--weight-bold);
+    margin-bottom: var(--space-2);
   }
 
   p {
@@ -491,17 +491,17 @@ usePublicPageSeo({
   }
 
   > .text-button {
-    margin-top: 22px;
+    margin-top: var(--space-6);
   }
 }
 
 @media (width <= #{$public-wide}) {
   .plan {
-    padding: 18px;
+    padding: var(--space-5);
   }
 
   .pricing-columns {
-    gap: 10px;
+    gap: var(--space-3);
   }
 
   .pricing-questions > div {
@@ -515,7 +515,7 @@ usePublicPageSeo({
   }
 
   .plan {
-    padding: 23px;
+    padding: var(--space-6);
 
     > p {
       min-height: 0;
@@ -523,11 +523,11 @@ usePublicPageSeo({
   }
 
   .plan-price {
-    margin-top: 17px;
+    margin-top: var(--space-4);
   }
 
   .plan-icon {
-    margin-bottom: 11px;
+    margin-bottom: var(--space-3);
   }
 
   .compare table {
@@ -537,7 +537,7 @@ usePublicPageSeo({
 
     th,
     td {
-      padding: 10px 6px;
+      padding: var(--space-3) var(--space-2);
       overflow-wrap: anywhere;
     }
 

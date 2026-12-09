@@ -315,10 +315,10 @@ function openDay(day: Date) {
         v-if="range === 'week'"
         class="check-label weekend-option"
       >
-        <input
+        <Checkbox
           v-model="hideEmptyWeekends"
-          type="checkbox"
-        > Masquer les jours de week-end libres toute l’année
+          binary
+        /> Masquer les jours de week-end libres toute l’année
       </label>
       <details
         v-if="history.length"
@@ -490,7 +490,7 @@ function openDay(day: Date) {
   color: var(--roast);
 
   p {
-    margin: 13px 0 var(--space-2);
+    margin: var(--space-3) 0 var(--space-2);
     color: var(--muted);
     font-size: var(--text-md);
   }
@@ -501,7 +501,7 @@ function openDay(day: Date) {
 }
 
 .memo-card .text-button {
-  margin-top: 7px;
+  margin-top: var(--space-2);
   color: var(--roast);
   font-size: var(--text-md);
 }
@@ -510,7 +510,7 @@ function openDay(day: Date) {
   padding: var(--space-2) 0;
 
   > div {
-    padding: 5px 0;
+    padding: var(--space-1) 0;
   }
 }
 
@@ -527,8 +527,8 @@ function openDay(day: Date) {
 
 .weekend-option {
   width: fit-content;
-  margin-top: .45rem;
-  padding-block: .45rem;
+  margin-top: var(--space-2);
+  padding-block: var(--space-2);
   color: var(--muted);
   font-size: var(--text-md);
   cursor: pointer;
@@ -538,7 +538,7 @@ function openDay(day: Date) {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: .65rem var(--space-5);
+  padding: var(--space-3) var(--space-5);
   background: var(--accent-tint);
   color: var(--roast);
   font-size: var(--text-md);
@@ -557,14 +557,14 @@ function openDay(day: Date) {
 @media (width <= #{$xl}) {
   .agenda-layout {
     grid-template-columns: minmax(0, 1fr) 218px;
-    gap: 17px;
+    gap: var(--space-4);
   }
 
   .agenda-aside,
   .agenda-tools {
     --card-inset: .8rem;
 
-    gap: 15px;
+    gap: var(--space-4);
   }
 }
 
@@ -589,11 +589,11 @@ function openDay(day: Date) {
 
   .agenda-main {
     :deep(.week-strip) {
-      gap: 3px;
-      margin-bottom: 13px;
+      gap: var(--space-1);
+      margin-bottom: var(--space-3);
 
       button {
-        padding: var(--space-2) 1px 5px;
+        padding: var(--space-2) 1px var(--space-1);
         border-radius: var(--radius-sm);
       }
 
@@ -622,7 +622,7 @@ function openDay(day: Date) {
   }
 
   small {
-    margin-right: 0.7rem;
+    margin-right: var(--space-3);
   }
 }
 </style>

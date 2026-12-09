@@ -186,7 +186,7 @@ defineExpose({ focusAction: () => action.value?.focus({ preventScroll: true }) }
   .button {
     flex-shrink: 0;
     background: var(--foam);
-    padding-inline: 1rem;
+    padding-inline: var(--space-4);
   }
 }
 
@@ -201,7 +201,7 @@ defineExpose({ focusAction: () => action.value?.focus({ preventScroll: true }) }
 .board-credit {
   align-self: start;
   max-width: 100%;
-  padding: .25rem .55rem;
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-xs);
   background: var(--board-caption);
   color: var(--board-caption-ink);

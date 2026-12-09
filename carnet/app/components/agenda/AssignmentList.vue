@@ -8,7 +8,7 @@ import { BookOpen, Plus, Trash2 } from '@lucide/vue'
 const props = defineProps<{ addOnOpen?: boolean, readOnly: boolean, itemId?: string, draftPrefix?: string, fileBusy: boolean, loadLibrary?: LibraryAccess }>()
 const emit = defineEmits<{ busy: [boolean] }>()
 const assignments = defineModel<(Assignment & { attachments: NonNullable<Assignment['attachments']> })[]>({ required: true })
-const fields = useTemplateRef<HTMLTextAreaElement[]>('instructions')
+const fields = useTemplateRef<{ $el: HTMLTextAreaElement }[]>('instructions')
 const initialRow = ref<number>()
 
 /** Focus the new instructions even when several existing homework rows precede them. */
@@ -16,7 +16,7 @@ async function addAssignment() {
   const index = assignments.value.length
   assignments.value.push({ text: '', attachments: [] })
   await nextTick()
-  fields.value?.find(field => Number(field.dataset.index) === index)?.focus()
+  fields.value?.find(field => Number(field.$el.dataset.index) === index)?.$el.focus()
 }
 onMounted(() => {
   if (props.addOnOpen && !props.readOnly) {
@@ -34,7 +34,7 @@ onMounted(() => {
       :key="index"
       class="assignment-row"
     >
-      <label>Devoir {{ index + 1 }}<textarea
+      <label>Devoir {{ index + 1 }}<Textarea
         ref="instructions"
         v-model="task.text"
         :data-index="index"
@@ -46,11 +46,11 @@ onMounted(() => {
       <label
         v-if="!readOnly"
         class="assignment-due"
-      >Échéance<input
+      >Échéance<InputText
         type="date"
-        :value="assignmentDate(task.due)"
-        @input="task.due=($event.target as HTMLInputElement).value || undefined"
-      ><small v-if="task.due && !assignmentDate(task.due)">{{ task.due }}</small></label>
+        :model-value="assignmentDate(task.due)"
+        @update:model-value="task.due = $event || undefined"
+      /><small v-if="task.due && !assignmentDate(task.due)">{{ task.due }}</small></label>
       <span
         v-else
         class="assignment-due"
@@ -108,7 +108,7 @@ onMounted(() => {
   grid-template-columns: minmax(0, 1fr) minmax(9rem, 12rem) auto;
   align-items: start;
   gap: var(--space-3);
-  padding: .85rem;
+  padding: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--page);
@@ -139,11 +139,11 @@ onMounted(() => {
 
 .assignment-due {
   display: grid;
-  gap: .35rem;
+  gap: var(--space-1);
   color: var(--muted);
 
   strong {
-    font-weight: 550;
+    font-weight: var(--weight-medium);
     color: var(--ink);
   }
 }

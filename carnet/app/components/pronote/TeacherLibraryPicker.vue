@@ -188,10 +188,10 @@ onMounted(refresh)
         <details class="filters">
           <summary><SlidersHorizontal :size="15" /> Filtres</summary>
           <div class="fields">
-            <label>Utilisés depuis le<input
+            <label>Utilisés depuis le<InputText
               v-model="since"
               type="date"
-            ></label>
+            /></label>
             <LatteSelect
               v-model="limit"
               label="Afficher"
@@ -202,18 +202,18 @@ onMounted(refresh)
                 { label: 'Tous les résultats', value: 0 },
               ]"
             />
-            <label class="check"><input
+            <label class="check"><Checkbox
               v-model="sameClass"
-              type="checkbox"
-            > Même classe ou groupe</label>
-            <label class="check"><input
+              binary
+            /> Même classe ou groupe</label>
+            <label class="check"><Checkbox
               v-model="sameSubject"
-              type="checkbox"
-            > Même matière</label>
-            <label class="check"><input
+              binary
+            /> Même matière</label>
+            <label class="check"><Checkbox
               v-model="includeProgressions"
-              type="checkbox"
-            > Inclure les progressions</label>
+              binary
+            /> Inclure les progressions</label>
           </div>
         </details>
         <div
@@ -349,7 +349,7 @@ h3, p, ul {
 
   input {
     width: 100%;
-    padding-inline-start: 2.3rem;
+    padding-inline-start: var(--space-10);
   }
 }
 
@@ -361,12 +361,12 @@ summary {
 .fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-  gap: .65rem var(--space-4);
+  gap: var(--space-3) var(--space-4);
   padding-block: var(--space-3) var(--space-1);
 
   label:not(.check) {
     display: grid;
-    gap: .3rem;
+    gap: var(--space-1);
   }
 }
 
@@ -394,8 +394,8 @@ ul {
     display: flex;
     align-items: center;
     width: 100%;
-    gap: .7rem;
-    padding: .65rem .8rem;
+    gap: var(--space-3);
+    padding: var(--space-3);
     background: var(--page);
     border: 0;
     color: var(--espresso);
@@ -439,7 +439,7 @@ small {
 
 .manage-resource {
   display: grid;
-  gap: .85rem;
+  gap: var(--space-3);
 
   > button {
     justify-self: start;
@@ -447,13 +447,13 @@ small {
 
   label {
     display: grid;
-    gap: .35rem;
+    gap: var(--space-1);
   }
 
   .resource-title, .filename, .edit-actions {
     display: flex;
     align-items: center;
-    gap: .55rem;
+    gap: var(--space-2);
   }
 
   .resource-title {

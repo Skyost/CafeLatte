@@ -50,7 +50,7 @@
 
 // Menus are teleported to the document body, outside their invoking component.
 .latte-menu {
-  padding: .3rem;
+  padding: var(--space-1);
   background: var(--page);
   color: var(--espresso);
   border: 1px solid var(--control-border);
@@ -67,7 +67,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: .55rem var(--space-3);
+    padding: var(--space-2) var(--space-3);
     font-size: var(--text-md);
     cursor: pointer;
   }
@@ -119,13 +119,13 @@
   width: fit-content;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  padding: 3px;
+  padding: var(--space-1);
   gap: 2px;
   background: var(--foam);
 
   button {
-    padding: 6px var(--space-3);
-    font-weight: 550;
+    padding: var(--space-2) var(--space-3);
+    font-weight: var(--weight-medium);
     border-radius: var(--radius-xs);
     color: var(--roast);
     min-height: 30px;
@@ -144,7 +144,7 @@
 
 .latte-accordion-panel {
   border-top: 1px solid var(--line);
-  scroll-margin: 20px;
+  scroll-margin: var(--space-5);
 
   &:last-child {
     border-bottom: 1px solid var(--line);
@@ -160,11 +160,11 @@
     text-align: left;
     font-size: var(--text-body);
     line-height: 1.4;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
   }
 
   [data-pc-name='accordioncontent'] {
-    padding: 0 6px 18px 0;
+    padding: 0 var(--space-2) var(--space-5) 0;
   }
 
   p {
@@ -175,7 +175,7 @@
   }
 
   p + p {
-    margin-top: 10px;
+    margin-top: var(--space-3);
   }
 
   .text-button {
@@ -225,8 +225,8 @@
   }
 
   input:focus-visible + [data-pc-section='box'] {
-    outline: 3px solid var(--crema);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
 
   @media (forced-colors: active) {
@@ -256,14 +256,14 @@
   background: var(--page);
   color: var(--ink);
   font-size: var(--text-control);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 
   [role='combobox'] {
     flex: 1;
     align-content: center;
     min-width: 0;
-    padding: .625rem var(--space-3);
+    padding: var(--space-3);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -287,8 +287,8 @@
   }
 
   &:has(:focus-visible) {
-    outline: 2px solid var(--roast);
-    outline-offset: 1px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
 
   [role='combobox']:focus-visible {
@@ -345,7 +345,7 @@
     &[aria-selected='true'] {
       color: var(--espresso);
       background: var(--foam);
-      font-weight: 650;
+      font-weight: var(--weight-bold);
     }
 
     &[data-p-focused='true'], &:hover {

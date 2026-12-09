@@ -47,7 +47,7 @@ const options = [
   background: var(--accent-tint);
   color: var(--espresso);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   line-height: 1.35;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

@@ -48,15 +48,15 @@ function select(value: number | string) {
       v-if="custom"
       class="field-row"
     >
-      <label>Délai avant l’événement<input
-        v-model.number="amount"
+      <label>Délai avant l’événement<InputText
+        :model-value="String(amount)"
         type="number"
         min="1"
         :max="43200 / unit"
         step="1"
         required
-        @input="update"
-      ></label>
+        @update:model-value="amount = $event ?? ''; update()"
+      /></label>
       <LatteSelect
         v-model="unit"
         label="Unité"

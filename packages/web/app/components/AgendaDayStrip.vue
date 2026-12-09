@@ -50,8 +50,8 @@ const days = computed(() => props.dates.map((date) => {
 .week-strip {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
-  margin-bottom: 19px;
+  gap: var(--space-1);
+  margin-bottom: var(--space-5);
 
   button {
     border: 1px solid var(--line);
@@ -59,9 +59,9 @@ const days = computed(() => props.dates.map((date) => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: var(--space-1);
     border-radius: var(--radius-md);
-    padding: 9px 2px 6px;
+    padding: var(--space-2) 2px var(--space-2);
     background: var(--page);
     position: relative;
   }
@@ -92,7 +92,7 @@ const days = computed(() => props.dates.map((date) => {
   button strong {
     font-family: var(--serif);
     font-size: var(--text-xl);
-    font-weight: 400;
+    font-weight: var(--weight-regular);
     line-height: 1.1;
   }
 

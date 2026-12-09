@@ -99,11 +99,11 @@ function setDuration(unit: 'minutes' | 'seconds', value: string) {
     <label
       v-if="widget.type === 'clock' || widget.type === 'analog'"
       class="check-label"
-    ><input
-      :checked="widget.showSeconds"
-      type="checkbox"
-      @change="update({ showSeconds: ($event.target as HTMLInputElement).checked })"
-    > Afficher les secondes</label>
+    ><Checkbox
+      binary
+      :model-value="widget.showSeconds"
+      @update:model-value="update({ showSeconds: $event })"
+    /> Afficher les secondes</label>
     <label v-if="widget.type === 'instruction'">Consigne à projeter<Textarea
       :model-value="widget.text"
       rows="2"
@@ -229,11 +229,11 @@ function setDuration(unit: 'minutes' | 'seconds', value: string) {
       <label
         v-if="index > 0"
         class="check-label"
-      ><input
-        :checked="widget.newRow"
-        type="checkbox"
-        @change="update({ newRow: ($event.target as HTMLInputElement).checked })"
-      > Nouvelle ligne</label>
+      ><Checkbox
+        binary
+        :model-value="widget.newRow"
+        @update:model-value="update({ newRow: $event })"
+      /> Nouvelle ligne</label>
     </div>
   </article>
 </template>
@@ -241,15 +241,13 @@ function setDuration(unit: 'minutes' | 'seconds', value: string) {
 <style scoped lang="scss">
 // Settings rows use the same tint as the module they configure on the board.
 article {
-  padding: .55rem .75rem;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   color: var(--ink);
   background: var(--module-surface);
-
-  label {
-    margin-top: .55rem;
-  }
 
   input[type='number'] {
     max-width: 7rem;
@@ -257,7 +255,7 @@ article {
 }
 
 .widget-settings-head {
-  gap: .35rem;
+  gap: var(--space-1);
 
   strong {
     margin-right: auto;
@@ -276,7 +274,7 @@ article {
 .module-grid-options {
   display: flex;
   flex-wrap: wrap;
-  gap: .5rem 1rem;
+  gap: var(--space-2) var(--space-4);
   align-items: end;
 
   .check-label {
@@ -287,15 +285,15 @@ article {
 .timer-duration {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 7rem));
-  gap: .65rem;
+  gap: var(--space-3);
   margin: 0;
   border: 0;
   padding: 0;
 
   legend {
-    margin-block-end: .4rem;
+    margin-block-end: var(--space-2);
     padding: 0;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
   }
 }
 

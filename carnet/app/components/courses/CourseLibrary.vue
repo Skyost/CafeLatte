@@ -271,7 +271,7 @@ function pdf() {
 <style scoped lang="scss">
 .course-library {
   display: grid;
-  gap: 1.2rem;
+  gap: var(--space-5);
 }
 
 .course-shelf {
@@ -305,7 +305,7 @@ function pdf() {
   width: 100%;
   text-align: left;
   border-top: 1px solid var(--line);
-  padding: .8rem .35rem;
+  padding: var(--space-3) var(--space-1);
 
   &:enabled:hover {
     background: var(--foam);

@@ -99,19 +99,19 @@ const pasteHint = computed(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .35rem;
+  gap: var(--space-1);
 }
 
 .content-heading {
   justify-content: space-between;
-  gap: .35rem var(--space-4);
+  gap: var(--space-1) var(--space-4);
 }
 
 .content-actions .text-button {
   display: inline-flex;
   align-items: center;
-  gap: .4rem;
-  padding: .45rem .55rem;
+  gap: var(--space-2);
+  padding: var(--space-2);
 }
 
 .paste-actions {
@@ -121,7 +121,7 @@ const pasteHint = computed(() => {
   .paste-options {
     border-inline-start: 1px solid var(--line);
     border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
-    padding-inline: .35rem;
+    padding-inline: var(--space-1);
   }
 }
 
@@ -130,7 +130,7 @@ const pasteHint = computed(() => {
   color: var(--muted);
 
   &:not(:empty) {
-    margin-top: .4rem;
+    margin-top: var(--space-2);
   }
 }
 </style>

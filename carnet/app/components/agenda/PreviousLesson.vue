@@ -39,11 +39,11 @@ const work = computed(() => assignmentsOf(props.lesson.data))
   background: var(--panel-tint);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  padding: 10px 12px;
+  padding: var(--space-3);
 
   summary {
     cursor: pointer;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     color: var(--espresso);
     font-size: var(--text-md);
   }
@@ -56,7 +56,7 @@ const work = computed(() => assignmentsOf(props.lesson.data))
   p {
     display: block;
     font-size: var(--text-md);
-    margin-top: 6px;
+    margin-top: var(--space-2);
     white-space: pre-line;
   }
 }

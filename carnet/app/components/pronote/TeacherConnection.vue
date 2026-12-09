@@ -380,13 +380,13 @@ onMounted(() => {
 
   form {
     display: grid;
-    gap: 0.95rem;
+    gap: var(--space-4);
     max-width: 36rem;
   }
 
   label {
     display: grid;
-    gap: 0.45rem;
+    gap: var(--space-2);
   }
 }
 
@@ -404,16 +404,16 @@ onMounted(() => {
 
 .pairing-secondary {
   min-height: 32px;
-  padding: .3rem .7rem;
+  padding: var(--space-1) var(--space-3);
   font-size: var(--text-md);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .teacher-identity {
   display: flex;
-  gap: 0.85rem;
+  gap: var(--space-3);
   align-items: center;
-  padding: var(--space-4) 1.15rem;
+  padding: var(--space-4) var(--space-5);
   background: var(--panel-tint);
   color: var(--espresso);
   border-radius: var(--radius-lg);
@@ -439,7 +439,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.65rem 0.9rem;
+  gap: var(--space-3) var(--space-4);
 }
 
 .teacher-link .button {
@@ -449,7 +449,7 @@ onMounted(() => {
 
 .teacher-tools {
   border-top: 1px solid var(--line);
-  padding-top: 0.85rem;
+  padding-top: var(--space-3);
   justify-content: space-between;
 
   p {
@@ -459,8 +459,8 @@ onMounted(() => {
   .text-button {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.45rem 0;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
     text-align: left;
   }
 }
@@ -483,7 +483,7 @@ onMounted(() => {
   min-width: 0;
 
   legend {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     margin-bottom: var(--space-2);
   }
 }

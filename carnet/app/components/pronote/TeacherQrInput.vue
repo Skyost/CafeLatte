@@ -141,9 +141,7 @@ async function scan() {
       playsinline
       muted
       aria-label="Aperçu de la caméra"
-      style="max-width: 100%;
-  width: 23rem;
-  border-radius: 12px"
+      class="camera"
     />
     <ActionFeedback
       :message="message"
@@ -151,3 +149,11 @@ async function scan() {
     />
   </div>
 </template>
+
+<style scoped lang="scss">
+.camera {
+  width: 23rem;
+  max-width: 100%;
+  border-radius: var(--radius-lg);
+}
+</style>

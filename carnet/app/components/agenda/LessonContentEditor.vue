@@ -107,7 +107,7 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 .prose-label {
-  margin-block-end: 6px;
+  margin-block-end: var(--space-2);
 }
 
 .lesson-prose {
@@ -161,7 +161,7 @@ onBeforeUnmount(() => {
   }
 
   :deep(:focus-visible) {
-    outline: 2px solid var(--espresso);
+    outline: var(--focus-ring);
   }
 }
 </style>

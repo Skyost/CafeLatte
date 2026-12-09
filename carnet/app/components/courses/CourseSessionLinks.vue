@@ -7,6 +7,8 @@ import { fold } from '~/utils/search'
 const props = defineProps<{ courseId: string }>()
 const { items, linkCourse, acknowledgeError } = useWorkspace()
 const query = ref(''), limit = ref(20), busy = ref(false), error = ref('')
+// Redraws the boxes after a failed change, since the stored links did not move.
+const failures = ref(0)
 const scheduled = computed(() => items.value.filter(row => row.data.kind === 'lesson' && row.data.start))
 const count = computed(() => scheduled.value.filter(row => row.data.courseId === props.courseId).length)
 const choices = computed(() => {
@@ -18,15 +20,14 @@ const choices = computed(() => {
 watch(query, () => {
   limit.value = 20
 })
-async function toggle(row: PlannerItem, input: HTMLInputElement) {
-  const checked = input.checked
+async function toggle(row: PlannerItem, checked: boolean) {
   busy.value = true
   error.value = ''
   try {
     await linkCourse(row, checked ? props.courseId : undefined)
   }
   catch (issue) {
-    input.checked = row.data.courseId === props.courseId
+    failures.value++
     acknowledgeError(issue)
     error.value = errorText(issue)
   }
@@ -58,12 +59,13 @@ async function toggle(row: PlannerItem, input: HTMLInputElement) {
         :key="row.id"
         class="session-choice"
       >
-        <input
-          type="checkbox"
-          :checked="row.data.courseId === courseId"
+        <Checkbox
+          :key="failures"
+          binary
+          :model-value="row.data.courseId === courseId"
           :disabled="busy || (!!row.data.courseId && row.data.courseId !== courseId)"
-          @change="toggle(row, $event.target as HTMLInputElement)"
-        >
+          @update:model-value="toggle(row, $event)"
+        />
         <span>{{ row.data.lessonTitle || row.data.title }}
           <small>{{ [formatDate(row.data.start!, { dateStyle: 'medium', timeStyle: 'short' }), row.data.group, row.data.courseId && row.data.courseId !== courseId ? 'Autre fiche associée' : ''].filter(Boolean).join(' · ') }}</small>
         </span>
@@ -88,16 +90,16 @@ async function toggle(row: PlannerItem, input: HTMLInputElement) {
 
   summary {
     cursor: pointer;
-    padding: .8rem var(--space-4);
-    font-weight: 600;
+    padding: var(--space-3) var(--space-4);
+    font-weight: var(--weight-semibold);
 
     svg {
       vertical-align: middle;
-      margin-inline: .4rem;
+      margin-inline: var(--space-2);
     }
 
     small {
-      margin-inline-start: .4rem;
+      margin-inline-start: var(--space-2);
       color: var(--muted);
     }
   }
@@ -106,7 +108,7 @@ async function toggle(row: PlannerItem, input: HTMLInputElement) {
 .session-choices {
   display: grid;
   padding: 0 var(--space-4) var(--space-4);
-  gap: .6rem;
+  gap: var(--space-2);
   max-height: 23rem;
   overflow-y: auto;
 
@@ -122,7 +124,7 @@ async function toggle(row: PlannerItem, input: HTMLInputElement) {
 
   small {
     display: block;
-    font-weight: normal;
+    font-weight: var(--weight-regular);
     color: var(--muted);
   }
 }

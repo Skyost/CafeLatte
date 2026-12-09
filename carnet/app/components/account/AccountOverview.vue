@@ -235,7 +235,7 @@ async function copyOrigin() {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: .85rem 1.15rem;
+  gap: var(--space-3) var(--space-5);
   padding: clamp(var(--space-5), 3vw, 2.1rem);
   border-radius: var(--radius-lg);
   background: var(--chrome);
@@ -247,7 +247,7 @@ async function copyOrigin() {
   }
 
   h2 {
-    margin-bottom: .3rem;
+    margin-bottom: var(--space-1);
     font-size: clamp(1.5rem, 3vw, 2rem);
   }
 
@@ -270,9 +270,9 @@ async function copyOrigin() {
 .end-session {
   display: inline-flex;
   align-items: center;
-  gap: .55rem;
+  gap: var(--space-2);
   min-height: 42px;
-  padding: .55rem .85rem;
+  padding: var(--space-2) var(--space-3);
   background: var(--chrome-raised);
   color: var(--on-chrome-strong);
   border: 1px solid color-mix(in srgb, var(--on-chrome-muted) 30%, transparent);
@@ -303,7 +303,7 @@ async function copyOrigin() {
   :deep(h2) {
     display: flex;
     align-items: center;
-    gap: .65rem;
+    gap: var(--space-3);
     font-size: var(--card-title);
     color: var(--espresso);
   }
@@ -318,7 +318,7 @@ async function copyOrigin() {
   }
 
   h3 + p, h2 + p {
-    margin-top: .35rem;
+    margin-top: var(--space-1);
   }
 
   .text-button {
@@ -328,7 +328,7 @@ async function copyOrigin() {
 
 .account-perks {
   display: grid;
-  gap: .55rem;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -336,19 +336,19 @@ async function copyOrigin() {
   li {
     display: flex;
     align-items: flex-start;
-    gap: .55rem;
+    gap: var(--space-2);
   }
 
   svg {
     flex: none;
-    margin-top: .2rem;
+    margin-top: var(--space-1);
     color: var(--roast);
   }
 }
 
 .preference {
   display: grid;
-  gap: .65rem;
+  gap: var(--space-3);
   width: 100%;
 
   & + & {
@@ -362,7 +362,7 @@ async function copyOrigin() {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  padding: .65rem .85rem;
+  padding: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--page);
@@ -400,9 +400,9 @@ async function copyOrigin() {
 
 .school-list {
   display: grid;
-  gap: .4rem;
-  margin: -.55rem 0 0;
-  padding-inline-start: 1.2rem;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-2)) 0 0;
+  padding-inline-start: var(--space-5);
   overflow-wrap: anywhere;
 }
 
@@ -411,7 +411,7 @@ async function copyOrigin() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .65rem var(--space-4);
+  gap: var(--space-3) var(--space-4);
 
   code {
     user-select: all;

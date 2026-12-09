@@ -298,7 +298,7 @@ const plan = computed(() => stepList(props.widget))
 
   .current {
     background: var(--page);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 
     .mark {
       border-color: var(--roast);

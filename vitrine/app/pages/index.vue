@@ -163,7 +163,7 @@ usePublicPageSeo({
 }
 
 .hero-copy {
-  padding-bottom: 10px;
+  padding-bottom: var(--space-3);
 
   h1 {
     font-size: clamp(3.4rem, 7vw, 6rem);
@@ -174,7 +174,7 @@ usePublicPageSeo({
   }
 
   p {
-    margin: 22px 0 26px;
+    margin: var(--space-6) 0;
     max-width: 44ch;
     color: var(--roast);
     font-size: clamp(1rem, 1.45vw, 1.2rem);
@@ -190,7 +190,7 @@ usePublicPageSeo({
 
   .button {
     min-height: 43px;
-    padding-block: 11px;
+    padding-block: var(--space-3);
   }
 
   .text-button {
@@ -201,7 +201,7 @@ usePublicPageSeo({
 .hero-points {
   list-style: none;
   padding: 0;
-  margin: 26px 0 0;
+  margin: var(--space-6) 0 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);
@@ -209,9 +209,9 @@ usePublicPageSeo({
   li {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: var(--space-2);
     font-size: var(--text-md);
-    font-weight: 550;
+    font-weight: var(--weight-medium);
     color: var(--ink);
   }
 
@@ -222,29 +222,29 @@ usePublicPageSeo({
 
 @media (width <= #{$public-wide}) {
   .hero {
-    gap: 35px;
+    gap: var(--space-8);
   }
 }
 
 @media (width <= #{$public-compact}) {
   .hero {
     grid-template-columns: 1fr;
-    gap: 35px;
-    padding-block: 38px 45px;
+    gap: var(--space-8);
+    padding-block: var(--space-10) 45px;
   }
 
   .hero-copy {
     padding-bottom: 0;
 
     p {
-      margin: var(--space-4) 0 19px;
+      margin: var(--space-4) 0 var(--space-5);
     }
   }
 }
 
 @media (width <= #{$sm}) {
   .public-actions {
-    gap: 13px;
+    gap: var(--space-3);
   }
 }
 
@@ -286,7 +286,7 @@ usePublicPageSeo({
 .scene-art {
   --scene-surface: var(--paper);
 
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   padding: clamp(14px, 3vw, 34px);
   background: var(--scene-surface);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -338,12 +338,12 @@ usePublicPageSeo({
   gap: var(--space-2);
 
   li {
-    padding: 5px var(--space-3);
+    padding: var(--space-1) var(--space-3);
     border-radius: var(--radius-pill);
     background: var(--page);
     border: 1px solid var(--line);
     font-size: var(--text-sm);
-    font-weight: 550;
+    font-weight: var(--weight-medium);
     color: var(--ink);
   }
 }
@@ -351,7 +351,7 @@ usePublicPageSeo({
 .free-strip {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: var(--space-5);
   padding-block: clamp(34px, 5vw, 60px);
 
   > svg {
@@ -367,7 +367,7 @@ usePublicPageSeo({
 
   strong {
     color: var(--ink);
-    font-weight: 650;
+    font-weight: var(--weight-bold);
   }
 
   .button {

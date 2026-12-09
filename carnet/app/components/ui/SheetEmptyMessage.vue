@@ -27,8 +27,8 @@ defineProps<{ icon: LucideIcon, title: string }>()
 .sheet-empty {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding-block: 6px var(--space-1);
+  gap: var(--space-4);
+  padding-block: var(--space-2) var(--space-1);
 
   p {
     margin: 0;
@@ -39,7 +39,7 @@ defineProps<{ icon: LucideIcon, title: string }>()
 
   strong {
     color: var(--espresso);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
   }
 }
 

@@ -61,12 +61,12 @@ defineExpose({
         />Répétition</span>
       </template>
     </LatteSelect>
-    <label v-if="every">Jusqu’au<input
+    <label v-if="every">Jusqu’au<InputText
       v-model="until"
       type="date"
       required
       :min="start.slice(0, 10)"
-    ></label>
+    /></label>
     <LatteSelect
       v-if="every"
       v-model="zone"
@@ -76,10 +76,10 @@ defineExpose({
     <label
       v-if="every && clashes.length"
       class="check-label avoid-holidays"
-    ><input
+    ><Checkbox
       v-model="avoidHolidays"
-      type="checkbox"
-    > Ne pas créer {{ clashes.length > 1 ? 'les ' + clashes.length : 'celui' }} qui {{ clashes.length > 1 ? 'tombent' : 'tombe' }} pendant les vacances</label>
+      binary
+    /> Ne pas créer {{ clashes.length > 1 ? 'les ' + clashes.length : 'celui' }} qui {{ clashes.length > 1 ? 'tombent' : 'tombe' }} pendant les vacances</label>
     <p
       v-if="every"
       class="repeat-summary"
@@ -121,7 +121,7 @@ defineExpose({
 .repeat-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3) 13px;
+  gap: var(--space-3);
 
   @media (width <= #{$sm}) {
     grid-template-columns: 1fr;
@@ -131,7 +131,7 @@ defineExpose({
 .label-with-icon {
   display: inline-flex;
   align-items: center;
-  gap: .4rem;
+  gap: var(--space-2);
 }
 
 .avoid-holidays {
@@ -142,7 +142,7 @@ defineExpose({
 .repeat-summary {
   grid-column: 1 / -1;
   margin: 0;
-  padding: 10px var(--space-3);
+  padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--panel-tint);
   border: 1px solid var(--line);

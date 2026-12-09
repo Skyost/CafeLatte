@@ -174,9 +174,9 @@ function removeBlock(index: number) {
 }
 const hiddenByRule = computed(() => items.value.find(row => row.id === props.item?.id)?.hiddenByRule === true)
 const pendingRule = ref<boolean>()
-async function changeVisibilityRule(event: Event) {
+async function changeVisibilityRule(hidden: boolean) {
   if (!props.item || pendingRule.value !== undefined) return
-  pendingRule.value = (event.target as HTMLInputElement).checked
+  pendingRule.value = hidden
   message.value = ''
   try {
     await setLessonTypeHidden(props.item.data, pendingRule.value)
@@ -708,19 +708,19 @@ async function persist(deleting = false, exchange = false) {
             {{ kind === 'task' ? 'Échéance' : 'Date, horaires et lieu' }}
           </legend>
           <div class="field-row">
-            <label>{{ kind === 'task' ? 'Échéance (facultative)' : 'Début' }}
-              <input
+            <label>{{ kind === 'task' ? 'Échéance · facultative' : 'Début' }}
+              <InputText
                 type="datetime-local"
-                :value="start"
+                :model-value="start"
                 :required="scheduled"
-                @input="startChanged(($event.target as HTMLInputElement).value)"
-              >
+                @update:model-value="startChanged($event ?? '')"
+              />
             </label>
-            <label v-if="scheduled">Fin<input
+            <label v-if="scheduled">Fin<InputText
               v-model="end"
               type="datetime-local"
               required
-            ></label>
+            /></label>
           </div>
           <div
             v-if="scheduled"
@@ -797,62 +797,27 @@ async function persist(deleting = false, exchange = false) {
         <p v-if="!readOnlyJournal && observedCategories.length > 1 && categoryDrafts.get('single')">
           Vous aviez préparé le type « {{ categoryDrafts.get('single') }} ». Choisissez le contenu auquel il s’applique.
         </p>
-        <section
+        <LessonContentBlock
           v-for="(row, i) in contentRows"
           :key="row.key"
-          class="content-block"
-          :aria-label="'Contenu ' + (i + 1)"
-        >
-          <div class="content-fields">
-            <label>{{ extraBlocks.length ? 'Titre du contenu ' + (i + 1) : 'Titre de la séance' }}<InputText
-              v-model="row.block.title"
-              :readonly="readOnlyJournal"
-              maxlength="1000"
-              :placeholder="readOnlyJournal ? 'Non renseigné' : 'Ex. Triangles et constructions'"
-            /></label>
-            <LatteSelect
-              v-for="(category, j) in row.categories"
-              :key="j"
-              :model-value="category.selected"
-              :label="category.label"
-              :options="[
-                ...category.name ? [] : [{ label: readOnlyJournal ? 'Non renseigné' : 'Choisir un type', value: '' }],
-                ...[...new Set([...categoryOptions, category.name, category.selected].filter(Boolean))].map(name => ({ label: name, value: name })),
-              ]"
-              :disabled="readOnlyJournal || category.ambiguous"
-              @update:model-value="setCategory(i, category, $event)"
-            />
-          </div>
-          <LessonContentEditor
-            :key="readOnlyJournal ? 'locked' : i === 0 ? editorVersion : row.key"
-            :label="extraBlocks.length ? 'Texte du contenu ' + (i + 1) : 'Contenu de la séance'"
-            :read-only="readOnlyJournal"
-            :initial="row.block.ops"
-            :revision="item?.revision"
-            @change="(text, ops) => setBlockText(i, text, ops)"
-          />
-          <LessonAttachments
-            v-model="row.block.attachments"
-            :read-only="readOnlyJournal"
-            :item-id="item?.id"
-            :draft-prefix="filePrefix"
-            :load-library="loadLibrary"
-            @busy="trackTransfer"
-          />
-          <Button
-            v-if="extraBlocks.length && !readOnlyJournal"
-            type="button"
-            severity="danger"
-            variant="link"
-            :disabled="fileBusy"
-            @click="removeBlock(i)"
-          >
-            <Trash2
-              :size="15"
-              aria-hidden="true"
-            />Retirer ce contenu
-          </Button>
-        </section>
+          v-model:block="row.block"
+          class="lesson-block"
+          :index="i"
+          :several="extraBlocks.length > 0"
+          :categories="row.categories"
+          :category-options="categoryOptions"
+          :read-only="readOnlyJournal"
+          :editor-key="readOnlyJournal ? 'locked' : i === 0 ? editorVersion : row.key"
+          :revision="item?.revision"
+          :item-id="item?.id"
+          :draft-prefix="filePrefix"
+          :load-library="loadLibrary"
+          :file-busy="fileBusy"
+          @category="(category, value) => setCategory(i, category, value)"
+          @text="(text, ops) => setBlockText(i, text, ops)"
+          @remove="removeBlock(i)"
+          @busy="trackTransfer"
+        />
         <Button
           v-if="!readOnlyJournal"
           type="button"
@@ -920,19 +885,19 @@ async function persist(deleting = false, exchange = false) {
           <label
             v-if="kind === 'lesson'"
             class="check-label"
-          ><input
+          ><Checkbox
             v-model="hidden"
-            type="checkbox"
-          > Masquer ce cours de l’agenda</label>
+            binary
+          /> Masquer ce cours de l’agenda</label>
           <label
             v-if="item && kind === 'lesson'"
             class="check-label visibility-rule"
-          ><input
-            type="checkbox"
-            :checked="pendingRule ?? hiddenByRule"
+          ><Checkbox
+            binary
+            :model-value="pendingRule ?? hiddenByRule"
             :disabled="pendingRule !== undefined || working"
-            @change="changeVisibilityRule"
-          ><span>Masquer tous les cours « {{ item.data.title }} »<small>
+            @update:model-value="changeVisibilityRule"
+          /><span>Masquer tous les cours « {{ item.data.title }} »<small>
             Règle immédiate pour les séances actuelles et futures
             {{ school ? 'de ' + school.host : item.data.schoolId || item.data.visibilitySchool ? 'de cet établissement' : 'sans établissement' }}.
           </small></span></label>
@@ -1018,7 +983,7 @@ async function persist(deleting = false, exchange = false) {
 
   small {
     display: block;
-    margin-top: .2rem;
+    margin-top: var(--space-1);
     color: var(--muted);
   }
 }
@@ -1048,8 +1013,8 @@ async function persist(deleting = false, exchange = false) {
     align-items: center;
     gap: var(--space-2);
     cursor: pointer;
-    padding: .9rem 0;
-    font-weight: 600;
+    padding: var(--space-4) 0;
+    font-weight: var(--weight-semibold);
   }
 
   .event-fields {
@@ -1068,29 +1033,14 @@ async function persist(deleting = false, exchange = false) {
 
 .lesson-content {
   display: grid;
-  gap: .85rem;
-  padding-top: 1.1rem;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--line);
 }
 
-.content-block {
-  display: grid;
-  gap: var(--space-3);
-
-  & + & {
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--line);
-  }
-}
-
-.content-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--space-3);
-
-  label {
-    min-width: 0;
-  }
+.lesson-block + .lesson-block {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
 }
 
 .add-content {
@@ -1104,7 +1054,7 @@ async function persist(deleting = false, exchange = false) {
   margin: 0;
   font-family: var(--serif);
   font-size: var(--text-lg);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   color: var(--espresso);
 }
 
@@ -1130,8 +1080,8 @@ async function persist(deleting = false, exchange = false) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  gap: .85rem var(--space-5);
-  margin: .8rem 0 0;
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-3) 0 0;
 
   dt {
     color: var(--muted);

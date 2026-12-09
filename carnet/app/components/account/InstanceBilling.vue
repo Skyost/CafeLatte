@@ -111,6 +111,6 @@ onMounted(() => run(new URLSearchParams(location.search).get('subscription') ===
 .billing-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: .65rem;
+  gap: var(--space-3);
 }
 </style>

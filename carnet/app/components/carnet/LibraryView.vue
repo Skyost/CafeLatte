@@ -83,10 +83,10 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
         <label
           v-if="tasks.some((i) => i.data.done)"
           class="check-label"
-        ><input
+        ><Checkbox
           v-model="showDone"
-          type="checkbox"
-        > Afficher les tâches terminées</label>
+          binary
+        /> Afficher les tâches terminées</label>
       </section>
       <section class="notes-sheet">
         <div class="list-title">
@@ -154,8 +154,8 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 
 .list-title {
   border-bottom: 1px solid var(--line);
-  padding-bottom: 11px;
-  margin-bottom: 13px;
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
 
   h2 {
     font-size: var(--card-title);
@@ -169,15 +169,15 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 .add-button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   min-height: 32px;
-  padding: 5px 11px 5px var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--page);
   color: var(--espresso);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 
   &:hover {
     border-color: var(--latte);
@@ -190,7 +190,7 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 }
 
 .memo-task {
-  padding-block: 10px;
+  padding-block: var(--space-3);
   border-bottom: 1px solid var(--line);
 }
 
@@ -201,13 +201,13 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 }
 
 .check-label {
-  margin-top: 15px;
+  margin-top: var(--space-4);
 }
 
 .personal-note {
   display: grid;
   width: 100%;
-  gap: 3px;
+  gap: var(--space-1);
   text-align: left;
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--latte);
@@ -237,7 +237,7 @@ const notes = computed(() => props.items.filter(i => i.data.kind === 'note' && m
 
 @media (width <= #{$sm}) {
   .library-search {
-    gap: 6px;
+    gap: var(--space-2);
   }
 }
 </style>

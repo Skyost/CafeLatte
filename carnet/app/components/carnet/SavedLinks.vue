@@ -187,7 +187,7 @@ onMounted(async () => {
 
 .bookmark-list li {
   display: flex;
-  gap: 0.8rem;
+  gap: var(--space-3);
   align-items: center;
 }
 
@@ -202,7 +202,7 @@ onMounted(async () => {
   }
 
   li {
-    padding: 0.8rem 0;
+    padding: var(--space-3) 0;
     border-bottom: 1px solid var(--line);
   }
 

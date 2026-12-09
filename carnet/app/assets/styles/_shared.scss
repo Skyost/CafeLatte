@@ -1,3 +1,4 @@
+@use '@cafe-latte/web/styles/palette';
 @use '@cafe-latte/web/styles/breakpoints' as *;
 
 .cover-date span,
@@ -108,7 +109,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
 }
 
@@ -134,7 +135,7 @@
 
 .task-sheet,
 .notes-sheet {
-  padding: 22px;
+  padding: var(--space-6);
 }
 
 .connection-card {
@@ -143,20 +144,20 @@
 
   > header,
   &[open] > summary {
-    padding-block-end: 1.1rem;
+    padding-block-end: var(--space-4);
     border-block-end: 1px solid var(--line);
-    margin-block-end: 1.35rem;
+    margin-block-end: var(--space-5);
   }
 }
 
 .note-link small {
-  margin-top: 3px;
+  margin-top: var(--space-1);
   display: block;
 }
 
 // Card titles follow the account cards: a bare icon beside the serif title.
 .connection-title {
-  gap: 0.65rem;
+  gap: var(--space-3);
   color: var(--espresso);
 
   h2 {
@@ -167,7 +168,7 @@
 .connection-card > p,
 .connection-sub > p,
 .connection-sub > div > p {
-  margin: 13px 0 var(--space-4);
+  margin: var(--space-3) 0 var(--space-4);
   color: var(--muted);
   font-size: var(--text-control);
 }
@@ -185,7 +186,7 @@
 
 @media (width <= #{$sm}) {
   .seg button {
-    padding: 5px 9px;
+    padding: var(--space-1) var(--space-2);
     font-size: var(--text-sm);
   }
 
@@ -194,7 +195,7 @@
   }
 
   .dialog-actions .button {
-    padding-inline: 10px;
+    padding-inline: var(--space-3);
   }
 }
 
@@ -208,53 +209,7 @@
 }
 
 // Classroom screen modules keep one tint each, on the board and in their settings.
-.module-clock,
-.module-analog {
-  --module-surface: color-mix(in srgb, var(--board-green) 14%, var(--page));
-  --module-label: color-mix(in srgb, var(--board-green) 55%, var(--espresso));
-}
-
-.module-timer,
-.module-stopwatch {
-  --module-surface: var(--accent-tint);
-  --module-label: var(--roast);
-}
-
-.module-countdown {
-  --module-surface: color-mix(in srgb, var(--vacation-surface) 80%, var(--page));
-  --module-label: var(--vacation-mark);
-}
-
-.module-steps {
-  --module-surface: color-mix(in srgb, var(--latte) 38%, var(--page));
-  --module-label: var(--roast);
-}
-
-.module-lesson {
-  --module-surface: color-mix(in srgb, var(--crema) 10%, var(--page));
-  --module-label: color-mix(in srgb, var(--crema) 80%, var(--espresso));
-}
-
-.module-qr {
-  --module-surface: var(--page);
-  --module-label: var(--muted);
-}
-
-.module-instruction {
-  --module-surface: var(--paper);
-  --module-label: var(--muted);
-}
-
-.module-voice {
-  --module-surface: color-mix(in srgb, var(--board-slate) 12%, var(--page));
-  --module-label: color-mix(in srgb, var(--board-slate) 28%, var(--ink));
-}
-
-.module-draw,
-.module-groups {
-  --module-surface: color-mix(in srgb, var(--caramel) 16%, var(--page));
-  --module-label: var(--roast);
-}
+@include palette.module-tints;
 
 .course-form {
   display: grid;
@@ -270,7 +225,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: .65rem;
+  gap: var(--space-3);
 }
 
 .course-fields > :is(label, .select-field) {

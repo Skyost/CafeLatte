@@ -28,7 +28,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
 
 .page-heading .section-heading {
   font-family: var(--serif);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   font-size: var(--section-title-size, clamp(2.7rem, 4.2vw, 4.3rem));
   line-height: 1.08;
   letter-spacing: -0.055em;
@@ -37,10 +37,10 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
 .today-line {
   color: var(--muted);
   font-size: var(--text-md);
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 
   span::first-letter {
     text-transform: uppercase;
@@ -58,7 +58,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
 @media (width <= #{$compact}) {
   .today-line {
     font-size: var(--text-xs);
-    gap: 5px;
+    gap: var(--space-1);
   }
 }
 </style>

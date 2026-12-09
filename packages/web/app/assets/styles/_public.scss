@@ -66,7 +66,7 @@
     font-size: clamp(1.4rem, 2.4vw, 1.75rem);
     line-height: 1.2;
     color: var(--espresso);
-    margin-bottom: 10px;
+    margin-bottom: var(--space-3);
   }
 
   p,
@@ -78,7 +78,7 @@
   }
 
   p + p {
-    margin-top: 10px;
+    margin-top: var(--space-3);
   }
 
   ul {
@@ -96,7 +96,7 @@
 }
 
 .legal-updated {
-  margin-top: 40px;
+  margin-top: var(--space-10);
   font-size: var(--text-md);
   color: var(--muted);
 }

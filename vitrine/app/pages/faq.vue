@@ -444,11 +444,11 @@ usePublicPageSeo({
 .faq-group {
   display: grid;
   grid-template-columns: 1fr 2.7fr;
-  gap: 35px;
-  margin: 28px 0 45px;
+  gap: var(--space-8);
+  margin: var(--space-8) 0 45px;
 
   > h2 {
-    padding-top: 13px;
+    padding-top: var(--space-3);
     font-size: var(--text-2xl);
     line-height: 1.08;
     color: var(--espresso);
@@ -472,8 +472,8 @@ usePublicPageSeo({
   max-width: 520px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 14px;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
   min-height: 46px;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -482,7 +482,7 @@ usePublicPageSeo({
 
   &:focus-within {
     border-color: var(--roast);
-    outline: 2px solid var(--latte);
+    outline: var(--focus-ring);
   }
 
   input {
@@ -499,14 +499,14 @@ usePublicPageSeo({
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: 18px;
+  margin-top: var(--space-5);
 
   a {
-    padding: 6px var(--space-3);
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--line);
     border-radius: var(--radius-pill);
     font-size: var(--text-md);
-    font-weight: 550;
+    font-weight: var(--weight-medium);
     color: var(--ink);
     background: var(--page);
   }
@@ -518,15 +518,15 @@ usePublicPageSeo({
 }
 
 .faq-empty {
-  margin-top: 30px;
+  margin-top: var(--space-8);
   color: var(--muted);
 }
 
 @media (width <= #{$public-compact}) {
   .faq-group {
     grid-template-columns: 1fr;
-    gap: 10px;
-    margin-block: 21px 30px;
+    gap: var(--space-3);
+    margin-block: var(--space-5) var(--space-8);
   }
 }
 </style>

@@ -58,12 +58,12 @@ async function act() {
   background: var(--chrome);
   color: var(--on-chrome-strong);
   display: flex;
-  gap: 9px;
+  gap: var(--space-2);
   align-items: center;
   max-width: min(90vw, 560px);
   width: max-content;
   border-radius: var(--radius-lg);
-  padding: 11px 16px;
+  padding: var(--space-3) var(--space-4);
   box-shadow: 0 8px 26px color-mix(in srgb, var(--shadow) 26%, transparent);
   z-index: 1100;
   font-size: var(--text-md);
@@ -79,11 +79,11 @@ async function act() {
 }
 
 .toast-action {
-  margin-inline-start: 6px;
-  padding: 4px 10px;
+  margin-inline-start: var(--space-2);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--accent-light);
-  font-weight: 650;
+  font-weight: var(--weight-bold);
 
   &:hover {
     background: color-mix(in srgb, var(--on-chrome) 12%, transparent);
@@ -93,7 +93,7 @@ async function act() {
 .toast-close {
   display: grid;
   place-items: center;
-  padding: 4px;
+  padding: var(--space-1);
   border-radius: var(--radius-xs);
   color: var(--on-chrome-muted);
 
