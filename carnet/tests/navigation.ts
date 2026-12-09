@@ -1990,6 +1990,12 @@ test('le menu des séances copie les types et remplace le cahier dans un brouill
   const replace = menu.getByRole('menuitem', { name: 'Coller et remplacer' })
   const source = page.locator('[data-lesson-id="menu-0"]')
   const target = page.locator('[data-lesson-id="menu-1"]')
+  // Day entries share the timeline surface and still behave as native keyboard controls.
+  assert.equal(await source.evaluate(row => getComputedStyle(row).backgroundColor), 'rgba(0, 0, 0, 0)')
+  await source.press('Enter')
+  await dialog.waitFor()
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
   await source.click({ button: 'right' })
   assert.equal(await replace.isDisabled(), true)
   await menu.getByRole('menuitem', { name: 'Copier', exact: true }).click()

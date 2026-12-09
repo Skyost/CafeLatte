@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends AgendaEntry">
 import { BookOpen, CalendarDays, Check, ChevronRight, MapPin } from '@lucide/vue'
 import { kindNames, type AgendaEntry } from '@cafe-latte/web/notebook'
+import { h } from 'vue'
 
 const props = defineProps<{
   /** Local day defining the morning boundary for events that span midnight. */
@@ -37,8 +38,9 @@ const services = computed(() => {
       <h3 aria-hidden="true">
         {{ service.name }}
       </h3>
+      <!-- A native button keeps the row keyboard-accessible without resolving to OpenVue's primary Button. -->
       <component
-        :is="open ? 'button' : 'div'"
+        :is="open ? h('button') : 'div'"
         v-for="entry in service.entries"
         :key="entry.id"
         :type="open ? 'button' : undefined"
