@@ -128,7 +128,7 @@ export async function readPronoteDocument(a: LessonAttachment, itemId: string | 
   throw new Error('PRONOTE n’a pas transmis ce document.')
 }
 /** Identify previewable PRONOTE files from their bytes, even when the label has no extension. */
-export function pronoteDocument(base64: string, name: string) {
+function pronoteDocument(base64: string, name: string) {
   const binary = atob(base64)
   let type = 'application/octet-stream'
   if (binary.startsWith('%PDF-')) type = 'application/pdf'

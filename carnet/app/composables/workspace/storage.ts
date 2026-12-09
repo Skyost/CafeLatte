@@ -1,7 +1,7 @@
 import { type PlannerItem, validateItem } from '#shared/planner'
 import { entryDraftPrefix } from '~/composables/useEntryDraft'
 import { clearDraftFiles, clearLocalDocuments } from '~/utils/lesson-files'
-import { hasLocalNotebook, mode, session } from './state'
+import { hasLocalNotebook, mode, ticket } from './state'
 
 export const localKey = 'cafe-latte.local.v1'
 export const localCreatedKey = 'cafe-latte.local.created'
@@ -39,10 +39,10 @@ export async function clearNotebookCache(owner: string) {
 
 /** Bind every asynchronous step to the notebook that initiated the transfer. */
 export function notebookSession() {
-  const ticket = session.generation
+  const opened = ticket.generation
   const local = mode.value === 'local'
   function check() {
-    if (ticket !== session.generation || (local ? !localStorage.getItem(localCreatedKey) : mode.value !== 'account')) throw Error('Le carnet ouvert a changé.')
+    if (opened !== ticket.generation || (local ? !localStorage.getItem(localCreatedKey) : mode.value !== 'account')) throw Error('Le carnet ouvert a changé.')
   }
   check()
   return { local, check }

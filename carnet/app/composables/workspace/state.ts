@@ -39,7 +39,7 @@ export const connectionLost = computed(() => currentError.value instanceof ApiEr
  * Counters that tie asynchronous work to the notebook that started it. `generation` changes with
  * the open notebook, `refresh` with each full reload, and `cursor` is the last applied page of changes.
  */
-export const session = { generation: 0, refresh: 0, cursor: 0 }
+export const ticket = { generation: 0, refresh: 0, cursor: 0 }
 
 const resets: (() => void)[] = []
 /** Forget a module’s private state whenever the open notebook is closed. */
@@ -48,9 +48,9 @@ export function onClear(reset: () => void) {
 }
 /** Close the open notebook and forget everything read from it. */
 export function clear() {
-  ++session.generation
-  ++session.refresh
-  session.cursor = 0
+  ++ticket.generation
+  ++ticket.refresh
+  ticket.cursor = 0
   timetableLoaded.value = false
   syncError.value = undefined
   clearEventClipboard()

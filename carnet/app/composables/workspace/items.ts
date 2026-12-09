@@ -5,17 +5,17 @@ import { ApiError } from '~/utils/api-response'
 import { action, api } from './api'
 import { syncAfterSave } from './journal'
 import { loadRemote } from './remote'
-import { mode, records, session } from './state'
+import { mode, records, ticket } from './state'
 import { localCreatedKey, localKey, localRows } from './storage'
 
 /** Write one entry against its base revision, in this browser or in the account. */
 export async function mutate(data: ItemData, id: string, base: number, deleted = false) {
   const message = validateItem(data)
   if (message) throw new Error(message)
-  const generation = session.generation
+  const generation = ticket.generation
   if (mode.value === 'local') {
     const update = () => {
-      if (generation !== session.generation || !localStorage.getItem(localCreatedKey)) throw new Error('L’espace de travail a changé.')
+      if (generation !== ticket.generation || !localStorage.getItem(localCreatedKey)) throw new Error('L’espace de travail a changé.')
       const rows = localRows()
       const index = rows.findIndex(x => x.id === id)
       if ((rows[index]?.revision || 0) !== base)
@@ -48,9 +48,9 @@ export async function mutate(data: ItemData, id: string, base: number, deleted =
     if (e instanceof ApiError && e.status === 409) await loadRemote()
     throw e
   }
-  if (generation === session.generation) {
+  if (generation === ticket.generation) {
     // Keep the last fully applied page. Other devices may have written since that cursor.
-    ++session.refresh
+    ++ticket.refresh
     const current = records.value.find(x => x.id === id)
     if (!current || current.revision < item.revision)
       records.value = [...records.value.filter(x => x.id !== id), item]
@@ -114,9 +114,9 @@ export function undoRemove(id: string) {
 
 /** Sync one rule for this title and school, including future occurrences, independently of the journal. */
 export async function setLessonTypeHidden(lesson: ItemData, hidden: boolean) {
-  const ticket = session.generation
+  const opened = ticket.generation
   const id = await sourceUuid('lesson-visibility:' + lessonTypeKey(lesson))
-  if (ticket !== session.generation) throw Error('Le carnet ouvert a changé.')
+  if (opened !== ticket.generation) throw Error('Le carnet ouvert a changé.')
   const previous = records.value.find(row => row.id === id)
   if (Boolean(previous && !previous.deleted) === hidden) return
   if (hidden) await save({ kind: 'lessonVisibility', title: lesson.title, visibilitySchool: visibilitySchool(lesson) }, id, previous?.revision ?? 0)

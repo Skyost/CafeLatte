@@ -5,7 +5,7 @@ import { action, api } from './api'
 import { feedRead, feedStale, refreshFeedNow } from './feed'
 import { journalStale, syncJournalNow } from './journal'
 import { loadRemote } from './remote'
-import { clear, email, erasedNotice, error, feedConnected, hasLocalNotebook, mode, records, schoolCalendar, session, syncError } from './state'
+import { clear, email, erasedNotice, error, feedConnected, hasLocalNotebook, mode, records, schoolCalendar, ticket, syncError } from './state'
 import { accountIdKey, clearNotebookCache, lastOwnerKey, localCreatedKey, localKey, localRows, notebookSession, preferenceKey } from './storage'
 
 /** Open the notebook stored in this browser. */
@@ -34,12 +34,12 @@ async function account(address: string, id?: string) {
   mode.value = 'account'
   email.value = address
   localStorage.removeItem(preferenceKey)
-  const revision = session.generation
+  const revision = ticket.generation
   const [, feed] = await Promise.all([
     loadRemote(),
     api<{ connected: boolean, linkedSchool: boolean, lastRefresh: number }>('integrations/pronote')
   ])
-  if (revision !== session.generation) return
+  if (revision !== ticket.generation) return
   feedConnected.value = feed.connected
   schoolCalendar.value = feed.linkedSchool
   feedRead(feed.lastRefresh)
@@ -49,12 +49,12 @@ async function account(address: string, id?: string) {
 let backgroundSession: number | undefined
 /** Refresh the calendar feed and the lesson journal when they are due, while the page is visible. */
 async function backgroundSync() {
-  const generation = session.generation
+  const generation = ticket.generation
   if (mode.value !== 'account' || document.hidden || backgroundSession === generation) return
   backgroundSession = generation
   let syncIssue: unknown
   function report(errorCaught: unknown) {
-    if (generation !== session.generation) return
+    if (generation !== ticket.generation) return
     if (isJournalBusy(errorCaught) || (errorCaught instanceof ApiError && errorCaught.status === 402)) return
     syncIssue = errorCaught
   }
@@ -62,11 +62,11 @@ async function backgroundSync() {
     if (feedStale()) {
       await refreshFeedNow(false).catch(report)
     }
-    if (generation === session.generation && journalStale()) {
+    if (generation === ticket.generation && journalStale()) {
       await syncJournalNow().catch(report)
-      if (generation === session.generation) syncError.value = syncIssue
+      if (generation === ticket.generation) syncError.value = syncIssue
     }
-    else if (generation === session.generation && syncIssue) syncError.value = syncIssue
+    else if (generation === ticket.generation && syncIssue) syncError.value = syncIssue
   }
   finally {
     if (backgroundSession === generation) backgroundSession = undefined

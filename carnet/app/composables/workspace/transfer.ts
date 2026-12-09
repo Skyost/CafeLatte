@@ -4,7 +4,7 @@ import { addLessonFile, readLessonFile } from '~/utils/lesson-files'
 import { action, api } from './api'
 import { mutate } from './items'
 import { loadRemote } from './remote'
-import { mode, records, session } from './state'
+import { mode, records, ticket } from './state'
 import { localKey, localRows, notebookSession } from './storage'
 
 /** Gather every entry and attachment of the open notebook into an archive. */
@@ -95,18 +95,18 @@ export async function restoreNotebook(archive: NotebookArchive) {
 /** Merge the lessons of an iCalendar file into the open notebook, and count the changed ones. */
 export function importCalendar(file: File) {
   return action(async () => {
-    const generation = session.generation
+    const generation = ticket.generation
     const { readCalendar, matchCalendar, mergeLesson, calendarLimit } = await import('#shared/calendar')
     if (file.size > calendarLimit) throw new Error('Ce calendrier dépasse 1,5 Mo.')
     if (mode.value === 'account') {
       const { changed } = await api<{ changed: number }>('items/import', 'POST', { calendar: await file.text() })
-      if (generation === session.generation) await loadRemote()
+      if (generation === ticket.generation) await loadRemote()
       return changed
     }
     const lessons = matchCalendar(await readCalendar(await file.text()), records.value)
     let changed = 0
     for (const lesson of lessons) {
-      if (generation !== session.generation) throw new Error('L’espace de travail a changé.')
+      if (generation !== ticket.generation) throw new Error('L’espace de travail a changé.')
       const old = records.value.find(x => x.id === lesson.id)
       if (old?.deleted || (!old && lesson.data.sourceCalendarKind === 'excluded')) continue
       const data = mergeLesson(old?.data, lesson.data)

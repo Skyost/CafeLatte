@@ -60,10 +60,10 @@ function selectDate(event: Event) {
       v-if="count === 0"
       class="day-empty"
     >
-      <span class="empty-fold"><CalendarPlus
-        :size="27"
-        :stroke-width="1.4"
-      /></span>
+      <EmptyFold
+        :icon="CalendarPlus"
+        large
+      />
       <h3>{{ emptyTitle || 'La journée est libre' }}</h3>
       <slot name="empty" />
     </div>
@@ -80,8 +80,7 @@ function selectDate(event: Event) {
   background: var(--page);
 }
 
-.folio-date,
-.empty-fold {
+.folio-date {
   display: inline-grid;
   place-items: center;
   border-radius: var(--radius-lg);
@@ -138,23 +137,14 @@ function selectDate(event: Event) {
 }
 
 .day-empty {
+  --empty-icon-background: var(--panel-tint);
+
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   padding: clamp(32px, 5vw, 70px) 16px;
   gap: var(--space-3);
-}
-
-.empty-fold {
-  width: 58px;
-  height: 58px;
-  color: var(--muted);
-  background: var(--panel-tint);
-  transform: rotate(-4deg);
-  border: 1px solid var(--latte);
-  margin-bottom: var(--space-1);
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 2px;
 }
 
 .day-empty h3 {

@@ -10,8 +10,7 @@ import {
   type BoardMode,
   type BoardPlay,
   type BoardWidget,
-  placeWidgets,
-  timerSeconds
+  placeWidgets
 } from '#shared/board-layout'
 
 type WidgetType = BoardWidget['type']
@@ -36,7 +35,8 @@ const background = ref<Background>('chalk')
 const backgroundFit = ref<NonNullable<BoardLayout['backgroundFit']>>('cover')
 const photo = ref<{ url: string, credit: string, page: string }>()
 const photoStatus = ref('')
-const now = ref(new Date())
+const timers = useBoardTimers(() => widgets.value.some(w => w.showSeconds === true))
+const { now } = timers
 const photoDay = computed(() => now.value.toDateString())
 watch([background, photoDay], async ([source], _, onCleanup) => {
   let active = true
@@ -72,26 +72,8 @@ const boardView = useTemplateRef('boardView')
 const projection = ref<HTMLDialogElement>()
 let ownsFullscreen = false
 const projecting = ref(false)
-const timerStates = reactive(new Map<string, { until: number } | { pausedMs: number }>())
-const watchStates = reactive(new Map<string, { since: number } | { elapsedMs: number }>())
 const lesson = computed(() => widgets.value.some(w => w.type === 'lesson') ? nextLesson(items.value, now.value) : undefined)
 useUpcomingJournal(() => lesson.value?.item)
-let tick: ReturnType<typeof setTimeout> | undefined
-function updateClock(time = Date.now()) {
-  now.value = new Date(time)
-  let delay = 1000 - time % 1000
-  for (const state of timerStates.values()) {
-    if ('until' in state && state.until > time)
-      delay = Math.min(delay, (state.until - time) % 1000 || 1000)
-  }
-  for (const state of watchStates.values()) {
-    if ('since' in state) delay = Math.min(delay, 1000 - (time - state.since) % 1000)
-  }
-  clearTimeout(tick)
-  tick = setTimeout(updateClock, delay)
-}
-onMounted(() => updateClock())
-onUnmounted(() => clearTimeout(tick))
 function defaultWidgets(): Widget[] {
   return [
     { id: crypto.randomUUID(), type: 'clock' },
@@ -115,8 +97,7 @@ function load(item?: PlannerItem) {
     : defaultWidgets()
   mode.value = layout?.mode ?? 'grid'
   if (mode.value === 'free') placeWidgets(widgets.value, columns.value)
-  timerStates.clear()
-  watchStates.clear()
+  timers.clear()
   dirty.value = false
   notice.value = ''
 }
@@ -235,63 +216,6 @@ async function erase() {
     busy.value = false
   }
 }
-function elapsedMs(w: Widget, time: number) {
-  const state = watchStates.get(w.id)
-  if (!state) return 0
-  return 'since' in state ? time - state.since : state.elapsedMs
-}
-function remainingMs(w: Widget, time: number) {
-  const state = timerStates.get(w.id)
-  if (!state) return timerSeconds(w) * 1000
-  return 'until' in state ? Math.max(0, state.until - time) : state.pausedMs
-}
-function running(w: Widget) {
-  if (w.type === 'stopwatch') {
-    const watch = watchStates.get(w.id)
-    return !!watch && 'since' in watch
-  }
-  const state = timerStates.get(w.id)
-  return !!state && 'until' in state && state.until > now.value.getTime()
-}
-function duration(w: Widget) {
-  const time = now.value.getTime()
-  const n = w.type === 'stopwatch' ? Math.floor(elapsedMs(w, time) / 1000) : Math.ceil(remainingMs(w, time) / 1000)
-  const seconds = String(n % 60).padStart(2, '0')
-  if (n < 3600) return Math.floor(n / 60) + ':' + seconds
-  return Math.floor(n / 3600) + ':' + String(Math.floor(n / 60) % 60).padStart(2, '0') + ':' + seconds
-}
-function resetTimer(id: string) {
-  timerStates.delete(id)
-  watchStates.delete(id)
-}
-function toggleTimer(w: Widget) {
-  const time = Date.now()
-  if (w.type === 'stopwatch') {
-    const state = watchStates.get(w.id)
-    watchStates.set(w.id, state && 'since' in state
-      ? { elapsedMs: time - state.since }
-      : { since: time - elapsedMs(w, time) })
-    updateClock(time)
-    return
-  }
-  const ms = remainingMs(w, time)
-  if (ms <= 0) return
-  const state = timerStates.get(w.id)
-  timerStates.set(w.id, state && 'until' in state && ms > 0
-    ? { pausedMs: ms }
-    : { until: time + ms })
-  updateClock(time)
-}
-/** Adjust the live deadline or paused balance, stopping at zero and retaining the saved duration. */
-function adjustTimer(widget: Widget, seconds: number) {
-  const time = Date.now()
-  const state = timerStates.get(widget.id)
-  const remaining = Math.max(0, remainingMs(widget, time) + seconds * 1000)
-  timerStates.set(widget.id, remaining > 0 && state && 'until' in state && state.until > time
-    ? { until: time + remaining }
-    : { pausedMs: remaining })
-  updateClock(time)
-}
 async function project() {
   projecting.value = true
   await nextTick()
@@ -390,14 +314,14 @@ const chooseScreen = (id: string) => switchTo(id)
           :mode="mode"
           :now="now"
           :lesson="lesson"
-          :duration="duration"
-          :running="running"
+          :duration="timers.duration"
+          :running="timers.running"
           @place="place"
           @open-lesson="openLesson"
           @update="play"
-          @toggle="toggleTimer"
-          @adjust="adjustTimer"
-          @reset="resetTimer"
+          @toggle="timers.toggle"
+          @adjust="timers.adjust"
+          @reset="timers.reset"
         />
       </BoardViewport>
     </Teleport>
@@ -523,7 +447,7 @@ const chooseScreen = (id: string) => switchTo(id)
               @edit="edit"
               @move="move(index, $event)"
               @remove="removeWidget(index)"
-              @reset-timer="timerStates.delete(w.id)"
+              @reset-timer="timers.reset(w.id)"
             />
           </div>
           <p

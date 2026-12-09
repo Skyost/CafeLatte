@@ -43,7 +43,7 @@ async function confirm() {
         aria-hidden="true"
       />{{ local ? 'Suppression du carnet local' : 'Suppression du compte' }}
     </h2>
-    <p>{{ local ? 'Effacer les fiches, brouillons et fichiers de ce carnet dans ce navigateur.' : 'Effacer votre carnet sur cette instance, ses fichiers et ses liaisons PRONOTE.' }}</p>
+    <p>{{ local ? 'Effacer les fiches, brouillons et fichiers de ce carnet dans ce navigateur.' : 'Effacer votre carnet sur ce serveur, ses fichiers et ses liaisons PRONOTE.' }}</p>
     <Button
       :disabled="busy"
       severity="danger"

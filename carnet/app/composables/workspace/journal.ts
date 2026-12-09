@@ -5,13 +5,13 @@ import type { JournalReply } from '~/utils/journal-publication'
 import { errorText } from '~/utils/planner'
 import { action, api } from './api'
 import { adoptItem, loadRemote } from './remote'
-import { conflicts, journalState, mode, onClear, records, session, syncError } from './state'
+import { conflicts, journalState, mode, onClear, records, ticket, syncError } from './state'
 import { notebookSession } from './storage'
 
 type LessonRead = JournalReply & { item?: PlannerItem, categoryState?: string }
 const lessonReads = new Map<string, Promise<LessonRead>>()
 let lastLessonRead: { id: string, at: number } | undefined
-let journalQueue: Promise<void> = Promise.resolve()
+let journalQueue: Promise<unknown> = Promise.resolve()
 let lastJournal = 0
 onClear(() => {
   lessonReads.clear()
@@ -48,11 +48,11 @@ export async function previewLesson(id: string) {
 
 async function loadJournalState(generation: number) {
   const state = await api<NonNullable<typeof journalState.value>>('integrations/journal/sync', 'POST')
-  if (generation !== session.generation) return
+  if (generation !== ticket.generation) return
   const result = state.conflicts
     ? await api<{ conflicts: JournalConflict[] }>('integrations/journal/conflicts')
     : { conflicts: [] }
-  if (generation !== session.generation) return
+  if (generation !== ticket.generation) return
   journalState.value = state
   conflicts.value = result.conflicts
   await loadRemote()
@@ -60,21 +60,21 @@ async function loadJournalState(generation: number) {
 
 /** Automatic sync uses saved observations. Only an explicit refresh rereads flagged lessons from PRONOTE. */
 export function syncJournalNow(verify = false, portal?: string) {
-  const generation = session.generation
+  const generation = ticket.generation
   const work = journalQueue
     .catch(() => {})
     .then(async () => {
-      if (generation !== session.generation || mode.value !== 'account') return
+      if (generation !== ticket.generation || mode.value !== 'account') return
       lastJournal = Date.now()
       await loadJournalState(generation)
-      if (!verify || generation !== session.generation) return
+      if (!verify || generation !== ticket.generation) return
       const flagged = new Set([...(journalState.value?.pendingItems || []), ...conflicts.value.map(c => c.itemId)])
       const lessons = records.value.filter(item => flagged.has(item.id) && !item.deleted && (!portal || item.data.schoolPortal === portal))
       if (!lessons.length) return
       const incomplete = new Set<string>()
       try {
         for (const lesson of lessons) {
-          if (generation !== session.generation) return
+          if (generation !== ticket.generation) return
           try {
             const reply = await api<JournalReply>('integrations/teacher', 'POST', { action: 'read', itemId: lesson.id, nativeOnly: true })
             if (reply.provider !== 'device' || reply.journalMissing || Object.values(reply.fields).some(field => field.state === 'unavailable'))
@@ -88,10 +88,17 @@ export function syncJournalNow(verify = false, portal?: string) {
       }
       finally {
         // Earlier reads can already have resolved differences, even if a later lesson was inaccessible.
-        if (generation === session.generation) await loadJournalState(generation)
+        if (generation === ticket.generation) await loadJournalState(generation)
       }
-      if (generation === session.generation && (journalState.value?.pendingItems?.some(id => incomplete.has(id)) || conflicts.value.some(c => incomplete.has(c.itemId))))
-        throw new Error('PRONOTE n’a pas permis de vérifier toutes les rubriques des séances signalées.')
+      if (generation !== ticket.generation) return
+      const remaining = new Set([...(journalState.value?.pendingItems || []), ...conflicts.value.map(c => c.itemId)])
+      const unread = lessons.filter(item => incomplete.has(item.id) && remaining.has(item.id))
+      if (unread.length === 1) {
+        const { title, start } = unread[0]!.data
+        const date = start ? ' du ' + new Date(start).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : ''
+        return 'Le cahier de « ' + title + ' »' + date + ' reste à vérifier.'
+      }
+      if (unread.length) return 'Les cahiers de ' + unread.length + ' séances restent à vérifier.'
     })
   journalQueue = work
   return work
@@ -112,8 +119,8 @@ export function resolveConflict(conflict: Pick<JournalConflict, 'itemId' | 'revi
 
 /** A deferred background exchange will be retried; surface failures that require attention. */
 export function syncAfterSave(saved: string) {
-  const generation = session.generation
+  const generation = ticket.generation
   void syncJournalNow().catch((issue) => {
-    if (generation === session.generation && !isJournalBusy(issue)) syncError.value = new Error(saved + ' ' + errorText(issue))
+    if (generation === ticket.generation && !isJournalBusy(issue)) syncError.value = new Error(saved + ' ' + errorText(issue))
   })
 }

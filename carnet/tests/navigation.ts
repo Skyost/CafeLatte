@@ -2378,6 +2378,61 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   assert.equal(calendars, 1)
 })
 
+test('le rafraîchissement poursuit les relectures après un créneau introuvable et distingue le succès complet', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ reducedMotion: 'no-preference' })
+  const items = ['Triangles', 'Fractions'].map(id => ({
+    id, revision: 1, data: { kind: 'lesson', title: id, schoolId: 'college', start: new Date().toISOString() }
+  }))
+  const pending = new Set(items.map(item => item.id))
+  const reads: string[] = []
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let first = true
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const req = route.request(), path = new URL(req.url()).pathname
+    if (path.endsWith('/pronote/refresh')) await gate
+    if (path.endsWith('/teacher') && req.method() === 'POST') {
+      const { action, itemId, nativeOnly } = req.postDataJSON()
+      assert.equal(action, 'read')
+      if (nativeOnly) {
+        reads.push(itemId)
+        if (first && itemId === 'Triangles') return route.fulfill({ status: 409, json: { data: { code: 'journal_unreadable', message: 'Créneau introuvable.' } } })
+        pending.delete(itemId)
+      }
+      return route.fulfill({ json: { provider: 'device', fields: {} } })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items },
+      '/api/integrations/pronote': { connected: true, lastRefresh: Date.now() },
+      '/api/integrations/pronote/refresh': { changed: 0 },
+      '/api/integrations/journal/sync': { pending: pending.size, pendingItems: [...pending], conflicts: 0 }
+    }
+    return route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet')
+  const refresh = page.getByRole('button', { name: 'Rafraîchir la liste des cours PRONOTE' })
+  await refresh.click()
+  assert.equal(await refresh.getAttribute('aria-busy'), 'true')
+  const icon = refresh.locator('svg')
+  assert.notEqual(await icon.evaluate(el => getComputedStyle(el).animationName), 'none')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await icon.evaluate(el => getComputedStyle(el).animationName), 'none')
+  release()
+  const toast = page.locator('.toast[role="status"]')
+  await toast.filter({ hasText: /Emploi du temps actualisé.*Triangles.*reste à vérifier/ }).waitFor()
+  assert.deepEqual(reads, ['Triangles', 'Fractions'])
+  assert.equal(await page.getByRole('alert').count(), 0)
+  first = false
+  await refresh.click()
+  await toast.filter({ hasText: 'Vos cours PRONOTE sont à jour.' }).waitFor()
+  assert.deepEqual(reads, ['Triangles', 'Fractions', 'Triangles'])
+  assert.equal(await refresh.getAttribute('aria-busy'), 'false')
+})
+
 test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conserve le fichier sélectionné', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

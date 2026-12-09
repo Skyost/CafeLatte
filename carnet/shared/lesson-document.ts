@@ -1,7 +1,7 @@
 import { parseDocument } from 'htmlparser2'
 
 /** Formatting supported by the notebook's rich-text editors. */
-export type Marks = Partial<Record<'bold' | 'italic' | 'underline' | 'strike', true>> & {
+type Marks = Partial<Record<'bold' | 'italic' | 'underline' | 'strike', true>> & {
   list?: 'bullet' | 'ordered'
   header?: number
 }

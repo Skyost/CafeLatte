@@ -1,3 +1,25 @@
+import type { TimetableClassLesson } from '@blockshub/pawnote-lts'
+
+type TimetableLesson = Pick<TimetableClassLesson, 'id' | 'groupNames' | 'subject'>
+
+/** Match the subject and class of a calendar export against PRONOTE's timetable labels. */
+export function sameTeachingClass(course: TimetableLesson, title: string, group: string) {
+  const normalize = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const subject = normalize(course.subject?.name || ''), expectedGroup = normalize(group)
+  return !!subject && !!expectedGroup && (' ' + normalize(title) + ' ').includes(' ' + subject + ' ')
+    && normalize(course.groupNames.join(', ')) === expectedGroup
+}
+
+/** Narrow simultaneous lessons by provider identity first, then by class and subject when available. */
+export function timetableCandidates<T extends TimetableLesson>(atTime: T[], start: string, sourceId?: string, group = '', title = '') {
+  const exact = atTime.filter(c => JSON.stringify([c.id, start]) === sourceId)
+  if (exact.length) return exact
+  if (atTime.length <= 1) return atTime
+  const same = title && group ? atTime.filter(c => sameTeachingClass(c, title, group)) : []
+  return same.length ? same : atTime.filter(c => c.groupNames.join(', ') === group)
+}
+
 /** Resource returned by the teacher's own timetable. */
 export interface PlanningClass {
   /** Opaque resource ID used for timetable lookups in this provider session. */

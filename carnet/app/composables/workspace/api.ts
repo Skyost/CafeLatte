@@ -1,6 +1,6 @@
 import { ApiError, isJournalBusy, readApiResponse } from '~/utils/api-response'
 import { clearNotebookCache, lastOwnerKey } from './storage'
-import { clear, email, erasedNotice, error, mode, pending, session } from './state'
+import { clear, email, erasedNotice, error, mode, pending, ticket } from './state'
 
 /** Extract the school portal when a provider session must be renewed. */
 export function teacherReconnectPortal(error: unknown) {
@@ -12,7 +12,7 @@ export function teacherReconnectPortal(error: unknown) {
  * answer is returned as a Blob. A deleted account or an expired session closes the notebook.
  */
 export async function api<T>(path: string, method = 'GET', body?: unknown, binary = false): Promise<T> {
-  const requestGeneration = session.generation
+  const requestGeneration = ticket.generation
   const raw = body instanceof Blob
   const request = fetch('/api/' + path, {
     method,
@@ -29,13 +29,13 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, binar
     return await readApiResponse<T>(request, binary)
   }
   catch (error) {
-    if (requestGeneration === session.generation && error instanceof ApiError && error.status === 410 && error.code === 'account_deleted') {
+    if (requestGeneration === ticket.generation && error instanceof ApiError && error.status === 410 && error.code === 'account_deleted') {
       const owner = email.value || localStorage.getItem(lastOwnerKey)
       if (owner) await clearNotebookCache(owner)
       erasedNotice.value = 'Votre compte a été supprimé.'
       clear()
     }
-    if (requestGeneration === session.generation && mode.value === 'account' && error instanceof ApiError
+    if (requestGeneration === ticket.generation && mode.value === 'account' && error instanceof ApiError
       && error.status === 401 && !path.startsWith('auth/verify')) clear()
     throw error
   }

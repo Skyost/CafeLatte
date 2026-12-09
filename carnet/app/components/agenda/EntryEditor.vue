@@ -1,15 +1,12 @@
 <script setup lang="ts">
-import { type LessonLibrary, type LibraryEdit, updateDraftReferences } from '#shared/document-library'
 import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
-import type { JournalBlock } from '#shared/journal-blocks'
-import { documentFor, documentText, plainDocument, type TextOp } from '#shared/lesson-document'
+import { documentFor } from '#shared/lesson-document'
 import { archiveFiles } from '#shared/notebook-archive'
-import { clearEventClipboard, copiedEvent, copyEvent, currentEventCopy } from '~/utils/event-clipboard'
-import { eventContent, type EventClipboardAction } from '~/utils/event-content'
-import { clearDraftFiles, copiedDraftFiles, pasteDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
+import { copiedEvent } from '~/utils/event-clipboard'
+import type { EventClipboardAction } from '~/utils/event-content'
+import { clearDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
 import { hasPronoteTimetable, timetableNotice } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
-import { commonLessonCategories, lessonCategoryKey } from '#shared/lesson-categories'
 import { assignmentsOf, homeworkText } from '#shared/assignments'
 import { CalendarClock, Check, Copy, NotebookPen, Plus, Send, Trash2, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
@@ -33,7 +30,7 @@ const props = defineProps<{
   clipboardAction?: EventClipboardAction
 }>()
 const emit = defineEmits<{ review: [resume?: 'save' | 'publish'], close: [], saved: [string], exchange: [string], deleted: [string], duplicate: [ItemData] }>()
-const { notebookSession, save, saveMany, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
+const { save, saveMany, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const original = computed<Partial<ItemData>>(() => {
   const data = props.item?.data ?? (props.template ? copyOfEntry(props.template) : {})
@@ -85,93 +82,11 @@ const {
 } = toRefs(fields)
 // A recovered council draft selects the same option as a newly created event.
 const formKind = computed(() => kind.value === 'council' ? 'meeting' : kind.value)
-const editorVersion = ref(0)
 const readOnlyJournal = computed(() => journalIsReadOnly(original.value.journalAccess))
 // Saving first, then sending the journal is only possible for a lesson linked to a school and stored in the account.
 const canPublish = computed(() => !!props.item?.data.schoolId && kind.value === 'lesson' && mode.value === 'account' && !readOnlyJournal.value)
-const observedCategories = computed(() => original.value.lessonCategories ?? [])
-const categoryDrafts = reactive(new Map(Object.entries(original.value.categoryDrafts || {})))
-const categoryOptions = computed(() => [...new Set<string>([
-  ...(original.value.categoryOptions?.length ? original.value.categoryOptions : commonLessonCategories),
-  ...observedCategories.value.map(b => b.name).filter(name => name !== 'Aucune')
-])])
-const primaryBlock = reactive({ id: primaryId, title: lessonTitle, ops: contentOps, attachments, plannedCategory: primaryCategory })
-type BlockRow = { key: string, block: JournalBlock, legacyKey?: string }
-// Calendar imports can have a single combined body and several observed PRONOTE types.
-const combinedBody = computed(() => !original.value.nativeJournalRead && !original.value.additionalContents && !original.value.contentId && !original.value.plannedCategory)
-/** Match an older block without a provider ID to its observed type. */
-function legacyKey(block: JournalBlock, index: number) {
-  if (block.id || block.plannedCategory || original.value.nativeJournalRead) return
-  const category = observedCategories.value[index]
-  if (category && (category.title === block.title || (combinedBody.value && index === 0))) return category.key
-}
-const primaryLegacyKey = ref(legacyKey(primaryBlock, 0))
-function blockRows(blocks: JournalBlock[], previous: BlockRow[] = []): BlockRow[] {
-  return blocks.map((block, i) => {
-    const row = previous[i]
-    return {
-      key: row && (!row.block.id || row.block.id === block.id) ? row.key : crypto.randomUUID(),
-      block, legacyKey: legacyKey(block, i + 1)
-    }
-  })
-}
-const extraBlocks = ref(blockRows(original.value.additionalContents || []))
-const contentRows = computed(() => [
-  { key: 'primary', block: primaryBlock, legacyKey: primaryLegacyKey.value }, ...extraBlocks.value
-].map((row, i) => {
-  const key = row.block.id ? lessonCategoryKey(row.block.id) : row.legacyKey
-  const combined = combinedBody.value && i === 0 && key === observedCategories.value[0]?.key && observedCategories.value.length > 1
-  const keys = combined ? observedCategories.value.map(b => b.key) : [key]
-  const categories = keys.map((categoryKey, j) => {
-    const matches = categoryKey ? observedCategories.value.filter(b => b.key === categoryKey) : []
-    const name = matches[0]?.name || ''
-    const legacy = i === 0 && observedCategories.value.length <= 1 ? categoryDrafts.get('single') : undefined
-    const selected = readOnlyJournal.value ? name : (categoryKey && categoryDrafts.get(categoryKey)) || row.block.plannedCategory || legacy || name
-    const label = combined
-      ? 'Type du contenu ' + (j + 1) + (matches[0]?.title ? ' · ' + matches[0].title : '')
-      : extraBlocks.value.length ? 'Type du contenu ' + (i + 1) : 'Type de contenu'
-    return { key: categoryKey, label, name, selected, ambiguous: matches.length > 1 }
-  })
-  return { ...row, categoryKey: key, categories }
-}))
-/** Store a type against its existing provider key or alongside a new block. */
-function setCategory(index: number, category: { key?: string, name: string }, value: string) {
-  if ((index === 0 && observedCategories.value.length <= 1) || categoryDrafts.get('single') === value) categoryDrafts.delete('single')
-  if (category.key) {
-    if (!value || value === category.name) categoryDrafts.delete(category.key)
-    else categoryDrafts.set(category.key, value)
-  }
-  else contentRows.value[index]!.block.plannedCategory = value || undefined
-}
-function addBlock() {
-  extraBlocks.value.push({
-    key: crypto.randomUUID(),
-    block: {
-      title: '',
-      ops: plainDocument(''),
-      attachments: []
-    }
-  })
-}
-/** Promote the next block when the primary block is removed. */
-function removeBlock(index: number) {
-  if (!extraBlocks.value.length) return
-  const removed = contentRows.value[index]!
-  if (removed.categoryKey) categoryDrafts.delete(removed.categoryKey)
-  if (index > 0) {
-    extraBlocks.value.splice(index - 1, 1)
-    return
-  }
-  categoryDrafts.delete('single')
-  const next = extraBlocks.value.shift()!
-  primaryLegacyKey.value = next.legacyKey
-  primaryId.value = next.block.id
-  primaryCategory.value = next.block.plannedCategory
-  lessonTitle.value = next.block.title
-  setContent(documentText(next.block.ops), next.block.ops)
-  attachments.value = next.block.attachments
-  editorVersion.value++
-}
+const blocks = useLessonBlocks(original, readOnlyJournal, { primaryId, primaryCategory, lessonTitle, content, contentOps, attachments })
+const { editorVersion, observedCategories, categoryDrafts, categoryOptions, extraBlocks, contentRows, setCategory, setBlockText, addBlock, removeBlock } = blocks
 const hiddenByRule = computed(() => items.value.find(row => row.id === props.item?.id)?.hiddenByRule === true)
 const pendingRule = ref<boolean>()
 async function changeVisibilityRule(hidden: boolean) {
@@ -192,14 +107,6 @@ const fileBusy = computed(() => activeTransfers.value > 0)
 function trackTransfer(started: boolean) {
   activeTransfers.value += started ? 1 : -1
 }
-function setBlockText(index: number, text: string, ops: TextOp[]) {
-  if (index === 0) setContent(text, ops)
-  else extraBlocks.value[index - 1]!.block.ops = ops
-}
-function setContent(text: string, ops: TextOp[]) {
-  content.value = text
-  contentOps.value = ops
-}
 const todoInput = ref('')
 const scheduled = computed(() => ['lesson', 'meeting', 'council'].includes(kind.value))
 const canRepeat = computed(() => !props.item && scheduled.value)
@@ -214,32 +121,18 @@ const creationSlot = (props.initialKind === 'note' || props.initialKind === 'tas
 const draftKey = entryDraftPrefix(owner) + (props.item?.id || creationSlot)
 const draft = useEntryDraft(draftKey, reactive({
   courseId: toRef(fields, 'courseId'), kind, title, group, location, start, end, reminder, content, contentOps, lessonTitle,
-  primaryId, primaryCategory, primaryLegacyKey, attachments, todos, todoInput, hidden,
+  primaryId, primaryCategory, attachments, todos, todoInput, hidden, ...blocks.draftFields,
   // Focusing a new, empty homework row is not an edit to the saved lesson.
   assignments: computed({
     get: () => assignments.value.filter(row => row.id || row.text.trim() || row.due || row.attachments.length),
     set: (rows: typeof assignments.value) => { assignments.value = rows }
-  }),
-  categories: computed({
-    get: () => Object.fromEntries(categoryDrafts),
-    set: (values: Record<string, string>) => {
-      categoryDrafts.clear()
-      for (const [key, value] of Object.entries(values)) categoryDrafts.set(key, value)
-    }
-  }),
-  blocks: computed({
-    get: () => extraBlocks.value.map(entry => entry.block),
-    set: (blocks: JournalBlock[]) => { extraBlocks.value = blockRows(blocks) }
   })
 }), props.item?.id, () => mode.value === 'local' ? owner === 'local' : mode.value === 'account' && email.value === owner, props.transferredDraft)
 // The parent only supplies a newer item in place while this form has no pending edits.
 watch(() => props.item, () => {
   const data = original.value
   Object.assign(fields, entryFields(data))
-  categoryDrafts.clear()
-  for (const [key, name] of Object.entries(data.categoryDrafts ?? {})) categoryDrafts.set(key, name)
-  primaryLegacyKey.value = legacyKey(primaryBlock, 0)
-  extraBlocks.value = blockRows(data.additionalContents ?? [], extraBlocks.value)
+  blocks.reload(data)
   draft.resetBaseline()
 })
 // Keep an active editor and its file operations mounted when a newer revision arrives.
@@ -251,148 +144,15 @@ defineExpose({
 // After opening the saved or recovered entry, the native disclosure belongs to the user.
 const initiallyOpenReminder = reminder.value != null || hidden.value || props.item?.hiddenByRule === true
 const filePrefix = owner === 'local' ? undefined : entryDraftPrefix(owner) + draft.id + '/'
-const clipboardNotice = ref('')
-const clipboardDisabled = computed(() => working.value || fileBusy.value || draft.conflicting.value)
 
-// Keep the catalogue within the open lesson. Content and homework pickers share a single on-demand read.
-let libraryRequest: Promise<LessonLibrary> | undefined
-const loadLibrary = mode.value === 'account' && props.item?.data.schoolId ? readLibrary : undefined
-function readLibrary(edit?: LibraryEdit): Promise<LessonLibrary> {
-  if (edit) return changeLibrary(edit)
-  libraryRequest ??= accountRequest<LessonLibrary>('integrations/teacher', 'POST', { action: 'library', itemId: props.item!.id })
-    .catch((error: unknown) => {
-      libraryRequest = undefined
-      throw error
-    })
-  return libraryRequest
-}
-async function changeLibrary(edit: LibraryEdit) {
-  trackTransfer(true)
-  try {
-    const { check } = notebookSession()
-    const before = await readLibrary()
-    check()
-    const library = await accountRequest<LessonLibrary>('integrations/teacher', 'POST', { action: 'library', itemId: props.item!.id, edit })
-    check()
-    if (!library.confirmation) {
-      for (const files of [attachments.value, ...extraBlocks.value.map(b => b.block.attachments), ...assignments.value.map(a => a.attachments)])
-        updateDraftReferences(files, edit, before.attached)
-      libraryRequest = Promise.resolve(library)
-    }
-    return library
-  }
-  catch (error) {
-    libraryRequest = undefined
-    throw error
-  }
-  finally { trackTransfer(false) }
-}
-/** Copy the visible draft, including formatted blocks and homework, independently of the event's schedule. */
-async function copyContent() {
-  if (clipboardDisabled.value) return
-  // Use the visible selection, including unsaved edits. A combined legacy body may have several distinct types.
-  const blocks = contentRows.value.map(({ block, categories }) => {
-    const types = new Set(categories.map(category => category.selected))
-    return { ...block, plannedCategory: types.size === 1 ? categories[0]?.selected || undefined : undefined }
-  })
-  const entry = {
-    kind: kind.value,
-    schoolId: original.value.schoolId,
-    plannedCategory: blocks[0]?.plannedCategory,
-    title: title.value,
-    lessonTitle: kind.value === 'lesson' ? lessonTitle.value : '',
-    content: content.value,
-    contentOps: contentOps.value,
-    attachments: attachments.value,
-    additionalContents: blocks.slice(1),
-    assignments: assignments.value
-  }
-  clearEventClipboard()
-  trackTransfer(true)
-  try {
-    const { check } = notebookSession()
-    let snapshot = eventContent(entry)
-    if (snapshot.omitted && loadLibrary) {
-      // Old calendar imports kept only the name. Resolve it against this lesson's own documents.
-      const library = await loadLibrary().catch(() => undefined)
-      check()
-      snapshot = eventContent(entry, library?.attached)
-    }
-    if (!snapshot.notes) {
-      clipboardNotice.value = snapshot.omitted ? 'Aucun document réutilisable dans la bibliothèque PRONOTE.' : 'Aucun contenu à copier.'
-      return
-    }
-    const files = copiedDraftFiles(filePrefix, archiveFiles([{ id: draft.id, data: entry }]))
-    const copied = await copyEvent(snapshot, files)
-    check()
-    if (!copied) return
-    clipboardNotice.value = snapshot.omitted
-      ? 'Contenu copié. Certains documents PRONOTE n’ont pas pu être identifiés et ont été omis.'
-      : 'Contenu copié. Vous pouvez le coller dans un autre événement.'
-    if (contentRows.value.some(row => new Set(row.categories.map(c => c.selected)).size > 1))
-      clipboardNotice.value += ' Le texte groupé a été copié sans type, car PRONOTE lui en associe plusieurs.'
-    return true
-  }
-  catch (issue) { clipboardNotice.value = errorText(issue) }
-  finally { trackTransfer(false) }
-}
-
-/** Apply a copy to the open draft. Publishing remains an explicit teacher action. */
-async function pasteContent(replace = false, course?: ItemData) {
-  if ((!course && !copiedEvent.value) || clipboardDisabled.value || (kind.value === 'lesson' && readOnlyJournal.value)) return
-  trackTransfer(true)
-  try {
-    const { check } = notebookSession()
-    const clip = course ? { content: eventContent({ ...course, kind: 'lesson' }), files: new Map<string, Blob>() } : await currentEventCopy()
-    check()
-    if (!clip) return
-    const snapshot = structuredClone(clip.content)
-    if (kind.value === 'lesson') {
-      const documents = [...snapshot.blocks, ...snapshot.assignments].flatMap(part => part.attachments || [])
-      if (snapshot.schoolId !== original.value.schoolId) {
-        if (documents.some(file => file.providerName)) throw new Error('Collez ces documents PRONOTE dans une séance du même établissement.')
-        for (const link of documents) delete link.libraryId
-      }
-      if (filePrefix && clip.files.size) await pasteDraftFiles(filePrefix, clip.files)
-      check()
-      const empty = !extraBlocks.value.length && !lessonTitle.value.trim() && !content.value.trim() && !attachments.value.length
-        && !contentRows.value[0]!.categories.some(category => category.selected && category.selected !== 'Aucune')
-      if (replace || (empty && snapshot.blocks.length)) {
-        const previous = contentRows.value
-        categoryDrafts.clear()
-        const blocks = snapshot.blocks.map((block, i) => {
-          const prior = previous[i]
-          if (!prior?.block.id) return block
-          const category = prior.categories[0]!
-          // An untyped copy gets a fresh unassigned block if the existing one has a type.
-          if ((!block.plannedCategory || block.plannedCategory === 'Aucune') && category.name && category.name !== 'Aucune') return block
-          if (category.key) {
-            if (block.plannedCategory && block.plannedCategory !== category.name)
-              categoryDrafts.set(category.key, block.plannedCategory)
-          }
-          return { ...block, id: prior.block.id, plannedCategory: undefined }
-        })
-        const first = blocks.shift()
-        primaryLegacyKey.value = undefined
-        primaryId.value = first?.id
-        primaryCategory.value = first?.plannedCategory
-        lessonTitle.value = first?.title || ''
-        setContent(first ? documentText(first.ops) : '', first?.ops ?? plainDocument(''))
-        attachments.value = first?.attachments ?? []
-        editorVersion.value++
-        extraBlocks.value = blocks.map(block => ({ key: crypto.randomUUID(), block }))
-      }
-      else extraBlocks.value.push(...snapshot.blocks.map(block => ({ key: crypto.randomUUID(), block })))
-      const work = snapshot.assignments.map(row => ({ ...row, attachments: row.attachments || [] }))
-      if (replace) assignments.value = work
-      else assignments.value.push(...work)
-    }
-    else content.value = replace ? snapshot.notes : [content.value, snapshot.notes].filter(Boolean).join('\n\n')
-    clipboardNotice.value = replace ? 'Contenu remplacé dans le brouillon.' : 'Contenu ajouté au brouillon.'
-  }
-  catch (issue) { clipboardNotice.value = errorText(issue) }
-  finally { trackTransfer(false) }
-}
+const loadLibrary = useLessonLibrary(props.item?.id, mode.value === 'account' && !!props.item?.data.schoolId,
+  () => [attachments.value, ...extraBlocks.value.map(b => b.block.attachments), ...assignments.value.map(a => a.attachments)], trackTransfer)
+const clipboard = useEntryClipboard({
+  original, kind, title, lessonTitle, content, contentOps, attachments, assignments, blocks, readOnly: readOnlyJournal,
+  draftId: draft.id, filePrefix, loadLibrary, trackTransfer,
+  busy: () => working.value || fileBusy.value || draft.conflicting.value
+})
+const { notice: clipboardNotice, disabled: clipboardDisabled, copy: copyContent, paste: pasteContent } = clipboard
 // A context-menu action uses the same recovered draft and PRONOTE read as opening the lesson.
 const copyingFromAgenda = ref(props.clipboardAction === 'copy' && !draft.conflicting.value)
 onMounted(async () => {

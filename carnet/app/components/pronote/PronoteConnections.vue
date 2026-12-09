@@ -108,7 +108,7 @@ function upload(event: Event) {
               <Button
                 variant="outlined"
                 :disabled="active"
-                @click="action(async () => (await refreshFeed()) + ' événement(s) actualisé(s).')"
+                @click="action(async () => (await refreshFeed()).changed + ' événement(s) actualisé(s).')"
               >
                 <RefreshCw :size="15" />Actualiser
               </Button><Button

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { planningCourses, planningJournal, planningResources, RecentReads, repeatsLastRead } from '../server/pronote/weekly-planning.ts'
+import { planningCourses, planningJournal, planningResources, RecentReads, repeatsLastRead, timetableCandidates } from '../server/pronote/weekly-planning.ts'
 import { nativeJournal } from '../shared/teacher-journal.ts'
 import { deviceJournalPage } from '../server/pronote/device-journal.ts'
 import { teacherPlanningJournal } from '../server/pronote/pawnote.ts'
@@ -13,6 +13,18 @@ const block = { N: 'block', descriptif: { V: 'Fractions' }, categorie: { V: { L:
 const assignment = { ...block, N: 'work', cours: { V: { N: 'course' } }, PourLe: { V: '10/12/2026' } }
 const journal = { N: 'journal', cours: { V: { N: '0' } }, verrouille: false, listeContenus: { V: [block] }, ListeTravailAFaire: { V: [assignment] } }
 const slot = { N: course.id, numeroSemaine: 15, date: { V: '07/12/2026 09:00:00' }, avecEdition: true, cdt: { V: journal } }
+
+test('simultaneous lessons prefer the original occurrence and keep genuinely ambiguous matches unresolved', () => {
+  const maths = { ...course, subject: { ...course.subject, inGroups: false } }
+  const science = { ...maths, id: 'physics', subject: { ...maths.subject, name: 'Physique' } }
+  const start = course.startDate.toISOString()
+  const candidates = [maths, science]
+  assert.deepEqual(timetableCandidates(candidates, start, undefined, '6 A', 'MATHS – 6 A'), [maths])
+  assert.deepEqual(timetableCandidates(candidates, start, JSON.stringify([science.id, start]), '6 A', 'Maths'), [science])
+  const duplicate = { ...maths, id: 'other' }
+  assert.deepEqual(timetableCandidates([...candidates, duplicate], start, undefined, '6 A', 'Maths'), [maths, duplicate])
+  assert.deepEqual(timetableCandidates([], start, undefined, '6 A', 'Maths'), [])
+})
 
 test('a session without planning authorization does not contact the planning service', async () => {
   const session = { user: { authorizations: { tabs: [28] } } } as unknown as SessionHandle

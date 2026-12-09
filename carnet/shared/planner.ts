@@ -10,7 +10,7 @@ import { type LessonAttachment, type TextOp, validAttachments, validDocument, we
 import { type Assignment, validAssignments } from './assignments.ts'
 
 /** Item kinds understood by both API validation and the notebook. */
-export const kinds = ['lesson', 'meeting', 'council', 'task', 'note', 'board', 'link', 'lessonVisibility', 'course', 'courseLevel', 'courseChapter', 'courseClass'] as const
+const kinds = ['lesson', 'meeting', 'council', 'task', 'note', 'board', 'link', 'lessonVisibility', 'course', 'courseLevel', 'courseChapter', 'courseClass'] as const
 /** Editable payload shared by the web client, mobile client and synchronization API. */
 export interface ItemData {
   /** Selects the editor, calendar behavior and validation rules. */

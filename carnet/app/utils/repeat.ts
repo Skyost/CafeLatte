@@ -2,7 +2,7 @@ import type { ItemData } from '#shared/planner'
 import { localInput } from '~/utils/planner'
 
 /** Upper bound on the occurrences created at once, about one school year of weekly lessons. */
-export const repeatLimit = 52
+const repeatLimit = 52
 
 /** Last day of the current school year, early July, as a date input value. */
 export function defaultRepeatEnd(from: Date) {

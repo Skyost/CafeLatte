@@ -269,11 +269,14 @@ async function retryConnection() {
     reportIssue(e)
   }
 }
+const refreshing = ref(false)
 async function reload() {
+  if (refreshing.value) return
+  refreshing.value = true
   try {
     if (section.value === 'agenda' && feedConnected.value) {
-      const changed = await refreshFeed(true)
-      tell(changed ? changed + ' cours ajouté(s) ou actualisé(s).' : 'Vos cours PRONOTE sont à jour.')
+      const result = await refreshFeed(true)
+      tell(result.message, result.partial ? 'info' : 'success')
     }
     else {
       await refresh()
@@ -283,6 +286,9 @@ async function reload() {
   }
   catch (e) {
     reportIssue(e)
+  }
+  finally {
+    refreshing.value = false
   }
 }
 async function leave() {
@@ -389,7 +395,8 @@ useHead({
                 ? 'Rafraîchir la liste des cours PRONOTE'
                 : 'Actualiser le carnet'
             "
-            :disabled="busy"
+            :aria-busy="refreshing"
+            :disabled="busy || refreshing"
             @click="reload"
           >
             <template #icon>
@@ -590,6 +597,18 @@ useHead({
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sync[aria-busy='true'] svg {
+    animation: refresh-turn 1s linear infinite;
+  }
+
+  @keyframes refresh-turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
 }
 
 @media (width <= #{$xl}) {

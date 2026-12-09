@@ -6,16 +6,7 @@ defineProps<{ icon: LucideIcon, title: string }>()
 
 <template>
   <div class="sheet-empty">
-    <span
-      class="empty-fold"
-      aria-hidden="true"
-    >
-      <component
-        :is="icon"
-        :size="24"
-        :stroke-width="1.5"
-      />
-    </span>
+    <EmptyFold :icon="icon" />
     <div class="empty-copy">
       <p><strong>{{ title }}</strong> <slot /></p>
       <slot name="action" />
@@ -47,22 +38,5 @@ defineProps<{ icon: LucideIcon, title: string }>()
   display: grid;
   justify-items: start;
   gap: var(--space-2);
-}
-
-.empty-fold {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  color: var(--muted);
-  background: var(--empty-icon-background, var(--page));
-  border: 1px solid var(--latte);
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 2px;
-  rotate: -4deg;
-
-  svg {
-    rotate: 4deg;
-  }
 }
 </style>

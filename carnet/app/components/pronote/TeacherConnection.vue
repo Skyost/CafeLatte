@@ -122,8 +122,7 @@ async function action(kind: 'pair' | 'calendar' | 'unlink') {
           || 'Compte professeur relié. ' + (result.changed || 0) + ' cours ajouté(s) ou actualisé(s).'
     }
     else if (kind === 'calendar') {
-      const changed = await refreshFeed(true, selected.value)
-      message.value = changed + ' cours ajouté(s) ou actualisé(s).'
+      message.value = (await refreshFeed(true, selected.value)).message
     }
     else {
       await accountRequest('integrations/teacher', 'POST', { action: 'unlink', portal: selected.value })

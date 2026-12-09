@@ -43,13 +43,12 @@ watch([selected, journalState], async ([id], _, onCleanup) => {
     if (current) reading.value = false
   }
 })
-async function run(action: () => Promise<unknown>, success: () => string) {
+async function run<T>(action: () => Promise<T>, feedback: (result: T) => string) {
   failed.value = false
   working.value = true
   message.value = ''
   try {
-    await action()
-    message.value = success()
+    message.value = feedback(await action())
   }
   catch (error) {
     acknowledgeError(error)
@@ -97,7 +96,7 @@ const listId = useId()
           type="button"
           variant="link"
           :disabled="working"
-          @click="run(verifyJournal, () => rows.length ? 'Les différences à examiner figurent ci-dessous.' : 'Votre cahier est à jour avec PRONOTE.')"
+          @click="run(verifyJournal, notice => notice || (rows.length ? 'Les différences à examiner figurent ci-dessous.' : 'Votre cahier est à jour avec PRONOTE.'))"
         >
           <RefreshCw :size="15" />Actualiser le cahier
         </Button>

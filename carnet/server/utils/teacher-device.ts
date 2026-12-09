@@ -21,10 +21,10 @@ import { validCategoryBlocks } from '../../shared/lesson-categories'
 import { webUrl } from '../../shared/lesson-document'
 import { type H3Event, isError } from 'h3'
 import { Temporal } from '@js-temporal/polyfill'
-import type { RefreshInformation, SessionHandle } from '@blockshub/pawnote-lts'
+import type { RefreshInformation, SessionHandle, TimetableClassLesson } from '@blockshub/pawnote-lts'
 import type { Database } from './platform-types'
 import { createSessionCache } from './session-cache'
-import { type ObservedSection, repeatsLastRead } from '../pronote/weekly-planning'
+import { type ObservedSection, repeatsLastRead, sameTeachingClass, timetableCandidates } from '../pronote/weekly-planning'
 
 /**
  * Refresh information paired with the device UUID used at login. Persist this payload only through
@@ -242,16 +242,21 @@ export async function refreshTeacherDevice(event: H3Event, db: Database, email: 
 }
 
 // PRONOTE timetable dates use the school's wall clock in the SDK's local timezone.
-async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle, start: string, group: string, sourceId?: string, preview = false) {
-  const wall = Temporal.Instant.from(start).toZonedDateTimeISO(instanceConfig(event).calendar.timezone)
+async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle, source: Pick<ItemData, 'start' | 'sourceId' | 'group'> & { title?: string }, preview = false) {
+  const wall = Temporal.Instant.from(source.start!).toZonedDateTimeISO(instanceConfig(event).calendar.timezone)
   const localDate = new Date(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute)
   const week = sdk.translateToWeekNumber(localDate, session.instance.firstMonday)
   const table = await sdk.timetableFromWeek(session, week, preview)
-  const atTime = table.classes.filter(c => c.is === 'lesson' && c.startDate.getTime() === localDate.getTime())
-  const exact = atTime.filter(c => JSON.stringify([c.id, start]) === sourceId)
-  const courses = exact.length ? exact : atTime.length > 1 ? atTime.filter(c => c.is === 'lesson' && c.groupNames.join(', ') === group) : atTime
+  const atTime = table.classes.filter((c): c is TimetableClassLesson => c.is === 'lesson' && c.startDate.getTime() === localDate.getTime())
+  const courses = timetableCandidates(atTime, source.start!, source.sourceId, source.group, source.title)
   const course = courses[0]
-  if (courses.length !== 1 || course?.is !== 'lesson') problem(409, 'Impossible d’identifier ce créneau dans l’emploi du temps PRONOTE.')
+  if (courses.length !== 1 || !course) throw createError({
+    statusCode: 409,
+    data: {
+      code: 'journal_unreadable',
+      message: courses.length ? 'Plusieurs cours peuvent correspondre à cette séance dans PRONOTE.' : 'PRONOTE ne retrouve pas cette séance à l’horaire prévu.'
+    }
+  })
   return { course, week, planningClass: table.planningClasses.get(course.id) }
 }
 
@@ -276,14 +281,10 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
     || item.data.sourceStatus === 'absent' || item.data.schoolId !== school.identity) return
   return withTeacherSession(event, db, email, school, async (sdk, session) => {
     const preview = input.action === 'read' && input.preview === true
-    const { course, week, planningClass } = await deviceCourse(event, sdk, session, source.start!, source.group || '', source.sourceId, preview)
+    const { course, week, planningClass } = await deviceCourse(event, sdk, session, source, preview)
     if (course.is !== 'lesson' || course.canceled) return
-    const normalize = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
     const exact = source.sourceId === JSON.stringify([course.id, source.start])
-    const subject = normalize(course.subject?.name || ''), group = normalize(source.group || '')
-    const sameClass = subject && group && (' ' + normalize(source.title) + ' ').includes(' ' + subject + ' ')
-      && normalize(course.groupNames.join(', ')) === group
+    const sameClass = sameTeachingClass(course, source.title, source.group || '')
     if (!exact && !sameClass && input.action !== 'read') return
     const read = () => sdk.teacherLessonJournal(session, course, week)
     const planned = preview && (exact || sameClass) ? await sdk.teacherPlanningJournal(session, planningClass, course, week) : undefined
@@ -471,7 +472,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
 /** Read the catalogue supplied for this teacher, school and lesson. */
 export async function teacherDocumentLibrary(event: H3Event, db: Database, email: string, school: DeviceSchool, source: ItemData, edit?: LibraryEdit) {
   return withTeacherSession(event, db, email, school, async (sdk, session) => {
-    const { course, week } = await deviceCourse(event, sdk, session, source.start!, source.group || '', source.sourceId)
+    const { course, week } = await deviceCourse(event, sdk, session, source)
     async function read() {
       const raw = await sdk.teacherLessonJournal(session, course, week)
       const rows = libraryRows(raw), journal = deviceJournalPage(raw, course.id, true)
@@ -495,7 +496,7 @@ export async function teacherDocumentLibrary(event: H3Event, db: Database, email
 export async function teacherDeviceResource(event: H3Event, db: Database, email: string, school: DeviceSchool,
   start: string, group: string, name: string, sourceId?: string, libraryId?: string) {
   const { sdk, files } = await withTeacherSession(event, db, email, school, async (sdk, session) => {
-    const { course, week } = await deviceCourse(event, sdk, session, start, group, sourceId)
+    const { course, week } = await deviceCourse(event, sdk, session, { start, group, sourceId })
     return { sdk, files: await sdk.teacherLessonAttachments(session, course, week, libraryId) }
   })
   const matches = libraryId ? files : files.filter(file => file.name === name)
