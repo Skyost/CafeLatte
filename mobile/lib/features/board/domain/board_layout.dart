@@ -2,6 +2,81 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:cafe_latte/core/utils/json.dart';
+import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/painting.dart' show BoxFit;
+
+/// Appearance and arrangement of a class screen, stored in the `layout` field of its entry.
+///
+/// The modules stay in their stored form, because the editor changes them in place.
+@immutable
+class BoardLayout {
+  /// Creates a layout, with the defaults of a new screen.
+  const BoardLayout({
+    this.background = 'chalk',
+    this.backgroundFit = BoxFit.cover,
+    this.cardOpacity = 100,
+    this.showModuleTitles = true,
+    this.snap = true,
+    this.columns = 2,
+    this.free = false,
+  });
+
+  /// Reads a stored layout, keeping the default of each missing or invalid setting.
+  factory BoardLayout.fromJson(Json? json) => BoardLayout(
+    background: json?['background'] as String? ?? 'chalk',
+    backgroundFit: json?['backgroundFit'] == 'contain' ? BoxFit.contain : BoxFit.cover,
+    cardOpacity: json?['cardOpacity'] as int? ?? 100,
+    showModuleTitles: json?['showModuleTitles'] as bool? ?? true,
+    snap: json?['snap'] as bool? ?? true,
+    columns: json?['columns'] as int? ?? 2,
+    free: json?['mode'] == 'free',
+  );
+
+  /// Plain board color or source of a daily image.
+  final String background;
+
+  /// Fit of daily images, stored independently of the placement of modules.
+  final BoxFit backgroundFit;
+
+  /// Common opacity of all module surfaces, in percent.
+  final int cardOpacity;
+
+  /// Shows the type and icon above each module in the preview and projection.
+  final bool showModuleTitles;
+
+  /// Enables snap guides during touch placement.
+  final bool snap;
+
+  /// Number of columns of the grid.
+  final int columns;
+
+  /// Whether modules use their saved rectangles rather than the grid.
+  final bool free;
+
+  /// Returns a copy with the given settings changed.
+  BoardLayout copyWith({String? background, BoxFit? backgroundFit, int? cardOpacity, bool? showModuleTitles, bool? snap, int? columns, bool? free}) => BoardLayout(
+    background: background ?? this.background,
+    backgroundFit: backgroundFit ?? this.backgroundFit,
+    cardOpacity: cardOpacity ?? this.cardOpacity,
+    showModuleTitles: showModuleTitles ?? this.showModuleTitles,
+    snap: snap ?? this.snap,
+    columns: columns ?? this.columns,
+    free: free ?? this.free,
+  );
+
+  /// Stores this layout with its [modules], over the fields of a previous [stored] layout.
+  Json toJson(List<Json> modules, [Json? stored]) => {
+    ...?stored,
+    'columns': columns,
+    'mode': free ? 'free' : 'grid',
+    'background': background,
+    'backgroundFit': backgroundFit.name,
+    'cardOpacity': cardOpacity,
+    'showModuleTitles': showModuleTitles,
+    'snap': snap,
+    'widgets': modules,
+  };
+}
 
 /// A module's zero-based grid cell and number of occupied columns.
 typedef BoardCell = ({int row, int column, int span});

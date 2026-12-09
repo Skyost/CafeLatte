@@ -41,7 +41,7 @@ class BookmarkListState extends ConsumerState<BookmarkList> {
     if (s == null) {
       return;
     }
-    final key = 'portal-${s.scope}';
+    final String key = 'portal-${s.scope}';
     try {
       final String? legacy = await SimpleSecureStorage.read(key);
       if (!mounted || w.session != s || legacy == null || bookmarkUri(legacy) == null) {

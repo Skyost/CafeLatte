@@ -85,7 +85,7 @@ class Reminders {
 
   Future<void> _apply(String scope, List<Entry> entries) async {
     await (_ready ??= _initialize());
-    final future = <({DateTime time, Entry entry})>[];
+    final List<({DateTime time, Entry entry})> future = [];
     for (final entry in entries) {
       final dynamic minutes = entry.data['reminderMinutes'];
       final DateTime? start = entry.start;
@@ -101,7 +101,7 @@ class Reminders {
     final Map<int, String?> pending = {
       for (final item in await plugin.pendingNotificationRequests()) item.id: item.payload,
     };
-    var id = 1;
+    int id = 1;
     for (final ({Entry entry, DateTime time}) event in future.take(60)) {
       final String payload = jsonEncode([
         scope,

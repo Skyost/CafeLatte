@@ -267,7 +267,7 @@ class _PrivacyFooter extends StatelessWidget {
         Text(
           diagnosticsNotice,
           textAlign: TextAlign.center,
-          style: TextStyle(color: context.palette.muted, fontSize: 13),
+          style: TextStyle(color: context.palette.muted, fontSize: LatteTextSize.sm),
         ),
     ],
   );

@@ -406,7 +406,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         return;
       }
       addTodo();
-      final data = <String, dynamic>{
+      final Json data = {
         ...old,
         'kind': kind,
         'title': linkedTimetable ? old['title'] : title.text.trim(),
@@ -746,7 +746,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
             .toList()
           ..sort();
     final List<int> choices = <int>{0, 5, 10, 15, 30, 60, 1440, 4320, ?minutes}.toList()..sort();
-    final contentHeading = ValueListenableBuilder<EventContent?>(
+    final Widget contentHeading = ValueListenableBuilder<EventContent?>(
       valueListenable: workspace.eventClipboard,
       builder: (context, copied, _) => _EventContentHeading(
         label: kind == 'lesson' ? translations.common.journal : translations.common.notes,
@@ -814,7 +814,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
               onPress: fileBusy || saving
                   ? null
                   : () async {
-                      final draft = _LessonJournalDraft(old: sheet.data);
+                      final _LessonJournalDraft draft = _LessonJournalDraft(old: sheet.data);
                       try {
                         final EventContent copy = await draft.snapshot(sheet.title, workspace, null);
                         if (mounted && workspace.session == notebookAtOpen) {

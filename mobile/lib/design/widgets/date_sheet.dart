@@ -15,7 +15,7 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
     builder: (context) => DecoratedBox(
       decoration: BoxDecoration(
         color: context.palette.page,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(LatteRadius.xl)),
       ),
       child: SafeArea(
         top: false,
@@ -25,7 +25,7 @@ Future<DateTime?> pickDate(BuildContext context, DateTime initial) {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(translations.common.goToDate, style: display.copyWith(fontSize: 22)),
+              Text(translations.common.goToDate, style: display.copyWith(fontSize: LatteTextSize.title)),
               const SizedBox(height: 10),
               FCalendar.grid(
                 selectionControl: FDateSelectionControl.managedSingle(

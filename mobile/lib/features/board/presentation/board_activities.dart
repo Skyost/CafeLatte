@@ -134,14 +134,14 @@ class BoardActivity extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: LattePalette.light.page.withValues(alpha: 0.75),
-                          borderRadius: BorderRadius.circular(7),
+                          borderRadius: BorderRadius.circular(LatteRadius.sm),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               translations.board.groupName(number: index + 1),
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: LattePalette.light.roast),
+                              style: TextStyle(fontSize: LatteTextSize.xs, fontWeight: FontWeight.w600, color: LattePalette.light.roast),
                             ),
                             Text(group.join(', '), style: TextStyle(color: LattePalette.light.ink)),
                           ],
@@ -253,7 +253,7 @@ class _StepRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: current ? colors.page : null,
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(LatteRadius.sm),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -276,7 +276,7 @@ class _StepRow extends StatelessWidget {
                 ? Icon(FLucideIcons.check, size: 13, color: colors.roast, semanticLabel: translations.board.stepDone)
                 : Text(
                     '$number',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: current ? colors.page : colors.roast),
+                    style: TextStyle(fontSize: LatteTextSize.xs, fontWeight: FontWeight.w600, color: current ? colors.page : colors.roast),
                   ),
           ),
           Flexible(

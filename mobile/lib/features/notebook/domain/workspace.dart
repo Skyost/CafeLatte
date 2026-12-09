@@ -234,7 +234,7 @@ class Workspace extends ChangeNotifier {
 
   /// Share an in-flight read when the teacher opens a lesson already loading on the board.
   Future<Json> readLesson(Session owner, String id) {
-    final key = (owner, id);
+    final (Session, String) key = (owner, id);
     return _lessonReads.putIfAbsent(
       key,
       () => _readLesson(owner, id).whenComplete(() {

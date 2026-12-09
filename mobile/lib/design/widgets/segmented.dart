@@ -59,7 +59,7 @@ class Segmented<T> extends StatelessWidget {
             decoration: BoxDecoration(
               // In the evening palette, the card tone would sink into the track; the milk tone keeps the choice visible.
               color: key == value ? (context.palette.brightness == Brightness.dark ? context.palette.latte : context.palette.page) : null,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(LatteRadius.sm),
               boxShadow: key == value
                   ? [
                       BoxShadow(
@@ -97,7 +97,7 @@ class Segmented<T> extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.palette.foam,
           border: Border.all(color: context.palette.line),
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(LatteRadius.md),
         ),
         child: Padding(
           padding: const .all(3),
@@ -125,7 +125,7 @@ class _ChoiceLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color color = selected ? context.palette.espresso : context.palette.muted;
-    final label = Text(
+    final Text label = Text(
       text,
       maxLines: wrap ? null : 1,
       overflow: wrap ? TextOverflow.visible : TextOverflow.ellipsis,

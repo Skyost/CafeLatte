@@ -220,7 +220,7 @@ class _HandleState extends State<_Handle> {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: LattePalette.light.page,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(LatteRadius.sm),
             border: Border.all(color: LattePalette.light.line),
           ),
           child: Padding(

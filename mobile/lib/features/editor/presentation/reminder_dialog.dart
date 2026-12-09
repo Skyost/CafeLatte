@@ -23,7 +23,7 @@ class _ReminderDialogState extends State<_ReminderDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 14,
           children: [
-            Text(translations.editor.customReminder, style: display.copyWith(fontSize: 24)),
+            Text(translations.editor.customReminder, style: display.copyWith(fontSize: LatteTextSize.title)),
             FTextField(
               control: FTextFieldControl.managed(
                 initial: TextEditingValue(text: amount),

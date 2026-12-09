@@ -14,7 +14,7 @@ Future<LessonClipboardAction?> showLessonClipboard(BuildContext context, Entry e
   builder: (context) => DecoratedBox(
     decoration: BoxDecoration(
       color: context.palette.page,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(LatteRadius.xl)),
     ),
     child: SafeArea(
       top: false,
@@ -28,7 +28,7 @@ Future<LessonClipboardAction?> showLessonClipboard(BuildContext context, Entry e
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text([entry.title, if (entry.data['group'] case final String group when group.isNotEmpty) group].join(' · '), style: display.copyWith(fontSize: 22)),
+                Text([entry.title, if (entry.data['group'] case final String group when group.isNotEmpty) group].join(' · '), style: display.copyWith(fontSize: LatteTextSize.title)),
                 const SizedBox(height: 12),
                 FTileGroup(
                   children: [

@@ -48,7 +48,7 @@ class _WeekStrip extends StatelessWidget {
                   child: Text(
                     showDays ? capitalized(DateFormat('MMMM y', 'fr_FR').format(day)) : translations.home.weekOf(monday: DateFormat('d MMMM y', 'fr_FR').format(monday)),
                     textAlign: TextAlign.center,
-                    style: display.copyWith(fontSize: 20, color: context.palette.onChrome),
+                    style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.onChrome),
                   ),
                 ),
               ),
@@ -69,7 +69,7 @@ class _WeekStrip extends StatelessWidget {
                   Expanded(
                     child: Builder(
                       builder: (context) {
-                        final d = DateTime(
+                        final DateTime d = DateTime(
                           monday.year,
                           monday.month,
                           monday.day + i,
@@ -95,7 +95,7 @@ class _WeekStrip extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   color: marked ? holiday.surface(LattePalette.light) : todaySurface,
                                   border: marked && today && !selected ? Border.all(color: holiday.ink(LattePalette.light)) : null,
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(LatteRadius.md),
                                 ),
                                 child: Column(
                                   children: [
@@ -107,7 +107,7 @@ class _WeekStrip extends StatelessWidget {
                                         ).format(d).replaceAll('.', ''),
                                       ),
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: LatteTextSize.xs,
                                         color: holidayInk ?? (selected ? context.palette.caramel : context.palette.onChromeMuted),
                                       ),
                                     ),
@@ -116,7 +116,7 @@ class _WeekStrip extends StatelessWidget {
                                       child: Text(
                                         '${d.day}',
                                         style: display.copyWith(
-                                          fontSize: 21,
+                                          fontSize: LatteTextSize.title,
                                           color: color,
                                         ),
                                       ),
@@ -244,7 +244,10 @@ class _DayHeading extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: display.copyWith(fontSize: 24, color: context.palette.espresso)),
+            Text(
+              title,
+              style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
+            ),
             Text(count, style: TextStyle(color: context.palette.muted)),
           ],
         ),

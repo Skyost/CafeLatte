@@ -88,44 +88,35 @@ class BoardPage extends ConsumerStatefulWidget {
 
 class _BoardPageState extends ConsumerState<BoardPage> {
   Json get old => widget.entry?.data ?? {};
-  final form = GlobalKey<FormState>();
-  final nameFocus = FocusNode();
-  late final name = TextEditingController(text: old['title'] as String? ?? '');
-  late String background = old['layout']?['background'] as String? ?? 'chalk';
+  final GlobalKey<FormState> form = GlobalKey<FormState>();
+  final FocusNode nameFocus = FocusNode();
+  late final TextEditingController name = TextEditingController(text: old['title'] as String? ?? '');
 
-  /// Fit of daily images, stored independently of the placement of modules.
-  late BoxFit backgroundFit = old['layout']?['backgroundFit'] == 'contain' ? BoxFit.contain : BoxFit.cover;
+  /// Appearance and arrangement being edited.
+  late BoardLayout layout = BoardLayout.fromJson(old['layout'] as Json?);
 
-  /// Common opacity of all module surfaces on this screen.
-  late int cardOpacity = old['layout']?['cardOpacity'] as int? ?? 100;
-
-  /// Shows the type and icon above each module in the preview and projection.
-  late bool showModuleTitles = old['layout']?['showModuleTitles'] as bool? ?? true;
-
-  /// Enables snap guides during touch placement.
-  late bool snap = old['layout']?['snap'] as bool? ?? true;
-
-  late int columns = old['layout']?['columns'] as int? ?? 2;
-
-  /// Whether modules use their saved rectangles.
-  late bool free = old['layout']?['mode'] == 'free';
-  late List<Json> modules = [
+  /// Modules in reading order, changed in place by the editor.
+  late final List<Json> modules = [
     for (final m in (old['layout']?['widgets'] as List? ?? [])) Json.from(m as Map),
   ];
+
+  /// Origin of the synchronization server, used to load daily images.
+  String get origin => ref.read(workspaceProvider).session?.origin ?? '';
+
   @override
   void initState() {
     super.initState();
-    if (free) {
-      placeModules(modules, columns);
+    if (layout.free) {
+      placeModules(modules, layout.columns);
     }
   }
 
-  /// Keeps both arrangements available when switching the board mode.
-  void setFree(bool value) => setState(() {
-    free = value;
-    if (free) {
-      placeModules(modules, columns);
+  /// Applies new settings, keeping both arrangements available when switching to free placement.
+  void setLayout(BoardLayout next) => setState(() {
+    if (next.free && !layout.free) {
+      placeModules(modules, next.columns);
     }
+    layout = next;
   });
 
   @override
@@ -142,8 +133,8 @@ class _BoardPageState extends ConsumerState<BoardPage> {
         type: type,
         current: current,
         animation: animation,
-        columns: columns,
-        grid: !free,
+        columns: layout.columns,
+        grid: !layout.free,
         links: [
           for (final Entry entry in ref.read(workspaceProvider).entries)
             if (entry.kind == 'link' && !entry.deleted && entry.data['url'] is String) entry,
@@ -156,8 +147,8 @@ class _BoardPageState extends ConsumerState<BoardPage> {
     setState(() {
       if (current == null) {
         modules.add(configured);
-        if (free) {
-          placeModules(modules, columns);
+        if (layout.free) {
+          placeModules(modules, layout.columns);
         }
       } else {
         modules[modules.indexOf(current)] = configured;
@@ -174,17 +165,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
         ...old,
         'kind': 'board',
         'title': name.text.trim(),
-        'layout': {
-          ...?old['layout'] as Json?,
-          'columns': columns,
-          'mode': free ? 'free' : 'grid',
-          'background': background,
-          'backgroundFit': backgroundFit.name,
-          'cardOpacity': cardOpacity,
-          'showModuleTitles': showModuleTitles,
-          'snap': snap,
-          'widgets': modules,
-        },
+        'layout': layout.toJson(modules, old['layout'] as Json?),
       }, before: widget.entry);
       Navigator.pop(context);
     } catch (e) {
@@ -220,17 +201,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
     final Entry? selected = await Navigator.push<Entry>(
       context,
       MaterialPageRoute(
-        builder: (_) => _Projection(
-          title: name.text,
-          modules: modules,
-          columns: columns,
-          free: free,
-          background: background,
-          backgroundFit: backgroundFit,
-          cardOpacity: cardOpacity,
-          showModuleTitles: showModuleTitles,
-          origin: ref.read(workspaceProvider).session?.origin ?? '',
-        ),
+        builder: (_) => _Projection(title: name.text, modules: modules, layout: layout, origin: origin),
       ),
     );
     if (mounted) {
@@ -266,243 +237,31 @@ class _BoardPageState extends ConsumerState<BoardPage> {
         ),
     ],
     formFields: [
-      // A small preview of the board, like the green board heading the web page.
-      ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: BoardBackground(
-          source: background,
-          fit: backgroundFit,
-          origin: ref.read(workspaceProvider).session?.origin ?? '',
-          expand: false,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        name.text.trim().isEmpty ? translations.common.board : name.text.trim(),
-                        style: display.copyWith(fontSize: 22, color: LattePalette.light.page),
-                      ),
-                    ),
-                    FButton(
-                      variant: FButtonVariant.secondary,
-                      size: FButtonSizeVariant.sm,
-                      mainAxisSize: MainAxisSize.min,
-                      onPress: modules.isEmpty ? null : project,
-                      prefix: const Icon(FLucideIcons.maximize2),
-                      child: Text(translations.board.project),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                if (modules.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    child: Text(
-                      translations.board.emptyHint,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Color(0xffdbe5d5)),
-                    ),
-                  )
-                else
-                  BoardCanvas(
-                    modules: modules,
-                    columns: columns,
-                    free: free,
-                    snap: snap,
-                    onPlace: (module, frame) => setState(() => module['frame'] = frame),
-                    builder: (module) => _ModuleChip(
-                      module: module,
-                      placing: free,
-                      cardOpacity: cardOpacity,
-                      showModuleTitles: showModuleTitles,
-                      onPress: () => configure(module['type'] as String, module),
-                    ),
-                  ),
-                if (free && modules.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: BoardCaption(translations.board.freeHint),
-                  ),
-              ],
-            ),
-          ),
-        ),
+      _BoardPreview(
+        title: name.text.trim(),
+        layout: layout,
+        modules: modules,
+        origin: origin,
+        onProject: project,
+        onPlace: (module, frame) => setState(() => module['frame'] = frame),
+        onConfigure: (module) => configure(module['type'] as String, module),
       ),
       const SizedBox(height: 16),
-      PaperPanel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CardTitle(
-              text: translations.board.settings,
-              icon: FLucideIcons.slidersHorizontal,
-            ),
-            const SizedBox(height: 16),
-            FTextFormField(
-              focusNode: nameFocus,
-              autovalidateMode: AutovalidateMode.onUserInteractionIfError,
-              validator: (v) => (v ?? '').trim().isEmpty ? translations.board.nameRequired : null,
-              control: FTextFieldControl.managed(
-                controller: name,
-                onChange: (_) => setState(() {}),
-              ),
-              label: Text(translations.board.name),
-            ),
-            const SizedBox(height: 16),
-            Segmented<bool>(
-              label: translations.board.placement,
-              icons: const {false: FLucideIcons.grid2x2, true: FLucideIcons.move},
-              wrapLabels: true,
-              values: {false: translations.board.grid, true: translations.board.free},
-              value: free,
-              expand: true,
-              onChanged: setFree,
-            ),
-            const SizedBox(height: 16),
-            if (free) ...[
-              FCheckbox(label: Text(translations.board.snap), value: snap, onChange: (value) => setState(() => snap = value)),
-              const SizedBox(height: 16),
-            ],
-            if (!free) ...[
-              Text(
-                translations.board.columns,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Segmented<int>(
-                  label: translations.board.columns,
-                  values: {1: translations.board.oneColumn, 2: '2', 3: '3'},
-                  value: columns,
-                  onChanged: (i) => setState(() => columns = i),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            Text(translations.appearance.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            FSelect<String>(
-              label: Text(translations.board.background),
-              items: {
-                for (final entry in boardBackgrounds.entries) entry.value: entry.key,
-              },
-              control: FSelectControl.managed(
-                initial: background,
-                onChange: (value) => setState(() => background = value ?? background),
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (background != 'chalk' && background != 'slate') ...[
-              FSelect<BoxFit>(
-                label: Text(translations.board.backgroundFit),
-                items: {translations.board.fillScreen: BoxFit.cover, translations.board.entireImage: BoxFit.contain},
-                control: FSelectControl.managed(
-                  initial: backgroundFit,
-                  onChange: (value) => setState(() => backgroundFit = value ?? backgroundFit),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            FSlider(
-              label: Text('${translations.board.cardOpacity} · $cardOpacity %'),
-              semanticValueFormatterCallback: (value) => '${(40 + value * 60).round()} %',
-              control: .managedContinuous(
-                initial: FSliderValue(max: (cardOpacity - 40) / 60),
-                onChange: (value) => setState(() => cardOpacity = (40 + value.max * 60).round()),
-              ),
-            ),
-            const SizedBox(height: 12),
-            FCheckbox(
-              label: Text(translations.board.showModuleTitles),
-              value: showModuleTitles,
-              onChange: (value) => setState(() => showModuleTitles = value),
-            ),
-          ],
-        ),
+      _BoardSettings(
+        layout: layout,
+        name: name,
+        nameFocus: nameFocus,
+        onNameChanged: () => setState(() {}),
+        onChanged: setLayout,
       ),
     ],
     children: [
       const SizedBox(height: 16),
-      PaperPanel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CardTitle(
-              text: translations.board.modules,
-              icon: FLucideIcons.layoutGrid,
-            ),
-            const SizedBox(height: 14),
-            if (modules.isNotEmpty) ...[
-              FTileGroup(
-                children: [
-                  for (final m in modules)
-                    FTile(
-                      onPress: moduleNames.containsKey(m['type']) ? () => configure(m['type'] as String, m) : null,
-                      prefix: Icon(
-                        moduleIcons[m['type']] ?? FLucideIcons.layoutGrid,
-                      ),
-                      title: Text(moduleNames[m['type']] ?? translations.board.module),
-                      subtitle: ['clock', 'analog'].contains(m['type'])
-                          ? null
-                          : Text(
-                              switch (m['type']) {
-                                'instruction' => m['text'] as String? ?? '',
-                                'timer' => formatTimer(timerSeconds(m)),
-                                _ => activityValue(m),
-                              },
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                      suffix: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconAction(
-                            icon: FLucideIcons.arrowUp,
-                            label: translations.board.moveUp,
-                            onPress: modules.first == m ? null : () => move(m, -1),
-                          ),
-                          IconAction(
-                            icon: FLucideIcons.x,
-                            label: translations.board.removeModule,
-                            onPress: () => setState(() => modules.remove(m)),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-            ],
-            for (final MapEntry<String, List<String>> family in moduleFamilies.entries) ...[
-              Text(
-                family.key,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: LattePalette.light.muted),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final String type in family.value)
-                    FButton(
-                      variant: FButtonVariant.outline,
-                      size: FButtonSizeVariant.sm,
-                      mainAxisSize: MainAxisSize.min,
-                      prefix: Icon(moduleIcons[type]),
-                      onPress: () => configure(type),
-                      child: Text(moduleNames[type]!),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-            ],
-          ],
-        ),
+      _ModuleList(
+        modules: modules,
+        onConfigure: configure,
+        onMoveUp: (module) => move(module, -1),
+        onRemove: (module) => setState(() => modules.remove(module)),
       ),
       const SizedBox(height: 20),
       FButton(
@@ -511,6 +270,330 @@ class _BoardPageState extends ConsumerState<BoardPage> {
         child: Text(translations.common.save),
       ),
     ],
+  );
+}
+
+/// A small preview of the board, like the green board heading the web page.
+class _BoardPreview extends StatelessWidget {
+  const _BoardPreview({
+    required this.title,
+    required this.layout,
+    required this.modules,
+    required this.origin,
+    required this.onProject,
+    required this.onPlace,
+    required this.onConfigure,
+  });
+
+  /// Name of the screen, or an empty string before it is named.
+  final String title;
+
+  /// Appearance and arrangement of the screen.
+  final BoardLayout layout;
+
+  /// Modules shown on the board.
+  final List<Json> modules;
+
+  /// Origin of the synchronization server, used to load daily images.
+  final String origin;
+
+  /// Opens the projection.
+  final VoidCallback onProject;
+
+  /// Stores the frame of a module moved or resized on the board.
+  final void Function(Json module, Json frame) onPlace;
+
+  /// Opens the settings of a module.
+  final void Function(Json module) onConfigure;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(LatteRadius.lg),
+    child: BoardBackground(
+      source: layout.background,
+      fit: layout.backgroundFit,
+      origin: origin,
+      expand: false,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title.isEmpty ? translations.common.board : title,
+                    style: display.copyWith(fontSize: LatteTextSize.title, color: LattePalette.light.page),
+                  ),
+                ),
+                FButton(
+                  variant: FButtonVariant.secondary,
+                  size: FButtonSizeVariant.sm,
+                  mainAxisSize: MainAxisSize.min,
+                  onPress: modules.isEmpty ? null : onProject,
+                  prefix: const Icon(FLucideIcons.maximize2),
+                  child: Text(translations.board.project),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (modules.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Text(
+                  translations.board.emptyHint,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0xffdbe5d5)),
+                ),
+              )
+            else
+              BoardCanvas(
+                modules: modules,
+                columns: layout.columns,
+                free: layout.free,
+                snap: layout.snap,
+                onPlace: onPlace,
+                builder: (module) => _ModuleChip(
+                  module: module,
+                  placing: layout.free,
+                  cardOpacity: layout.cardOpacity,
+                  showModuleTitles: layout.showModuleTitles,
+                  onPress: () => onConfigure(module),
+                ),
+              ),
+            if (layout.free && modules.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: BoardCaption(translations.board.freeHint),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Name, placement and appearance of the screen.
+class _BoardSettings extends StatelessWidget {
+  const _BoardSettings({
+    required this.layout,
+    required this.name,
+    required this.nameFocus,
+    required this.onNameChanged,
+    required this.onChanged,
+  });
+
+  /// Settings being edited.
+  final BoardLayout layout;
+
+  /// Name of the screen.
+  final TextEditingController name;
+
+  /// Focus of the name, moved there when the name is missing.
+  final FocusNode nameFocus;
+
+  /// Redraws the preview title as the name is typed.
+  final VoidCallback onNameChanged;
+
+  /// Applies changed settings.
+  final ValueChanged<BoardLayout> onChanged;
+
+  @override
+  Widget build(BuildContext context) => PaperPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CardTitle(
+          text: translations.board.settings,
+          icon: FLucideIcons.slidersHorizontal,
+        ),
+        const SizedBox(height: 16),
+        FTextFormField(
+          focusNode: nameFocus,
+          autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+          validator: (v) => (v ?? '').trim().isEmpty ? translations.board.nameRequired : null,
+          control: FTextFieldControl.managed(
+            controller: name,
+            onChange: (_) => onNameChanged(),
+          ),
+          label: Text(translations.board.name),
+        ),
+        const SizedBox(height: 16),
+        Segmented<bool>(
+          label: translations.board.placement,
+          icons: const {false: FLucideIcons.grid2x2, true: FLucideIcons.move},
+          wrapLabels: true,
+          values: {false: translations.board.grid, true: translations.board.free},
+          value: layout.free,
+          expand: true,
+          onChanged: (free) => onChanged(layout.copyWith(free: free)),
+        ),
+        const SizedBox(height: 16),
+        if (layout.free) ...[
+          FCheckbox(
+            label: Text(translations.board.snap),
+            value: layout.snap,
+            onChange: (snap) => onChanged(layout.copyWith(snap: snap)),
+          ),
+          const SizedBox(height: 16),
+        ] else ...[
+          Text(
+            translations.board.columns,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Segmented<int>(
+              label: translations.board.columns,
+              values: {1: translations.board.oneColumn, 2: '2', 3: '3'},
+              value: layout.columns,
+              onChanged: (columns) => onChanged(layout.copyWith(columns: columns)),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        Text(translations.appearance.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        FSelect<String>(
+          label: Text(translations.board.background),
+          items: {
+            for (final entry in boardBackgrounds.entries) entry.value: entry.key,
+          },
+          control: FSelectControl.managed(
+            initial: layout.background,
+            onChange: (background) => onChanged(layout.copyWith(background: background)),
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (layout.background != 'chalk' && layout.background != 'slate') ...[
+          FSelect<BoxFit>(
+            label: Text(translations.board.backgroundFit),
+            items: {translations.board.fillScreen: BoxFit.cover, translations.board.entireImage: BoxFit.contain},
+            control: FSelectControl.managed(
+              initial: layout.backgroundFit,
+              onChange: (fit) => onChanged(layout.copyWith(backgroundFit: fit)),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        FSlider(
+          label: Text('${translations.board.cardOpacity} · ${layout.cardOpacity} %'),
+          semanticValueFormatterCallback: (value) => '${(40 + value * 60).round()} %',
+          control: .managedContinuous(
+            initial: FSliderValue(max: (layout.cardOpacity - 40) / 60),
+            onChange: (value) => onChanged(layout.copyWith(cardOpacity: (40 + value.max * 60).round())),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FCheckbox(
+          label: Text(translations.board.showModuleTitles),
+          value: layout.showModuleTitles,
+          onChange: (show) => onChanged(layout.copyWith(showModuleTitles: show)),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Modules of the screen, with the buttons that add new ones by family.
+class _ModuleList extends StatelessWidget {
+  const _ModuleList({
+    required this.modules,
+    required this.onConfigure,
+    required this.onMoveUp,
+    required this.onRemove,
+  });
+
+  /// Modules in reading order.
+  final List<Json> modules;
+
+  /// Opens the settings of a new module of a type, or of an existing module.
+  final void Function(String type, [Json? module]) onConfigure;
+
+  /// Moves a module one place up.
+  final ValueChanged<Json> onMoveUp;
+
+  /// Removes a module from the screen.
+  final ValueChanged<Json> onRemove;
+
+  @override
+  Widget build(BuildContext context) => PaperPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CardTitle(
+          text: translations.board.modules,
+          icon: FLucideIcons.layoutGrid,
+        ),
+        const SizedBox(height: 14),
+        if (modules.isNotEmpty) ...[
+          FTileGroup(
+            children: [
+              for (final m in modules)
+                FTile(
+                  onPress: moduleNames.containsKey(m['type']) ? () => onConfigure(m['type'] as String, m) : null,
+                  prefix: Icon(
+                    moduleIcons[m['type']] ?? FLucideIcons.layoutGrid,
+                  ),
+                  title: Text(moduleNames[m['type']] ?? translations.board.module),
+                  subtitle: ['clock', 'analog'].contains(m['type'])
+                      ? null
+                      : Text(
+                          switch (m['type']) {
+                            'instruction' => m['text'] as String? ?? '',
+                            'timer' => formatTimer(timerSeconds(m)),
+                            _ => activityValue(m),
+                          },
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                  suffix: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconAction(
+                        icon: FLucideIcons.arrowUp,
+                        label: translations.board.moveUp,
+                        onPress: modules.first == m ? null : () => onMoveUp(m),
+                      ),
+                      IconAction(
+                        icon: FLucideIcons.x,
+                        label: translations.board.removeModule,
+                        onPress: () => onRemove(m),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+        ],
+        for (final MapEntry<String, List<String>> family in moduleFamilies.entries) ...[
+          Text(
+            family.key,
+            style: TextStyle(fontSize: LatteTextSize.sm, fontWeight: FontWeight.w600, color: LattePalette.light.muted),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final String type in family.value)
+                FButton(
+                  variant: FButtonVariant.outline,
+                  size: FButtonSizeVariant.sm,
+                  mainAxisSize: MainAxisSize.min,
+                  prefix: Icon(moduleIcons[type]),
+                  onPress: () => onConfigure(type),
+                  child: Text(moduleNames[type]!),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+      ],
+    ),
   );
 }
 
@@ -557,7 +640,7 @@ class _ModuleChip extends ConsumerWidget {
         padding: placing ? const EdgeInsets.symmetric(horizontal: 36, vertical: 6) : const EdgeInsets.all(6),
         decoration: BoxDecoration(
           color: _modulePaper(module['type'], cardOpacity),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(LatteRadius.md),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -578,7 +661,7 @@ class _ModuleChip extends ConsumerWidget {
                       Flexible(
                         child: Text(
                           moduleNames[module['type']] ?? translations.board.module,
-                          style: TextStyle(fontSize: 12, color: label),
+                          style: TextStyle(fontSize: LatteTextSize.xs, color: label),
                         ),
                       ),
                     ],
@@ -722,7 +805,7 @@ class _ModuleDialogState extends State<_ModuleDialog> {
         children: [
           Text(
             moduleNames[widget.type]!,
-            style: display.copyWith(fontSize: 24),
+            style: display.copyWith(fontSize: LatteTextSize.title),
           ),
           if (widget.type == 'clock' || widget.type == 'analog')
             FCheckbox(
@@ -876,32 +959,18 @@ class _ModuleDialogState extends State<_ModuleDialog> {
 }
 
 class _Projection extends StatefulWidget {
-  const _Projection({
-    required this.title,
-    required this.modules,
-    required this.columns,
-    required this.free,
-    required this.background,
-    required this.backgroundFit,
-    required this.cardOpacity,
-    required this.showModuleTitles,
-    required this.origin,
-  });
+  const _Projection({required this.title, required this.modules, required this.layout, required this.origin});
+
+  /// Name of the projected screen.
   final String title;
 
+  /// Modules in reading order.
   final List<Json> modules;
-  final int columns;
 
-  /// Uses saved free placement in projection.
-  final bool free;
-  final String background;
+  /// Appearance and arrangement of the screen.
+  final BoardLayout layout;
 
-  /// Fit of the photo beneath the projected modules.
-  final BoxFit backgroundFit;
-  final int cardOpacity;
-
-  /// Includes the visual heading above each module.
-  final bool showModuleTitles;
+  /// Origin of the synchronization server, used to load daily images.
   final String origin;
   @override
   State<_Projection> createState() => _ProjectionState();
@@ -967,19 +1036,19 @@ class _ProjectionState extends State<_Projection> {
       ],
     ),
     child: BoardBackground(
-      source: widget.background,
-      fit: widget.backgroundFit,
+      source: widget.layout.background,
+      fit: widget.layout.backgroundFit,
       origin: widget.origin,
       child: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) {
             final Widget canvas = BoardCanvas(
-              columns: widget.columns,
+              columns: widget.layout.columns,
               modules: widget.modules,
-              free: widget.free,
+              free: widget.layout.free,
               builder: (module) => _ProjectedModule(
-                cardOpacity: widget.cardOpacity,
-                showModuleTitles: widget.showModuleTitles,
+                cardOpacity: widget.layout.cardOpacity,
+                showModuleTitles: widget.layout.showModuleTitles,
                 module: module,
                 seconds: seconds(module),
                 running: (running[module['id']]?.isAfter(clock.now()) ?? false) || watchSince.containsKey(module['id']),
@@ -989,7 +1058,7 @@ class _ProjectionState extends State<_Projection> {
                 onChange: (patch) => setState(() => module.addAll(patch)),
               ),
             );
-            return widget.free
+            return widget.layout.free
                 ? Padding(
                     padding: const EdgeInsets.all(14),
                     // Same proportions as the editor, with bands on other screens.
@@ -1103,7 +1172,7 @@ class _ProjectedModule extends ConsumerWidget {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: _modulePaper(module['type'], cardOpacity),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(LatteRadius.lg),
         border: Border.all(color: const Color(0x22ffffff)),
       ),
       child: LayoutBuilder(

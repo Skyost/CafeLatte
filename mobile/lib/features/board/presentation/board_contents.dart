@@ -61,7 +61,7 @@ class BoardCountdown extends StatelessWidget {
           Text(
             text.caption,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, color: LattePalette.light.ink),
+            style: TextStyle(fontSize: LatteTextSize.body, color: LattePalette.light.ink),
           ),
         Text(text.day, style: TextStyle(color: LattePalette.light.vacationMark)),
       ],
@@ -121,7 +121,7 @@ class BoardLesson extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: LattePalette.light.page.withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(LatteRadius.sm),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -24,7 +24,7 @@ class EventContent {
   factory EventContent.snapshot({required String source, required List<Json> blocks, required List<Json> assignments, bool mixedTypes = false, String? schoolId, List<Json> attached = const []}) {
     bool omitted = false;
     List<Json> files(Json row) {
-      final result = <Json>[];
+      final List<Json> result = [];
       for (final Json file in (row['attachments'] as List<dynamic>? ?? []).cast<Json>()) {
         if (file['providerName'] != null) {
           final List<Json> matches = attached.where((f) => f['providerName'] == file['providerName']).toList();
@@ -50,9 +50,9 @@ class EventContent {
       return result;
     }
 
-    final copiedBlocks = <Json>[];
-    final copiedWork = <Json>[];
-    final paragraphs = <String>[];
+    final List<Json> copiedBlocks = [];
+    final List<Json> copiedWork = [];
+    final List<String> paragraphs = [];
     Iterable<String> labels(List<Json> rows) => rows.map((row) => row['url'] == null ? row['label'] as String : "${row['label']} — ${row['url']}");
     for (final block in blocks) {
       final String title = block['title'] as String;
@@ -72,7 +72,7 @@ class EventContent {
       final String text = [title, body, ...labels(attachments)].where((line) => line.trim().isNotEmpty).join('\n');
       paragraphs.add(text.isEmpty ? type ?? '' : text);
     }
-    final work = <String>[];
+    final List<String> work = [];
     for (final row in assignments) {
       final String text = row['text'] as String? ?? '';
       final List<Json> attachments = files(row);

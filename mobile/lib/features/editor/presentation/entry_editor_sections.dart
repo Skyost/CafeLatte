@@ -37,7 +37,10 @@ class _EventContentHeading extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 8,
           children: [
-            Text(label, style: display.copyWith(fontSize: 22, color: context.palette.espresso)),
+            Text(
+              label,
+              style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
+            ),
             Wrap(
               spacing: 2,
               children: [
@@ -113,7 +116,10 @@ class _EventContentHeading extends StatelessWidget {
             liveRegion: true,
             child: Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(notice, style: TextStyle(fontSize: 13, color: context.palette.muted)),
+              child: Text(
+                notice,
+                style: TextStyle(fontSize: LatteTextSize.sm, color: context.palette.muted),
+              ),
             ),
           ),
       ],
@@ -185,7 +191,10 @@ class _TimetableSummary extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: display.copyWith(fontSize: 22, color: context.palette.espresso)),
+        Text(
+          title,
+          style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
+        ),
         const SizedBox(height: 2),
         Row(
           children: [
@@ -194,7 +203,7 @@ class _TimetableSummary extends StatelessWidget {
             Flexible(
               child: Text(
                 translations.editor.pronoteReadOnly,
-                style: TextStyle(color: context.palette.muted, fontSize: 13),
+                style: TextStyle(color: context.palette.muted, fontSize: LatteTextSize.sm),
               ),
             ),
           ],
@@ -213,7 +222,10 @@ class _TimetableSummary extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: TextStyle(color: context.palette.muted, fontSize: 13)),
+                  Text(
+                    label,
+                    style: TextStyle(color: context.palette.muted, fontSize: LatteTextSize.sm),
+                  ),
                   Text(value.isEmpty ? translations.common.notProvided : value),
                 ],
               ),
@@ -606,7 +618,7 @@ class _SaveActions extends StatelessWidget {
                     translations.editor.pronoteHost(host: portal.host),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: context.palette.muted, fontSize: 13),
+                    style: TextStyle(color: context.palette.muted, fontSize: LatteTextSize.sm),
                   ),
                 ),
                 const SizedBox(width: 6),

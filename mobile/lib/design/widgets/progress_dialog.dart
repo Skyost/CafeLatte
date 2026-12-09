@@ -73,7 +73,7 @@ class _ProgressCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: palette.page,
                 border: Border.all(color: palette.line),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(LatteRadius.xl),
                 boxShadow: [BoxShadow(color: palette.shadow.withValues(alpha: 0.18), blurRadius: 24, offset: const Offset(0, 8))],
               ),
               child: Row(

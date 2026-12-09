@@ -120,7 +120,7 @@ class _Cover extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: context.palette.chrome,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(LatteRadius.xl),
       ),
       child: Stack(
         children: [
@@ -193,7 +193,7 @@ class _Choice extends StatelessWidget {
         decoration: BoxDecoration(
           color: primary ? palette.chromeRaised : palette.page,
           border: primary ? null : Border.all(color: palette.line),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(LatteRadius.xl),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
@@ -219,7 +219,7 @@ class _Choice extends StatelessWidget {
                       title,
                       style: TextStyle(
                         color: foreground,
-                        fontSize: 17,
+                        fontSize: LatteTextSize.body,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -227,7 +227,7 @@ class _Choice extends StatelessWidget {
                       description,
                       style: TextStyle(
                         color: primary ? palette.onChromeMuted : palette.muted,
-                        fontSize: 14,
+                        fontSize: LatteTextSize.md,
                         height: 1.35,
                       ),
                     ),

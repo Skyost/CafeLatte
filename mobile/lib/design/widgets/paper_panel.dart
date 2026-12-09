@@ -28,7 +28,7 @@ class PaperPanel extends StatelessWidget {
     decoration: BoxDecoration(
       color: color ?? context.palette.page,
       border: Border.all(color: border ?? context.palette.line),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(LatteRadius.lg),
     ),
     child: Padding(padding: padding, child: child),
   );
@@ -61,7 +61,7 @@ class EmptyPanel extends StatelessWidget {
       children: [
         Icon(icon, color: context.palette.roast, size: 26),
         const SizedBox(height: 12),
-        Text(title, style: display.copyWith(fontSize: 22)),
+        Text(title, style: display.copyWith(fontSize: LatteTextSize.title)),
         const SizedBox(height: 6),
         Text(text, style: TextStyle(color: context.palette.muted)),
       ],

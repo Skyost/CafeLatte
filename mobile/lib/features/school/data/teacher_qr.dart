@@ -59,9 +59,9 @@ Future<Json?> readQrFile() async {
     String? path = file.path;
     if (path == null) {
       temporary = await (await getTemporaryDirectory()).createTemp('qr-');
-      final copy = File('${temporary.path}/qr');
+      final File copy = File('${temporary.path}/qr');
       final IOSink sink = copy.openWrite();
-      var size = 0;
+      int size = 0;
       try {
         await for (final Uint8List chunk in file.readAsByteStream()) {
           size += chunk.length;

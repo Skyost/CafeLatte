@@ -127,7 +127,7 @@ class AgendaHolidayBadge extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
     child: DecoratedBox(
-      decoration: BoxDecoration(color: holiday.surface(context.palette), borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(color: holiday.surface(context.palette), borderRadius: BorderRadius.circular(LatteRadius.xs)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         child: Text(
@@ -248,10 +248,10 @@ class _WeekAgendaState extends State<WeekAgenda> {
       decoration: BoxDecoration(
         color: palette.page,
         border: Border.all(color: palette.line),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(LatteRadius.lg),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(LatteRadius.lg - 1),
         child: LayoutBuilder(
           builder: (context, constraints) {
             columnWidth = max(_minimumColumnWidth, (constraints.maxWidth - _axisWidth) / widget.days.length);
@@ -338,7 +338,7 @@ class _HourAxis extends StatelessWidget {
                   child: Text(
                     '$hour h',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: palette.muted, fontFeatures: const [FontFeature.tabularFigures()]),
+                    style: TextStyle(fontSize: LatteTextSize.xs, color: palette.muted, fontFeatures: const [FontFeature.tabularFigures()]),
                   ),
                 ),
               ),
@@ -450,11 +450,11 @@ class _DayColumn extends StatelessWidget {
                             children: [
                               Text(
                                 capitalized(DateFormat('EEE', 'fr_FR').format(day).replaceAll('.', '')),
-                                style: TextStyle(fontSize: 12, color: palette.muted),
+                                style: TextStyle(fontSize: LatteTextSize.xs, color: palette.muted),
                               ),
                               Text(
                                 '${day.day}',
-                                style: display.copyWith(fontSize: 21, height: 1, color: today ? palette.crema : palette.espresso),
+                                style: display.copyWith(fontSize: LatteTextSize.title, height: 1, color: today ? palette.crema : palette.espresso),
                               ),
                               if (holiday.label.isNotEmpty) ...[
                                 const SizedBox(height: 4),
@@ -537,7 +537,7 @@ class _Period extends StatelessWidget {
     ].join(' · ');
     final String? notice = entry.timetableNotice;
     final bool filled = hasLessonContent(entry.data);
-    final TextStyle small = TextStyle(fontSize: 11, height: 1.2, color: text);
+    final TextStyle small = TextStyle(fontSize: LatteTextSize.xs, height: 1.2, color: text);
     return FTappable(
       semanticsLabel: [?notice, if (entry.hidden) translations.agenda.hiddenLesson, entry.title, hours, place, if (filled) translations.agenda.filled].where((part) => part.isNotEmpty).join(' · '),
       onPress: onPress,
@@ -549,7 +549,7 @@ class _Period extends StatelessWidget {
         clipBehavior: Clip.hardEdge,
         decoration: BoxDecoration(
           color: cancelled ? palette.foam : (event ? palette.espresso : palette.latte),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(LatteRadius.sm),
           border: Border(left: BorderSide(color: event ? palette.caramel : palette.roast, width: 3)),
         ),
         child: Stack(
@@ -577,7 +577,7 @@ class _Period extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: LatteTextSize.xs,
                         height: 1.2,
                         fontWeight: FontWeight.w700,
                         color: text,

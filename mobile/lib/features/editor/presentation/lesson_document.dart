@@ -31,7 +31,7 @@ q.QuillController lessonController(Json data) {
     {'insert': '$content\n'},
   ]);
   if (ops is List) {
-    final formatted = q.Document.fromJson(ops);
+    final q.Document formatted = q.Document.fromJson(ops);
     if (formatted.toPlainText() == '$content\n') {
       doc = formatted;
     }
@@ -65,7 +65,7 @@ class LessonBodyEditor extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.palette.page,
         border: Border.all(color: context.palette.line),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(LatteRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,7 +85,7 @@ class LessonBodyEditor extends StatelessWidget {
                       for (final (icon, name, attr) in formats)
                         Builder(
                           builder: (context) {
-                            final active = controller.getSelectionStyle().attributes[attr.key]?.value == attr.value;
+                            final bool active = controller.getSelectionStyle().attributes[attr.key]?.value == attr.value;
                             return FTooltip(
                               tipBuilder: (context, _) => Text(name),
                               child: FButton.icon(
@@ -273,7 +273,7 @@ class _LessonFilesState extends State<LessonFiles> {
       return openLink(row['url'] as String);
     }
     Uint8List? bytes;
-    var name = row['label'] as String;
+    String name = row['label'] as String;
     if (row['providerName'] != null) {
       if (session.local || widget.itemId == null) {
         throw FormatException(
@@ -308,7 +308,7 @@ class _LessonFilesState extends State<LessonFiles> {
       bytes = base64Decode(result['bytes'] as String);
       name = (result['name'] ?? name) as String;
     } else {
-      final id = row['fileId'] as String;
+      final String id = row['fileId'] as String;
       bytes = w.store.fileBytes(session.scope, id);
       if (bytes == null && !session.local) {
         final Json result = await runWithProgress(
@@ -514,7 +514,7 @@ class _EditableDocument extends StatelessWidget {
                 Expanded(
                   child: Text(
                     _documentKind(row),
-                    style: TextStyle(color: context.palette.muted, fontSize: 13),
+                    style: TextStyle(color: context.palette.muted, fontSize: LatteTextSize.sm),
                   ),
                 ),
                 IconAction(

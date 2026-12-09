@@ -83,7 +83,7 @@ class _TeacherQrScannerState extends State<TeacherQrScanner> {
                   height: 240,
                   decoration: BoxDecoration(
                     border: Border.all(color: context.palette.caramel, width: 3),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(LatteRadius.xl),
                   ),
                 ),
               ),

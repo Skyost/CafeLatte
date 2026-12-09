@@ -102,7 +102,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
       return;
     }
     state = value;
-    final options = [...?value['schools'] as List?];
+    final List<dynamic> options = [...?value['schools'] as List<dynamic>?];
     selected = options.any((s) => s['portal'] == selected) ? selected : value['portal'] as String? ?? '';
     portal.text = selected;
   }
@@ -274,7 +274,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
   Widget build(BuildContext context) {
     final List<Map<dynamic, dynamic>> schools = (state?['schools'] as List<dynamic>? ?? []).whereType<Map<dynamic, dynamic>>().toList();
     final bool linked = schools.any((s) => s['portal'] == selected);
-    final options = schools;
+    final List<Map<dynamic, dynamic>> options = schools;
     final String label = schools.where((s) => s['portal'] == selected).firstOrNull?['label'] as String? ?? '';
     final bool native = state?['native'] == true;
     final bool enabled = !working && native;

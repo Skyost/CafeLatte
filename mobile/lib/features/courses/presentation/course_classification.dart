@@ -28,7 +28,7 @@ class _ClassificationState extends ConsumerState<CourseClassification> {
   int tab = 0;
   String selected = '';
   Future<void> rename(Workspace w, String level, [Entry? row]) async {
-    final form = GlobalKey<FormState>();
+    final GlobalKey<FormState> form = GlobalKey<FormState>();
     final String kind = tab == 0 ? 'courseLevel' : 'courseChapter';
     String value = row?.title ?? '';
     final String? name = await showLatteDialog<String>(

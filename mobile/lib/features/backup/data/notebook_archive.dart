@@ -277,7 +277,7 @@ void _validate(Json data) {
           },
     );
     _require(!layout.containsKey('mode') || ['grid', 'free'].contains(layout['mode']));
-    final ids = <String>{};
+    final Set<String> ids = {};
     for (final value in layout['widgets'] as List<dynamic>) {
       _require(value is Json);
       final Json widget = value as Json;
@@ -348,7 +348,7 @@ class NotebookArchive {
       _require(row['id'] is String && _uuid.hasMatch(row['id'] as String));
       _validate(row['data'] as Json);
     }
-    final files = <String, String>{};
+    final Map<String, String> files = {};
     for (final String id in notebookFileIds(rows)) {
       final Uint8List bytes = await readFile(id);
       _verifyFile(id, bytes);
@@ -372,8 +372,8 @@ class NotebookArchive {
         translations.backup.unsupportedFormat,
       );
     }
-    final items = <Json>[];
-    final ids = <String>{};
+    final List<Json> items = [];
+    final Set<String> ids = {};
     for (final row in raw['items'] as List<dynamic>) {
       _require(
         row is Json && row['id'] is String && _uuid.hasMatch(row['id'] as String) && ids.add(row['id'] as String) && row['data'] is Json,
@@ -382,7 +382,7 @@ class NotebookArchive {
       _validate(data);
       items.add({'id': row['id'], 'data': data});
     }
-    final files = <String, Uint8List>{};
+    final Map<String, Uint8List> files = {};
     for (final String id in notebookFileIds(items)) {
       final dynamic encoded = raw['files'][id];
       if (encoded is! String || encoded.length > 4 * ((_fileLimit + 2) ~/ 3)) {

@@ -21,7 +21,7 @@ Future<T?> showLatteDialog<T>(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: display.copyWith(fontSize: 24)),
+          Text(title, style: display.copyWith(fontSize: LatteTextSize.title)),
           if (body != null) ...[const SizedBox(height: 14), Flexible(child: SingleChildScrollView(child: body))],
           const SizedBox(height: 20),
           Wrap(

@@ -21,7 +21,7 @@ List<DateTime> repeatedStarts(
   final last = DateTime(until.year, until.month, until.day, 23, 59, 59);
   final starts = <DateTime>[];
   for (var step = 1; starts.length < repeatLimit; step++) {
-    final start = DateTime(
+    final DateTime start = DateTime(
       first.year,
       first.month,
       first.day + step * weeks * 7,

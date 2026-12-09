@@ -28,7 +28,7 @@ class NotebookTabBody extends StatelessWidget {
         bottom: 16,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(LatteRadius.md),
             boxShadow: [BoxShadow(color: context.palette.shadow.withValues(alpha: 0.2), blurRadius: 14, offset: const Offset(0, 5))],
           ),
           child: FButton(mainAxisSize: MainAxisSize.min, onPress: onAdd, prefix: Icon(addIcon), child: Text(addLabel)),

@@ -202,7 +202,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
         if (entry != null) ...[
           Text(
             [entry.title, entry.data['group']].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
-            style: display.copyWith(fontSize: 22, color: context.palette.espresso),
+            style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
           ),
           const SizedBox(height: 12),
         ],
@@ -395,7 +395,10 @@ class _ConflictChoice extends StatelessWidget {
       crossAxisAlignment: .stretch,
       spacing: 8,
       children: [
-        Text(translations.school.conflictTitle, style: display.copyWith(fontSize: 20, color: context.palette.espresso)),
+        Text(
+          translations.school.conflictTitle,
+          style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
+        ),
         Text(translations.school.conflictHint, style: TextStyle(color: context.palette.muted)),
         for (final field in fields)
           for (final (name, version) in [

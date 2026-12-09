@@ -337,7 +337,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     String filters,
     List<DateTime>? weekColumns,
   ) async {
-    final agenda = AgendaPdf(day: day, week: isWeek, entries: visible, filter: filters, weekColumns: weekColumns);
+    final AgendaPdf agenda = AgendaPdf(day: day, week: isWeek, entries: visible, filter: filters, weekColumns: weekColumns);
     setState(() => exporting = true);
     try {
       final Uint8List bytes = await runWithProgress(context, label: translations.home.preparingPdf, task: agenda.render);

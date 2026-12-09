@@ -26,7 +26,7 @@ class _LoginChallengeState extends State<_LoginChallenge> {
 
   /// Allow the embedded challenge frames while keeping the main page on the selected instance.
   Future<WebViewController> openPage() async {
-    final view = WebViewController();
+    final WebViewController view = WebViewController();
     await view.setJavaScriptMode(JavaScriptMode.unrestricted);
     await view.setNavigationDelegate(
       NavigationDelegate(

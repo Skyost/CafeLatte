@@ -26,7 +26,7 @@ class AgendaApi {
     Json? body,
     String? token,
   }) async {
-    final request = http.Request(method, Uri.parse('$origin/api/$path'))
+    final http.Request request = http.Request(method, Uri.parse('$origin/api/$path'))
       ..followRedirects = false
       ..headers['Accept'] = 'application/json';
     if (body != null) {
@@ -188,7 +188,7 @@ class AgendaApi {
   Future<void> sync(AgendaStore store, Session session) async {
     final String scope = session.scope;
     await pull(store, session);
-    final rejected = <String>[];
+    final List<String> rejected = [];
     for (final Entry entry in store.list(scope)) {
       if (!entry.dirty || entry.conflict != null) {
         continue;

@@ -78,7 +78,7 @@ class AccountPage extends ConsumerWidget {
         DecoratedBox(
           decoration: BoxDecoration(
             color: context.palette.chrome,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(LatteRadius.lg),
           ),
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -90,7 +90,7 @@ class AccountPage extends ConsumerWidget {
                   height: 46,
                   decoration: BoxDecoration(
                     color: context.palette.chromeRaised,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(LatteRadius.md),
                   ),
                   child: Icon(FLucideIcons.bookOpen, color: context.palette.onChromeAccent),
                 ),

@@ -196,6 +196,46 @@ const serif = 'DM Serif Text';
 /// Sans-serif family for body text.
 const sans = 'DM Sans';
 
+/// Text sizes of the companion, taken from the web scale at 16 pixels.
+///
+/// Running text keeps the ForUI typography. These sizes are for text styled by hand.
+abstract final class LatteTextSize {
+  /// Tags, hours and small captions.
+  static const double xs = 12;
+
+  /// Secondary details under a title.
+  static const double sm = 13;
+
+  /// Labels and notes.
+  static const double md = 14;
+
+  /// Running text and subtitles.
+  static const double body = 16;
+
+  /// Serif titles of cards, sheets and dialogs.
+  static const double title = 23;
+}
+
+/// Corner radii of the companion, taken from the web scale.
+///
+/// A surface nested in another takes the next size down, so that both corners stay concentric.
+abstract final class LatteRadius {
+  /// Tags and small markers.
+  static const double xs = 4;
+
+  /// Options and chips inside a control.
+  static const double sm = 6;
+
+  /// Controls, messages and thumbnails.
+  static const double md = 8;
+
+  /// Cards and panels.
+  static const double lg = 12;
+
+  /// Bottom sheets and large plates.
+  static const double xl = 16;
+}
+
 /// Base style of serif titles, which take the color of the surrounding text unless given one.
 const display = TextStyle(
   fontFamily: serif,

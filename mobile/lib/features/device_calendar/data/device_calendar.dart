@@ -139,7 +139,7 @@ class DeviceCalendar {
       throw StateError('Read-only calendar');
     }
 
-    final wanted = <String, _Appointment>{};
+    final Map<String, _Appointment> wanted = {};
     for (final Entry entry in applyLessonVisibility(store.list(scope))) {
       final DateTime? start = entry.start;
       if (!selected.contains(entry.kind) || start == null || entry.deleted || entry.hidden || entry.data['sourceCalendarKind'] == 'excluded') {
@@ -166,13 +166,13 @@ class DeviceCalendar {
       [scope],
     );
     for (final row in saved) {
-      final id = row['entry_id'] as String;
-      final body = row['body'] as String;
+      final String id = row['entry_id'] as String;
+      final String body = row['body'] as String;
       final _Appointment? next = wanted.remove(id);
       String? nativeId = row['native_id'] as String?;
       if (nativeId == null) {
         // The OS may have committed a creation before its identifier reached SQLite.
-        final previous = _Appointment.decode(body);
+        final _Appointment previous = _Appointment.decode(body);
         final Iterable<ETEvent> matches = await native.retrieveEvents(
           calendarId: destination.id,
           startDate: DateTime.fromMillisecondsSinceEpoch(previous.start - 1000),
@@ -259,7 +259,7 @@ class _Appointment {
   String encode() => jsonEncode([title, start, end, location, description]);
 
   factory _Appointment.decode(String body) {
-    final fields = jsonDecode(body) as List;
+    final List<dynamic> fields = jsonDecode(body) as List;
     return _Appointment(
       title: fields[0] as String,
       start: fields[1] as int,

@@ -45,7 +45,7 @@ String fold(String text) {
   final String lower = text.toLowerCase();
   final out = StringBuffer();
   for (final int rune in lower.runes) {
-    final char = String.fromCharCode(rune);
+    final String char = String.fromCharCode(rune);
     out.write(_plain[char] ?? char);
   }
   return out.toString();
@@ -112,7 +112,7 @@ List<SearchResult> searchNotebook(
       data['url'],
     ].whereType<String>().where((s) => s.isNotEmpty).join('\n');
     final String foldedHeading = fold(heading);
-    final all = '$foldedHeading\n${fold(body)}';
+    final String all = '$foldedHeading\n${fold(body)}';
     if (!words.every(all.contains)) {
       continue;
     }

@@ -226,7 +226,7 @@ class AgendaStore {
       _replace(scope, remote);
       return;
     }
-    final revision = remote['revision'] as int;
+    final int revision = remote['revision'] as int;
     if (revision <= entry.revision) {
       return;
     }

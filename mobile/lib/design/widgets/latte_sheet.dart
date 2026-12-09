@@ -23,7 +23,7 @@ class LatteSheet extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: context.palette.page,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(LatteRadius.xl)),
     ),
     child: SafeArea(
       top: false,

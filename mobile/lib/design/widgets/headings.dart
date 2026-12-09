@@ -51,7 +51,7 @@ class CardTitle extends StatelessWidget {
       Expanded(
         child: Text(
           text,
-          style: display.copyWith(fontSize: 23, color: context.palette.espresso),
+          style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
         ),
       ),
       ?trailing,
@@ -83,7 +83,7 @@ class ServiceHeading extends StatelessWidget {
                 text,
                 style: TextStyle(
                   fontFamily: serif,
-                  fontSize: 17,
+                  fontSize: LatteTextSize.body,
                   color: context.palette.crema,
                 ),
               ),
@@ -111,6 +111,9 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 22, bottom: 10),
-    child: Text(text, style: display.copyWith(fontSize: 22, color: context.palette.espresso)),
+    child: Text(
+      text,
+      style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
+    ),
   );
 }

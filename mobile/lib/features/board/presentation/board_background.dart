@@ -42,7 +42,7 @@ class _BoardBackgroundState extends State<BoardBackground> {
   @override
   Widget build(BuildContext context) {
     final DateTime today = DateUtils.dateOnly(clock.now());
-    final next = '${widget.origin}/${widget.source}/$today';
+    final String next = '${widget.origin}/${widget.source}/$today';
     if (key != next) {
       key = next;
       photo = ['bing', 'nasa', 'met', 'cleveland'].contains(widget.source) ? fetchBoardPhoto(widget.source, widget.origin) : null;
@@ -133,10 +133,13 @@ class BoardCaption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(color: boardCaption, borderRadius: BorderRadius.circular(5)),
+    decoration: BoxDecoration(color: boardCaption, borderRadius: BorderRadius.circular(LatteRadius.xs)),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Text(text, style: const TextStyle(color: boardCaptionInk, fontSize: 12)),
+      child: Text(
+        text,
+        style: const TextStyle(color: boardCaptionInk, fontSize: LatteTextSize.xs),
+      ),
     ),
   );
 }

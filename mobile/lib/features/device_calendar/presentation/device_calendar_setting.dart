@@ -29,7 +29,7 @@ class _DeviceCalendarSettingState extends ConsumerState<DeviceCalendarSetting> {
     final Set<String> saved = calendar.selection(scope);
     final Set<String> selected = draft ?? saved;
     final String? warning = calendar.warning(scope);
-    final allSelected = selected.length == calendarTypes.length;
+    final bool allSelected = selected.length == calendarTypes.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
