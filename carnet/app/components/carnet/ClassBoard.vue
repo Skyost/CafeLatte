@@ -33,38 +33,15 @@ const showModuleTitles = ref(true)
 const snap = ref(true)
 const background = ref<Background>('chalk')
 const backgroundFit = ref<NonNullable<BoardLayout['backgroundFit']>>('cover')
-const photo = ref<{ url: string, credit: string, page: string }>()
-const photoStatus = ref('')
+const widgets = ref<Widget[]>([])
 const timers = useBoardTimers(() => widgets.value.some(w => w.showSeconds === true))
 const { now } = timers
-const photoDay = computed(() => now.value.toDateString())
-watch([background, photoDay], async ([source], _, onCleanup) => {
-  let active = true
-  onCleanup(() => {
-    active = false
-  })
-  photo.value = undefined
-  photoStatus.value = ''
-  if (source === 'chalk' || source === 'slate') return
-  photoStatus.value = 'Chargement de la photo…'
-  try {
-    const data = await $fetch<{ url: string, credit: string, page: string }>('/api/backgrounds/' + source)
-    const image = new Image()
-    image.src = data.url
-    await image.decode()
-    if (active) {
-      photo.value = data
-      photoStatus.value = ''
-    }
-  }
-  catch { if (active) photoStatus.value = 'Photo indisponible. Le tableau utilise son fond uni.' }
-})
+const { photo, photoStatus } = useBoardPhoto(background, () => now.value.toDateString())
 const backgrounds = [
   { value: 'chalk', label: 'Tableau vert', icon: null }, { value: 'slate', label: 'Ardoise bleue', icon: null },
   { value: 'bing', label: 'Photo Bing', icon: Mountain }, { value: 'nasa', label: 'Image de la NASA', icon: Orbit },
   { value: 'met', label: 'Œuvre du Met', icon: Landmark }, { value: 'cleveland', label: 'Œuvre de Cleveland', icon: ImageIcon }
 ] as const satisfies ReadonlyArray<{ value: Background, label: string, icon: typeof Mountain | null }>
-const widgets = ref<Widget[]>([])
 const dirty = ref(false)
 const notice = ref(''), failed = ref(false)
 const busy = ref(false)

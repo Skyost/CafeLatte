@@ -230,6 +230,29 @@ test('le minuteur conserve sa durée au démarrage et à la reprise en projectio
   assert.equal(await projectedTime.innerText(), '4:58')
 })
 
+test('les horloges enregistrées démarrent dans l’aperçu sans interaction', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ timezoneId: 'Europe/Paris' })
+  await page.clock.install({ time: new Date('2026-12-04T10:01:00Z') })
+  await page.addInitScript(() => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify([{ id: 'board', revision: 1, deleted: false, data: {
+      kind: 'board', title: 'Horloges', layout: { columns: 2, widgets: [
+        { id: 'digital', type: 'clock', showSeconds: true }, { id: 'dial', type: 'analog', showSeconds: true }
+      ] }
+    } }]))
+  })
+  await page.goto(origin + '/carnet/ecran')
+  const digital = page.locator('.module-clock > strong')
+  const hand = page.locator('.clock-face .second')
+  const firstTime = await digital.innerText()
+  const firstAngle = await hand.getAttribute('transform')
+  await page.clock.runFor(2000)
+  assert.notEqual(await digital.innerText(), firstTime)
+  assert.notEqual(await hand.getAttribute('transform'), firstAngle)
+})
+
 test('les secondes de l’horloge et la durée du minuteur sont conservées, les prolongations restent temporaires', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
@@ -440,6 +463,42 @@ test('l’aperçu reproduit la composition projetée en grille et en placement l
     }
     await page.getByRole('button', { name: 'Quitter la projection' }).click()
   }
+})
+
+test('la photo Bing se charge après une coupure et via le carnet si le navigateur bloque Bing', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ timezoneId: 'Europe/Paris' })
+  await page.clock.install({ time: new Date('2026-12-04T22:58:00Z') })
+  await page.addInitScript(() => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify([{ id: 'board', revision: 1, deleted: false, data: {
+      kind: 'board', title: 'Photo', layout: { columns: 1, background: 'bing', widgets: [{ id: 'clock', type: 'clock' }] }
+    } }]))
+  })
+  let available = false
+  await page.route('**/api/backgrounds/bing', route => available
+    ? route.fulfill({ json: { url: 'https://www.bing.com/th?id=test', fallbackUrl: '/api/backgrounds/bing-image?id=test', credit: 'Photo du jour', page: 'https://www.bing.com' } })
+    : route.fulfill({ status: 503, body: '' }))
+  await page.route('https://www.bing.com/th?*', route => route.abort('blockedbyclient'))
+  await page.route('**/api/backgrounds/bing-image?*', route => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'
+  }))
+  await page.goto(origin + '/carnet/ecran')
+  await page.getByText(/Photo indisponible pour le moment/).waitFor()
+  available = true
+  await page.clock.runFor(5000)
+  const credit = page.locator('.board-credit')
+  assert.equal(await credit.innerText(), 'Photo du jour')
+  assert.match(await page.locator('.board-shell').getAttribute('style') ?? '', /bing-image\?id=test/)
+  available = false
+  await page.clock.pauseAt(new Date('2026-12-04T23:00:00Z'))
+  await page.getByText(/L’image précédente reste affichée/).waitFor()
+  assert.equal(await credit.innerText(), 'Photo du jour')
+  await page.getByLabel('Ardoise bleue', { exact: true }).check()
+  available = true
+  await page.clock.runFor(5000)
+  assert.equal(await credit.count(), 0)
 })
 
 test('le fond remplit toute la projection et le cadrage de la photo reste propre à chaque écran', async (t) => {

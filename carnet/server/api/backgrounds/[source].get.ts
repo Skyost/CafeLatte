@@ -35,8 +35,12 @@ export default defineCachedEventHandler(
       if (source === 'bing') {
         const photo = JSON.parse(body).images?.[0]
         const url = new URL(photo.url, bing)
-        if (url.origin !== bing || url.pathname !== '/th') throw Error()
-        return { url: url.href, credit: String(photo.copyright || 'Bing'), page: bing }
+        const id = url.searchParams.get('id')
+        if (url.origin !== bing || url.pathname !== '/th' || !id) throw Error()
+        return {
+          url: url.href, credit: String(photo.copyright || 'Bing'), page: bing,
+          fallbackUrl: '/api/backgrounds/bing-image?id=' + encodeURIComponent(id)
+        }
       }
       const xml = parseDocument(body, { xmlMode: true })
       for (const item of DomUtils.getElementsByTagName('item', xml.children)) {
@@ -61,7 +65,7 @@ export default defineCachedEventHandler(
     maxAge: 3600,
     getKey(event) {
       const source = getRouterParam(event, 'source') || ''
-      return source === 'met' || source === 'cleveland' ? source + '-' + artworkDay() : source
+      return ['bing', 'met', 'cleveland'].includes(source) ? source + '-' + artworkDay() : source
     }
   }
 )

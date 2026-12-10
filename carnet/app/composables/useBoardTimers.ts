@@ -1,4 +1,4 @@
-import { onMounted, onUnmounted, reactive, ref } from 'vue'
+import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { type BoardWidget, timerSeconds } from '#shared/board-layout'
 
 type TimerState = { until: number } | { pausedMs: number }
@@ -47,7 +47,8 @@ export function useBoardTimers(showsSeconds: () => boolean) {
   }
   const resume = () => update()
   onMounted(() => {
-    update()
+    // Saved modules may arrive after mount. Reschedule immediately when a clock gains or loses seconds.
+    watch(showsSeconds, resume, { immediate: true })
     document.addEventListener('visibilitychange', resume)
   })
   onUnmounted(() => {

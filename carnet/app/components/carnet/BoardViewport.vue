@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CalendarClock, Maximize2, X } from '@lucide/vue'
 import type { BoardLayout } from '#shared/board-layout'
+import type { BoardPhoto } from '~/composables/useBoardPhoto'
 
 const props = defineProps<{
   title: string
@@ -8,7 +9,7 @@ const props = defineProps<{
   empty: boolean
   background: NonNullable<BoardLayout['background']>
   backgroundFit: NonNullable<BoardLayout['backgroundFit']>
-  photo?: { url: string, page: string, credit: string }
+  photo?: BoardPhoto
 }>()
 defineEmits<{ toggle: [] }>()
 
