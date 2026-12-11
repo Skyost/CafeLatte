@@ -503,6 +503,7 @@ useHead({
   >
     <LatteBrand />
     <LatteMessage
+      class="failure"
       severity="error"
     >
       {{ error }}
@@ -923,5 +924,10 @@ useHead({
   justify-items: center;
   gap: var(--space-5);
   min-height: 100svh;
+  padding: var(--space-6);
+
+  .failure {
+    width: min(100%, 560px);
+  }
 }
 </style>
