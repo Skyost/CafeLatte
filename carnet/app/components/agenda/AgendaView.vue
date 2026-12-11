@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EventClipboardAction } from '~/utils/event-content'
 import { nextLesson } from '#shared/next-lesson'
+import { timetableTitle } from '#shared/planner'
 import { agendaHolidayLabel } from '@cafe-latte/web/notebook'
 import { CalendarDays, Eye, EyeOff, File as FileIcon, NotebookPen, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
 import { openDocumentTab } from '~/utils/document-tab'
@@ -385,7 +386,7 @@ function openDay(day: Date) {
           @focus="emit('prepare', lesson)"
         >
           <small>{{ formatDate(lesson.data.start!, { day: 'numeric', month: 'long' }) }}</small>{{
-            lesson.data.title
+            timetableTitle(lesson.data)
           }}
         </button>
       </details>

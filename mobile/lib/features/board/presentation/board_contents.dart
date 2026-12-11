@@ -101,11 +101,11 @@ class BoardLesson extends StatelessWidget {
             style: TextStyle(color: label),
           ),
           Text(
-            lessonTitle.isEmpty ? lesson.entry.title : lessonTitle,
+            lessonTitle.isEmpty ? lesson.entry.timetableTitle : lessonTitle,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: LatteTextSize.headline, fontWeight: LatteWeight.bold, color: LattePalette.light.ink),
           ),
-          if (lessonTitle.isNotEmpty) Text(lesson.entry.title, style: TextStyle(color: label)),
+          if (lessonTitle.isNotEmpty) Text(lesson.entry.timetableTitle, style: TextStyle(color: label)),
           if (content.isNotEmpty)
             Text(
               content,

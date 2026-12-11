@@ -2,11 +2,20 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { homeworkForLesson } from '../app/utils/lesson-homework.ts'
 import { nextLesson } from '../shared/next-lesson.ts'
-import type { ItemData, PlannerItem } from '../shared/planner.ts'
+import { type ItemData, type PlannerItem, timetableTitle } from '../shared/planner.ts'
 
 function lesson(id: string, start: string, extra: Partial<ItemData> = {}): PlannerItem {
   return { id, revision: 1, deleted: false, data: { kind: 'lesson', title: 'Mathématiques', group: '4D', start, ...extra } }
 }
+
+test('le titre affiché omet uniquement la classe répétée à la fin du nom du cours', () => {
+  const data = { kind: 'lesson', title: 'Mathématiques - 4D', group: '4D' } as const
+  assert.equal(timetableTitle(data), 'Mathématiques')
+  assert.equal(data.title, 'Mathématiques - 4D')
+  assert.equal(timetableTitle({ ...data, title: 'Collège Létot - Bayeux' }), 'Collège Létot - Bayeux')
+  assert.equal(timetableTitle({ ...data, group: '' }), data.title)
+  assert.equal(timetableTitle({ ...data, kind: 'meeting' }), data.title)
+})
 
 test('la prochaine séance respecte la période affichée, les bornes horaires et les masquages', () => {
   const now = new Date('2026-03-26T14:00:00')

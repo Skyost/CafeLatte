@@ -119,6 +119,16 @@ export function hasPronoteTimetable(data: Partial<ItemData>) {
 /** Schedule fields that participate in a three-way merge when refreshing a feed. */
 export const timetableFields = ['title', 'start', 'end', 'group', 'location'] as const
 
+/** Display the lesson subject without repeating the class shown beside it in the timetable. */
+export function timetableTitle({ kind, title, group }: Pick<ItemData, 'kind' | 'title' | 'group'>) {
+  if (kind !== 'lesson' || !group?.trim()) {
+    return title
+  }
+  const suffix = ' - ' + group.trim()
+  const label = title.trimEnd()
+  return label.endsWith(suffix) ? label.slice(0, -suffix.length).trimEnd() || title : title
+}
+
 /** Show the latest calendar observation, including the school's wording when supplied. */
 export function timetableNotice(data: Partial<ItemData>) {
   if (data.sourceStatus === 'absent') {

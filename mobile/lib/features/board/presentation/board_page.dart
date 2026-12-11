@@ -668,7 +668,7 @@ class _ModuleChip extends ConsumerWidget {
                       'stopwatch' => formatTimer(0),
                       'instruction' => module['text'] ?? '',
                       'lesson' => switch (lesson?.entry) {
-                        final Entry entry => (entry.data['lessonTitle'] as String? ?? '').trim().isEmpty ? entry.title : entry.data['lessonTitle'],
+                        final Entry entry => (entry.data['lessonTitle'] as String? ?? '').trim().isEmpty ? entry.timetableTitle : entry.data['lessonTitle'],
                         null => translations.board.noLessonShort,
                       },
                       _ => activityValue(module),

@@ -117,6 +117,21 @@ class Entry {
   /// Teacher-visible title of this entry.
   String get title => data['title'] as String? ?? '';
 
+  /// Displays the lesson subject without repeating the class shown beside it in the timetable.
+  String get timetableTitle {
+    final String group = (data['group'] as String? ?? '').trim();
+    if (kind != 'lesson' || group.isEmpty) {
+      return title;
+    }
+    final String label = title.trimRight();
+    final String suffix = ' - $group';
+    if (!label.endsWith(suffix)) {
+      return title;
+    }
+    final String subject = label.substring(0, label.length - suffix.length).trimRight();
+    return subject.isEmpty ? title : subject;
+  }
+
   /// Stored notebook item kind, defaulting to a note for older rows.
   String get kind => data['kind'] as String? ?? 'note';
 

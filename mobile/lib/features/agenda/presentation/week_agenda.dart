@@ -89,7 +89,7 @@ class AgendaTile extends StatelessWidget with FTileMixin {
               ),
       ),
       title: Text(
-        entry.title,
+        entry.timetableTitle,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: entry.data['sourceStatus'] == 'cancelled' ? const TextStyle(decoration: TextDecoration.lineThrough) : null,
@@ -539,7 +539,14 @@ class _Period extends StatelessWidget {
     final bool filled = hasLessonContent(entry.data);
     final TextStyle small = TextStyle(fontSize: LatteTextSize.xs, height: 1.2, color: text);
     return FTappable(
-      semanticsLabel: [?notice, if (entry.hidden) translations.agenda.hiddenLesson, entry.title, hours, place, if (filled) translations.agenda.filled].where((part) => part.isNotEmpty).join(' · '),
+      semanticsLabel: [
+        ?notice,
+        if (entry.hidden) translations.agenda.hiddenLesson,
+        entry.timetableTitle,
+        hours,
+        place,
+        if (filled) translations.agenda.filled,
+      ].where((part) => part.isNotEmpty).join(' · '),
       onPress: onPress,
       onLongPress: onLongPress,
       onSecondaryPress: onLongPress,
@@ -573,7 +580,7 @@ class _Period extends StatelessWidget {
                         style: small.copyWith(fontWeight: LatteWeight.bold),
                       ),
                     Text(
-                      entry.title,
+                      entry.timetableTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

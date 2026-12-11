@@ -3,7 +3,7 @@ import { BookOpen, ClipboardList, Clock, MapPin, Paperclip, Pencil, Plus, Users 
 import { assignmentsOf } from '#shared/assignments'
 import { assignmentDue, blocksOf } from '#shared/journal-blocks'
 import { documentText } from '#shared/lesson-document'
-import { type PlannerItem, timetableNotice } from '#shared/planner'
+import { type PlannerItem, timetableNotice, timetableTitle } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import { homeworkForLesson } from '~/utils/lesson-homework'
 import { dateKey, errorText, formatDate, hour } from '~/utils/planner'
@@ -13,7 +13,7 @@ const emit = defineEmits<{ edit: [addHomework?: boolean], publish: [] }>()
 const { items, setPreparationDone, acknowledgeError } = useWorkspace()
 const data = computed(() => props.item.data)
 const { issue: readIssue, refresh: retryRead } = useUpcomingJournal(() => props.item)
-const lessonTitle = computed(() => data.value.lessonTitle?.trim() || data.value.title)
+const lessonTitle = computed(() => data.value.lessonTitle?.trim() || timetableTitle(data.value))
 const dayLabel = computed(() => dateKey(data.value.start!) === dateKey(props.today)
   ? 'Aujourd’hui'
   : formatDate(data.value.start!, { weekday: 'long', day: 'numeric', month: 'long' }))

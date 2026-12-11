@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { FolderOpen } from '@lucide/vue'
 import { assignmentsOf } from '#shared/assignments'
+import { timetableTitle } from '#shared/planner'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { hour } from '~/utils/planner'
 
@@ -14,8 +15,8 @@ const when = computed(() => {
   const time = hour(data.value.start) + (data.value.end ? ' – ' + hour(data.value.end) : '')
   return [props.lesson!.current ? 'En cours' : 'Ensuite', time, data.value.group].filter(Boolean).join(' · ')
 })
-const heading = computed(() => data.value?.lessonTitle?.trim() || data.value?.title || '')
-const subject = computed(() => data.value?.lessonTitle?.trim() ? data.value.title : '')
+const heading = computed(() => data.value?.lessonTitle?.trim())
+const subject = computed(() => data.value ? timetableTitle(data.value) : '')
 const homework = computed(() => data.value ? assignmentsOf(data.value).map(row => row.text.trim()).filter(Boolean) : [])
 </script>
 
@@ -32,9 +33,9 @@ const homework = computed(() => data.value ? assignmentsOf(data.value).map(row =
     class="lesson"
   >
     <span class="when">{{ when }}</span>
-    <strong>{{ heading }}</strong>
+    <strong>{{ heading || subject }}</strong>
     <span
-      v-if="subject"
+      v-if="heading && subject"
       class="when"
     >{{ subject }}</span>
     <p

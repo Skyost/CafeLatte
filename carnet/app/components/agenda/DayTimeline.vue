@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { timetableNotice } from '#shared/planner'
+import { timetableNotice, timetableTitle } from '#shared/planner'
 import { assignmentDue, hasLessonContent, lessonBody } from '#shared/journal-blocks'
 import { assignmentsOf } from '#shared/assignments'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
@@ -20,6 +20,7 @@ const entries = computed(() => props.items.map((item) => {
   const data = item.data
   return {
     ...data,
+    title: timetableTitle(data),
     hidden: data.hidden || item.hiddenByRule,
     id: item.id,
     start: data.start!,

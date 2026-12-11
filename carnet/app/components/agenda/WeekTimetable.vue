@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { timetableNotice } from '#shared/planner'
+import { timetableNotice, timetableTitle } from '#shared/planner'
 import { hasLessonContent } from '#shared/journal-blocks'
 import { Plus } from '@lucide/vue'
 import type { AgendaHoliday } from '@cafe-latte/web/notebook'
@@ -41,6 +41,7 @@ function layout(day: Date) {
     const start = minute(Date.parse(item.data.start!))
     return {
       item,
+      title: timetableTitle(item.data),
       start,
       end: Math.min(1440, Math.max(start + minimumSlotMinutes, minute(Date.parse(item.data.end || item.data.start!)))),
       lane: 0,
@@ -149,7 +150,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
               left: (s.lane * 100) / s.count + '%',
               width: 100 / s.count + '%',
             }"
-            :title="[s.item.hiddenByRule || s.item.data.hidden ? 'Cours masqué' : '', timetableNotice(s.item.data), s.item.data.title, s.item.data.group, s.item.data.location, hasLessonContent(s.item.data) ? 'Contenu saisi' : ''].filter(Boolean).join(' · ')"
+            :title="[s.item.hiddenByRule || s.item.data.hidden ? 'Cours masqué' : '', timetableNotice(s.item.data), s.title, s.item.data.group, s.item.data.location, hasLessonContent(s.item.data) ? 'Contenu saisi' : ''].filter(Boolean).join(' · ')"
             @click="$emit('edit', s.item)"
             @pointerenter="$emit('prepare', s.item)"
             @focus="$emit('prepare', s.item)"
@@ -158,7 +159,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
               v-if="timetableNotice(s.item.data)"
               class="period-status"
             >{{ timetableNotice(s.item.data) }}</span>
-            <strong>{{ s.item.data.title }}</strong><small>{{ hour(s.item.data.start!)
+            <strong>{{ s.title }}</strong><small>{{ hour(s.item.data.start!)
             }}<template v-if="s.item.data.end"> – {{ hour(s.item.data.end) }}</template></small>
             <span v-if="s.item.hiddenByRule || s.item.data.hidden">Cours masqué</span>
             <span>{{ [s.item.data.group, s.item.data.location].filter(Boolean).join(' · ') }}</span>
