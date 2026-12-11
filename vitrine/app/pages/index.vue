@@ -40,7 +40,9 @@ onMounted(() => {
   observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue
+        if (!entry.isIntersecting) {
+          continue
+        }
         seen.value[Number((entry.target as HTMLElement).dataset.index)] = true
         observer?.unobserve(entry.target)
       }

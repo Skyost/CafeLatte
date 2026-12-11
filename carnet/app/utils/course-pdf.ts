@@ -27,13 +27,19 @@ export async function coursePdf(title: string, courses: PlannerItem[], items: Pl
     content.push({ text: [chapter, ...uses.map(s => [formatDate(s.data.start!, { dateStyle: 'long' }), s.data.group].filter(Boolean).join(' · '))].filter(Boolean).join('   ·   '), color: crema, fontSize: 10, margin: [0, 14, 0, 3] },
       { text: data.title, font: 'Display', fontSize: 19, margin: [0, 0, 0, 5] })
     for (const block of blocksOf(data)) {
-      if (block.title && block.title !== data.title) content.push({ text: block.title, bold: true })
+      if (block.title && block.title !== data.title) {
+        content.push({ text: block.title, bold: true })
+      }
       content.push({ text: documentText(block.ops) })
-      for (const file of block.attachments) content.push({ text: file.label, link: file.url, color: crema, italics: true })
+      for (const file of block.attachments) {
+        content.push({ text: file.label, link: file.url, color: crema, italics: true })
+      }
     }
     for (const work of data.assignments || []) {
       content.push({ text: 'Travail à faire · ' + work.text, margin: [0, 5, 0, 0] })
-      for (const file of work.attachments || []) content.push({ text: file.label, link: file.url, color: crema, italics: true })
+      for (const file of work.attachments || []) {
+        content.push({ text: file.label, link: file.url, color: crema, italics: true })
+      }
     }
   }
   const output = pdf.createPdf({

@@ -7,11 +7,15 @@ const props = defineProps<{ widget: BoardWidget, projected?: boolean }>()
 /** Quiet zone required by readers around the code, in modules. */
 const margin = 2
 const code = computed(() => {
-  if (!webUrl(props.widget.url)) return undefined
+  if (!webUrl(props.widget.url)) {
+    return undefined
+  }
   const { size, data } = encode(props.widget.url, { border: 0, ecc: 'M' })
   let path = ''
   data.forEach((row, y) => row.forEach((dark, x) => {
-    if (dark) path += `M${x + margin} ${y + margin}h1v1h-1z`
+    if (dark) {
+      path += `M${x + margin} ${y + margin}h1v1h-1z`
+    }
   }))
   return { size: size + margin * 2, path }
 })

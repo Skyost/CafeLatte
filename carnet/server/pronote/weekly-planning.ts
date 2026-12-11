@@ -14,8 +14,12 @@ export function sameTeachingClass(course: TimetableLesson, title: string, group:
 /** Narrow simultaneous lessons by provider identity first, then by class and subject when available. */
 export function timetableCandidates<T extends TimetableLesson>(atTime: T[], start: string, sourceId?: string, group = '', title = '') {
   const exact = atTime.filter(c => JSON.stringify([c.id, start]) === sourceId)
-  if (exact.length) return exact
-  if (atTime.length <= 1) return atTime
+  if (exact.length) {
+    return exact
+  }
+  if (atTime.length <= 1) {
+    return atTime
+  }
   const same = title && group ? atTime.filter(c => sameTeachingClass(c, title, group)) : []
   return same.length ? same : atTime.filter(c => c.groupNames.join(', ') === group)
 }
@@ -45,14 +49,18 @@ export class RecentReads<T> {
   /** Look up an unexpired selection in this session. Missing and expired keys return undefined. */
   get(key: string) {
     const entry = this.entries.get(key)
-    if (entry && entry.until > Date.now()) return entry.value
+    if (entry && entry.until > Date.now()) {
+      return entry.value
+    }
     this.entries.delete(key)
   }
 
   /** Refresh the lifetime for this key, evicting the oldest insertion when the cache is full. */
   put(key: string, value: T) {
     this.entries.delete(key)
-    if (this.entries.size >= 8) this.entries.delete(this.entries.keys().next().value!)
+    if (this.entries.size >= 8) {
+      this.entries.delete(this.entries.keys().next().value!)
+    }
     this.entries.set(key, { value, until: Date.now() + 120_000 })
     return value
   }
@@ -61,19 +69,26 @@ export class RecentReads<T> {
 /** Select one explicitly teacher-owned service. A subject may have several teaching teams. */
 export function planningResources(response: unknown, subject: { id: string, name: string }) {
   const services = rows(object(response)?.listeMatieres)?.filter(row => row.estUneMatiereDuProf === true)
-  if (!services) return
+  if (!services) {
+    return
+  }
   const exact = services.filter(row => row.N === subject.id)
   const selected = exact.length ? exact : services.filter(row => row.L === subject.name)
-  if (selected.length !== 1) return
+  if (selected.length !== 1) {
+    return
+  }
   const resources = rows(selected[0]!.listeRessources)
-  if (resources?.length && resources.every(r => typeof r.N === 'string' && r.N))
+  if (resources?.length && resources.every(r => typeof r.N === 'string' && r.N)) {
     return resources.map(r => ({ N: r.N }))
+  }
 }
 
 /** Retain only the lesson fields used by the notebook, excluding attendance and student data. */
 export function planningCourses(response: unknown) {
   const list = rows(object(response)?.listeCours)
-  if (!list) return
+  if (!list) {
+    return
+  }
   const parts = (items: unknown) => rows(items)?.map(({ N, L, descriptif, categorie, ListePieceJointe, cours, PourLe }) =>
     ({ N, L, descriptif, categorie, ListePieceJointe, cours, PourLe }))
   return list.map(({ N, date, numeroSemaine, annulation, avecEdition, cdt }) => {
@@ -100,22 +115,38 @@ export function planningJournal(courses: ReturnType<typeof planningCourses>, cou
   const pad = (n: number) => String(n).padStart(2, '0')
   const date = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
   const matches = courses?.filter(c => c.N === course.id && c.numeroSemaine === week && valueOf(c.date) === date)
-  if (matches?.length !== 1) return
+  if (matches?.length !== 1) {
+    return
+  }
   const slot = matches[0]!
-  if (slot.annulation || slot.avecEdition !== true) return
+  if (slot.annulation || slot.avecEdition !== true) {
+    return
+  }
   // A lesson without any journal reads as an empty list in the detailed page, which marks it missing.
-  if (slot.cdt == null) return { listeCahiersDeTexte: { V: [] }, voirTousLeCDTetCharge: true }
+  if (slot.cdt == null) {
+    return { listeCahiersDeTexte: { V: [] }, voirTousLeCDTetCharge: true }
+  }
   const journal = object(valueOf(slot.cdt))
-  if (journal?.verrouille !== false || journal.estCDTVide === true) return
+  if (journal?.verrouille !== false || journal.estCDTVide === true) {
+    return
+  }
   const reference = object(valueOf(journal.cours))?.N
-  if (reference !== '0' && reference !== course.id) return
+  if (reference !== '0' && reference !== course.id) {
+    return
+  }
   // Only fully described lists can replace the detailed read, including explicit empty lists.
   const contents = rows(journal.listeContenus), homework = rows(journal.ListeTravailAFaire)
-  if (!contents || !homework) return
+  if (!contents || !homework) {
+    return
+  }
   // Detailed reads resolve document library references and distinguish homework given in another lesson.
   if ([...contents, ...homework].some(part => rows(part.ListePieceJointe)?.length !== 0
-    || (part.descriptif != null && typeof valueOf(part.descriptif) !== 'string'))) return
-  if (homework.some(task => !object(valueOf(task.cours))?.N || object(valueOf(task.cours))?.N === '0')) return
+    || (part.descriptif != null && typeof valueOf(part.descriptif) !== 'string'))) {
+    return
+  }
+  if (homework.some(task => !object(valueOf(task.cours))?.N || object(valueOf(task.cours))?.N === '0')) {
+    return
+  }
   return { listeCahiersDeTexte: { V: [{
     ...journal,
     cours: { V: { N: course.id } },
@@ -139,6 +170,8 @@ export interface ObservedSection {
  */
 export function repeatsLastRead(observed: ObservedSection[], remote: Record<string, unknown> | undefined, knownCategories: unknown, categories: unknown) {
   if (observed.some(({ field, native_observed }) => native_observed != null
-    && JSON.stringify(remote?.[field] ?? []) !== native_observed)) return false
+    && JSON.stringify(remote?.[field] ?? []) !== native_observed)) {
+    return false
+  }
   return !remote || knownCategories === undefined || JSON.stringify(knownCategories) === JSON.stringify(categories)
 }

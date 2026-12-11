@@ -3,7 +3,9 @@ const { data: instance } = usePublicInstance()
 const operator = computed(() => instance.value?.operator)
 const contact = computed(() => {
   const value = operator.value?.contact
-  if (!value) return undefined
+  if (!value) {
+    return undefined
+  }
   return value.includes('@') && !value.startsWith('https:')
     ? { href: 'mailto:' + value, label: value }
     : { href: value, label: new URL(value).host }

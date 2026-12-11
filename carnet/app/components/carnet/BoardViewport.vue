@@ -22,7 +22,9 @@ let observer: ResizeObserver | undefined
 /** Lay out the board at presentation size. Only its final rendering is scaled to fit the preview. */
 function measure() {
   const host = viewport.value
-  if (!host || !host.clientWidth) return
+  if (!host || !host.clientWidth) {
+    return
+  }
   const display = document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function' ? window.screen : undefined
   const width = display?.width || window.innerWidth
   const height = display?.height || window.innerHeight

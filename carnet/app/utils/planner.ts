@@ -54,12 +54,16 @@ export function occupiedWeekendDay(day: Date, items: PlannerItem[]) {
   const year = day.getFullYear() - (day.getMonth() < 8 ? 1 : 0)
   const from = +new Date(year, 8, 1), until = +new Date(year + 1, 8, 1)
   return items.some(({ deleted, data }) => {
-    if (deleted || !isScheduled(data)) return false
+    if (deleted || !isScheduled(data)) {
+      return false
+    }
     const start = Date.parse(data.start!)
     // A deadline occupies its own day. An interval ending exactly at midnight excludes the next day.
     const end = Math.max(start + 1, data.end ? Date.parse(data.end) : start)
     const first = Math.max(from, start), last = Math.min(until, end)
-    if (first >= last) return false
+    if (first >= last) {
+      return false
+    }
     const date = new Date(first)
     const offset = (day.getDay() - date.getDay() + 7) % 7
     return +new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset) < last
@@ -71,7 +75,9 @@ export function eventsForDate(items: PlannerItem[], day: Date) {
   const end = plusDays(new Date(start), 1).getTime()
   return items
     .filter(({ deleted, data }) => {
-      if (deleted || !isScheduled(data)) return false
+      if (deleted || !isScheduled(data)) {
+        return false
+      }
       const from = Date.parse(data.start!)
       const until = data.end ? Date.parse(data.end) : from
       return from < end && (until > start || from >= start)
@@ -88,6 +94,8 @@ export function errorText(err: unknown) {
  */
 export function journalVisibility(value: string | undefined, today = new Date()) {
   const iso = assignmentDate(value)
-  if (!iso) return undefined
+  if (!iso) {
+    return undefined
+  }
   return (iso <= dateKey(today) ? 'Visible depuis le ' : 'Visible à partir du ') + assignmentDue(iso)
 }

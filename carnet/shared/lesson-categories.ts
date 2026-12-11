@@ -11,7 +11,9 @@ export interface LessonCategory {
 /** Stable key linking a local category draft to its PRONOTE content identifier. */
 export function lessonCategoryKey(id: string) {
   let hash = 2166136261
-  for (const c of id) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619)
+  for (const c of id) {
+    hash = Math.imul(hash ^ c.charCodeAt(0), 16777619)
+  }
   return (hash >>> 0).toString(16)
 }
 

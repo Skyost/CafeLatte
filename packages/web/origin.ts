@@ -7,9 +7,12 @@
  * @example httpOrigin('https://carnet.example.org/carnet') // 'https://carnet.example.org'
  */
 export function httpOrigin(value: string | undefined) {
-  if (!value) return ''
+  if (!value) {
+    return ''
+  }
   const url = new URL(value)
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
     throw new Error('Une origine publique doit être une URL HTTP ou HTTPS sans identifiants.')
+  }
   return url.origin
 }

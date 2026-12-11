@@ -21,12 +21,15 @@ function deviceLabel(uuid: string) {
 async function finishSecurity(portal: string, step: Step, pin?: string) {
   const { sdk, session } = await pronoteClient(portal)
   Object.assign(session, { information: step.information, instance: step.instance })
-  if (step.modal.shouldEnterPIN && (!pin || !(await sdk.securityCheckPIN(session, pin))))
+  if (step.modal.shouldEnterPIN && (!pin || !(await sdk.securityCheckPIN(session, pin)))) {
     problem(403, 'PIN de sécurité refusé. Recommencez la connexion.')
+  }
   const deviceName = deviceLabel(step.deviceUUID)
   // PRONOTE's PIN challenge also asks whether to remember this device.
   const remember = step.modal.shouldEnterPIN || step.modal.shouldEnterSource
-  if (remember) await sdk.securitySource(session, deviceName)
+  if (remember) {
+    await sdk.securitySource(session, deviceName)
+  }
   await sdk.securitySave(session, step.modal, {
     ...(step.modal.shouldEnterPIN && { pin }),
     ...(remember && { deviceName })
@@ -60,8 +63,9 @@ export async function pairTeacherDevice(
   }
   try {
     if (input.action === 'devicePin') {
-      if (!/^\d{4,6}$/.test(input.pin) || typeof input.challenge !== 'string')
+      if (!/^\d{4,6}$/.test(input.pin) || typeof input.challenge !== 'string') {
         problem(400, 'Saisissez le PIN de sécurité PRONOTE.')
+      }
       const [row] = await db.rows<{ payload: string }>(
         'DELETE FROM teacher_challenges WHERE owner=? AND id=? AND portal=? AND expires>? RETURNING payload',
         owner,
@@ -69,7 +73,9 @@ export async function pairTeacherDevice(
         portal,
         Date.now()
       )
-      if (!row) problem(409, 'La demande a expiré. Recommencez la connexion.')
+      if (!row) {
+        problem(409, 'La demande a expiré. Recommencez la connexion.')
+      }
       const serialized = await unseal(event, 'prof-challenge', owner, row.payload)
       const step = JSON.parse(serialized) as Step
       // Dates inside the SDK instance describe school weeks and grading periods.
@@ -90,8 +96,9 @@ export async function pairTeacherDevice(
               && input.password.length
               && input.password.length <= 1024
             ))
-      )
+      ) {
         problem(400, qr ? 'Saisissez les quatre chiffres du QR.' : 'Saisissez vos identifiants PRONOTE.')
+      }
       const { sdk, session } = await pronoteClient(portal)
       const previous
         = prior?.device
@@ -113,17 +120,20 @@ export async function pairTeacherDevice(
         signed = { session, refresh, deviceUUID }
       }
       catch (e) {
-        if (!(e instanceof sdk.SecurityError)) throw e
+        if (!(e instanceof sdk.SecurityError)) {
+          throw e
+        }
         const modal = e.handle
         if (
           modal.shouldCustomPassword
           || modal.shouldCustomDoubleAuth
           || (!modal.shouldEnterSource && !modal.shouldEnterPIN)
-        )
+        ) {
           problem(
             409,
             'Terminez la configuration de sécurité dans votre Espace Professeurs puis recommencez.'
           )
+        }
         const step = {
           information: session.information,
           instance: session.instance,
@@ -147,12 +157,15 @@ export async function pairTeacherDevice(
     }
   }
   catch (e) {
-    if (e && typeof e === 'object' && 'statusCode' in e) throw e
+    if (e && typeof e === 'object' && 'statusCode' in e) {
+      throw e
+    }
     const sdk = await import('../pronote/pawnote')
     propagateRateLimit(e, sdk)
     if (e instanceof sdk.BusyPageError || e instanceof sdk.PageUnavailableError
-      || e instanceof TypeError || (e instanceof Error && e.name === 'TimeoutError'))
+      || e instanceof TypeError || (e instanceof Error && e.name === 'TimeoutError')) {
       problem(502, 'Le portail professeur est indisponible. Vérifiez son adresse et réessayez.')
+    }
     problem(
       409,
       'PRONOTE n’a pas confirmé la connexion. Vérifiez vos identifiants ou générez un nouveau QR professeur.'
@@ -165,8 +178,9 @@ export async function pairTeacherDevice(
     || !session.user.id
     || !session.user.name
     || !refresh.username || !refresh.token
-  )
+  ) {
     problem(409, 'Le compte professeur n’a pas pu être vérifié.')
+  }
   const nativeId = await sign(event, 'prof-login:' + JSON.stringify([portal, refresh.username]))
   const sealed = await seal(
     event,
@@ -182,11 +196,12 @@ export async function pairTeacherDevice(
       : undefined
     const matches = stored?.refresh.username === refresh.username
       || (feed && await sameTeacherExport(event, email, { label: prior.label || '', url: prior.url }, session.user.name, feed))
-    if (!matches)
+    if (!matches) {
       problem(
         409,
         'Un autre compte est déjà associé à cet établissement. Vérifiez le compte ou dissociez-le avant de continuer.'
       )
+    }
   }
   const identity = prior?.identity || nativeId
   await db.run(
@@ -208,7 +223,9 @@ export async function pairTeacherDevice(
     identity,
     prior ? prior.native_id : nativeId
   )
-  if (!update.length) problem(409, 'Ce professeur est déjà associé à un autre carnet.')
+  if (!update.length) {
+    problem(409, 'Ce professeur est déjà associé à un autre carnet.')
+  }
   // Pairing remains valid when the school's calendar export is disabled or unavailable.
   if (feed) {
     try {
@@ -292,10 +309,14 @@ export async function importDeviceTimetable(
       .toInstant()
       .toString({ fractionalSecondDigits: 3 })
   for (const offset of [-1, 0, 1, 2]) {
-    if (number + offset < 1 || number + offset > 53) continue
+    if (number + offset < 1 || number + offset > 53) {
+      continue
+    }
     const table = await timetableFromWeek(session, number + offset)
     for (const c of table.classes) {
-      if (c.is !== 'lesson') continue
+      if (c.is !== 'lesson') {
+        continue
+      }
       const start = instant(c.startDate),
         end = instant(c.endDate),
         sourceId = JSON.stringify([c.id, start])

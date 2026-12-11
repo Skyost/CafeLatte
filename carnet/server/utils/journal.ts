@@ -29,14 +29,18 @@ export async function journalLock<T>(db: Database, email: string, work: () => Pr
       'INSERT INTO journal_runs VALUES(?,?,?) ON CONFLICT(email) DO UPDATE SET nonce=excluded.nonce,expires=excluded.expires WHERE expires<=? RETURNING nonce',
       email, nonce, now + 120000, now
     )
-    if (lock.length) break
-    if (now >= deadline) throw createError({
-      statusCode: 409,
-      data: {
-        code: 'journal_busy',
-        message: 'Une synchronisation est en cours. Réessayez dans un instant.'
-      }
-    })
+    if (lock.length) {
+      break
+    }
+    if (now >= deadline) {
+      throw createError({
+        statusCode: 409,
+        data: {
+          code: 'journal_busy',
+          message: 'Une synchronisation est en cours. Réessayez dans un instant.'
+        }
+      })
+    }
     await new Promise(resolve => setTimeout(resolve, 300))
   }
   try {
@@ -53,14 +57,18 @@ export async function journalItem(db: Database, email: string, id: string) {
     email,
     id
   )
-  if (!row) problem(404, 'Cette séance ne figure plus dans votre agenda.')
+  if (!row) {
+    problem(404, 'Cette séance ne figure plus dans votre agenda.')
+  }
   const item: PlannerItem = {
     id,
     revision: row.revision,
     deleted: false,
     data: JSON.parse(row.data)
   }
-  if (item.data.kind !== 'lesson') problem(400, 'Seul un cours possède un cahier de textes.')
+  if (item.data.kind !== 'lesson') {
+    problem(400, 'Seul un cours possède un cahier de textes.')
+  }
   return item
 }
 async function linksFor(db: Database, email: string, id: string) {
@@ -81,7 +89,9 @@ export async function journalComparison(db: Database, email: string, itemId: str
      WHERE l.email=? AND l.item_id=? AND i.deleted=0 ORDER BY l.field`, email, itemId
   )
   const first = rows[0]
-  if (!first) problem(404, 'Cette séance ne figure plus dans le cahier.')
+  if (!first) {
+    problem(404, 'Cette séance ne figure plus dans le cahier.')
+  }
   const data = JSON.parse(first.data)
   return {
     itemId,
@@ -113,17 +123,25 @@ export async function journalConflicts(db: Database, email: string) {
   const grouped = new Map<string, typeof links>()
   for (const row of links) {
     const group = grouped.get(row.item_id)
-    if (group) group.push(row)
-    else grouped.set(row.item_id, [row])
+    if (group) {
+      group.push(row)
+    }
+    else {
+      grouped.set(row.item_id, [row])
+    }
   }
   const result: JournalConflict[] = []
   for (const [id, rows] of grouped) {
     const item = { data: JSON.parse(rows[0]!.data), revision: rows[0]!.revision }
     const local = journalText(item.data),
       remote = { ...local }
-    for (const row of rows) if (row.conflict) {
-      remote[row.field] = row.native_observed ? nativeSummary(row.field, JSON.parse(row.native_observed)) : row.observed
-      if (row.native_observed) local[row.field] = nativeSummary(row.field, localParts(item.data, row.field))
+    for (const row of rows) {
+      if (row.conflict) {
+        remote[row.field] = row.native_observed ? nativeSummary(row.field, JSON.parse(row.native_observed)) : row.observed
+        if (row.native_observed) {
+          local[row.field] = nativeSummary(row.field, localParts(item.data, row.field))
+        }
+      }
     }
     result.push({
       itemId: id,
@@ -152,8 +170,9 @@ export async function resolveJournal(
     item.revision !== input.revision
     || !rows.some(l => l.conflict)
     || (await versionOf(rows)) !== input.remoteVersion
-  )
+  ) {
     problem(409, 'Le conflit a changé. Comparez à nouveau les versions.')
+  }
   const fields = rows.filter(l => l.conflict)
   if (input.choice === 'remote') {
     const data = { ...item.data }
@@ -163,18 +182,21 @@ export async function resolveJournal(
         continue
       }
       data[row.field] = row.observed
-      if (row.field === 'homework')
+      if (row.field === 'homework') {
         data.assignments = row.assignments
           ? JSON.parse(row.assignments)
           : row.observed
             ? [{ text: row.observed }]
             : []
+      }
     }
     const issue = validateItem(data)
-    if (issue) problem(422, issue)
+    if (issue) {
+      problem(422, issue)
+    }
     await storeItem(db, email, item.id, item.revision, false, data)
   }
-  for (const row of fields)
+  for (const row of fields) {
     if (row.field === 'homework' && row.assignments) {
       const tasks: Assignment[] = JSON.parse(row.assignments)
       await db.run(
@@ -185,6 +207,7 @@ export async function resolveJournal(
         row.field
       )
     }
+  }
   // A concurrent local edit stays pending against the last read provider text.
   await db.run(
     'UPDATE journal_links SET base=observed,native_base=native_observed,checked_revision=0,conflict=0 WHERE email=? AND item_id=? AND conflict=1',

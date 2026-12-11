@@ -48,7 +48,9 @@ function clearSecrets() {
   challengePortal.value = ''
 }
 function selectMethod(id: typeof method.value) {
-  if (method.value === id) return
+  if (method.value === id) {
+    return
+  }
   clearSecrets()
   method.value = id
   message.value = ''
@@ -136,7 +138,9 @@ async function action(kind: 'pair' | 'calendar' | 'unlink') {
     acknowledgeError(e)
     failed.value = !isJournalBusy(e)
     if (failed.value) {
-      if (kind === 'pair' && challenge.value) clearSecrets()
+      if (kind === 'pair' && challenge.value) {
+        clearSecrets()
+      }
       password.value = ''
       pin.value = ''
     }
@@ -149,7 +153,9 @@ async function action(kind: 'pair' | 'calendar' | 'unlink') {
 onMounted(() => {
   const school = typeof route.query.etablissement === 'string' ? route.query.etablissement : ''
   return status(school).then(() => {
-    if (school && selectedSchool.value?.portal === school) reconnect.value = true
+    if (school && selectedSchool.value?.portal === school) {
+      reconnect.value = true
+    }
   }).catch((e) => {
     failed.value = true
     message.value = errorText(e)

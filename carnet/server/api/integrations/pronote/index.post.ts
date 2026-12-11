@@ -10,8 +10,9 @@ export default defineEventHandler(async (event) => {
   await limit(event, 'connect-feed:' + email, 12, 600_000)
   const db = await database(event)
   return journalLock(db, email, async () => {
-    if ((await db.rows('SELECT email FROM teacher_links WHERE email=?', email)).length)
+    if ((await db.rows('SELECT email FROM teacher_links WHERE email=?', email)).length) {
       problem(409, 'Ce calendrier appartient au compte professeur lié. Gérez sa liaison dans la rubrique Pronote.')
+    }
     const sealed = await sealFeed(event, email, event.context.input.url)
     const changed = await syncFeed(event, email, sealed)
     await db.run(

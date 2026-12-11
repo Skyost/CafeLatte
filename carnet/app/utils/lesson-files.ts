@@ -47,8 +47,12 @@ export async function clearLocalDocuments() {
       const keys = store.openKeyCursor()
       keys.onsuccess = () => {
         const cursor = keys.result
-        if (!cursor) return
-        if (typeof cursor.key === 'string' && /^[a-f0-9]{64}$/.test(cursor.key)) store.delete(cursor.key)
+        if (!cursor) {
+          return
+        }
+        if (typeof cursor.key === 'string' && /^[a-f0-9]{64}$/.test(cursor.key)) {
+          store.delete(cursor.key)
+        }
         cursor.continue()
       }
       tx.oncomplete = () => resolve()
@@ -63,7 +67,9 @@ export async function copiedDraftFiles(prefix: string | undefined, ids: Set<stri
   if (prefix) {
     for (const id of ids) {
       const blob = await localFile(prefix + id)
-      if (blob) files.set(id, blob)
+      if (blob) {
+        files.set(id, blob)
+      }
     }
   }
   return files
@@ -71,7 +77,9 @@ export async function copiedDraftFiles(prefix: string | undefined, ids: Set<stri
 
 /** Give the destination draft its own copy of pending uploads, using their content hashes. */
 export async function pasteDraftFiles(prefix: string, files: Map<string, Blob>) {
-  for (const [id, blob] of files) await localFile(prefix + id, blob)
+  for (const [id, blob] of files) {
+    await localFile(prefix + id, blob)
+  }
 }
 
 /**
@@ -80,8 +88,12 @@ export async function pasteDraftFiles(prefix: string, files: Map<string, Blob>) 
  */
 export async function storePastedFiles(files: Map<string, Blob>, local: boolean, request: ReturnType<typeof useWorkspace>['accountRequest']) {
   for (const [id, blob] of files) {
-    if (local) await localFile(id, blob)
-    else if ((await request<{ id: string }>('files', 'POST', blob)).id !== id) throw Error('Le transfert d’une pièce jointe est incomplet.')
+    if (local) {
+      await localFile(id, blob)
+    }
+    else if ((await request<{ id: string }>('files', 'POST', blob)).id !== id) {
+      throw Error('Le transfert d’une pièce jointe est incomplet.')
+    }
   }
 }
 
@@ -89,10 +101,14 @@ export async function storePastedFiles(files: Map<string, Blob>, local: boolean,
 export async function uploadDraftFiles(prefix: string, ids: Set<string>, request: ReturnType<typeof useWorkspace>['accountRequest'], check: () => void) {
   for (const id of ids) {
     const file = await localFile(prefix + id)
-    if (!file) continue
+    if (!file) {
+      continue
+    }
     check()
     const result = await request<{ id: string }>('files', 'POST', file)
-    if (result.id !== id) throw Error('Le transfert d’une pièce jointe est incomplet.')
+    if (result.id !== id) {
+      throw Error('Le transfert d’une pièce jointe est incomplet.')
+    }
   }
 }
 /** Persist a file in IndexedDB or upload it to the account and return its attachment reference. */
@@ -102,8 +118,9 @@ export async function addLessonFile(
   request: ReturnType<typeof useWorkspace>['accountRequest'],
   draftPrefix?: string
 ): Promise<LessonAttachment> {
-  if (!file.size || file.size > 8 * 1024 * 1024)
+  if (!file.size || file.size > 8 * 1024 * 1024) {
     throw Error('Choisissez un fichier non vide de 8 Mo maximum.')
+  }
   let fileId: string
   if (local || draftPrefix) {
     const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
@@ -118,12 +135,16 @@ export async function addLessonFile(
 /** Fetch stored bytes without triggering a browser download. */
 export async function readLessonFile(id: string, local: boolean, request: ReturnType<typeof useWorkspace>['accountRequest']) {
   const blob = local ? await localFile(id) : await request<Blob>('files/' + id, 'GET', undefined, true)
-  if (!blob) throw Error('Ce fichier n’est plus disponible sur cet appareil.')
+  if (!blob) {
+    throw Error('Ce fichier n’est plus disponible sur cet appareil.')
+  }
   return blob
 }
 /** Download the referenced file using its display name. */
 export async function downloadLessonFile(a: LessonAttachment, local: boolean, request: ReturnType<typeof useWorkspace>['accountRequest'], draftPrefix?: string) {
-  if (!a.fileId) return
+  if (!a.fileId) {
+    return
+  }
   const staged = draftPrefix && await localFile(draftPrefix + a.fileId)
   saveBlob(staged || await readLessonFile(a.fileId, local, request), a.label)
 }
@@ -134,19 +155,33 @@ export async function readPronoteDocument(a: LessonAttachment, itemId: string | 
     'POST',
     { action: 'resource', itemId, name: a.providerName, libraryId: a.libraryId }
   )
-  if (webUrl(file.url)) return file.url
-  if (file.bytes) return pronoteDocument(file.bytes, file.name || a.label)
+  if (webUrl(file.url)) {
+    return file.url
+  }
+  if (file.bytes) {
+    return pronoteDocument(file.bytes, file.name || a.label)
+  }
   throw new Error('PRONOTE n’a pas transmis ce document.')
 }
 /** Identify previewable PRONOTE files from their bytes, even when the label has no extension. */
 function pronoteDocument(base64: string, name: string) {
   const binary = atob(base64)
   let type = 'application/octet-stream'
-  if (binary.startsWith('%PDF-')) type = 'application/pdf'
-  else if (binary.startsWith('\x89PNG\r\n\x1a\n')) type = 'image/png'
-  else if (binary.startsWith('\xff\xd8\xff')) type = 'image/jpeg'
-  else if (binary.startsWith('GIF87a') || binary.startsWith('GIF89a')) type = 'image/gif'
-  else if (binary.startsWith('RIFF') && binary.slice(8, 12) === 'WEBP') type = 'image/webp'
+  if (binary.startsWith('%PDF-')) {
+    type = 'application/pdf'
+  }
+  else if (binary.startsWith('\x89PNG\r\n\x1a\n')) {
+    type = 'image/png'
+  }
+  else if (binary.startsWith('\xff\xd8\xff')) {
+    type = 'image/jpeg'
+  }
+  else if (binary.startsWith('GIF87a') || binary.startsWith('GIF89a')) {
+    type = 'image/gif'
+  }
+  else if (binary.startsWith('RIFF') && binary.slice(8, 12) === 'WEBP') {
+    type = 'image/webp'
+  }
   return new File([Uint8Array.from(binary, c => c.charCodeAt(0))], name, { type })
 }
 /** Start a named browser download and release the temporary URL once it has been used. */

@@ -18,7 +18,9 @@ const choices = computed(() => [
   { label: 'Coller et remplacer', glyph: Replace, disabled: pasteDisabled.value, command: () => emit('paste', true) }
 ])
 const pasteHint = computed(() => {
-  if (props.source === undefined) return 'Copiez d’abord le contenu d’un événement'
+  if (props.source === undefined) {
+    return 'Copiez d’abord le contenu d’un événement'
+  }
   return props.source ? 'Ajouter le contenu de « ' + props.source + ' » à la suite' : 'Ajouter le contenu copié à la suite'
 })
 </script>

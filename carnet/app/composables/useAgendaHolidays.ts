@@ -13,14 +13,17 @@ export function useAgendaHolidays() {
   const initialized = ref(false)
   onMounted(() => {
     const saved = localStorage.getItem(preference)
-    if (saved && (saved === 'off' || Object.hasOwn(publicHolidayTerritories, saved)))
+    if (saved && (saved === 'off' || Object.hasOwn(publicHolidayTerritories, saved))) {
       selection.value = saved as Selection
+    }
     initialized.value = true
   })
   watch(selection, value => localStorage.setItem(preference, value))
   const automaticTerritory = computed(() => territoryForZone(school.zone.value))
   const territory = computed(() => {
-    if (!initialized.value) return 'off'
+    if (!initialized.value) {
+      return 'off'
+    }
     return selection.value === 'auto' ? automaticTerritory.value : selection.value
   })
   const { data, status } = useAsyncData(

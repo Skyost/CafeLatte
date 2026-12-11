@@ -4,7 +4,9 @@ import { readFile } from 'node:fs/promises'
 const originalFetch = globalThis.fetch
 globalThis.fetch = async (input, options) => {
   const url = new URL(input instanceof Request ? input.url : input)
-  if (url.hostname === '127.0.0.1') return originalFetch(input, options)
+  if (url.hostname === '127.0.0.1') {
+    return originalFetch(input, options)
+  }
   if (url.hostname === 'school.example.invalid') {
     const date = new Date()
     date.setUTCHours(9, 0, 0, 0)
@@ -25,11 +27,16 @@ globalThis.fetch = async (input, options) => {
   if (url.hostname === 'api.revenuecat.com') {
     const id = url.pathname.match(/^\/v2\/projects\/proj_fixture\/customers\/([a-f0-9-]{36})\/subscriptions$/)?.[1]
     if (!id || url.searchParams.get('environment') !== 'production' || options?.redirect !== 'manual'
-      || new Headers(options?.headers).get('Authorization') !== 'Bearer sk_fixture')
+      || new Headers(options?.headers).get('Authorization') !== 'Bearer sk_fixture') {
       throw new Error('Unexpected RevenueCat request')
+    }
     const state = (await readFile(process.env.MOCK_STATUS!, 'utf8')).trim()
-    if (state === 'offline') return new Response(null, { status: 503 })
-    if (state === 'redirect') return Response.redirect('https://example.invalid', 302)
+    if (state === 'offline') {
+      return new Response(null, { status: 503 })
+    }
+    if (state === 'redirect') {
+      return Response.redirect('https://example.invalid', 302)
+    }
     return Response.json({
       items: state === 'inactive'
         ? []

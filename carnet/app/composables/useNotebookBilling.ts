@@ -5,7 +5,9 @@ export function useNotebookBilling() {
   const { accountRequest, email } = useWorkspace()
   const purchasing = useState('notebook-purchase', () => false)
   async function purchase(cycle: BillingCycle) {
-    if (purchasing.value) return false
+    if (purchasing.value) {
+      return false
+    }
     purchasing.value = true
     try {
       const address = email.value
@@ -14,20 +16,26 @@ export function useNotebookBilling() {
       const sdk = Purchases.configure({ apiKey: webKey, appUserId })
       try {
         const pkg = (await sdk.getOfferings()).current?.[cycle]
-        if (!pkg) throw new Error(cycle === 'annual'
-          ? 'La formule annuelle est indisponible pour le moment.'
-          : 'La formule mensuelle est indisponible pour le moment.')
+        if (!pkg) {
+          throw new Error(cycle === 'annual'
+            ? 'La formule annuelle est indisponible pour le moment.'
+            : 'La formule mensuelle est indisponible pour le moment.')
+        }
         await sdk.purchase({ rcPackage: pkg, customerEmail: address || undefined, selectedLocale: 'fr' })
       }
       catch (error) {
-        if (error instanceof PurchasesError && error.errorCode === ErrorCode.UserCancelledError) return false
+        if (error instanceof PurchasesError && error.errorCode === ErrorCode.UserCancelledError) {
+          return false
+        }
         throw error
       }
       finally {
         sdk.close()
       }
       const result = await accountRequest<{ active: boolean }>('billing/refresh', 'POST')
-      if (!result.active) throw new Error('Paiement en cours de confirmation. Actualisez votre abonnement dans Mon compte.')
+      if (!result.active) {
+        throw new Error('Paiement en cours de confirmation. Actualisez votre abonnement dans Mon compte.')
+      }
       return true
     }
     finally {

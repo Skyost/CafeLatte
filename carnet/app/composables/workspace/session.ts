@@ -26,7 +26,9 @@ async function account(address: string, id?: string) {
   erasedNotice.value = ''
   if (id) {
     const previous = localStorage.getItem(accountIdKey(address))
-    if (previous && previous !== id) await clearNotebookCache(address)
+    if (previous && previous !== id) {
+      await clearNotebookCache(address)
+    }
     localStorage.setItem(accountIdKey(address), id)
   }
   localStorage.setItem(lastOwnerKey, address)
@@ -39,7 +41,9 @@ async function account(address: string, id?: string) {
     loadRemote(),
     api<{ connected: boolean, linkedSchool: boolean, lastRefresh: number }>('integrations/pronote')
   ])
-  if (revision !== ticket.generation) return
+  if (revision !== ticket.generation) {
+    return
+  }
   feedConnected.value = feed.connected
   schoolCalendar.value = feed.linkedSchool
   feedRead(feed.lastRefresh)
@@ -50,12 +54,18 @@ let backgroundSession: number | undefined
 /** Refresh the calendar feed and the lesson journal when they are due, while the page is visible. */
 async function backgroundSync() {
   const generation = ticket.generation
-  if (mode.value !== 'account' || document.hidden || backgroundSession === generation) return
+  if (mode.value !== 'account' || document.hidden || backgroundSession === generation) {
+    return
+  }
   backgroundSession = generation
   let syncIssue: unknown
   function report(errorCaught: unknown) {
-    if (generation !== ticket.generation) return
-    if (isJournalBusy(errorCaught) || (errorCaught instanceof ApiError && errorCaught.status === 402)) return
+    if (generation !== ticket.generation) {
+      return
+    }
+    if (isJournalBusy(errorCaught) || (errorCaught instanceof ApiError && errorCaught.status === 402)) {
+      return
+    }
     syncIssue = errorCaught
   }
   try {
@@ -64,12 +74,18 @@ async function backgroundSync() {
     }
     if (generation === ticket.generation && journalStale()) {
       await syncJournalNow().catch(report)
-      if (generation === ticket.generation) syncError.value = syncIssue
+      if (generation === ticket.generation) {
+        syncError.value = syncIssue
+      }
     }
-    else if (generation === ticket.generation && syncIssue) syncError.value = syncIssue
+    else if (generation === ticket.generation && syncIssue) {
+      syncError.value = syncIssue
+    }
   }
   finally {
-    if (backgroundSession === generation) backgroundSession = undefined
+    if (backgroundSession === generation) {
+      backgroundSession = undefined
+    }
   }
 }
 
@@ -81,14 +97,18 @@ export async function init() {
   }
   detectLocalNotebook()
   window.addEventListener('storage', (e) => {
-    if (e.storageArea === localStorage && (e.key === localCreatedKey || e.key === localKey || e.key === null))
+    if (e.storageArea === localStorage && (e.key === localCreatedKey || e.key === localKey || e.key === null)) {
       detectLocalNotebook()
+    }
     if ((mode.value === 'local' && e.key === localCreatedKey && e.newValue === null)
-      || (mode.value === 'account' && e.key === accountIdKey(email.value) && e.newValue === null)) clear()
-    if (mode.value === 'local' && e.key === localKey)
+      || (mode.value === 'account' && e.key === accountIdKey(email.value) && e.newValue === null)) {
+      clear()
+    }
+    if (mode.value === 'local' && e.key === localKey) {
       void action(async () => {
         records.value = localRows()
       }).catch(() => {})
+    }
   })
   document.addEventListener('visibilitychange', backgroundSync)
   window.addEventListener('online', backgroundSync)
@@ -109,7 +129,9 @@ export async function restoreSession() {
     await account(me.email, me.accountId)
   }
   catch (e) {
-    if (e instanceof ApiError && (e.status === 401 || e.code === 'account_deleted')) clear()
+    if (e instanceof ApiError && (e.status === 401 || e.code === 'account_deleted')) {
+      clear()
+    }
     else {
       mode.value = 'unavailable'
       error.value = e
@@ -143,7 +165,9 @@ export function logout() {
       await api('auth/logout', 'POST')
       await clearDraftFiles(prefix).catch(() => {})
       for (const key of Object.keys(localStorage)) {
-        if (key.startsWith(prefix)) localStorage.removeItem(key)
+        if (key.startsWith(prefix)) {
+          localStorage.removeItem(key)
+        }
       }
     }
     localStorage.removeItem(lastOwnerKey)
@@ -156,10 +180,14 @@ export function logout() {
 export function eraseNotebook(owner: string) {
   return action(async () => {
     const { local, check } = notebookSession()
-    if (owner !== (local ? 'local' : email.value)) throw Error('Le carnet ouvert a changé.')
+    if (owner !== (local ? 'local' : email.value)) {
+      throw Error('Le carnet ouvert a changé.')
+    }
     const erase = async () => {
       check()
-      if (!local) await api('auth/account', 'DELETE', { confirmEmail: owner })
+      if (!local) {
+        await api('auth/account', 'DELETE', { confirmEmail: owner })
+      }
       await clearNotebookCache(owner)
       erasedNotice.value = local ? 'Votre carnet local a été supprimé.' : 'Votre compte a été supprimé.'
       localStorage.removeItem(preferenceKey)
@@ -172,7 +200,9 @@ export function eraseNotebook(owner: string) {
 /** Reread the open notebook and, for an account, exchange with the lesson journal. */
 export function refresh() {
   return action(async () => {
-    if (mode.value === 'local') records.value = localRows()
+    if (mode.value === 'local') {
+      records.value = localRows()
+    }
     else if (mode.value === 'account') {
       await loadRemote()
       await syncJournalNow()

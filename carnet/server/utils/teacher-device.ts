@@ -63,9 +63,12 @@ const rateLimitMessage = 'PRONOTE limite temporairement les connexions. Réessay
  * 429 is rethrown unchanged. Other failures return to the caller for handling.
  */
 export function propagateRateLimit(error: unknown, sdk: Pawnote) {
-  if (isError(error) && error.statusCode === 429) throw error
-  if (error instanceof sdk.RateLimitedError || error instanceof sdk.SuspendedIPError)
+  if (isError(error) && error.statusCode === 429) {
+    throw error
+  }
+  if (error instanceof sdk.RateLimitedError || error instanceof sdk.SuspendedIPError) {
     problem(429, rateLimitMessage)
+  }
 }
 
 /**
@@ -76,7 +79,9 @@ export function propagateRateLimit(error: unknown, sdk: Pawnote) {
 export async function pronoteClient(portal: string) {
   const sdk = await import('../pronote/pawnote')
   const session = sdk.createSessionHandle(async (req) => {
-    if (req.url.origin !== new URL(portal).origin) throw Error('Adresse PRONOTE inattendue.')
+    if (req.url.origin !== new URL(portal).origin) {
+      throw Error('Adresse PRONOTE inattendue.')
+    }
     const res = await fetch(req.url.href, {
       method: req.method,
       headers: req.headers,
@@ -84,8 +89,12 @@ export async function pronoteClient(portal: string) {
       redirect: 'manual',
       signal: AbortSignal.timeout(12000)
     })
-    if (res.status === 429) problem(429, rateLimitMessage)
-    if (!res.ok) problem(502, 'Le portail PRONOTE est indisponible. Réessayez plus tard.')
+    if (res.status === 429) {
+      problem(429, rateLimitMessage)
+    }
+    if (!res.ok) {
+      problem(502, 'Le portail PRONOTE est indisponible. Réessayez plus tard.')
+    }
     return {
       status: res.status,
       headers: res.headers,
@@ -126,8 +135,12 @@ async function deviceLease<T>(db: Database, email: string, portal: string, work:
       DO UPDATE SET nonce=excluded.nonce,expires=excluded.expires WHERE expires<=? RETURNING nonce`,
       email, portal, nonce, now + 60_000, now
     )
-    if (lease.length) break
-    if (now >= deadline) problem(503, 'La connexion à PRONOTE est déjà en cours. Réessayez dans un instant.')
+    if (lease.length) {
+      break
+    }
+    if (now >= deadline) {
+      problem(503, 'La connexion à PRONOTE est déjà en cours. Réessayez dans un instant.')
+    }
     await new Promise(resolve => setTimeout(resolve, 250))
   }
   try {
@@ -143,14 +156,16 @@ async function resumeTeacherDevice(event: H3Event, db: Database, email: string, 
   return deviceLease(db, email, school.portal, async () => {
     // Another server may have rotated the token while this request waited.
     const [link] = await db.rows<{ device: string | null }>('SELECT device FROM teacher_links WHERE email=? AND portal=?', email, school.portal)
-    if (!link?.device) throw createError({
-      statusCode: 409,
-      data: {
-        code: 'teacher_login_required',
-        portal: school.portal,
-        message: 'PRONOTE demande de renouveler la liaison de cet établissement.'
-      }
-    })
+    if (!link?.device) {
+      throw createError({
+        statusCode: 409,
+        data: {
+          code: 'teacher_login_required',
+          portal: school.portal,
+          message: 'PRONOTE demande de renouveler la liaison de cet établissement.'
+        }
+      })
+    }
     const current = link.device
     const credentials: DeviceCredentials = JSON.parse(await unseal(event, 'prof-device', key, current))
     const { sdk, session } = await pronoteClient(school.portal)
@@ -160,7 +175,7 @@ async function resumeTeacherDevice(event: H3Event, db: Database, email: string, 
     }
     catch (error) {
       propagateRateLimit(error, sdk)
-      if (error instanceof sdk.BadCredentialsError || error instanceof sdk.SecurityError)
+      if (error instanceof sdk.BadCredentialsError || error instanceof sdk.SecurityError) {
         throw createError({
           statusCode: 409,
           data: {
@@ -169,14 +184,16 @@ async function resumeTeacherDevice(event: H3Event, db: Database, email: string, 
             message: 'PRONOTE demande de renouveler la liaison de cet établissement.'
           }
         })
+      }
       problem(502, 'La session de lecture PRONOTE est temporairement indisponible.')
     }
     if (
       refresh.kind !== 8
       || !refresh.token
       || !refresh.username || refresh.username !== credentials.refresh.username
-    )
+    ) {
       problem(409, 'PRONOTE n’a pas confirmé le compte associé.')
+    }
     const sealed = await seal(event, 'prof-device', key, JSON.stringify({ ...credentials, refresh }))
     // Under the lease, only a new link from the user can replace the token read above.
     const stored = await db.rows(
@@ -251,13 +268,15 @@ async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle
   const atTime = table.classes.filter((c): c is TimetableClassLesson => c.is === 'lesson' && c.startDate.getTime() === localDate.getTime())
   const courses = timetableCandidates(atTime, source.start!, source.sourceId, source.group, source.title)
   const course = courses[0]
-  if (courses.length !== 1 || !course) throw createError({
-    statusCode: 409,
-    data: {
-      code: 'journal_unreadable',
-      message: courses.length ? 'Plusieurs cours peuvent correspondre à cette séance dans PRONOTE.' : 'PRONOTE ne retrouve pas cette séance à l’horaire prévu.'
-    }
-  })
+  if (courses.length !== 1 || !course) {
+    throw createError({
+      statusCode: 409,
+      data: {
+        code: 'journal_unreadable',
+        message: courses.length ? 'Plusieurs cours peuvent correspondre à cette séance dans PRONOTE.' : 'PRONOTE ne retrouve pas cette séance à l’horaire prévu.'
+      }
+    })
+  }
   return { course, week, planningClass: table.planningClasses.get(course.id) }
 }
 
@@ -279,14 +298,20 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
   }) {
   const source = item.data.sourceSnapshot as ItemData | undefined
   if (!item.data.fromFeed || !source?.start || ['council', 'excluded'].includes(String(source.sourceCalendarKind)) || source.sourceStatus === 'cancelled' || source.sourceStatus === 'absent'
-    || item.data.sourceStatus === 'absent' || item.data.schoolId !== school.identity) return
+    || item.data.sourceStatus === 'absent' || item.data.schoolId !== school.identity) {
+    return
+  }
   return withTeacherSession(event, db, email, school, async (sdk, session) => {
     const preview = input.action === 'read' && input.preview === true
     const { course, week, planningClass } = await deviceCourse(event, sdk, session, source, preview)
-    if (course.is !== 'lesson' || course.canceled) return
+    if (course.is !== 'lesson' || course.canceled) {
+      return
+    }
     const exact = source.sourceId === JSON.stringify([course.id, source.start])
     const sameClass = sameTeachingClass(course, source.title, source.group || '')
-    if (!exact && !sameClass && input.action !== 'read') return
+    if (!exact && !sameClass && input.action !== 'read') {
+      return
+    }
     const read = () => sdk.teacherLessonJournal(session, course, week)
     const planned = preview && (exact || sameClass) ? await sdk.teacherPlanningJournal(session, planningClass, course, week) : undefined
     const plannedNative = planned && nativeJournal(planned.journal, course.id)
@@ -299,16 +324,21 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
     const raw = usePlanning ? planned!.journal : await read()
     const native = nativeJournal(raw, course.id)
     // A time match alone cannot establish a lock or identify another lesson's content.
-    if (!exact && !sameClass && !native.missing) return
+    if (!exact && !sameClass && !native.missing) {
+      return
+    }
     const page = exact || sameClass ? deviceJournalPage(raw, course.id, input.action === 'read') : undefined
     if (!page) {
       if (input.action !== 'read') {
-        if (native.missing) problem(409, 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Relisez-la avant de réessayer.')
+        if (native.missing) {
+          problem(409, 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Relisez-la avant de réessayer.')
+        }
         return
       }
       const access = accessAfterRead(item.data.journalAccess, native)
-      if (item.data.journalAccess !== access)
+      if (item.data.journalAccess !== access) {
         await storeItem(db, email, item.id, item.revision, false, { ...item.data, journalAccess: access })
+      }
       return {
         provider: 'device',
         journalAccess: access,
@@ -365,19 +395,29 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       }
       let latest = await journalItem(db, email, item.id)
       const data: ItemData = { ...latest.data, nativeJournalRead: true, journalAccess: metadata.access }
-      if (metadata.categories) applyLessonCategories(data, metadata.categories)
+      if (metadata.categories) {
+        applyLessonCategories(data, metadata.categories)
+      }
       // Keep the visibility date observed in PRONOTE, so the editor can show it next to the requested one.
       const observed = assignmentDate(page.publication)
-      if (observed) data.journalPublication = observed
-      else delete data.journalPublication
-      if (JSON.stringify(data) !== JSON.stringify(latest.data)) latest = await storeItem(db, email, item.id, latest.revision, false, data)
+      if (observed) {
+        data.journalPublication = observed
+      }
+      else {
+        delete data.journalPublication
+      }
+      if (JSON.stringify(data) !== JSON.stringify(latest.data)) {
+        latest = await storeItem(db, email, item.id, latest.revision, false, data)
+      }
       const summary = (field: JournalField) => nativeSummary(field, localParts(latest.data, field))
       // The text can already match a draft or a scheduled journal. An explicit write still has to make it visible,
       // or move it to the visibility date chosen in the notebook.
       const moved = publicationDate(page, today, publishOn) !== assignmentDate(page.publication)
       if (!usePlanning && (!alreadyVisible(page, today) || moved) && journalFields.every(field => ['equal', 'pulled'].includes(fields[field]!.state))) {
         const field = draftSection(page)
-        if (field) fields[field] = { state: 'write', value: summary(field), whole: publishesOtherDrafts(page, field, today, publishOn) }
+        if (field) {
+          fields[field] = { state: 'write', value: summary(field), whole: publishesOtherDrafts(page, field, today, publishOn) }
+        }
       }
       return {
         latest,
@@ -413,10 +453,13 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
         || blocks.some((block, i) => {
           const other = requested[i]!
           return block.key !== other.key || block.title !== other.title || block.name !== other.name
-        }))
+        })) {
         problem(409, 'Le contenu a changé. Relisez la séance avant de choisir son type.')
+      }
       const types = schoolCategories(await sdk.teacherJournalCategories(session))
-      if (!types.size) problem(409, 'PRONOTE n’a pas fourni de liste de types utilisable pour cet établissement.')
+      if (!types.size) {
+        problem(409, 'PRONOTE n’a pas fourni de liste de types utilisable pour cet établissement.')
+      }
       const options = [...types.keys()]
       const updated = { ...item.data, categoryOptions: options }
       if (input.action === 'categoryChoices') {
@@ -426,7 +469,9 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
         return { options, key: await snapshotKey(page, stored) }
       }
       const category = typeof input.value === 'string' && types.get(input.value)
-      if (!category || target.name === input.value) problem(409, 'Choisissez un autre type proposé par cet établissement.')
+      if (!category || target.name === input.value) {
+        problem(409, 'Choisissez un autre type proposé par cet établissement.')
+      }
       const readPage = () => read().then(data => deviceJournalPage(data, course.id))
       const confirmed = await changeDeviceCategory(page, index, category, readPage, edit => sdk.saveTeacherLessonJournal(session, course, week, edit))
       const savedBlocks = confirmed && nativeJournal({
@@ -434,23 +479,29 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
           V: [confirmed.journal]
         }
       }, course.id).categories
-      if (!savedBlocks?.some(b => b.key === target.key && b.name === input.value))
+      if (!savedBlocks?.some(b => b.key === target.key && b.name === input.value)) {
         problem(409, 'PRONOTE n’a pas confirmé le changement de type. Relisez la séance.')
+      }
       applyLessonCategories(updated, savedBlocks)
       await storeItem(db, email, item.id, item.revision, false, updated)
       return { confirmed: true }
     }
-    if (input.action === 'write' && input.key !== await snapshotKey(page, item))
+    if (input.action === 'write' && input.key !== await snapshotKey(page, item)) {
       problem(409, 'La séance a changé. Comparez-la de nouveau avant de l’envoyer.')
+    }
     const { latest, reply } = await compare(page)
-    if (input.action !== 'write') return reply
+    if (input.action !== 'write') {
+      return reply
+    }
     const field = input.field as JournalField
     if (reply.key !== input.key || !journalFields.includes(field) || reply.fields[field]?.state !== 'write'
-      || reply.fields[field]?.value !== input.value || input.expected !== reply.remote[field])
+      || reply.fields[field]?.value !== input.value || input.expected !== reply.remote[field]) {
       problem(409, 'Les versions ont changé. Comparez de nouveau la séance.')
+    }
     const desired = localParts(latest.data, field)
-    if (reply.fields[field]?.whole && input.publishWholeJournal !== true)
+    if (reply.fields[field]?.whole && input.publishWholeJournal !== true) {
       problem(409, 'Confirmez l’envoi des autres éléments du brouillon.')
+    }
     const result = await publishSection({
       page,
       field,
@@ -466,12 +517,18 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       save: (change, files) => sdk.saveTeacherLessonJournal(session, course, week, change, files),
       upload: async (id, name) => {
         const bytes = await loadLessonFile(event, db, email, id)
-        if (!bytes) problem(404, 'Un fichier de la séance est introuvable.')
+        if (!bytes) {
+          problem(404, 'Un fichier de la séance est introuvable.')
+        }
         return sdk.uploadTeacherFile(session, school.portal, name, bytes)
       }
     })
-    if (result.status === 'changed') problem(409, 'La séance a changé. Comparez-la de nouveau avant de l’envoyer.')
-    if (result.status !== 'confirmed') problem(409, 'PRONOTE n’a pas confirmé l’envoi. Relisez la séance avant tout nouvel envoi.')
+    if (result.status === 'changed') {
+      problem(409, 'La séance a changé. Comparez-la de nouveau avant de l’envoyer.')
+    }
+    if (result.status !== 'confirmed') {
+      problem(409, 'PRONOTE n’a pas confirmé l’envoi. Relisez la séance avant tout nouvel envoi.')
+    }
     const after = result.page
     // A confirmed upload has a provider identity. Adopt it only for the draft which was sent.
     await observeNativeParts(db, email, item.id, field, readSection(after), latest.revision)
@@ -486,7 +543,9 @@ export async function teacherDocumentLibrary(event: H3Event, db: Database, email
     async function read() {
       const raw = await sdk.teacherLessonJournal(session, course, week)
       const rows = libraryRows(raw), journal = deviceJournalPage(raw, course.id, true)
-      if (!rows || !journal) problem(409, 'PRONOTE ne propose pas de bibliothèque pour cette séance.')
+      if (!rows || !journal) {
+        problem(409, 'PRONOTE ne propose pas de bibliothèque pour cette séance.')
+      }
       return { rows, journal, writable: journal.journal.verrouille === false }
     }
     const first = await read()
@@ -494,7 +553,11 @@ export async function teacherDocumentLibrary(event: H3Event, db: Database, email
       ? await editLibraryResource(first, edit, read, (row, confirmed) => sdk.saveTeacherLibraryResource(session, course, week, row, confirmed), problem)
       : { page: first, confirmation: undefined }
     const resources = libraryResources(page.rows)
-    if (!page.writable) for (const resource of resources) resource.manageable = false
+    if (!page.writable) {
+      for (const resource of resources) {
+        resource.manageable = false
+      }
+    }
     const attachedIds = new Set([...page.journal.contents, ...page.journal.work].flatMap(block =>
       ((block.ListePieceJointe as { V?: { N?: unknown }[] } | undefined)?.V || []).map(file => file.N)
     ))
@@ -511,26 +574,35 @@ export async function teacherDeviceResource(event: H3Event, db: Database, email:
   })
   const matches = libraryId ? files : files.filter(file => file.name === name)
   const file = matches[0]
-  if (!file) problem(404, 'Ce document ne figure plus dans la séance PRONOTE.')
-  if (matches.some(other => other.id !== file.id || other.url !== file.url))
+  if (!file) {
+    problem(404, 'Ce document ne figure plus dans la séance PRONOTE.')
+  }
+  if (matches.some(other => other.id !== file.id || other.url !== file.url)) {
     problem(409, 'Plusieurs documents portent ce nom dans la séance PRONOTE.')
-  if (file.kind === sdk.AttachmentKind.Link && webUrl(file.url)) return { url: file.url }
+  }
+  if (file.kind === sdk.AttachmentKind.Link && webUrl(file.url)) {
+    return { url: file.url }
+  }
   const url = new URL(file.url, school.portal)
   if (file.kind !== sdk.AttachmentKind.File || url.origin !== new URL(school.portal).origin
-    || !url.pathname.startsWith(new URL('FichiersExternes/', school.portal).pathname))
+    || !url.pathname.startsWith(new URL('FichiersExternes/', school.portal).pathname)) {
     problem(422, 'L’adresse de ce document PRONOTE est indisponible.')
+  }
   const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) })
   const loginPage = response.headers.get('content-type')?.includes('text/html')
     && !response.headers.get('content-disposition')?.toLowerCase().startsWith('attachment')
-  if (!response.ok || !response.body || loginPage)
+  if (!response.ok || !response.body || loginPage) {
     problem(502, 'PRONOTE n’a pas transmis le fichier.')
+  }
   const reader = response.body.getReader()
   const chunks: Buffer[] = []
   let size = 0
   try {
     for (;;) {
       const { done, value } = await reader.read()
-      if (done) break
+      if (done) {
+        break
+      }
       size += value.length
       if (size > 8 * 1024 * 1024) {
         await reader.cancel()
@@ -540,6 +612,8 @@ export async function teacherDeviceResource(event: H3Event, db: Database, email:
     }
   }
   finally { reader.releaseLock() }
-  if (!size) problem(502, 'PRONOTE a renvoyé un fichier vide.')
+  if (!size) {
+    problem(502, 'PRONOTE a renvoyé un fichier vide.')
+  }
   return { bytes: Buffer.concat(chunks).toString('base64'), name: file.name }
 }

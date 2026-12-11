@@ -4,6 +4,7 @@ export default withNuxt({
   ignores: ['mobile/**', '**/.data/**', '**/.cloudflare/**', '**/.nuxt/**', '**/.output/**', '**/dist/**']
 }, {
   rules: {
+    'curly': ['error', 'all'],
     '@typescript-eslint/no-explicit-any': 'off',
     'vue/multi-word-component-names': 'off',
     'import/first': 'off',

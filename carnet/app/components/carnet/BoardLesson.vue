@@ -8,7 +8,9 @@ const props = defineProps<{ lesson?: { item: PlannerItem, current: boolean }, pr
 const emit = defineEmits<{ open: [PlannerItem] }>()
 const data = computed(() => props.lesson?.item.data)
 const when = computed(() => {
-  if (!data.value?.start) return ''
+  if (!data.value?.start) {
+    return ''
+  }
   const time = hour(data.value.start) + (data.value.end ? ' – ' + hour(data.value.end) : '')
   return [props.lesson!.current ? 'En cours' : 'Ensuite', time, data.value.group].filter(Boolean).join(' · ')
 })

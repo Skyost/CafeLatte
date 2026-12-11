@@ -70,7 +70,9 @@ test('une session expirée côté fournisseur est remplacée une fois, une erreu
   const { cache, opened, open } = setup()
   await cache.use('prof', 'v1', open('a'), async s => s)
   const expired = await cache.use('prof', 'v1', open('b'), async (s) => {
-    if (s === 'a') throw new Error('SessionExpired')
+    if (s === 'a') {
+      throw new Error('SessionExpired')
+    }
     return s
   })
   assert.equal(expired, 'b')
@@ -92,7 +94,9 @@ test('une session sans version n’est pas conservée et le cache reste borné',
   await cache.use('prof', null, open('a', undefined), async s => s)
   await cache.use('prof', null, open('b', undefined), async s => s)
   assert.deepEqual(opened, ['a', 'b'])
-  for (const key of ['1', '2', '3']) await cache.use(key, 'v1', open(key), async s => s)
+  for (const key of ['1', '2', '3']) {
+    await cache.use(key, 'v1', open(key), async s => s)
+  }
   assert.equal(cache.size, 2)
 })
 

@@ -24,7 +24,9 @@ async function read(source: CanvasImageSource, width: number, height: number) {
   canvas.width = Math.round(width * scale)
   canvas.height = Math.round(height * scale)
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
-  if (!ctx || !canvas.width || !canvas.height) return
+  if (!ctx || !canvas.width || !canvas.height) {
+    return
+  }
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
   const { default: decode } = await import('jsqr')
@@ -36,16 +38,22 @@ async function file(event: Event) {
   const input = event.target as HTMLInputElement,
     image = input.files?.[0]
   input.value = ''
-  if (!image) return
+  if (!image) {
+    return
+  }
   message.value = ''
   const uri = URL.createObjectURL(image)
   try {
-    if (image.size > 12 * 1024 * 1024) throw Error('Choisissez une image de moins de 12 Mo.')
+    if (image.size > 12 * 1024 * 1024) {
+      throw Error('Choisissez une image de moins de 12 Mo.')
+    }
     const img = new Image()
     img.src = uri
     await img.decode()
     const data = await read(img, img.naturalWidth, img.naturalHeight)
-    if (!data) throw Error('Aucun QR lisible dans cette image. Choisissez une capture nette du code entier.')
+    if (!data) {
+      throw Error('Aucun QR lisible dans cette image. Choisissez une capture nette du code entier.')
+    }
     emit('read', data)
   }
   catch (e) {
@@ -78,12 +86,16 @@ async function scan() {
     video.value!.srcObject = media
     await video.value!.play()
     async function next() {
-      if (ticket !== run || !video.value) return
+      if (ticket !== run || !video.value) {
+        return
+      }
       try {
         const v = video.value
         if (v.readyState >= 2) {
           const data = await read(v, v.videoWidth, v.videoHeight)
-          if (ticket !== run) return
+          if (ticket !== run) {
+            return
+          }
           if (data) {
             stop()
             emit('read', data)

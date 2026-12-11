@@ -17,7 +17,9 @@ export function billingReady(config: ReturnType<typeof instanceConfig>['billing'
 /** Display the instance's advertised price. The store confirms the localized price before charging. */
 export function publicOffer(event: H3Event): PublicOffer {
   const config = instanceConfig(event).billing
-  if (!paidInstance(event)) return { mode: 'free', available: true, amount: null, period: null }
+  if (!paidInstance(event)) {
+    return { mode: 'free', available: true, amount: null, period: null }
+  }
   return {
     mode: 'revenuecat',
     available: billingReady(config),
@@ -57,19 +59,30 @@ async function providerStatus(config: ReturnType<typeof instanceConfig>['billing
       redirect: 'manual',
       signal: AbortSignal.timeout(8000)
     }).catch(() => problem(503, 'Le service d’abonnement est momentanément injoignable.'))
-    if (response.status === 404) break // A new account has no store customer until the SDK opens.
-    if (!response.ok) problem(503, 'La vérification de l’abonnement est temporairement indisponible.')
+    if (response.status === 404) {
+      break // A new account has no store customer until the SDK opens.
+    }
+    if (!response.ok) {
+      problem(503, 'La vérification de l’abonnement est temporairement indisponible.')
+    }
     const page = await response.json() as { items: StoreSubscription[], next_page: string | null }
     for (const sub of page.items) {
       if (sub.environment !== config.environment || !sub.gives_access
-        || !sub.entitlements.items.some(e => e.lookup_key === config.entitlement)) continue
+        || !sub.entitlements.items.some(e => e.lookup_key === config.entitlement)) {
+        continue
+      }
       active = true
-      if (sub.management_url && URL.canParse(sub.management_url) && new URL(sub.management_url).protocol === 'https:')
+      if (sub.management_url && URL.canParse(sub.management_url) && new URL(sub.management_url).protocol === 'https:') {
         return { active, url: sub.management_url }
+      }
     }
-    if (!page.next_page) break
+    if (!page.next_page) {
+      break
+    }
     const cursor = new URL(page.next_page, url).searchParams.get('starting_after')
-    if (!cursor || seen.has(cursor)) problem(502, 'La réponse du service d’abonnement est incomplète.')
+    if (!cursor || seen.has(cursor)) {
+      problem(502, 'La réponse du service d’abonnement est incomplète.')
+    }
     seen.add(cursor)
     url.searchParams.set('starting_after', cursor)
   }
@@ -79,9 +92,12 @@ async function providerStatus(config: ReturnType<typeof instanceConfig>['billing
 /** Resolve access for a verified account, creating a store identity only when billing applies. */
 async function accountStatus(event: H3Event, email: string, force: boolean) {
   const config = instanceConfig(event).billing
-  if (config.mode === 'revenuecat' && config.exemptEmails.includes(email))
+  if (config.mode === 'revenuecat' && config.exemptEmails.includes(email)) {
     return { exempt: true as const, active: true, url: null }
-  if (config.mode !== 'revenuecat' || !billingReady(config)) problem(503, 'La facturation reste à configurer sur ce serveur.')
+  }
+  if (config.mode !== 'revenuecat' || !billingReady(config)) {
+    problem(503, 'La facturation reste à configurer sur ce serveur.')
+  }
   const db = await database(event)
   const query = 'SELECT * FROM revenuecat_accounts WHERE email=?'
   let [row] = await db.rows<BillingRow>(query, email)
@@ -90,11 +106,14 @@ async function accountStatus(event: H3Event, email: string, force: boolean) {
       email, crypto.randomUUID())
     row = (await db.rows<BillingRow>(query, email))[0]
   }
-  if (!row) throw new Error('Missing billing account')
+  if (!row) {
+    throw new Error('Missing billing account')
+  }
   const now = Date.now()
   const scope = JSON.stringify([config.projectId, config.entitlement, config.environment])
-  if (!force && row.cache_scope === scope && now - row.checked < 300_000)
+  if (!force && row.cache_scope === scope && now - row.checked < 300_000) {
     return { appUserId: row.account_key, active: row.valid_until > now, url: null }
+  }
   const result = await providerStatus(config, row.account_key)
   await db.run('UPDATE revenuecat_accounts SET checked=?,valid_until=?,cache_scope=? WHERE email=? AND checked<=?',
     now, result.active ? now + 300_000 : 0, scope, email, now)
@@ -106,24 +125,33 @@ async function accountStatus(event: H3Event, email: string, force: boolean) {
  * with billing disabled. Set force after purchase to bypass the cached provider result.
  */
 export async function subscription(event: H3Event, email: string, force = false) {
-  if (!paidInstance(event)) return { enabled: false, active: true }
+  if (!paidInstance(event)) {
+    return { enabled: false, active: true }
+  }
   const { appUserId, active, exempt } = await accountStatus(event, email, force)
-  if (exempt) return { enabled: false, active: true, exempt: true }
+  if (exempt) {
+    return { enabled: false, active: true, exempt: true }
+  }
   return { enabled: true, active, appUserId }
 }
 
 /** Reject paid-instance writes while preserving the client's offline edits. */
 export async function requireSubscription(event: H3Event, email: string) {
-  if (paidInstance(event) && !(await subscription(event, email)).active)
+  if (paidInstance(event) && !(await subscription(event, email)).active) {
     problem(402, 'La synchronisation nécessite un abonnement actif.')
+  }
 }
 
 /** Authorize a purchase for the authenticated account after checking for an existing subscription. */
 export async function checkoutAccount(event: H3Event, email: string) {
   await limit(event, 'billing:' + email, 20, 600000)
   const { appUserId, active, exempt } = await accountStatus(event, email, true)
-  if (exempt) problem(409, 'Accès offert par ce serveur.')
-  if (active) problem(409, 'Votre abonnement est déjà actif.')
+  if (exempt) {
+    problem(409, 'Accès offert par ce serveur.')
+  }
+  if (active) {
+    problem(409, 'Votre abonnement est déjà actif.')
+  }
   return { appUserId, webKey: instanceConfig(event).billing.webKey }
 }
 
@@ -131,7 +159,11 @@ export async function checkoutAccount(event: H3Event, email: string) {
 export async function subscriptionPortal(event: H3Event, email: string) {
   await limit(event, 'billing-portal:' + email, 20, 600000)
   const { url, exempt } = await accountStatus(event, email, true)
-  if (exempt) problem(409, 'Accès offert par ce serveur.')
-  if (!url) problem(404, 'Gérez votre abonnement depuis le service utilisé pour l’achat.')
+  if (exempt) {
+    problem(409, 'Accès offert par ce serveur.')
+  }
+  if (!url) {
+    problem(404, 'Gérez votre abonnement depuis le service utilisé pour l’achat.')
+  }
   return { url }
 }

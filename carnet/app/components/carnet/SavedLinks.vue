@@ -32,7 +32,9 @@ defineExpose({ add: () => edit() })
 async function submit() {
   pending.value = true
   try {
-    if (!webUrl(url.value.trim())) throw Error('Indiquez une adresse HTTP ou HTTPS sans identifiants.')
+    if (!webUrl(url.value.trim())) {
+      throw Error('Indiquez une adresse HTTP ou HTTPS sans identifiants.')
+    }
     await save(
       {
         kind: 'link',
@@ -73,14 +75,17 @@ onMounted(async () => {
   const key = 'cafe-latte:portal:' + (mode.value === 'account' ? email.value : 'local')
   try {
     const old = localStorage.getItem(key)
-    if (!webUrl(old)) return
+    if (!webUrl(old)) {
+      return
+    }
     const href = new URL(old).href
-    if (!list.value.some(i => i.data.url === href))
+    if (!list.value.some(i => i.data.url === href)) {
       await save(
         { kind: 'link', title: 'Portail de mon établissement', url: href },
         await sourceUuid('shortcut:' + href),
         0
       )
+    }
     localStorage.removeItem(key)
   }
   catch (e) {

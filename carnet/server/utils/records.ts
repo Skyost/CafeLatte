@@ -82,12 +82,17 @@ export async function storeItem(
           id,
           base
         )
-  if (changed[0]) return unpack(changed[0])
+  if (changed[0]) {
+    return unpack(changed[0])
+  }
   const [current] = await db.rows<Row>('SELECT ' + columns + ' FROM items WHERE email=? AND id=?', email, id)
-  if (current && current.revision === base + 1 && current.data === json && current.deleted === flag)
+  if (current && current.revision === base + 1 && current.data === json && current.deleted === flag) {
     return unpack(current)
+  }
   if (current?.deleted && JSON.parse(current.data).annualReset === true) {
-    if (deleted) return unpack(current)
+    if (deleted) {
+      return unpack(current)
+    }
     problem(409, 'Cette fiche a été effacée lors du changement d’année scolaire.')
   }
   problem(409, 'Cette fiche a changé sur un autre appareil. Actualisez avant de reprendre la modification.')

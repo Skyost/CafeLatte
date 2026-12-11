@@ -19,7 +19,9 @@ const scroller = useTemplateRef('scroller')
 function showSelectedDay() {
   const container = scroller.value
   const column = container?.querySelector<HTMLElement>('[data-selected]')
-  if (!container || !column || container.scrollWidth === container.clientWidth) return
+  if (!container || !column || container.scrollWidth === container.clientWidth) {
+    return
+  }
   const offset = column.getBoundingClientRect().left - container.getBoundingClientRect().left
   container.scrollLeft += offset - (container.clientWidth - column.offsetWidth) / 2
 }
@@ -48,12 +50,16 @@ function layout(day: Date) {
   let cluster: typeof slots = [],
     ends: number[] = []
   function finish() {
-    for (const slot of cluster) slot.count = ends.length
+    for (const slot of cluster) {
+      slot.count = ends.length
+    }
     cluster = []
     ends = []
   }
   for (const slot of slots) {
-    if (ends.every(end => end <= slot.start)) finish()
+    if (ends.every(end => end <= slot.start)) {
+      finish()
+    }
     const free = ends.findIndex(end => end <= slot.start)
     slot.lane = free < 0 ? ends.length : free
     ends[slot.lane] = slot.end

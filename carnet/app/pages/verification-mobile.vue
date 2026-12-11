@@ -4,7 +4,9 @@ const { data: instance, error, refresh } = usePublicInstance()
 /** Only the challenge proof crosses the WebView bridge. The app keeps the email and login code. */
 function complete(token: string) {
   const bridge = (window as Window & { CafeLatteChallenge?: { postMessage: (value: string) => void } }).CafeLatteChallenge
-  if (token) bridge?.postMessage(token)
+  if (token) {
+    bridge?.postMessage(token)
+  }
 }
 </script>
 

@@ -18,13 +18,17 @@ export function useUpcomingJournal(selected: () => PlannerItem | undefined) {
   const retry = ref(0)
   watch([id, email, retry], ([itemId], _, onCleanup) => {
     issue.value = ''
-    if (!itemId) return
+    if (!itemId) {
+      return
+    }
     let active = true
     onCleanup(() => {
       active = false
     })
     void previewLesson(itemId).catch((error) => {
-      if (active) issue.value = errorText(error)
+      if (active) {
+        issue.value = errorText(error)
+      }
     })
   }, { immediate: true })
   function refresh() {

@@ -8,14 +8,18 @@ import { resetSchoolYear, schoolYearSchedule } from '../server/utils/school-year
 
 function notebook() {
   const sql = new DatabaseSync(':memory:')
-  for (const migration of revisions) sql.exec(migration.sql)
+  for (const migration of revisions) {
+    sql.exec(migration.sql)
+  }
   const db: Database = {
     async rows<T>(query: string, ...args: Val[]) { return sql.prepare(query).all(...args) as T[] },
     async run(query, ...args) { sql.prepare(query).run(...args) },
     async batch(statements) {
       sql.exec('BEGIN')
       try {
-        for (const statement of statements) sql.prepare(statement.sql).run(...statement.args)
+        for (const statement of statements) {
+          sql.prepare(statement.sql).run(...statement.args)
+        }
         sql.exec('COMMIT')
       }
       catch (issue) {
@@ -82,16 +86,21 @@ test('Reset propagates deletions, preserves the library and rentrée, and retrie
     const email = 'a@example.invalid'
     const old = '2027-08-29T23:59:59+02:00', next = '2027-08-30T00:00:00+02:00'
     const add = (id: string, data: object, owner = email) => sql.prepare('INSERT INTO items(email,id,revision,data) VALUES(?,?,1,?)').run(owner, id, JSON.stringify({ title: id, ...data }))
-    for (const kind of ['lesson', 'meeting', 'task', 'council']) add(kind, { kind, start: old, attachments: [{ fileId: 'old' }] })
+    for (const kind of ['lesson', 'meeting', 'task', 'council']) {
+      add(kind, { kind, start: old, attachments: [{ fileId: 'old' }] })
+    }
     add('new-term', { kind: 'lesson', start: next, courseId: 'course' })
     add('august-31', { kind: 'task', start: '2027-08-31T10:00:00+02:00' })
     add('crossing', { kind: 'meeting', start: old, end: next })
     add('undated', { kind: 'task' })
-    for (const kind of ['board', 'note', 'link', 'courseLevel', 'courseChapter', 'courseClass']) add(kind, { kind })
+    for (const kind of ['board', 'note', 'link', 'courseLevel', 'courseChapter', 'courseClass']) {
+      add(kind, { kind })
+    }
     add('course', { kind: 'course', assignments: [{ attachments: [{ fileId: 'keep' }] }] })
     add('same-id', { kind: 'note', attachments: [{ fileId: 'old' }] }, 'b@example.invalid')
-    for (const [owner, id, key] of [[email, 'old', 'old-a'], [email, 'keep', 'keep'], ['b@example.invalid', 'old', 'keep-b']] as const)
+    for (const [owner, id, key] of [[email, 'old', 'old-a'], [email, 'keep', 'keep'], ['b@example.invalid', 'old', 'keep-b']] as const) {
       sql.prepare('INSERT INTO lesson_files VALUES(?,?,?,2,0)').run(owner, id, key)
+    }
     sql.prepare('INSERT INTO journal_pairs VALUES(?,?,?)').run(email, 'date', 'lesson')
     const cursor = sql.prepare('SELECT max(sequence) AS value FROM item_changes').get()!.value
     await resetSchoolYear(db, noticeStart, enabled)

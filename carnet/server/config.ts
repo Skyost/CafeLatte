@@ -10,14 +10,18 @@ let warnedAboutSentryDsn = false
 
 /** Resolve exact addresses from a TypeScript list or a comma-separated environment setting. */
 function readEmailList(name: string, value: unknown): string[] {
-  if (value === undefined || (typeof value === 'string' && !value.trim())) return []
+  if (value === undefined || (typeof value === 'string' && !value.trim())) {
+    return []
+  }
   const entries: unknown = typeof value === 'string' ? value.split(',') : value
-  if (!Array.isArray(entries))
+  if (!Array.isArray(entries)) {
     throw new Error(`Format invalide pour ${name}. Séparez les adresses par des virgules.`)
+  }
   return [...new Set(entries.map((entry) => {
     const email = accountEmail(entry)
-    if (!email || email.includes('*'))
+    if (!email || email.includes('*')) {
       throw new Error(`Adresse invalide dans ${name}. Indiquez des adresses e-mail complètes.`)
+    }
     return email
   }))]
 }
@@ -30,7 +34,9 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[], exemptEmai
   }
 
   const annualReset = read('ANNUAL_RESET').trim().toLowerCase()
-  if (annualReset && !['true', 'false'].includes(annualReset)) throw new Error('CAFELATTE_ANNUAL_RESET doit valoir true ou false.')
+  if (annualReset && !['true', 'false'].includes(annualReset)) {
+    throw new Error('CAFELATTE_ANNUAL_RESET doit valoir true ou false.')
+  }
 
   return {
     /** External HTTP(S) URL used for sign-in cookies, billing returns and link previews. */
@@ -230,20 +236,32 @@ export function defineCafeLatteConfig({ access, billing, ...overrides }: Overrid
         }
       }
     }
-    if (typeof config.annualReset !== 'boolean') throw new Error('CAFELATTE_ANNUAL_RESET doit valoir true ou false.')
-    if (!mailDrivers.includes(config.email.driver)) throw new Error('Valeur invalide pour CAFELATTE_MAIL_DRIVER.')
-    if (!billingModes.includes(config.billing.mode)) throw new Error('Valeur invalide pour CAFELATTE_BILLING_MODE.')
-    for (const [name, value] of Object.entries(config.durations)) {
-      if (name === 'rememberedWebSessionDays' && value === 0) continue
-      if (!Number.isSafeInteger(value) || value < 1 || !Number.isSafeInteger(Date.now() + value * 86_400_000))
-        throw new Error(`Durée invalide dans cafe-latte.config.ts : ${name}. Indiquez un entier positif.`)
+    if (typeof config.annualReset !== 'boolean') {
+      throw new Error('CAFELATTE_ANNUAL_RESET doit valoir true ou false.')
     }
-    if (!Number.isSafeInteger(config.trustedProxies) || config.trustedProxies < 0 || config.trustedProxies > 10)
+    if (!mailDrivers.includes(config.email.driver)) {
+      throw new Error('Valeur invalide pour CAFELATTE_MAIL_DRIVER.')
+    }
+    if (!billingModes.includes(config.billing.mode)) {
+      throw new Error('Valeur invalide pour CAFELATTE_BILLING_MODE.')
+    }
+    for (const [name, value] of Object.entries(config.durations)) {
+      if (name === 'rememberedWebSessionDays' && value === 0) {
+        continue
+      }
+      if (!Number.isSafeInteger(value) || value < 1 || !Number.isSafeInteger(Date.now() + value * 86_400_000)) {
+        throw new Error(`Durée invalide dans cafe-latte.config.ts : ${name}. Indiquez un entier positif.`)
+      }
+    }
+    if (!Number.isSafeInteger(config.trustedProxies) || config.trustedProxies < 0 || config.trustedProxies > 10) {
       throw new Error('Le réglage trustedProxies doit être un entier entre 0 et 10.')
-    if (config.cleanupCron.trim().split(/\s+/).length !== 5)
+    }
+    if (config.cleanupCron.trim().split(/\s+/).length !== 5) {
       throw new Error('Le réglage cleanupCron doit être une expression cron à cinq champs.')
-    if (config.calendar.refreshCron && config.calendar.refreshCron.trim().split(/\s+/).length !== 5)
+    }
+    if (config.calendar.refreshCron && config.calendar.refreshCron.trim().split(/\s+/).length !== 5) {
       throw new Error('Le réglage calendar.refreshCron doit être une expression cron à cinq champs.')
+    }
     return config
   }
 }

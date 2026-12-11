@@ -10,7 +10,9 @@ let generation = 0
 
 function clear() {
   generation++
-  if (widget !== undefined) window.turnstile?.remove(widget)
+  if (widget !== undefined) {
+    window.turnstile?.remove(widget)
+  }
   widget = undefined
 }
 
@@ -22,30 +24,40 @@ async function start() {
   emit('token', '')
   try {
     const api = await loadTurnstile()
-    if (current !== generation || !target.value) return
+    if (current !== generation || !target.value) {
+      return
+    }
     widget = api.render(target.value, {
       'sitekey': props.siteKey,
       'action': 'login_code',
       'appearance': 'interaction-only',
       'callback': (token) => {
-        if (current !== generation) return
+        if (current !== generation) {
+          return
+        }
         state.value = 'ready'
         emit('token', token)
       },
       'expired-callback': () => {
-        if (current !== generation) return
+        if (current !== generation) {
+          return
+        }
         state.value = 'waiting'
         emit('token', '')
       },
       'error-callback': () => {
-        if (current !== generation) return
+        if (current !== generation) {
+          return
+        }
         state.value = 'error'
         emit('token', '')
       }
     })
   }
   catch {
-    if (current === generation) state.value = 'error'
+    if (current === generation) {
+      state.value = 'error'
+    }
   }
 }
 onMounted(start)

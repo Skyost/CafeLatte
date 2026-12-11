@@ -12,7 +12,9 @@ watch([mode, email], () => {
   pending.value = undefined
 })
 async function run(label: string, work: () => Promise<void>) {
-  if (progress.value) return
+  if (progress.value) {
+    return
+  }
   progress.value = label
   notice.value = ''
   failed.value = false
@@ -37,17 +39,23 @@ function selectFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file) return
+  if (!file) {
+    return
+  }
   pending.value = undefined
   const owner = email.value, source = mode.value
   return run('Vérification du fichier…', async () => {
     const archive = await readArchive(file)
-    if (owner === email.value && source === mode.value) pending.value = archive
+    if (owner === email.value && source === mode.value) {
+      pending.value = archive
+    }
   })
 }
 function restore() {
   const archive = pending.value
-  if (!archive) return
+  if (!archive) {
+    return
+  }
   return run('Restauration en cours…', async () => {
     const { restored, erased } = await restoreNotebook(archive)
     pending.value = undefined

@@ -6,7 +6,9 @@ const carnetOrigin = httpOrigin(process.env.CAFELATTE_CARNET_ORIGIN
 // On a shared domain the reverse proxy serves these paths directly from the notebook.
 const legalRedirects = new Map<string, string>()
 if (carnetOrigin && carnetOrigin !== origin) {
-  for (const path of ['/conditions', '/confidentialite']) legalRedirects.set(path, carnetOrigin + path)
+  for (const path of ['/conditions', '/confidentialite']) {
+    legalRedirects.set(path, carnetOrigin + path)
+  }
 }
 
 /**
@@ -34,7 +36,9 @@ export default defineNuxtConfig({
       // Static hosts cannot send a Location header. Preserve bookmarks including their section.
       'prerender:generate'(page) {
         const target = legalRedirects.get(page.route)
-        if (!target) return
+        if (!target) {
+          return
+        }
         page.contents = `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>Redirection vers le carnet · Café Latte</title>
 <link rel="canonical" href="${target}">

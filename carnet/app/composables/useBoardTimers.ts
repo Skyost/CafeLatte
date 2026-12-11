@@ -19,12 +19,16 @@ export function useBoardTimers(showsSeconds: () => boolean) {
 
   function elapsedMs(widget: BoardWidget, time: number) {
     const state = watches.get(widget.id)
-    if (!state) return 0
+    if (!state) {
+      return 0
+    }
     return 'since' in state ? time - state.since : state.elapsedMs
   }
   function remainingMs(widget: BoardWidget, time: number) {
     const state = timers.get(widget.id)
-    if (!state) return timerSeconds(widget) * 1000
+    if (!state) {
+      return timerSeconds(widget) * 1000
+    }
     return 'until' in state ? Math.max(0, state.until - time) : state.pausedMs
   }
 
@@ -32,16 +36,21 @@ export function useBoardTimers(showsSeconds: () => boolean) {
   function update(time = Date.now()) {
     clearTimeout(tick)
     now.value = new Date(time)
-    if (document.hidden) return
+    if (document.hidden) {
+      return
+    }
     const live = [...timers.values()].some(state => 'until' in state && state.until > time)
       || [...watches.values()].some(state => 'since' in state)
     let delay = live || showsSeconds() ? 1000 - time % 1000 : 60_000 - time % 60_000
     for (const state of timers.values()) {
-      if ('until' in state && state.until > time)
+      if ('until' in state && state.until > time) {
         delay = Math.min(delay, (state.until - time) % 1000 || 1000)
+      }
     }
     for (const state of watches.values()) {
-      if ('since' in state) delay = Math.min(delay, 1000 - (time - state.since) % 1000)
+      if ('since' in state) {
+        delay = Math.min(delay, 1000 - (time - state.since) % 1000)
+      }
     }
     tick = setTimeout(update, delay)
   }
@@ -70,7 +79,9 @@ export function useBoardTimers(showsSeconds: () => boolean) {
     const time = now.value.getTime()
     const n = widget.type === 'stopwatch' ? Math.floor(elapsedMs(widget, time) / 1000) : Math.ceil(remainingMs(widget, time) / 1000)
     const seconds = String(n % 60).padStart(2, '0')
-    if (n < 3600) return Math.floor(n / 60) + ':' + seconds
+    if (n < 3600) {
+      return Math.floor(n / 60) + ':' + seconds
+    }
     return Math.floor(n / 3600) + ':' + String(Math.floor(n / 60) % 60).padStart(2, '0') + ':' + seconds
   }
   /** Start or pause a timer or stopwatch. */
@@ -85,7 +96,9 @@ export function useBoardTimers(showsSeconds: () => boolean) {
       return
     }
     const ms = remainingMs(widget, time)
-    if (ms <= 0) return
+    if (ms <= 0) {
+      return
+    }
     const state = timers.get(widget.id)
     timers.set(widget.id, state && 'until' in state ? { pausedMs: ms } : { until: time + ms })
     update(time)

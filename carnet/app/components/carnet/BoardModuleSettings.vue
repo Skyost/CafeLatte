@@ -41,13 +41,19 @@ function setRoster(text: string) {
 }
 function chooseLink(id: string) {
   const link = props.links.find(l => l.id === id)
-  if (link) Object.assign(widget.value, { url: link.data.url, text: link.data.title })
+  if (link) {
+    Object.assign(widget.value, { url: link.data.url, text: link.data.title })
+  }
   emit('edit')
 }
 function setUrl(value: string) {
   const url = value.trim()
-  if (url) widget.value.url = url
-  else delete widget.value.url
+  if (url) {
+    widget.value.url = url
+  }
+  else {
+    delete widget.value.url
+  }
   emit('edit')
 }
 function setDuration(unit: 'minutes' | 'seconds', value: string) {

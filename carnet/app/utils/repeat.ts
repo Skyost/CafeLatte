@@ -25,13 +25,19 @@ export function repeatedEntries(
   const first = new Date(base.start)
   const duration = Date.parse(base.end) - first.getTime()
   const last = new Date(until + 'T23:59:59')
-  if (!(weeks > 0) || Number.isNaN(first.getTime()) || Number.isNaN(last.getTime()) || !(duration > 0)) return []
+  if (!(weeks > 0) || Number.isNaN(first.getTime()) || Number.isNaN(last.getTime()) || !(duration > 0)) {
+    return []
+  }
   const entries: ItemData[] = []
   for (let step = 1; entries.length < repeatLimit; step++) {
     const start = new Date(first)
     start.setDate(first.getDate() + step * weeks * 7)
-    if (start > last) break
-    if (skip?.(start)) continue
+    if (start > last) {
+      break
+    }
+    if (skip?.(start)) {
+      continue
+    }
     entries.push({
       kind: base.kind,
       title: base.title.trim(),
@@ -55,12 +61,14 @@ export function copyOfEntry(data: ItemData): Partial<ItemData> {
     content: data.content,
     todos: data.todos?.map(todo => ({ id: crypto.randomUUID(), text: todo.text, done: false }))
   }
-  if (data.kind === 'lesson') Object.assign(copy, {
-    lessonTitle: data.lessonTitle,
-    contentOps: data.contentOps,
-    attachments: data.attachments,
-    additionalContents: data.additionalContents?.map(({ id: _id, ...block }) => block),
-    assignments: data.assignments?.map(({ id: _id, ...assignment }) => assignment)
-  })
+  if (data.kind === 'lesson') {
+    Object.assign(copy, {
+      lessonTitle: data.lessonTitle,
+      contentOps: data.contentOps,
+      attachments: data.attachments,
+      additionalContents: data.additionalContents?.map(({ id: _id, ...block }) => block),
+      assignments: data.assignments?.map(({ id: _id, ...assignment }) => assignment)
+    })
+  }
   return JSON.parse(JSON.stringify(copy))
 }

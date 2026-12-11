@@ -86,10 +86,14 @@ export function setBlocks(data: ItemData, blocks: JournalBlock[]) {
 
 /** Normalize a French or ISO date to YYYY-MM-DD, rejecting impossible dates. */
 export function assignmentDate(value?: string) {
-  if (!value) return undefined
+  if (!value) {
+    return undefined
+  }
   const match = /^([0-9]{1,2})\/([0-9]{1,2})\/(\d{4})$/.exec(value)
   const iso = match ? [match[3], match[2]!.padStart(2, '0'), match[1]!.padStart(2, '0')].join('-') : value
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    return undefined
+  }
   const d = new Date(iso + 'T12:00:00Z')
   return Number.isFinite(+d) && d.toISOString().startsWith(iso) ? iso : undefined
 }

@@ -13,7 +13,9 @@ export const diagnosticCollection = {
 /** Keep code locations for grouping errors. Messages, URLs, request data and scope may contain notebook content. */
 export function diagnosticEvent(event: ErrorEvent, component: 'navigateur' | 'serveur'): ErrorEvent | null {
   const exceptions = event.exception?.values
-  if (!exceptions?.length) return null
+  if (!exceptions?.length) {
+    return null
+  }
   return {
     type: undefined,
     event_id: event.event_id,

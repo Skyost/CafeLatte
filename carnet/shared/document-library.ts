@@ -55,8 +55,14 @@ export function updateDraftReferences(files: LessonAttachment[], edit: LibraryEd
     const matches = file.libraryId
       ? file.libraryId === edit.file.libraryId
       : legacyIdentified && file.label === edit.file.label && file.providerName === edit.file.providerName && file.url === edit.file.url
-    if (!matches) continue
-    if (edit.operation === 'delete') files.splice(i, 1)
-    else files[i] = { ...edit.file, label: edit.name!, ...(edit.file.providerName && { providerName: edit.name! }) }
+    if (!matches) {
+      continue
+    }
+    if (edit.operation === 'delete') {
+      files.splice(i, 1)
+    }
+    else {
+      files[i] = { ...edit.file, label: edit.name!, ...(edit.file.providerName && { providerName: edit.name! }) }
+    }
   }
 }

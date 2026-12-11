@@ -38,7 +38,9 @@ export async function restoreNotebook(archive: NotebookArchive) {
     check()
     const bytes = decodeArchiveFile(archive.files[id]!)
     const uploaded = await addLessonFile(new File([bytes], id), local, api)
-    if (uploaded.fileId !== id) throw Error('Le transfert d’une pièce jointe a échoué.')
+    if (uploaded.fileId !== id) {
+      throw Error('Le transfert d’une pièce jointe a échoué.')
+    }
   }
   check()
   if (local) {
@@ -48,7 +50,9 @@ export async function restoreNotebook(archive: NotebookArchive) {
       let restored = 0
       for (const { id, data } of missing) {
         const old = current.get(id)
-        if (old && !old.deleted) continue
+        if (old && !old.deleted) {
+          continue
+        }
         if (old?.data.annualReset === true) {
           erased++
           continue
@@ -77,11 +81,15 @@ export async function restoreNotebook(archive: NotebookArchive) {
   try {
     for (const item of missing) {
       const bytes = encoder.encode(JSON.stringify(item)).length + 1
-      if (batch.length && (batch.length >= 100 || size + bytes > 256 * 1024)) await send()
+      if (batch.length && (batch.length >= 100 || size + bytes > 256 * 1024)) {
+        await send()
+      }
       batch.push(item)
       size += bytes
     }
-    if (batch.length) await send()
+    if (batch.length) {
+      await send()
+    }
   }
   finally {
     if (mode.value === 'account') {
@@ -97,20 +105,30 @@ export function importCalendar(file: File) {
   return action(async () => {
     const generation = ticket.generation
     const { readCalendar, matchCalendar, mergeLesson, calendarLimit } = await import('#shared/calendar')
-    if (file.size > calendarLimit) throw new Error('Ce calendrier dépasse 1,5 Mo.')
+    if (file.size > calendarLimit) {
+      throw new Error('Ce calendrier dépasse 1,5 Mo.')
+    }
     if (mode.value === 'account') {
       const { changed } = await api<{ changed: number }>('items/import', 'POST', { calendar: await file.text() })
-      if (generation === ticket.generation) await loadRemote()
+      if (generation === ticket.generation) {
+        await loadRemote()
+      }
       return changed
     }
     const lessons = matchCalendar(await readCalendar(await file.text()), records.value)
     let changed = 0
     for (const lesson of lessons) {
-      if (generation !== ticket.generation) throw new Error('L’espace de travail a changé.')
+      if (generation !== ticket.generation) {
+        throw new Error('L’espace de travail a changé.')
+      }
       const old = records.value.find(x => x.id === lesson.id)
-      if (old?.deleted || (!old && lesson.data.sourceCalendarKind === 'excluded')) continue
+      if (old?.deleted || (!old && lesson.data.sourceCalendarKind === 'excluded')) {
+        continue
+      }
       const data = mergeLesson(old?.data, lesson.data)
-      if (JSON.stringify(data) === JSON.stringify(old?.data)) continue
+      if (JSON.stringify(data) === JSON.stringify(old?.data)) {
+        continue
+      }
       await mutate(data, lesson.id, old?.revision || 0)
       changed++
     }

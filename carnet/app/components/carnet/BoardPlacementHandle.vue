@@ -9,7 +9,9 @@ let drag: { pointer: number, frame: BoardFrame, x: number, y: number, area: DOMR
 const active = ref(false)
 
 function start(event: PointerEvent) {
-  if (!props.canvas || drag || event.button !== 0) return
+  if (!props.canvas || drag || event.button !== 0) {
+    return
+  }
   const button = event.currentTarget as HTMLButtonElement
   button.focus({ preventScroll: true })
   button.setPointerCapture(event.pointerId)
@@ -24,7 +26,9 @@ function start(event: PointerEvent) {
   active.value = true
 }
 function move(event: PointerEvent) {
-  if (!drag || drag.pointer !== event.pointerId) return
+  if (!drag || drag.pointer !== event.pointerId) {
+    return
+  }
   const dx = (event.clientX - drag.x) * 1000 / drag.area.width
   const dy = (event.clientY - drag.y) * 1000 / drag.area.height
   const result = props.snap && !event.altKey
@@ -34,8 +38,12 @@ function move(event: PointerEvent) {
   emit('guides', result.guides)
 }
 function end(event: PointerEvent, cancel = false) {
-  if (!drag || event.pointerId !== drag.pointer) return
-  if (cancel) emit('change', drag.frame)
+  if (!drag || event.pointerId !== drag.pointer) {
+    return
+  }
+  if (cancel) {
+    emit('change', drag.frame)
+  }
   emit('guides', {})
   drag = undefined
   active.value = false

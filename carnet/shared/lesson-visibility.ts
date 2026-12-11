@@ -14,7 +14,9 @@ export function lessonTypeKey(data: ItemData) {
 export function visibleNotebookItems(records: PlannerItem[]) {
   const active = records.filter(row => !row.deleted && row.data.sourceCalendarKind !== 'excluded')
   const rules = new Set(active.filter(row => row.data.kind === 'lessonVisibility').map(row => lessonTypeKey(row.data)))
-  if (!rules.size) return active
+  if (!rules.size) {
+    return active
+  }
   return active.filter(row => row.data.kind !== 'lessonVisibility').map(row =>
     row.data.kind === 'lesson' && rules.has(lessonTypeKey(row.data)) ? { ...row, hiddenByRule: true } : row)
 }

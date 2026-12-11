@@ -14,8 +14,9 @@ export default defineEventHandler(async (event) => {
       typeof encoded !== 'string'
       || encoded.length > 4 * Math.ceil(lessonFileLimit / 3)
       || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)
-    )
+    ) {
       problem(400, 'Choisissez un fichier de 8 Mo maximum.')
+    }
     try {
       bytes = fromBase64(encoded)
     }
@@ -23,8 +24,12 @@ export default defineEventHandler(async (event) => {
       problem(400, 'Le fichier transmis est illisible.')
     }
   }
-  if (!bytes.length) problem(400, 'Choisissez un fichier non vide.')
-  if (bytes.length > lessonFileLimit) problem(413, 'Le fichier dépasse 8 Mo.')
+  if (!bytes.length) {
+    problem(400, 'Choisissez un fichier non vide.')
+  }
+  if (bytes.length > lessonFileLimit) {
+    problem(413, 'Le fichier dépasse 8 Mo.')
+  }
   const db = await database(event),
     now = Date.now()
   await pruneLessonFiles(event, db, now, instanceConfig(event).durations.unusedFileHours, email)

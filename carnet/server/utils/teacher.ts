@@ -27,8 +27,9 @@ function school(event: H3Event, raw: unknown) {
   catch {
     problem(400, 'Saisissez le code UAI ou l’adresse HTTPS de l’Espace Professeurs.')
   }
-  if (!isPronoteHost(url.hostname, instanceConfig(event).pronote.hosts))
+  if (!isPronoteHost(url.hostname, instanceConfig(event).pronote.hosts)) {
     problem(400, 'Ce serveur PRONOTE doit être ajouté à CAFELATTE_PRONOTE_HOSTS sur votre serveur.')
+  }
   return url.href
 }
 function schoolsFor(db: Database, email: string) {
@@ -76,31 +77,45 @@ async function readPublishedLesson(
     email,
     link.identity
   )
-  if ((!feed || nativeOnly) && !link.device) requireDevice(link.portal)
+  if ((!feed || nativeOnly) && !link.device) {
+    requireDevice(link.portal)
+  }
   let rateLimited = false
   async function readDirect(preview: boolean) {
     const item = await journalItem(db, email, id)
     const source = (item.data.sourceSnapshot as typeof item.data | undefined) || item.data
-    if (!link.device || !source.start) return
+    if (!link.device || !source.start) {
+      return
+    }
     try {
       const direct = await exchangeDeviceJournal(event, db, email, link, item, { action: 'read', preview })
-      if (direct) return direct
-      if (!nativeOnly && !feed) problem(409, 'La séance ne correspond plus au créneau de cet établissement.')
+      if (direct) {
+        return direct
+      }
+      if (!nativeOnly && !feed) {
+        problem(409, 'La séance ne correspond plus au créneau de cet établissement.')
+      }
     }
     catch (error) {
       // A rejected device link must be renewed, so the reconnection is offered instead of a stale type.
-      if (nativeOnly || !feed || (isError(error) && (error.data as { code?: string } | undefined)?.code === 'teacher_login_required')) throw error
-      if (import.meta.dev) console.warn('[pronote] Relecture du type impossible :', error)
+      if (nativeOnly || !feed || (isError(error) && (error.data as { code?: string } | undefined)?.code === 'teacher_login_required')) {
+        throw error
+      }
+      if (import.meta.dev) {
+        console.warn('[pronote] Relecture du type impossible :', error)
+      }
       rateLimited = isError(error) && error.statusCode === 429
     }
   }
   // The notebook refreshes the calendar on its own. Downloading it here only helps when the
   // direct read cannot place the lesson, for instance after it moved in PRONOTE.
   let direct = await readDirect(refreshFeed && !nativeOnly)
-  if (!direct && nativeOnly) throw createError({
-    statusCode: 409,
-    data: { code: 'journal_unreadable', message: 'PRONOTE n’a pas permis de relire le cahier de cette séance.' }
-  })
+  if (!direct && nativeOnly) {
+    throw createError({
+      statusCode: 409,
+      data: { code: 'journal_unreadable', message: 'PRONOTE n’a pas permis de relire le cahier de cette séance.' }
+    })
+  }
   if (!direct && refreshFeed && feed && Date.now() - feed.last_refresh > 60000) {
     await limit(event, 'refresh-feed:' + email, 10, 600000)
     await syncFeed(event, email, feed.url, link)
@@ -111,9 +126,13 @@ async function readPublishedLesson(
       link.identity,
       feed.url
     )
-    if (link.device && !rateLimited) direct = await readDirect(false)
+    if (link.device && !rateLimited) {
+      direct = await readDirect(false)
+    }
   }
-  if (direct) return direct
+  if (direct) {
+    return direct
+  }
   const { data } = await journalItem(db, email, id)
   const journal = calendarJournal((data.sourceDescription as string) || '')
   const local = { content: data.content || '', homework: data.homework || '' }
@@ -163,26 +182,40 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
     // Outside the journal lock, so a lesson opened right after the warm-up is never told to wait.
     await limit(event, 'warm-teacher:' + email, 30, 600000)
     const link = (await schoolsFor(db, email)).find(s => s.identity === input.schoolId)
-    if (link?.device) await warmTeacherDevice(event, db, email, link)
+    if (link?.device) {
+      await warmTeacherDevice(event, db, email, link)
+    }
     return { ready: Boolean(link?.device) }
   }
   return journalLock(db, email, async () => {
-    if (deviceActions.includes(input.action)) return pairDevice(event, email, input)
+    if (deviceActions.includes(input.action)) {
+      return pairDevice(event, email, input)
+    }
     const schools = await schoolsFor(db, email)
     const requested = input.portal ? school(event, input.portal) : undefined
-    if (input.action === 'unlink') return unlinkSchool(db, email, schools, requested || (schools.length === 1 ? schools[0]!.portal : ''))
+    if (input.action === 'unlink') {
+      return unlinkSchool(db, email, schools, requested || (schools.length === 1 ? schools[0]!.portal : ''))
+    }
     const item = await journalItem(db, email, String(input.itemId))
     const link = schools.find(s => s.identity === item.data.schoolId)
-    if (!link || (requested && requested !== link.portal))
+    if (!link || (requested && requested !== link.portal)) {
       problem(409, 'Reliez le compte professeur de cet établissement et importez son emploi du temps.')
+    }
     if (input.action === 'resource' || input.action === 'library') {
-      if (input.action === 'resource' && (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 500 || (input.libraryId !== undefined && !validLibraryId(input.libraryId))))
+      if (input.action === 'resource' && (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 500 || (input.libraryId !== undefined && !validLibraryId(input.libraryId)))) {
         problem(400, 'Nom de document invalide.')
-      if (!link.device) requireDevice(link.portal)
+      }
+      if (!link.device) {
+        requireDevice(link.portal)
+      }
       const source = (item.data.sourceSnapshot as typeof item.data | undefined) || item.data
-      if (!source.start) problem(409, 'Cette séance doit avoir une date.')
+      if (!source.start) {
+        problem(409, 'Cette séance doit avoir une date.')
+      }
       if (input.action === 'library') {
-        if (input.edit !== undefined && !validLibraryEdit(input.edit)) problem(400, 'Modification de bibliothèque invalide.')
+        if (input.edit !== undefined && !validLibraryEdit(input.edit)) {
+          problem(400, 'Modification de bibliothèque invalide.')
+        }
         return teacherDocumentLibrary(event, db, email, link, source, input.edit)
       }
       return teacherDeviceResource(event, db, email, link, source.start, source.group || '', input.name, source.sourceId, input.libraryId)
@@ -194,9 +227,13 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
     }
     if (link.device) {
       const result = await exchangeDeviceJournal(event, db, email, link, item, input)
-      if (result) return result
+      if (result) {
+        return result
+      }
     }
-    if (!link.device) requireDevice(link.portal)
+    if (!link.device) {
+      requireDevice(link.portal)
+    }
     problem(409, 'Cette séance ne permet pas cette modification. Relisez le cahier ou ouvrez votre Espace Professeurs.')
   }, deviceActions.includes(input.action) || ['resource', 'library'].includes(input.action) ? 15000 : input.action === 'read' ? 3000 : 0)
 }
@@ -216,7 +253,9 @@ async function pairDevice(event: H3Event, email: string, input: TeacherInput) {
 
 async function unlinkSchool(db: Database, email: string, schools: TeacherLink[], portal: string) {
   const target = schools.find(s => s.portal === portal)
-  if (!target) problem(404, 'Choisissez un établissement lié.')
+  if (!target) {
+    problem(404, 'Choisissez un établissement lié.')
+  }
   const itemIds = 'SELECT id FROM items WHERE email=? AND json_extract(data,\'$.schoolId\')=?'
   await db.batch([
     ...['teacher_pending', 'teacher_course_pairs', 'journal_pairs', 'journal_links'].map(table => ({

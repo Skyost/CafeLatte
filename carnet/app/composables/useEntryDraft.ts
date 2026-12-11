@@ -30,7 +30,9 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
   let finished = false
   function apply(changes: Changes) {
     for (const [field, change] of Object.entries(changes)) {
-      if (Object.hasOwn(form, field)) Reflect.set(form, field, change.after ?? undefined)
+      if (Object.hasOwn(form, field)) {
+        Reflect.set(form, field, change.after ?? undefined)
+      }
     }
   }
   try {
@@ -40,7 +42,9 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
       pending = stored.changes
       conflicting.value = Object.entries(pending).some(([field, { before, after }]) =>
         JSON.stringify(baseline.value[field]) !== JSON.stringify(before) && JSON.stringify(baseline.value[field]) !== JSON.stringify(after))
-      if (!conflicting.value) apply(pending)
+      if (!conflicting.value) {
+        apply(pending)
+      }
       restored.value = true
     }
   }
@@ -56,20 +60,30 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
   const dirty = computed(() => conflicting.value || Object.keys(changes.value).length > 0)
   function clearStored() {
     const previous = localStorage.getItem(key)
-    if (previous && JSON.parse(previous).id === id) localStorage.removeItem(key)
+    if (previous && JSON.parse(previous).id === id) {
+      localStorage.removeItem(key)
+    }
   }
   function flush() {
-    if (finished || conflicting.value || !isCurrent()) return
+    if (finished || conflicting.value || !isCurrent()) {
+      return
+    }
     try {
-      if (dirty.value) localStorage.setItem(key, JSON.stringify({ id, changes: changes.value }))
-      else clearStored()
+      if (dirty.value) {
+        localStorage.setItem(key, JSON.stringify({ id, changes: changes.value }))
+      }
+      else {
+        clearStored()
+      }
       unavailable.value = false
     }
     catch { unavailable.value = true }
   }
   watch(changes, flush, { deep: true })
   function resolve(useDraft: boolean) {
-    if (useDraft) apply(pending)
+    if (useDraft) {
+      apply(pending)
+    }
     conflicting.value = false
     restored.value = useDraft
     flush()
@@ -83,7 +97,9 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
   }
   const { ask } = useAsk()
   async function guard() {
-    if (finished || !isCurrent() || !dirty.value) return true
+    if (finished || !isCurrent() || !dirty.value) {
+      return true
+    }
     flush()
     return ask(unavailable.value
       ? { title: 'Quitter sans enregistrer ?', message: 'Le navigateur ne peut pas conserver ce brouillon. Vos modifications seront perdues.', confirm: 'Quitter', cancel: 'Continuer la saisie', danger: true }
@@ -91,7 +107,9 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
   }
   function beforeUnload(event: BeforeUnloadEvent) {
     flush()
-    if (dirty.value && unavailable.value && !finished) event.preventDefault()
+    if (dirty.value && unavailable.value && !finished) {
+      event.preventDefault()
+    }
   }
   onMounted(() => window.addEventListener('beforeunload', beforeUnload))
   onBeforeUnmount(() => {

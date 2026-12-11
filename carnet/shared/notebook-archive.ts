@@ -23,7 +23,9 @@ export interface NotebookArchive {
 /** Copy the notebook content independently of its account and provider configuration. */
 export function portable(data: ItemData): ItemData {
   const copy = Object.fromEntries(fields.filter(key => data[key] != null).map(key => [key, data[key]])) as ItemData
-  if (data.kind === 'lesson' && visibilitySchool(data)) copy.visibilitySchool = visibilitySchool(data)
+  if (data.kind === 'lesson' && visibilitySchool(data)) {
+    copy.visibilitySchool = visibilitySchool(data)
+  }
   return copy
 }
 /** Collect each stored file once, including additional contents and homework. */
@@ -41,12 +43,17 @@ export function archiveFiles(items: NotebookArchive['items']) {
 export function validateArchiveItems(items: NotebookArchive['items']) {
   const ids = new Set<string>()
   for (const row of items) {
-    if (!row || typeof row.id !== 'string' || !uuid.test(row.id) || ids.has(row.id) || !row.data)
+    if (!row || typeof row.id !== 'string' || !uuid.test(row.id) || ids.has(row.id) || !row.data) {
       throw Error('La sauvegarde contient une fiche sans identifiant valide ou en double.')
+    }
     row.data = portable(row.data)
-    if (row.data.sourceStatus !== undefined && typeof row.data.sourceStatus !== 'string') throw Error('Statut de séance invalide.')
+    if (row.data.sourceStatus !== undefined && typeof row.data.sourceStatus !== 'string') {
+      throw Error('Statut de séance invalide.')
+    }
     const error = validateItem(row.data)
-    if (error) throw Error('Fiche invalide dans la sauvegarde. ' + error)
+    if (error) {
+      throw Error('Fiche invalide dans la sauvegarde. ' + error)
+    }
     ids.add(row.id)
   }
 }

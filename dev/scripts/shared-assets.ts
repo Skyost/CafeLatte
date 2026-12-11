@@ -18,8 +18,12 @@ const check = process.argv.includes('--check')
 function output(path: string, source: string, body: string) {
   const file = new URL(path, root)
   const content = `// Generated from packages/shared/${source} by pnpm generate:shared.\n\n${body}\n`
-  if (existsSync(file) && readFileSync(file, 'utf8') === content) return
-  if (check) throw Error(path + ' is out of date. Run pnpm generate:shared.')
+  if (existsSync(file) && readFileSync(file, 'utf8') === content) {
+    return
+  }
+  if (check) {
+    throw Error(path + ' is out of date. Run pnpm generate:shared.')
+  }
   writeFileSync(file, content)
 }
 
@@ -30,7 +34,9 @@ function dartString(value: string) {
 
 /** Check one color and give its CSS custom property name, its CSS value and its Dart value. */
 function color(key: string, value: string) {
-  if (!/^#[0-9a-f]{6}$/.test(value)) throw Error('Expected a hexadecimal color for ' + key)
+  if (!/^#[0-9a-f]{6}$/.test(value)) {
+    throw Error('Expected a hexadecimal color for ' + key)
+  }
   return {
     css: `  --${key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase())}: ${value.replace(/^#(.)\1(.)\2(.)\3$/, '#$1$2$3')};`,
     dart: `Color(0xff${value.slice(1)})`
@@ -52,8 +58,9 @@ for (const [theme, colors] of Object.entries(palette)) {
 }
 const boardColors = Object.entries(board).map(([key, value]) => ({ key: 'board' + key[0]!.toUpperCase() + key.slice(1), value }))
 scss.push(`@mixin board {\n${boardColors.map(({ key, value }) => color(key, value).css).join('\n')}\n}`)
-for (const { key, value } of boardColors)
+for (const { key, value } of boardColors) {
   dart.push(`/// Class screen color that stays the same whatever the theme.\nconst ${key} = ${color(key, value).dart};`)
+}
 type Tint = (typeof moduleTints)[number]['surface']
 const kebab = (key: string) => key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase())
 const dartColor = (key: string) => key.startsWith('board') ? key : 'palette.' + key
@@ -99,7 +106,9 @@ const manifest: Record<string, { svg: string, vec: string }> = {}
 for (const name of logos) {
   const svg = fingerprint(brand + name + '.svg')!
   if (recorded[name]?.svg !== svg || recorded[name]?.vec !== fingerprint(compiled + name + '.vec')) {
-    if (check) throw Error(compiled + name + '.vec is out of date. Run pnpm generate:shared.')
+    if (check) {
+      throw Error(compiled + name + '.vec is out of date. Run pnpm generate:shared.')
+    }
     execFileSync('dart', ['run', 'vector_graphics_compiler',
       '--input', fileURLToPath(new URL(brand + name + '.svg', root)),
       '--output', fileURLToPath(new URL(compiled + name + '.vec', root))
@@ -108,5 +117,6 @@ for (const name of logos) {
   manifest[name] = { svg, vec: fingerprint(compiled + name + '.vec')! }
 }
 const manifestContent = JSON.stringify(manifest, null, 2) + '\n'
-if (!check && JSON.stringify(recorded, null, 2) + '\n' !== manifestContent)
+if (!check && JSON.stringify(recorded, null, 2) + '\n' !== manifestContent) {
   writeFileSync(new URL(manifestPath, root), manifestContent)
+}

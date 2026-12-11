@@ -26,23 +26,33 @@ const filesBusy = ref(0), busy = ref(false), error = ref('')
 // Keep each rich-text editor and file picker attached to its own block after a removal.
 const rowKeys = new WeakMap<object, string>()
 function rowKey(row: object) {
-  if (!rowKeys.has(row)) rowKeys.set(row, crypto.randomUUID())
+  if (!rowKeys.has(row)) {
+    rowKeys.set(row, crypto.randomUUID())
+  }
   return rowKeys.get(row)!
 }
 function transfer(value: boolean) {
   filesBusy.value += value ? 1 : -1
 }
 async function submit(erase = false) {
-  if (busy.value || filesBusy.value) return
+  if (busy.value || filesBusy.value) {
+    return
+  }
   busy.value = true
   error.value = ''
   try {
     if (erase) {
-      if (sessions.value.length) throw Error('Déliez les séances associées depuis l’agenda avant de retirer cette fiche.')
-      if (!await ask({ title: 'Supprimer cette fiche de séance ?', confirm: 'Supprimer', danger: true })) return
+      if (sessions.value.length) {
+        throw Error('Déliez les séances associées depuis l’agenda avant de retirer cette fiche.')
+      }
+      if (!await ask({ title: 'Supprimer cette fiche de séance ?', confirm: 'Supprimer', danger: true })) {
+        return
+      }
       await remove(id, props.course?.revision)
     }
-    else await save(form, id, props.course?.revision || 0)
+    else {
+      await save(form, id, props.course?.revision || 0)
+    }
     emit('close')
   }
   catch (issue) {

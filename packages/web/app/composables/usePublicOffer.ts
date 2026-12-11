@@ -35,16 +35,26 @@ export function usePublicOffer(initialCycle: BillingCycle = 'monthly') {
     set: (value) => { requested.value = value }
   })
   const status = computed<OfferStatus>(() => {
-    if (!instance.value) return error.value ? 'error' : 'loading'
-    if (!instance.value.offer) return 'error'
-    if (!instance.value.emailLogin) return 'closed'
+    if (!instance.value) {
+      return error.value ? 'error' : 'loading'
+    }
+    if (!instance.value.offer) {
+      return 'error'
+    }
+    if (!instance.value.emailLogin) {
+      return 'closed'
+    }
     return instance.value.offer.available ? 'open' : 'unavailable'
   })
   // The price can be read as soon as the offer is available, even when sign-up is closed.
   const price = computed(() => {
     const offer = instance.value?.offer
-    if (!offer?.available) return null
-    if (cycle.value === 'annual' && offer.annualAmount) return offer.annualAmount
+    if (!offer?.available) {
+      return null
+    }
+    if (cycle.value === 'annual' && offer.annualAmount) {
+      return offer.annualAmount
+    }
     return offer.mode === 'free' ? 'Gratuit' : offer.amount || 'Tarif affiché avant paiement'
   })
   const period = computed(() => cycle.value === 'annual' ? 'par an' : (paid.value && instance.value?.offer?.amount && instance.value.offer.period) || null)

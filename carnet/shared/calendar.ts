@@ -27,7 +27,9 @@ export function calendarWindow(now = new Date()) {
   return { from: +now - 120 * day, until: +now + 395 * day }
 }
 function timestamp(time: CalTime, zone: string) {
-  if (time.zone && time.zone.tzid !== 'floating') return time.toJSDate()
+  if (time.zone && time.zone.tzid !== 'floating') {
+    return time.toJSDate()
+  }
   const { year, month, day, hour, minute, second } = time
   const zdt = Temporal.ZonedDateTime.from({
     year,
@@ -43,31 +45,43 @@ function timestamp(time: CalTime, zone: string) {
 export { sourceUuid } from './source-uuid.ts'
 /** Expand iCalendar occurrences, recurrence exceptions and school-local times within the import window. */
 export async function readCalendar(text: string, options: CalendarOptions = {}): Promise<ImportedLesson[]> {
-  if (text.length > calendarLimit) throw new Error('Ce calendrier dépasse 1,5 Mo.')
+  if (text.length > calendarLimit) {
+    throw new Error('Ce calendrier dépasse 1,5 Mo.')
+  }
   const root = new ICAL.Component(ICAL.parse(text.replace(/^\uFEFF/, '')))
-  if (root.name !== 'vcalendar') throw new Error('Ce fichier doit être un calendrier iCal.')
+  if (root.name !== 'vcalendar') {
+    throw new Error('Ce fichier doit être un calendrier iCal.')
+  }
   const zone = String(root.getFirstPropertyValue('x-wr-timezone') || options.timezone || 'Europe/Paris')
   const { from, until } = calendarWindow(options.now)
   const components = root.getAllSubcomponents('vevent')
-  if (components.length > 3000) throw new Error('Ce calendrier contient trop de séances.')
+  if (components.length > 3000) {
+    throw new Error('Ce calendrier contient trop de séances.')
+  }
   const lessons = new Map<string, ItemData>()
   const exceptions = new Map<string, CalEvent[]>()
   const masters: CalEvent[] = []
   for (const component of components) {
     const event = new ICAL.Event(component, { exceptions: [] })
-    if (!event.uid) throw new Error('Une séance du calendrier n’a pas d’identifiant.')
+    if (!event.uid) {
+      throw new Error('Une séance du calendrier n’a pas d’identifiant.')
+    }
     if (event.isRecurrenceException()) {
       const group = exceptions.get(event.uid) || []
       group.push(event)
       exceptions.set(event.uid, group)
     }
-    else masters.push(event)
+    else {
+      masters.push(event)
+    }
   }
   let steps = 0
   function add(event: CalEvent, start: CalTime, end: CalTime, occurrence: CalTime | null, fallbackZone: string, master?: CalEvent) {
     const tz = String(event.component.getFirstProperty('dtstart')?.getParameter('tzid') || fallbackZone)
     const startDate = timestamp(start, tz)
-    if (+startDate < from || +startDate > until) return
+    if (+startDate < from || +startDate > until) {
+      return
+    }
     const endZone = String(event.component.getFirstProperty('dtend')?.getParameter('tzid') || tz)
     const sourceId = JSON.stringify([event.uid, occurrence?.toString() || ''])
     const description = (event.description || '').slice(0, 16000)
@@ -92,7 +106,9 @@ export async function readCalendar(text: string, options: CalendarOptions = {}):
     const cancelled = String(event.component.getFirstPropertyValue('status')).toUpperCase() === 'CANCELLED'
     const sourceAttachments = event.component.getAllProperties('attach').flatMap((p) => {
       const url = String(p.getFirstValue() || '')
-      if (!webUrl(url)) return []
+      if (!webUrl(url)) {
+        return []
+      }
       const label = String(p.getParameter('filename') || p.getParameter('x-filename') || new URL(url).pathname.split('/').pop() || 'Document')
       return [{ label: label.slice(0, 500), url }]
     })
@@ -119,10 +135,14 @@ export async function readCalendar(text: string, options: CalendarOptions = {}):
       sourceDescription: description,
       ...timetableStatus(heading.label || (moved && !cancelled ? 'Cours déplacé' : undefined), cancelled)
     })
-    if (lessons.size > 2000) throw new Error('Le nombre de séances dépasse la limite de cet import.')
+    if (lessons.size > 2000) {
+      throw new Error('Le nombre de séances dépasse la limite de cet import.')
+    }
   }
   for (const master of masters) {
-    if (!master.component.hasProperty('dtstart')) throw new Error('Une séance du calendrier n’a pas de date.')
+    if (!master.component.hasProperty('dtstart')) {
+      throw new Error('Une séance du calendrier n’a pas de date.')
+    }
     for (const exception of exceptions.get(master.uid) || []) {
       // A cancellation may consist only of the series UID and the original time slot.
       if (!exception.component.hasProperty('dtstart') && exception.component.getFirstPropertyValue('status') === 'CANCELLED') {
@@ -137,13 +157,18 @@ export async function readCalendar(text: string, options: CalendarOptions = {}):
       continue
     }
     const rule = master.component.getFirstPropertyValue('rrule')
-    if (rule && rule instanceof ICAL.Recur && !['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(rule.freq))
+    if (rule && rule instanceof ICAL.Recur && !['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(rule.freq)) {
       throw new Error('La fréquence de cette série de cours est trop élevée.')
+    }
     const recurringZone = String(master.component.getFirstProperty('dtstart')?.getParameter('tzid') || zone)
     const iterator = master.iterator()
     for (let time = iterator.next(); time; time = iterator.next()) {
-      if (++steps > 20000) throw new Error('Ce calendrier dépasse la limite de récurrences.')
-      if (+timestamp(time, recurringZone) > until) break
+      if (++steps > 20000) {
+        throw new Error('Ce calendrier dépasse la limite de récurrences.')
+      }
+      if (+timestamp(time, recurringZone) > until) {
+        break
+      }
       const detail = master.getOccurrenceDetails(time)
       add(detail.item, detail.startDate, detail.endDate, time, recurringZone, master)
     }
@@ -151,11 +176,15 @@ export async function readCalendar(text: string, options: CalendarOptions = {}):
   for (const group of exceptions.values()) {
     for (const event of group) {
       if (!event.component.hasProperty('dtstart')) {
-        if (event.component.getFirstPropertyValue('status') !== 'CANCELLED') continue
+        if (event.component.getFirstPropertyValue('status') !== 'CANCELLED') {
+          continue
+        }
         const tz = String(event.component.getFirstProperty('recurrence-id')?.getParameter('tzid') || zone)
         add(event, event.recurrenceId, event.recurrenceId, event.recurrenceId, tz)
       }
-      else add(event, event.startDate, event.endDate, event.recurrenceId, zone)
+      else {
+        add(event, event.startDate, event.endDate, event.recurrenceId, zone)
+      }
     }
   }
   return Promise.all(Array.from(lessons, async ([key, data]) => ({ id: await sourceUuid(key), data })))
@@ -181,12 +210,18 @@ export function matchCalendar(entries: ImportedLesson[], saved: PlannerItem[]) {
   }
   const previousSlots = new Map<string, string[]>()
   const incomingSlots = new Map<string, number>()
-  for (const entry of entries)
-    for (const key of slots(entry.data)) incomingSlots.set(key, (incomingSlots.get(key) || 0) + 1)
+  for (const entry of entries) {
+    for (const key of slots(entry.data)) {
+      incomingSlots.set(key, (incomingSlots.get(key) || 0) + 1)
+    }
+  }
   for (const row of saved) {
-    if (!row.data.fromFeed || row.data.supersededBy) continue
-    for (const key of slots((row.data.sourceSnapshot as ItemData) || row.data))
+    if (!row.data.fromFeed || row.data.supersededBy) {
+      continue
+    }
+    for (const key of slots((row.data.sourceSnapshot as ItemData) || row.data)) {
       previousSlots.set(key, [...(previousSlots.get(key) || []), row.id])
+    }
   }
   const sources = new Map(saved.filter(row => row.data.sourceId).map(row => [row.data.sourceId, row.id]))
   const norm = (title: string) =>
@@ -203,8 +238,9 @@ export function matchCalendar(entries: ImportedLesson[], saved: PlannerItem[]) {
       || row.data.kind !== 'lesson'
       || row.data.sourceId
       || typeof row.data.teacherSubject !== 'string'
-    )
+    ) {
       continue
+    }
     const start = Date.parse(row.data.start || '')
     const matches = unlinked.get(start) || []
     matches.push(row)
@@ -221,18 +257,25 @@ export function matchCalendar(entries: ImportedLesson[], saved: PlannerItem[]) {
   })
   const claimed = new Set(identities.filter(Boolean))
   return entries.map((entry, index) => {
-    if (identities[index]) return { ...entry, id: identities[index]! }
+    if (identities[index]) {
+      return { ...entry, id: identities[index]! }
+    }
     for (const key of slots(entry.data)) {
       const previous = previousSlots.get(key)
-      if (incomingSlots.get(key) === 1 && previous?.length === 1 && !claimed.has(previous[0]!))
+      if (incomingSlots.get(key) === 1 && previous?.length === 1 && !claimed.has(previous[0]!)) {
         return { ...entry, id: previous[0]! }
+      }
     }
     const start = Date.parse(entry.data.start!),
       course = unlinked.get(start)
-    if (counts.get(start) !== 1 || course?.length !== 1) return entry
+    if (counts.get(start) !== 1 || course?.length !== 1) {
+      return entry
+    }
     const row = course[0]!
     const subject = norm(row.data.teacherSubject as string)
-    if (!subject || !(' ' + norm(entry.data.title) + ' ').includes(' ' + subject + ' ')) return entry
+    if (!subject || !(' ' + norm(entry.data.title) + ' ').includes(' ' + subject + ' ')) {
+      return entry
+    }
     return { ...entry, id: row.id }
   })
 }
@@ -240,8 +283,9 @@ export function matchCalendar(entries: ImportedLesson[], saved: PlannerItem[]) {
 export function mergeLesson(existing: ItemData | undefined, incoming: ItemData, fromPronote = false): ItemData {
   if (!existing) {
     const data = { ...incoming, sourceSnapshot: incoming }
-    if (incoming.kind === 'lesson' && incoming.sourceCalendarKind !== 'excluded')
+    if (incoming.kind === 'lesson' && incoming.sourceCalendarKind !== 'excluded') {
       applyCalendarJournal(data, undefined, incoming)
+    }
     return data
   }
   const previous = existing.sourceSnapshot as Partial<ItemData> | undefined
@@ -251,19 +295,32 @@ export function mergeLesson(existing: ItemData | undefined, incoming: ItemData, 
     sourceStatus: incoming.sourceStatus,
     sourceSnapshot: incoming
   }
-  if (incoming.sourceStatusLabel) merged.sourceStatusLabel = incoming.sourceStatusLabel
-  else delete merged.sourceStatusLabel
+  if (incoming.sourceStatusLabel) {
+    merged.sourceStatusLabel = incoming.sourceStatusLabel
+  }
+  else {
+    delete merged.sourceStatusLabel
+  }
   for (const key of [...timetableFields, 'sourceDescription'] as const) {
     if (!fromPronote && (previous?.[key] === incoming[key]
-      || (key === 'group' && existing.group && existing.group !== previous?.group))) continue
-    if (incoming[key] === undefined) Reflect.deleteProperty(merged, key)
-    else Object.assign(merged, { [key]: incoming[key] })
+      || (key === 'group' && existing.group && existing.group !== previous?.group))) {
+      continue
+    }
+    if (incoming[key] === undefined) {
+      Reflect.deleteProperty(merged, key)
+    }
+    else {
+      Object.assign(merged, { [key]: incoming[key] })
+    }
   }
   if (incoming.sourceCalendarKind) {
     merged.sourceCalendarKind = incoming.sourceCalendarKind
-    if (incoming.sourceCalendarKind === 'council') merged.kind = 'council'
+    if (incoming.sourceCalendarKind === 'council') {
+      merged.kind = 'council'
+    }
   }
-  if (incoming.kind === 'lesson' && incoming.sourceCalendarKind !== 'excluded')
+  if (incoming.kind === 'lesson' && incoming.sourceCalendarKind !== 'excluded') {
     applyCalendarJournal(merged, existing, incoming)
+  }
   return merged
 }

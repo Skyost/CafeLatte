@@ -34,7 +34,9 @@ if (
   process.exit(2)
 }
 const standard = !args.includes('--teacher')
-if (standard && existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'))
+if (standard && existsSync(join(root, '.env'))) {
+  process.loadEnvFile(join(root, '.env'))
+}
 const config = loadConfig()
 const billingTest = args.includes('--billing-test')
 if (billingTest && (!config.billing.webKey.startsWith('rcb_sb_') || !config.billing.projectId || !config.billing.secretKey)) {
@@ -59,7 +61,9 @@ function secret(file: string) {
       linkSync(draft, file)
     }
     catch (e) {
-      if (!hasCode(e, 'EEXIST')) throw e
+      if (!hasCode(e, 'EEXIST')) {
+        throw e
+      }
     }
     finally {
       unlinkSync(draft)
@@ -67,7 +71,9 @@ function secret(file: string) {
   }
   chmodSync(file, 0o600)
   const value = readFileSync(file, 'utf8').trim()
-  if (!/^[0-9a-f]{64}$/.test(value)) throw new Error('La clé locale enregistrée est illisible.')
+  if (!/^[0-9a-f]{64}$/.test(value)) {
+    throw new Error('La clé locale enregistrée est illisible.')
+  }
   return value
 }
 
@@ -78,14 +84,20 @@ function nuxtWorkspace() {
   for (const name of ['app', 'server', 'shared', 'public', 'node_modules', 'types', 'cafe-latte.config.ts']) {
     const target = join(root, name),
       alias = join(workspace, name)
-    if (!existsSync(target)) continue
+    if (!existsSync(target)) {
+      continue
+    }
     const type = name.endsWith('.ts') ? 'file' : process.platform === 'win32' ? 'junction' : 'dir'
     try {
       symlinkSync(target, alias, type)
     }
     catch (e) {
-      if (!hasCode(e, 'EEXIST') || !lstatSync(alias).isSymbolicLink()) throw e
-      if (existsSync(alias) && realpathSync(alias) === realpathSync(target)) continue
+      if (!hasCode(e, 'EEXIST') || !lstatSync(alias).isSymbolicLink()) {
+        throw e
+      }
+      if (existsSync(alias) && realpathSync(alias) === realpathSync(target)) {
+        continue
+      }
       // Refresh generated links atomically when an existing development instance moves.
       const replacement = alias + '.' + randomUUID()
       symlinkSync(target, replacement, type)
@@ -114,7 +126,9 @@ function nuxtWorkspace() {
 let child: ReturnType<typeof spawn> | undefined
 let stopping: Promise<void> | undefined
 async function stop() {
-  if (stopping) return stopping
+  if (stopping) {
+    return stopping
+  }
   stopping = (async () => {
     if (child && child.exitCode === null && child.signalCode === null) {
       const ended = new Promise(resolve => child!.once('exit', resolve))
@@ -129,7 +143,9 @@ async function stop() {
 
 try {
   const cli = join(root, 'node_modules', 'nuxt', 'bin', 'nuxt.mjs')
-  if (!existsSync(cli)) throw new Error('Installez les dépendances avec pnpm install.')
+  if (!existsSync(cli)) {
+    throw new Error('Installez les dépendances avec pnpm install.')
+  }
   mkdirSync(state, { recursive: true, mode: 0o700 })
   chmodSync(state, 0o700)
   const cafeSecret = config.secret || secret(join(state, '.env.cafe-secret'))
@@ -149,8 +165,9 @@ try {
     CAFELATTE_SQLITE_PATH: (standard && !billingTest && process.env.CAFELATTE_SQLITE_PATH) || join(state, 'cafe-latte.sqlite')
   }
   const billing = loadConfig(env).billing
-  if (billing.mode !== 'free' && (!billingTest || billing.environment !== 'sandbox' || !billing.webKey.startsWith('rcb_sb_')))
+  if (billing.mode !== 'free' && (!billingTest || billing.environment !== 'sandbox' || !billing.webKey.startsWith('rcb_sb_'))) {
     throw new Error('Utilisez --billing-test avec le bac à sable RevenueCat pour tester les abonnements.')
+  }
   child = spawn(
     process.execPath,
     [cli, 'dev', '--host', appHost, '--port', String(appPort), '--strictPort', '--no-takeover', '--no-fork'],
@@ -162,8 +179,12 @@ try {
   process.once('SIGINT', signaled)
   process.once('SIGTERM', signaled)
   console.log('Café Latte · ' + appOrigin)
-  if (billingTest) console.log('Les abonnements utilisent le bac à sable RevenueCat.')
-  if (mailDriver(config.email, false, true) === 'dev-console') console.log('Les codes de connexion apparaissent dans ce terminal.')
+  if (billingTest) {
+    console.log('Les abonnements utilisent le bac à sable RevenueCat.')
+  }
+  if (mailDriver(config.email, false, true) === 'dev-console') {
+    console.log('Les codes de connexion apparaissent dans ce terminal.')
+  }
   const code = await new Promise<number>((resolve, reject) => {
     child!.once('error', reject)
     child!.once('exit', (code, signal) =>
@@ -174,9 +195,12 @@ try {
   await stop()
 }
 catch (error) {
-  if (hasCode(error, 'EADDRINUSE'))
+  if (hasCode(error, 'EADDRINUSE')) {
     console.error('Le port de développement est déjà occupé. Arrêtez le lancement précédent puis réessayez.')
-  else console.error(error instanceof Error ? error.message : 'Le serveur de développement n’a pas démarré.')
+  }
+  else {
+    console.error(error instanceof Error ? error.message : 'Le serveur de développement n’a pas démarré.')
+  }
   process.exitCode = 1
   await stop()
 }

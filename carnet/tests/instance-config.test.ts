@@ -20,8 +20,9 @@ test('la liste d’accès utilise les adresses exactes et respecte la priorité 
       allowedEmails: []
     }
   })(env).access.allowedEmails, [])
-  for (const value of [42, {}, ',', 'exemple.fr', '*@exemple.fr', 'prof@exemple.fr,erreur'])
+  for (const value of [42, {}, ',', 'exemple.fr', '*@exemple.fr', 'prof@exemple.fr,erreur']) {
     assert.throws(() => load({ CAFELATTE_ALLOWED_EMAILS: value }), /CAFELATTE_ALLOWED_EMAILS/)
+  }
 })
 
 test('les dispenses de paiement sont privées à une instance et indépendantes des autorisations de connexion', () => {
@@ -69,12 +70,13 @@ test('une instance peut adapter une durée et son hébergeur en conservant les a
 })
 
 test('une durée invalide est signalée à la lecture de la configuration', () => {
-  for (const value of [0, -1, 0.5, Infinity, Number.MAX_SAFE_INTEGER])
+  for (const value of [0, -1, 0.5, Infinity, Number.MAX_SAFE_INTEGER]) {
     assert.throws(() => defineCafeLatteConfig({
       durations: {
         unusedFileHours: value
       }
     })({}), /unusedFileHours/)
+  }
 })
 
 test('chaque champ configuré prime sur son environnement, y compris avec des bindings Worker', () => {

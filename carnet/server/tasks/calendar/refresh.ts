@@ -11,7 +11,9 @@ export default defineTask({
   },
   async run({ context }) {
     const minutes = instanceConfig({ context }).calendar.refreshMinutes
-    if (!Number.isSafeInteger(minutes) || minutes < 5) throw new Error('Intervalle de calendrier invalide.')
+    if (!Number.isSafeInteger(minutes) || minutes < 5) {
+      throw new Error('Intervalle de calendrier invalide.')
+    }
     // Calendar refreshes read only the configuration and bindings carried by the task context.
     const event = { context } as H3Event
     return { result: await refreshDueCalendars(event, await database(event), minutes * 60_000) }

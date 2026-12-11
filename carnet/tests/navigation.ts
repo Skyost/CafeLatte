@@ -32,10 +32,13 @@ async function mockSignIn(page: Page, offerMode: 'free' | 'revenuecat') {
   let signedIn = false
   await page.route(new URL('/api/**', origin).href, async (route) => {
     const path = new URL(route.request().url()).pathname
-    if (path === '/api/auth/me' && !signedIn) return route.fulfill({ status: 401, json: {} })
+    if (path === '/api/auth/me' && !signedIn) {
+      return route.fulfill({ status: 401, json: {} })
+    }
     if (path === '/api/auth/verify') {
-      if (route.request().postDataJSON().code !== '123456')
+      if (route.request().postDataJSON().code !== '123456') {
         return route.fulfill({ status: 400, json: { message: 'Code incorrect.' } })
+      }
       signedIn = true
     }
     const responses: Record<string, unknown> = {
@@ -147,7 +150,9 @@ test('l’inscription ouvre le carnet si l’instance est gratuite ou si l’abo
 async function checkSaveActions(dialog: Locator, secondary?: string) {
   const save = dialog.locator('.dialog-actions').getByRole('button', { name: 'Enregistrer', exact: true })
   await save.locator('svg').waitFor()
-  if (!secondary) return
+  if (!secondary) {
+    return
+  }
   const other = await dialog.locator('.dialog-actions').getByRole('button', { name: secondary }).boundingBox()
   assert.ok(other!.x < (await save.boundingBox())!.x, secondary)
 }
@@ -411,8 +416,9 @@ test('une projection haute peut défiler sans afficher de barre verticale', asyn
   assert.equal(await page.locator('html').evaluate(el => getComputedStyle(el).overflowY), 'hidden')
   const grid = projection.locator('.widget-grid')
   assert.ok(await grid.evaluate(el => el.scrollHeight > el.clientHeight))
-  for (const element of [projection, grid, grid.locator('.widget').first()])
+  for (const element of [projection, grid, grid.locator('.widget').first()]) {
     assert.equal(await element.evaluate(el => getComputedStyle(el).scrollbarWidth), 'none')
+  }
   await grid.hover()
   await page.mouse.wheel(0, 2000)
   await page.waitForFunction(() => (document.querySelector('.projection .widget-grid')?.scrollTop ?? 0) > 0)
@@ -507,11 +513,13 @@ test('le fond remplit toute la projection et le cadrage de la photo reste propre
   const page = await browser.newPage({ viewport: { width: 1440, height: 640 }, screen: { width: 1280, height: 960 } })
   await page.addInitScript(() => {
     localStorage.setItem('cafe-latte.mode', 'local')
-    if (!localStorage.getItem('cafe-latte.local.v1')) localStorage.setItem('cafe-latte.local.v1', JSON.stringify([{
-      id: 'fit', revision: 1, deleted: false, data: { kind: 'board', title: 'Projection', layout: {
-        columns: 1, background: 'bing', widgets: [{ id: 'clock', type: 'clock' }]
-      } }
-    }]))
+    if (!localStorage.getItem('cafe-latte.local.v1')) {
+      localStorage.setItem('cafe-latte.local.v1', JSON.stringify([{
+        id: 'fit', revision: 1, deleted: false, data: { kind: 'board', title: 'Projection', layout: {
+          columns: 1, background: 'bing', widgets: [{ id: 'clock', type: 'clock' }]
+        } }
+      }]))
+    }
     Object.defineProperty(Element.prototype, 'requestFullscreen', { value: async () => {} })
   })
   const photo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="250"><rect width="100" height="250" fill="coral"/></svg>')
@@ -577,7 +585,9 @@ test('les cadrans restent lisibles avec des colonnes inégales et des cadres lib
   for (const viewport of [{ width: 1920, height: 924 }, { width: 1024, height: 768 }]) {
     await page.setViewportSize(viewport)
     for (const scope of [page.locator('.board-shell'), dialog]) {
-      if (scope === dialog) await project.click()
+      if (scope === dialog) {
+        await project.click()
+      }
       const timer = scope.locator('.module-timer')
       assert.ok(await timer.evaluate(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1))
       await timer.getByRole('button', { name: 'Ajouter 1 seconde', exact: true }).click()
@@ -593,8 +603,9 @@ test('les modules de temps, d’étapes, de groupes et de QR code fonctionnent e
   await page.goto(new URL('/connexion?carnet=local', origin).href)
   await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
   await page.goto(new URL('/carnet/ecran', origin).href)
-  for (const name of ['Chronomètre', 'Compte à rebours', 'Étapes', 'QR code', 'Groupes', 'Prochaine séance'])
+  for (const name of ['Chronomètre', 'Compte à rebours', 'Étapes', 'QR code', 'Groupes', 'Prochaine séance']) {
     await page.getByRole('button', { name: 'Ajouter un module ' + name, exact: true }).click()
+  }
   await page.locator('.widget-rows .module-steps textarea').fill('Lire\nChercher\nComparer')
   await page.locator('.widget-rows .module-qr input[type="url"]').fill('https://example.org/ressource')
   await page.locator('.widget-rows .module-groups textarea').fill('Ada\nBen\nCléo\nDan\nEva')
@@ -653,7 +664,9 @@ for (const width of [1280, 390]) {
     const toggle = page.getByRole('button', { name: 'Navigation', exact: true })
     const sidebar = page.locator('#carnet-navigation')
     for (const [title, path] of pages) {
-      if (width === 390) await toggle.click()
+      if (width === 390) {
+        await toggle.click()
+      }
       const link = sidebar.getByRole('link', {
         name: title === 'Mon compte' ? /Carnet local/ : title,
         includeHidden: true
@@ -663,7 +676,9 @@ for (const width of [1280, 390]) {
       await page.getByRole('heading', { level: 1, name: title, exact: true }).waitFor()
       assert.equal(new URL(page.url()).pathname, path)
       assert.equal(await link.getAttribute('aria-current'), 'page')
-      if (width === 390) assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+      if (width === 390) {
+        assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+      }
     }
     const background = (selector: string) =>
       page.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor)
@@ -716,37 +731,51 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
     const path = new URL(route.request().url()).pathname
     let body: unknown = {}
     let status = 200
-    if (path.endsWith('/auth/me')) body = { email: 'prof@example.invalid' }
-    if (path.endsWith('/instance')) body = {
-      offer: {
-        mode: 'free'
+    if (path.endsWith('/auth/me')) {
+      body = { email: 'prof@example.invalid' }
+    }
+    if (path.endsWith('/instance')) {
+      body = {
+        offer: {
+          mode: 'free'
+        }
       }
     }
-    if (path.endsWith('/items')) body = { items: [{
-      ...record,
-      data: {
-        ...record.data,
-        journalAccess
-      }
-    }] }
-    if (path.endsWith('/journal/sync')) body = { provider: 'device', conflicts: 0 }
+    if (path.endsWith('/items')) {
+      body = { items: [{
+        ...record,
+        data: {
+          ...record.data,
+          journalAccess
+        }
+      }] }
+    }
+    if (path.endsWith('/journal/sync')) {
+      body = { provider: 'device', conflicts: 0 }
+    }
     if (path.endsWith('/integrations/teacher')) {
-      if (route.request().method() === 'GET') body = {
-        native: true, portal: otherSchool, label: 'Professeur',
-        entPortals: [{ id: 'toutatice', name: 'Toutatice · Bretagne', url: 'https://www.toutatice.fr/' }],
-        schools: [otherSchool, portal].map(portal => ({ portal, label: 'Professeur' })), windows: []
+      if (route.request().method() === 'GET') {
+        body = {
+          native: true, portal: otherSchool, label: 'Professeur',
+          entPortals: [{ id: 'toutatice', name: 'Toutatice · Bretagne', url: 'https://www.toutatice.fr/' }],
+          schools: [otherSchool, portal].map(portal => ({ portal, label: 'Professeur' })), windows: []
+        }
       }
       else {
         const request = route.request().postDataJSON()
         if (request.action === 'read') {
-          if (journalAccess === 'locked') body = {
-            journalAccess: 'locked',
-            categoryState: 'unknown',
-            fields: {}
+          if (journalAccess === 'locked') {
+            body = {
+              journalAccess: 'locked',
+              categoryState: 'unknown',
+              fields: {}
+            }
           }
-          else if (journalAccess === 'unavailable') body = {
-            journalMissing: true,
-            fields: { content: { state: 'unavailable' }, homework: { state: 'unavailable' } }
+          else if (journalAccess === 'unavailable') {
+            body = {
+              journalMissing: true,
+              fields: { content: { state: 'unavailable' }, homework: { state: 'unavailable' } }
+            }
           }
           else {
             status = 409
@@ -837,10 +866,11 @@ test('le carnet distingue la synchronisation en cours, les erreurs et le remplac
   let blocked = true
   await page.route(new URL('/api/**', origin).href, (route) => {
     const request = route.request(), path = new URL(request.url()).pathname
-    if (request.method() === 'POST' && (path.endsWith('/teacher') || path.endsWith('/refresh')))
+    if (request.method() === 'POST' && (path.endsWith('/teacher') || path.endsWith('/refresh'))) {
       return route.fulfill({ status: 409, json: { data: blocked
         ? { code: 'journal_busy', message: busyMessage }
         : { code: 'teacher_login_required', message: 'Reliez le compte professeur.' } } })
+    }
     const responses: Record<string, unknown> = {
       '/api/auth/me': { email: 'prof@example.invalid' },
       '/api/items': { items: [] },
@@ -1154,7 +1184,9 @@ test('chaque contenu conserve son type après modification, suppression et réou
   const keys = ids.map(lessonCategoryKey)
   await page.addInitScript(({ ids, keys }) => {
     localStorage.setItem('cafe-latte.mode', 'local')
-    if (localStorage.getItem('cafe-latte.local.v1')) return
+    if (localStorage.getItem('cafe-latte.local.v1')) {
+      return
+    }
     const start = new Date()
     start.setHours(10, 10, 0, 0)
     localStorage.setItem('cafe-latte.local.v1', JSON.stringify([{ id: 'multi', revision: 1, deleted: false, data: {
@@ -1244,8 +1276,9 @@ test('la fiche distingue le créneau PRONOTE, le cahier et la préparation perso
       await dialog.getByRole('button', { name: 'Ajouter un devoir' }).click()
       await dialog.getByLabel('Devoir 1', { exact: true }).fill('Finir la fiche.')
       await dialog.getByLabel('Échéance', { exact: true }).fill('2026-11-27')
-      for (const label of ['Matière ou intitulé du cours', 'Début', 'Fin', 'Classe', 'Salle'])
+      for (const label of ['Matière ou intitulé du cours', 'Début', 'Fin', 'Classe', 'Salle']) {
         assert.equal(await dialog.getByLabel(label, { exact: true }).isEditable(), true)
+      }
     }
     else {
       assert.equal(await dialog.locator('input[type="datetime-local"]').count(), 0)
@@ -1289,7 +1322,9 @@ test('une interruption de l’instance conserve l’agenda et autorise une nouve
   const requests: string[] = []
   await page.route(new URL('/api/**', origin).href, async (route) => {
     requests.push(route.request().method())
-    if (interrupted) return route.abort('connectionrefused')
+    if (interrupted) {
+      return route.abort('connectionrefused')
+    }
     const path = new URL(route.request().url()).pathname
     const responses: Record<string, unknown> = {
       '/api/auth/me': { email: 'test@example.invalid' },
@@ -1347,7 +1382,9 @@ test('une réponse perdue conserve la fiche, le brouillon et la position de sync
     if (url.pathname.startsWith('/api/items/') && request.method() === 'PUT') {
       ids.push(url.pathname)
       assert.equal(request.postDataJSON().baseRevision, 0)
-      if (ids.length === 1) return route.abort('failed')
+      if (ids.length === 1) {
+        return route.abort('failed')
+      }
       return route.fulfill({ json: { item: { id: url.pathname.split('/').pop(), data: request.postDataJSON().data, revision: 1, deleted: false } } })
     }
     if (url.pathname === '/api/items') {
@@ -1616,7 +1653,9 @@ test('la première carte du compte annonce le résultat de la vérification du p
       assert.equal(route.request().method(), 'POST')
       await waiting
       refresh++
-      if (refresh === 2) return route.fulfill({ status: 503, json: { message: 'Vérification indisponible.' } })
+      if (refresh === 2) {
+        return route.fulfill({ status: 503, json: { message: 'Vérification indisponible.' } })
+      }
       return route.fulfill({ json: { enabled: true, active: refresh === 3 } })
     }
     const responses: Record<string, unknown> = {
@@ -1760,7 +1799,9 @@ test('À préparer passe du vendredi au lundi lorsque le week-end est masqué et
   const page = await browser.newPage({ timezoneId: 'Europe/Paris' })
   await page.clock.setFixedTime(new Date('2026-03-27T20:00:00+01:00'))
   await page.addInitScript(() => {
-    if (localStorage.getItem('cafe-latte.local.v1')) return
+    if (localStorage.getItem('cafe-latte.local.v1')) {
+      return
+    }
     localStorage.setItem('cafe-latte.mode', 'local')
     localStorage.setItem('cafe-latte.local.v1', JSON.stringify([
       ['Photocopier les figures', '5e 1', '2026-03-30T00:15:00+02:00'],
@@ -1834,7 +1875,9 @@ test('À préparer conserve les modifications concurrentes du carnet lors d’un
   const writes: string[] = []
   await page.route(new URL('/api/**', origin).href, (route) => {
     const request = route.request(), path = new URL(request.url()).pathname
-    if (request.method() !== 'GET') writes.push(path)
+    if (request.method() !== 'GET') {
+      writes.push(path)
+    }
     if (path === '/api/items/seance') {
       const body = request.postDataJSON()
       assert.equal(body.baseRevision, row.revision)
@@ -2241,13 +2284,17 @@ test('Prochaine séance lit le cahier PRONOTE avant la première ouverture et su
   await page.route(new URL('/api/**', origin).href, async (route) => {
     const req = route.request(), path = new URL(req.url()).pathname
     let body: unknown = {}
-    if (path.endsWith('/auth/me')) body = { email: 'demo@example.invalid' }
+    if (path.endsWith('/auth/me')) {
+      body = { email: 'demo@example.invalid' }
+    }
     if (path.endsWith('/items')) {
       // The first page contains a later lesson. Only the complete timetable identifies the next one.
       const after = new URL(req.url()).searchParams.get('after')
       body = after === '0' ? { items: [lessons[1]], more: true, cursor: 1 } : { items: after === '1' ? [lessons[0]] : [], cursor: 2 }
     }
-    if (path.endsWith('/instance')) body = { offer: { mode: 'free' } }
+    if (path.endsWith('/instance')) {
+      body = { offer: { mode: 'free' } }
+    }
     if (path.endsWith('/integrations/teacher')) {
       body = { schools: [] }
       if (req.method() === 'POST' && req.postDataJSON().action === 'read') {
@@ -2255,8 +2302,9 @@ test('Prochaine séance lit le cahier PRONOTE avant la première ouverture et su
         const lesson = lessons.find(row => row.id === itemId)!
         const firstAttempt = !reads.includes(itemId)
         reads.push(itemId)
-        if (itemId === 'suivant' && firstAttempt)
+        if (itemId === 'suivant' && firstAttempt) {
           return route.fulfill({ status: 503, json: { data: { message: 'PRONOTE momentanément indisponible.' } } })
+        }
         body = { fields: {}, item: { ...lesson, revision: 2, data: { ...lesson.data,
           lessonTitle: itemId === 'premier' ? 'Les fractions' : 'Les triangles',
           content: 'Construire une figure.', assignments: [{ text: 'Terminer la construction.' }],
@@ -2295,7 +2343,9 @@ test('Prochaine séance suit la vue, montre le travail attendu et ouvre le nouve
   const page = await browser.newPage({ timezoneId: 'Europe/Paris' })
   await page.clock.install({ time: new Date('2026-12-03T14:59:30+01:00') })
   await page.addInitScript(() => {
-    if (localStorage.getItem('cafe-latte.local.v1')) return
+    if (localStorage.getItem('cafe-latte.local.v1')) {
+      return
+    }
     localStorage.setItem('cafe-latte.mode', 'local')
     localStorage.setItem('cafe-latte.local.v1', JSON.stringify([
       { title: 'Triangles', start: '2026-12-03T14:00:00+01:00', end: '2026-12-03T15:00:00+01:00',
@@ -2346,7 +2396,9 @@ test('Prochaine séance suit la vue, montre le travail attendu et ouvre le nouve
   await page.getByRole('link', { name: 'Écran de classe', exact: true }).click()
   await page.getByRole('button', { name: 'Ajouter un module Prochaine séance' }).click()
   for (const scope of [page.locator('.board-shell'), page.locator('.projection')]) {
-    if (!await scope.count()) await page.getByRole('button', { name: 'Projeter', exact: true }).click()
+    if (!await scope.count()) {
+      await page.getByRole('button', { name: 'Projeter', exact: true }).click()
+    }
     await scope.getByRole('button', { name: 'Ouvrir', exact: true }).click()
     assert.equal(await dialog.getByLabel('Matière ou intitulé du cours').inputValue(), 'Triangles')
     await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
@@ -2385,9 +2437,15 @@ test('la fenêtre de publication compare les versions puis actualise le cahier d
     }
     if (path === '/api/integrations/teacher' && req.method() === 'POST') {
       const { action, preferCalendar } = req.postDataJSON()
-      if (action === 'warm') return response({})
-      if (!preferCalendar) calls.push(action)
-      if (action === 'write') state = 'equal'
+      if (action === 'warm') {
+        return response({})
+      }
+      if (!preferCalendar) {
+        calls.push(action)
+      }
+      if (action === 'write') {
+        state = 'equal'
+      }
       return response({ provider: 'device', key: 'lecture', published: action === 'write', fields: {
         content: { state, value: item.data.content }, homework: { state: 'equal' }
       }, local: { content: item.data.content }, remote: { content: remote }, item })
@@ -2399,9 +2457,11 @@ test('la fenêtre de publication compare les versions puis actualise le cahier d
         assert.deepEqual(req.postDataJSON(), { itemId: 'seance', revision: item.revision, remoteVersion: 'version-lue', choice: 'local' })
         state = 'write'
       }
-      if (action === 'seance') return response({ itemId: 'seance', revision: item.revision, remoteVersion: 'version-lue',
-        sections: [{ field: 'content', conflict: true, differences: [{ label: 'Texte', local: item.data.content, remote }] }]
-      })
+      if (action === 'seance') {
+        return response({ itemId: 'seance', revision: item.revision, remoteVersion: 'version-lue',
+          sections: [{ field: 'content', conflict: true, differences: [{ label: 'Texte', local: item.data.content, remote }] }]
+        })
+      }
       return response(action === 'conflicts' ? { conflicts: [{ itemId: 'seance' }] } : { conflicts: Number(state === 'conflict') })
     }
     const responses: Record<string, unknown> = {
@@ -2449,11 +2509,17 @@ test('les deux actualisations relisent uniquement les séances signalées et con
       }
       assert.equal(body.nativeOnly, true)
       reads.push(body.itemId)
-      if (reject) return route.fulfill({ status: 429, json: { data: { message: 'PRONOTE limite les lectures.' } } })
-      if (body.itemId !== 'Angles' || remoteMatches) pending.delete(body.itemId)
+      if (reject) {
+        return route.fulfill({ status: 429, json: { data: { message: 'PRONOTE limite les lectures.' } } })
+      }
+      if (body.itemId !== 'Angles' || remoteMatches) {
+        pending.delete(body.itemId)
+      }
       return route.fulfill({ json: { provider: 'device', fields: { content: { state: pending.has(body.itemId) ? 'write' : 'equal' } } } })
     }
-    if (path.endsWith('/pronote/refresh')) calendars++
+    if (path.endsWith('/pronote/refresh')) {
+      calendars++
+    }
     const responses: Record<string, unknown> = {
       '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items },
       '/api/integrations/teacher': { native: true, schools: [{ portal, label: 'Collège' }], portal },
@@ -2500,13 +2566,17 @@ test('le rafraîchissement poursuit les relectures après un créneau introuvabl
   let first = true
   await page.route(new URL('/api/**', origin).href, async (route) => {
     const req = route.request(), path = new URL(req.url()).pathname
-    if (path.endsWith('/pronote/refresh')) await gate
+    if (path.endsWith('/pronote/refresh')) {
+      await gate
+    }
     if (path.endsWith('/teacher') && req.method() === 'POST') {
       const { action, itemId, nativeOnly } = req.postDataJSON()
       assert.equal(action, 'read')
       if (nativeOnly) {
         reads.push(itemId)
-        if (first && itemId === 'Triangles') return route.fulfill({ status: 409, json: { data: { code: 'journal_unreadable', message: 'Créneau introuvable.' } } })
+        if (first && itemId === 'Triangles') {
+          return route.fulfill({ status: 409, json: { data: { code: 'journal_unreadable', message: 'Créneau introuvable.' } } })
+        }
         pending.delete(itemId)
       }
       return route.fulfill({ json: { provider: 'device', fields: {} } })
@@ -2562,14 +2632,19 @@ test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conser
   await page.route(new URL('/api/**', origin).href, (route) => {
     const path = new URL(route.request().url()).pathname
     let body: unknown = {}
-    if (path.endsWith('/auth/me')) body = { email: 'prof@example.invalid' }
-    if (path.endsWith('/items')) body = { items: records }
+    if (path.endsWith('/auth/me')) {
+      body = { email: 'prof@example.invalid' }
+    }
+    if (path.endsWith('/items')) {
+      body = { items: records }
+    }
     if (path === '/api/items/library-1' && route.request().method() !== 'GET') {
       saved = route.request().postDataJSON().data
       body = { item: { ...records[1], revision: 2, data: saved } }
     }
-    if (path === '/api/files' && route.request().method() === 'POST')
+    if (path === '/api/files' && route.request().method() === 'POST') {
       body = { id: createHash('sha256').update(route.request().postDataBuffer()!).digest('hex') }
+    }
     if (path.endsWith('/integrations/teacher') && route.request().method() === 'POST') {
       const input = route.request().postDataJSON()
       if (input.action === 'library') {
@@ -2586,14 +2661,18 @@ test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conser
             resources.splice(1, 1)
           }
         }
-        else requests++
+        else {
+          requests++
+        }
         body = { resources, attached: [] }
       }
       if (input.action === 'resource') {
         previews.push(input)
         body = { name: file.label, bytes: 'JVBERi0xLjQ=' }
       }
-      if (input.action === 'read') body = { journalAccess: 'editable', fields: {} }
+      if (input.action === 'read') {
+        body = { journalAccess: 'editable', fields: {} }
+      }
     }
     return route.fulfill({ json: body })
   })
@@ -2705,7 +2784,9 @@ for (const openReminder of [false, true]) {
       await disclosure.click()
       await reminder.focus()
     }
-    else await disclosure.scrollIntoViewIfNeeded()
+    else {
+      await disclosure.scrollIntoViewIfNeeded()
+    }
     const scroll = () => dialog.locator('.entry-form').evaluate(form => form.parentElement!.scrollTop)
     const before = await scroll()
     assert.ok(before > 100)
@@ -2713,7 +2794,9 @@ for (const openReminder of [false, true]) {
     await page.waitForFunction(() => document.querySelector('.ql-editor')?.textContent === 'Après')
     assert.ok(Math.abs(await scroll() - before) <= 1, 'La fiche doit rester à la même position.')
     assert.equal(await reminder.isVisible(), openReminder)
-    if (openReminder) assert.equal(await reminder.evaluate(el => el === document.activeElement), true)
+    if (openReminder) {
+      assert.equal(await reminder.evaluate(el => el === document.activeElement), true)
+    }
     assert.equal(await dialog.getByLabel('Titre de la séance').inputValue(), 'Triangles')
     assert.equal(await dialog.getByRole('button', { name: 'Abandonner le brouillon' }).count(), 0)
     await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
@@ -2741,9 +2824,15 @@ test('une relecture différée ouvre immédiatement la fiche et préserve le bro
   await page.route(new URL('/api/**', origin).href, async (route) => {
     const path = new URL(route.request().url()).pathname
     let body: unknown = {}
-    if (path.endsWith('/auth/me')) body = { email: 'demo@example.invalid' }
-    if (path.endsWith('/items')) body = { items: [record] }
-    if (path.endsWith('/instance')) body = { offer: { mode: 'free' } }
+    if (path.endsWith('/auth/me')) {
+      body = { email: 'demo@example.invalid' }
+    }
+    if (path.endsWith('/items')) {
+      body = { items: [record] }
+    }
+    if (path.endsWith('/instance')) {
+      body = { offer: { mode: 'free' } }
+    }
     if (path.endsWith('/integrations/teacher')) {
       body = { schools: [] }
       if (route.request().method() === 'POST' && route.request().postDataJSON().action === 'read') {
@@ -2788,9 +2877,15 @@ test('un enregistrement interrompu par une relecture reprend sur la version actu
       return route.fulfill({ json: { item: { ...fresh, revision: 3, data: request.postDataJSON().data } } })
     }
     let body: unknown = {}
-    if (path.endsWith('/auth/me')) body = { email: 'demo@example.invalid' }
-    if (path.endsWith('/items')) body = { items: [record] }
-    if (path.endsWith('/instance')) body = { offer: { mode: 'free' } }
+    if (path.endsWith('/auth/me')) {
+      body = { email: 'demo@example.invalid' }
+    }
+    if (path.endsWith('/items')) {
+      body = { items: [record] }
+    }
+    if (path.endsWith('/instance')) {
+      body = { offer: { mode: 'free' } }
+    }
     if (path.endsWith('/integrations/teacher')) {
       body = { schools: [] }
       if (request.method() === 'POST' && request.postDataJSON().action === 'read') {
@@ -2887,7 +2982,9 @@ test('une fiche sans date peut être associée à deux classes et conservée apr
   const page = await browser.newPage()
   await page.addInitScript(() => {
     localStorage.setItem('cafe-latte.mode', 'local')
-    if (localStorage.getItem('cafe-latte.local.v1')) return
+    if (localStorage.getItem('cafe-latte.local.v1')) {
+      return
+    }
     localStorage.setItem('cafe-latte.local.v1', JSON.stringify(['6e A', '6e B'].map(group => ({
       id: crypto.randomUUID(), revision: 1, deleted: false,
       data: { kind: 'lesson', title: 'Mathématiques', group, start: '2027-01-11T08:00:00Z' }
@@ -2928,7 +3025,9 @@ test('le carnet local se supprime après confirmation en préservant les brouill
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   let deletions = 0
   page.on('request', (request) => {
-    if (request.method() === 'DELETE') deletions++
+    if (request.method() === 'DELETE') {
+      deletions++
+    }
   })
   await page.goto(origin + '/connexion?carnet=local')
   await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()

@@ -36,10 +36,16 @@ export async function refreshFeedNow(force: boolean, portal?: string) {
   let journalNotice: string | undefined
   if (generation === ticket.generation) {
     lastFeed = Date.now()
-    if (force) journalNotice = await syncJournalNow(true, portal)
-    else await loadRemote()
+    if (force) {
+      journalNotice = await syncJournalNow(true, portal)
+    }
+    else {
+      await loadRemote()
+    }
   }
-  if (journalNotice) return { changed, message: 'Emploi du temps actualisé. ' + journalNotice, partial: true }
+  if (journalNotice) {
+    return { changed, message: 'Emploi du temps actualisé. ' + journalNotice, partial: true }
+  }
   const message = changed ? changed + (changed === 1 ? ' cours ajouté ou actualisé.' : ' cours ajoutés ou actualisés.') : 'Vos cours PRONOTE sont à jour.'
   return { changed, message, partial: false }
 }
@@ -52,6 +58,8 @@ export function disconnectFeed() {
   return action(async () => {
     const generation = ticket.generation
     await api('integrations/pronote', 'DELETE')
-    if (generation === ticket.generation) feedConnected.value = false
+    if (generation === ticket.generation) {
+      feedConnected.value = false
+    }
   })
 }

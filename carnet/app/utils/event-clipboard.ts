@@ -25,7 +25,9 @@ export function clearEventClipboard() {
 export async function copyEvent(content: EventContent, files: Promise<Map<string, Blob>>) {
   const session = ++generation
   const blobs = await files
-  if (session !== generation) return false
+  if (session !== generation) {
+    return false
+  }
   snapshot.value = { content, files: blobs }
   return true
 }

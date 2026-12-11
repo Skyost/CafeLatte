@@ -13,7 +13,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { SMTPServer } from 'smtp-server'
 import { revisions } from '../server/database/schema.ts'
 
-for (const paid of [false, true])
+for (const paid of [false, true]) {
   test(
     'Parcours API avec SMTP local, abonnement ' + (paid ? 'RevenueCat simulé' : 'gratuit'),
     { timeout: 30000 },
@@ -93,13 +93,16 @@ for (const paid of [false, true])
       const base = 'http://127.0.0.1:' + port + '/api/'
       for (let i = 0; i < 100; i++) {
         try {
-          if ((await fetch(base + 'auth/me')).status === 401) break
+          if ((await fetch(base + 'auth/me')).status === 401) {
+            break
+          }
         }
         catch {
           // The server may not be listening yet. Retry until it responds.
         }
-        if (child.exitCode !== null || i === 99)
+        if (child.exitCode !== null || i === 99) {
           assert.fail('Construire avec pnpm build avant ce test. ' + log)
+        }
         await delay(50)
       }
       function api(path: string, method = 'GET', body?: unknown, headers: Record<string, string> = {}) {
@@ -120,34 +123,37 @@ for (const paid of [false, true])
       assert.equal(instance.turnstileSiteKey, null)
       assert.deepEqual(Object.keys(instance).sort(), ['annualReset', 'durations', 'emailLogin', 'emailLoginRestricted', 'offer', 'operator', 'privacy', 'turnstileSiteKey'])
       assert.ok(!JSON.stringify(instance).includes('@example.invalid'))
-      if (!paid) await t.test('une adresse retirée ne reçoit plus de code et perd ses accès web et mobile', async () => {
-        const email = 'enseignant+externe@example.invalid'
-        const count = messages.length
-        const response = await api('auth/request', 'POST', { email })
-        assert.equal(response.status, 200)
-        assert.deepEqual(await response.json(), { ok: true })
-        assert.equal(messages.length, count)
-        const db = new DatabaseSync(join(dir, 'db'))
-        try {
-          assert.equal(db.prepare('SELECT 1 FROM challenges WHERE email=?').get(email), undefined)
-          // Unexpired credentials and a calendar left by a previously authorized account.
-          const now = Date.now()
-          const code = '123456'
-          const mac = createHmac('sha256', secret).update(email + ':' + code).digest('hex')
-          db.prepare('INSERT INTO challenges(email,digest,issued,expires) VALUES(?,?,?,?)').run(email, mac, now, now + 60_000)
-          const token = randomBytes(32).toString('hex')
-          db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'), email, now + 60_000)
-          db.prepare('INSERT INTO feeds(email,url) VALUES(?,?)').run(email, 'previously-linked-feed')
-          for (const client of ['mobile', 'web'])
-            assert.equal((await api('auth/verify', 'POST', { email, code, client })).status, 401)
-          assert.equal((await api('auth/me', 'GET', undefined, { Cookie: 'cafe_session=' + token })).status, 401)
-          assert.equal((await api('items', 'GET', undefined, { Authorization: 'Bearer ' + token })).status, 401)
-          const cron = { Authorization: 'Bearer ' + 'test-clock-'.repeat(5) }
-          assert.deepEqual(await (await api('maintenance/calendar', 'POST', {}, cron)).json(), { processed: 0, failed: 0 })
-          assert.equal(db.prepare('SELECT 1 FROM calendar_attempts WHERE email=?').get(email), undefined)
-        }
-        finally { db.close() }
-      })
+      if (!paid) {
+        await t.test('une adresse retirée ne reçoit plus de code et perd ses accès web et mobile', async () => {
+          const email = 'enseignant+externe@example.invalid'
+          const count = messages.length
+          const response = await api('auth/request', 'POST', { email })
+          assert.equal(response.status, 200)
+          assert.deepEqual(await response.json(), { ok: true })
+          assert.equal(messages.length, count)
+          const db = new DatabaseSync(join(dir, 'db'))
+          try {
+            assert.equal(db.prepare('SELECT 1 FROM challenges WHERE email=?').get(email), undefined)
+            // Unexpired credentials and a calendar left by a previously authorized account.
+            const now = Date.now()
+            const code = '123456'
+            const mac = createHmac('sha256', secret).update(email + ':' + code).digest('hex')
+            db.prepare('INSERT INTO challenges(email,digest,issued,expires) VALUES(?,?,?,?)').run(email, mac, now, now + 60_000)
+            const token = randomBytes(32).toString('hex')
+            db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'), email, now + 60_000)
+            db.prepare('INSERT INTO feeds(email,url) VALUES(?,?)').run(email, 'previously-linked-feed')
+            for (const client of ['mobile', 'web']) {
+              assert.equal((await api('auth/verify', 'POST', { email, code, client })).status, 401)
+            }
+            assert.equal((await api('auth/me', 'GET', undefined, { Cookie: 'cafe_session=' + token })).status, 401)
+            assert.equal((await api('items', 'GET', undefined, { Authorization: 'Bearer ' + token })).status, 401)
+            const cron = { Authorization: 'Bearer ' + 'test-clock-'.repeat(5) }
+            assert.deepEqual(await (await api('maintenance/calendar', 'POST', {}, cron)).json(), { processed: 0, failed: 0 })
+            assert.equal(db.prepare('SELECT 1 FROM calendar_attempts WHERE email=?').get(email), undefined)
+          }
+          finally { db.close() }
+        })
+      }
       const refusedEmail = 'refus@example.invalid'
       assert.equal((await api('auth/request', 'POST', { email: refusedEmail })).status, 503)
       const reader = new DatabaseSync(join(dir, 'db'), { readOnly: true })
@@ -221,27 +227,30 @@ for (const paid of [false, true])
             title: 'Photocopies'
           }
         }
-      if (paid) await t.test('le compte dispensé synchronise sans achat même si RevenueCat est indisponible', async () => {
-        const email = 'offert@example.invalid'
-        const auth = await login(email, true)
-        await writeFile(statusFile, 'offline')
-        try {
-          const expected = { enabled: false, active: true, exempt: true }
-          assert.deepEqual(await (await api('billing', 'GET', undefined, auth)).json(), expected)
-          assert.deepEqual(await (await api('billing/refresh', 'POST', {}, auth)).json(), expected)
-          assert.equal((await api(path, 'PUT', create, auth)).status, 200)
-          const items = await (await api('items', 'GET', undefined, auth)).json()
-          assert.equal(items.items[0].data.title, create.data.title)
-          for (const route of ['billing/checkout', 'billing/portal'])
-            assert.equal((await api(route, 'POST', {}, auth)).status, 409)
-          const db = new DatabaseSync(join(dir, 'db'), { readOnly: true })
+      if (paid) {
+        await t.test('le compte dispensé synchronise sans achat même si RevenueCat est indisponible', async () => {
+          const email = 'offert@example.invalid'
+          const auth = await login(email, true)
+          await writeFile(statusFile, 'offline')
           try {
-            assert.equal(db.prepare('SELECT 1 FROM revenuecat_accounts WHERE email=?').get(email), undefined)
+            const expected = { enabled: false, active: true, exempt: true }
+            assert.deepEqual(await (await api('billing', 'GET', undefined, auth)).json(), expected)
+            assert.deepEqual(await (await api('billing/refresh', 'POST', {}, auth)).json(), expected)
+            assert.equal((await api(path, 'PUT', create, auth)).status, 200)
+            const items = await (await api('items', 'GET', undefined, auth)).json()
+            assert.equal(items.items[0].data.title, create.data.title)
+            for (const route of ['billing/checkout', 'billing/portal']) {
+              assert.equal((await api(route, 'POST', {}, auth)).status, 409)
+            }
+            const db = new DatabaseSync(join(dir, 'db'), { readOnly: true })
+            try {
+              assert.equal(db.prepare('SELECT 1 FROM revenuecat_accounts WHERE email=?').get(email), undefined)
+            }
+            finally { db.close() }
           }
-          finally { db.close() }
-        }
-        finally { await writeFile(statusFile, 'inactive') }
-      })
+          finally { await writeFile(statusFile, 'inactive') }
+        })
+      }
       if (paid) {
         assert.equal((await api(path, 'PUT', create, teacher)).status, 402)
         const checkout = await (await api('billing/checkout', 'POST', {}, teacher)).json()
@@ -379,106 +388,113 @@ for (const paid of [false, true])
           title: string
         }
       }) => i.data.title === 'Fractions')
-      if (!paid) await t.test('le compteur des publications détecte un changement de titre sans modification du texte', async () => {
-        const db = new DatabaseSync(join(dir, 'db'))
-        try {
-          const data = {
-            ...lesson.data,
-            contentId: 'bloc',
-            lessonTitle: 'Titre',
-            content: 'Texte',
-            contentOps: [{ insert: 'Texte\n' }]
-          }
-          db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify(data), lesson.id)
-          db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,native_base) SELECT email,id,'content','Texte','Texte',? FROM items WHERE id=?`).run(
-            JSON.stringify([{ id: 'bloc', title: 'Titre', ops: data.contentOps, attachments: [] }]), lesson.id)
-          const pending = async () => (await (await api('integrations/journal/sync', 'POST', {}, teacher)).json()).pending
-          assert.equal(await pending(), 0)
-          db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify({ ...data, lessonTitle: 'Autre titre' }), lesson.id)
-          assert.equal(await pending(), 1)
-          const path = 'integrations/journal/comparison/' + lesson.id
-          assert.equal((await api(path, 'GET', undefined, second)).status, 404)
-          const comparison = await (await api(path, 'GET', undefined, teacher)).json()
-          assert.deepEqual(comparison.sections, [{
-            field: 'content', conflict: false, differences: [{ label: 'Titre', local: 'Autre titre', remote: 'Titre' }]
-          }])
-          db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify(data), lesson.id)
-          assert.equal(await pending(), 0)
-        }
-        finally { db.close() }
-      })
-      if (!paid) await t.test('un conflit PRONOTE est privé et seule la dernière version peut être acceptée', async () => {
-        const email = 'enseignant@example.invalid'
-        const id = randomUUID()
-        const data = {
-          kind: 'lesson',
-          title: 'Géométrie',
-          start: '2026-11-30T09:00:00Z',
-          content: 'Préparation'
-        }
-        assert.equal((await api('items/' + id, 'PUT', { ...create, data }, teacher)).status, 200)
-        const block = (text: string) => JSON.stringify([{ id: 'bloc', title: '', ops: [{ insert: text + '\n' }], attachments: [] }])
-        const db = new DatabaseSync(join(dir, 'db'))
-        try {
-          db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,native_base,native_observed,conflict)
-            VALUES(?,?,'content','Avant','Droite',?,?,1)`).run(email, id, block('Avant'), block('Droite'))
-          const conflicts = async (auth = teacher) =>
-            (await (await api('integrations/journal/conflicts', 'GET', undefined, auth)).json()).conflicts
-          assert.deepEqual(await conflicts(second), [])
-          const [first] = await conflicts()
-          assert.equal(first.remote.content, 'Droite')
-          db.prepare('UPDATE journal_links SET native_observed=?,observed=? WHERE item_id=?').run(block('Segment'), 'Segment', id)
-          const resolve = (conflict: object) => api('integrations/journal/resolve', 'POST', { ...conflict, choice: 'remote' }, teacher)
-          assert.equal((await resolve(first)).status, 409)
-          const [current] = await conflicts()
-          assert.equal((await resolve(current)).status, 200)
-          assert.deepEqual(await conflicts(), [])
-          const items = (await (await api('items', 'GET', undefined, teacher)).json()).items
-          assert.equal(items.find((item: {
-            id: string
-          }) => item.id === id).data.content, 'Segment')
-          // A cached conflict must disappear when both complete versions have converged.
-          db.prepare('UPDATE journal_links SET conflict=1,native_base=?,checked_revision=0 WHERE item_id=?').run(block('Avant'), id)
-          const state = await (await api('integrations/journal/sync', 'POST', {}, teacher)).json()
-          assert.equal(state.conflicts, 0)
-          assert.ok(!state.pendingItems.includes(id))
-          assert.deepEqual(await conflicts(), [])
-        }
-        finally { db.close() }
-      })
-      if (!paid) await t.test('les anciens conflits de référence convergent au prochain passage, une seule fois', async () => {
-        const id = randomUUID()
-        const data = {
-          kind: 'lesson', title: 'Géométrie', start: '2026-12-01T13:06:00Z', contentId: 'contenu-avant', content: 'Triangles',
-          homework: 'Exercice 2', assignments: [{ id: 'devoir-avant', text: 'Exercice 2' }],
-          todos: [{ id: 'papier', text: 'Photocopier', done: false }]
-        }
-        assert.equal((await api('items/' + id, 'PUT', { ...create, data }, teacher)).status, 200)
-        const db = new DatabaseSync(join(dir, 'db'))
-        try {
-          const block = (id: string, text: string) => [{ id, title: '', ops: [{ insert: text + '\n' }], attachments: [] }]
-          const track = db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,native_base,native_observed,conflict,checked_revision)
-            SELECT email,id,?,'Avant',?,?,?,1,revision FROM items WHERE id=?`)
-          track.run('content', 'Triangles', JSON.stringify(block('contenu-avant', 'Avant')), JSON.stringify(block('contenu-après', 'Triangles')), id)
-          track.run('homework', 'Exercice 2', JSON.stringify([{ id: 'devoir-avant', text: 'Avant' }]), JSON.stringify([{ id: 'devoir-après', text: 'Exercice 2' }]), id)
-          db.exec(revisions.find(revision => revision.name === '0017_journal_references.sql')!.sql)
-          const sync = async () => (await (await api('integrations/journal/sync', 'POST', {}, teacher)).json())
-          assert.equal((await sync()).conflicts, 0)
-          const item = () => db.prepare('SELECT revision,data FROM items WHERE id=?').get(id)!
-          const saved = item()
-          const stored = JSON.parse(String(saved.data))
-          assert.equal(stored.contentId, 'contenu-après')
-          assert.deepEqual(stored.assignments, [{ id: 'devoir-après', text: 'Exercice 2' }])
-          assert.deepEqual(stored.todos, data.todos)
-          assert.equal(db.prepare('SELECT count(*) AS n FROM journal_links WHERE item_id=? AND native_base=native_observed AND conflict=0').get(id)!.n, 2)
-          assert.ok(!(await sync()).pendingItems.includes(id))
-          assert.equal(item().revision, saved.revision)
-        }
-        finally { db.close() }
-      })
       if (!paid) {
-        for (const retired of ['pair', 'observe'])
+        await t.test('le compteur des publications détecte un changement de titre sans modification du texte', async () => {
+          const db = new DatabaseSync(join(dir, 'db'))
+          try {
+            const data = {
+              ...lesson.data,
+              contentId: 'bloc',
+              lessonTitle: 'Titre',
+              content: 'Texte',
+              contentOps: [{ insert: 'Texte\n' }]
+            }
+            db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify(data), lesson.id)
+            db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,native_base) SELECT email,id,'content','Texte','Texte',? FROM items WHERE id=?`).run(
+              JSON.stringify([{ id: 'bloc', title: 'Titre', ops: data.contentOps, attachments: [] }]), lesson.id)
+            const pending = async () => (await (await api('integrations/journal/sync', 'POST', {}, teacher)).json()).pending
+            assert.equal(await pending(), 0)
+            db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify({ ...data, lessonTitle: 'Autre titre' }), lesson.id)
+            assert.equal(await pending(), 1)
+            const path = 'integrations/journal/comparison/' + lesson.id
+            assert.equal((await api(path, 'GET', undefined, second)).status, 404)
+            const comparison = await (await api(path, 'GET', undefined, teacher)).json()
+            assert.deepEqual(comparison.sections, [{
+              field: 'content', conflict: false, differences: [{ label: 'Titre', local: 'Autre titre', remote: 'Titre' }]
+            }])
+            db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify(data), lesson.id)
+            assert.equal(await pending(), 0)
+          }
+          finally { db.close() }
+        })
+      }
+      if (!paid) {
+        await t.test('un conflit PRONOTE est privé et seule la dernière version peut être acceptée', async () => {
+          const email = 'enseignant@example.invalid'
+          const id = randomUUID()
+          const data = {
+            kind: 'lesson',
+            title: 'Géométrie',
+            start: '2026-11-30T09:00:00Z',
+            content: 'Préparation'
+          }
+          assert.equal((await api('items/' + id, 'PUT', { ...create, data }, teacher)).status, 200)
+          const block = (text: string) => JSON.stringify([{ id: 'bloc', title: '', ops: [{ insert: text + '\n' }], attachments: [] }])
+          const db = new DatabaseSync(join(dir, 'db'))
+          try {
+            db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,native_base,native_observed,conflict)
+            VALUES(?,?,'content','Avant','Droite',?,?,1)`).run(email, id, block('Avant'), block('Droite'))
+            const conflicts = async (auth = teacher) =>
+              (await (await api('integrations/journal/conflicts', 'GET', undefined, auth)).json()).conflicts
+            assert.deepEqual(await conflicts(second), [])
+            const [first] = await conflicts()
+            assert.equal(first.remote.content, 'Droite')
+            db.prepare('UPDATE journal_links SET native_observed=?,observed=? WHERE item_id=?').run(block('Segment'), 'Segment', id)
+            const resolve = (conflict: object) => api('integrations/journal/resolve', 'POST', { ...conflict, choice: 'remote' }, teacher)
+            assert.equal((await resolve(first)).status, 409)
+            const [current] = await conflicts()
+            assert.equal((await resolve(current)).status, 200)
+            assert.deepEqual(await conflicts(), [])
+            const items = (await (await api('items', 'GET', undefined, teacher)).json()).items
+            assert.equal(items.find((item: {
+              id: string
+            }) => item.id === id).data.content, 'Segment')
+            // A cached conflict must disappear when both complete versions have converged.
+            db.prepare('UPDATE journal_links SET conflict=1,native_base=?,checked_revision=0 WHERE item_id=?').run(block('Avant'), id)
+            const state = await (await api('integrations/journal/sync', 'POST', {}, teacher)).json()
+            assert.equal(state.conflicts, 0)
+            assert.ok(!state.pendingItems.includes(id))
+            assert.deepEqual(await conflicts(), [])
+          }
+          finally { db.close() }
+        })
+      }
+      if (!paid) {
+        await t.test('les anciens conflits de référence convergent au prochain passage, une seule fois', async () => {
+          const id = randomUUID()
+          const data = {
+            kind: 'lesson', title: 'Géométrie', start: '2026-12-01T13:06:00Z', contentId: 'contenu-avant', content: 'Triangles',
+            homework: 'Exercice 2', assignments: [{ id: 'devoir-avant', text: 'Exercice 2' }],
+            todos: [{ id: 'papier', text: 'Photocopier', done: false }]
+          }
+          assert.equal((await api('items/' + id, 'PUT', { ...create, data }, teacher)).status, 200)
+          const db = new DatabaseSync(join(dir, 'db'))
+          try {
+            const block = (id: string, text: string) => [{ id, title: '', ops: [{ insert: text + '\n' }], attachments: [] }]
+            const track = db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,native_base,native_observed,conflict,checked_revision)
+            SELECT email,id,?,'Avant',?,?,?,1,revision FROM items WHERE id=?`)
+            track.run('content', 'Triangles', JSON.stringify(block('contenu-avant', 'Avant')), JSON.stringify(block('contenu-après', 'Triangles')), id)
+            track.run('homework', 'Exercice 2', JSON.stringify([{ id: 'devoir-avant', text: 'Avant' }]), JSON.stringify([{ id: 'devoir-après', text: 'Exercice 2' }]), id)
+            db.exec(revisions.find(revision => revision.name === '0017_journal_references.sql')!.sql)
+            const sync = async () => (await (await api('integrations/journal/sync', 'POST', {}, teacher)).json())
+            assert.equal((await sync()).conflicts, 0)
+            const item = () => db.prepare('SELECT revision,data FROM items WHERE id=?').get(id)!
+            const saved = item()
+            const stored = JSON.parse(String(saved.data))
+            assert.equal(stored.contentId, 'contenu-après')
+            assert.deepEqual(stored.assignments, [{ id: 'devoir-après', text: 'Exercice 2' }])
+            assert.deepEqual(stored.todos, data.todos)
+            assert.equal(db.prepare('SELECT count(*) AS n FROM journal_links WHERE item_id=? AND native_base=native_observed AND conflict=0').get(id)!.n, 2)
+            assert.ok(!(await sync()).pendingItems.includes(id))
+            assert.equal(item().revision, saved.revision)
+          }
+          finally { db.close() }
+        })
+      }
+      if (!paid) {
+        for (const retired of ['pair', 'observe']) {
           assert.equal((await api('integrations/journal/' + retired, 'POST', {}, teacher)).status, 404)
+        }
         const teacherRoute = 'integrations/teacher'
         const portal = 'https://school.example.invalid/pronote/professeur.html'
         const info = await (await api(teacherRoute, 'GET', undefined, teacher)).json()
@@ -507,22 +523,24 @@ for (const paid of [false, true])
         }, teacher)).status, 400)
       }
       const shortcut = randomUUID()
-      if (!paid) await t.test('une règle de masquage circule entre le web et le mobile du même carnet', async () => {
-        const mobile = { Authorization: 'Bearer ' + teacher.Cookie!.split('=')[1] }
-        const id = '5c6f0453-c970-8a60-b451-65a7fbcfc7b7'
-        const data = { kind: 'lessonVisibility', title: 'Collège Létot - Bayeux', visibilitySchool: 'https://ecole.example/pronote/professeur.html' }
-        const before = await (await api('items?after=0', 'GET', undefined, mobile)).json()
-        const rule = await api('items/' + id, 'PUT', { ...create, data }, teacher)
-        assert.equal(rule.status, 200)
-        const changes = await (await api('items?after=' + before.cursor, 'GET', undefined, mobile)).json()
-        assert.equal(changes.items.length, 1)
-        assert.deepEqual(changes.items[0].data, data)
-        assert.equal((await (await api('items', 'GET', undefined, second)).json()).items.some((row: { id: string }) => row.id === id), false)
-        const removal = await api('items/' + id, 'PUT', { data, baseRevision: changes.items[0].revision, deleted: true }, mobile)
-        assert.equal(removal.status, 200)
-        const updated = await (await api('items?after=' + changes.cursor, 'GET', undefined, teacher)).json()
-        assert.equal(updated.items[0].deleted, true)
-      })
+      if (!paid) {
+        await t.test('une règle de masquage circule entre le web et le mobile du même carnet', async () => {
+          const mobile = { Authorization: 'Bearer ' + teacher.Cookie!.split('=')[1] }
+          const id = '5c6f0453-c970-8a60-b451-65a7fbcfc7b7'
+          const data = { kind: 'lessonVisibility', title: 'Collège Létot - Bayeux', visibilitySchool: 'https://ecole.example/pronote/professeur.html' }
+          const before = await (await api('items?after=0', 'GET', undefined, mobile)).json()
+          const rule = await api('items/' + id, 'PUT', { ...create, data }, teacher)
+          assert.equal(rule.status, 200)
+          const changes = await (await api('items?after=' + before.cursor, 'GET', undefined, mobile)).json()
+          assert.equal(changes.items.length, 1)
+          assert.deepEqual(changes.items[0].data, data)
+          assert.equal((await (await api('items', 'GET', undefined, second)).json()).items.some((row: { id: string }) => row.id === id), false)
+          const removal = await api('items/' + id, 'PUT', { data, baseRevision: changes.items[0].revision, deleted: true }, mobile)
+          assert.equal(removal.status, 200)
+          const updated = await (await api('items?after=' + changes.cursor, 'GET', undefined, teacher)).json()
+          assert.equal(updated.items[0].deleted, true)
+        })
+      }
       const link = {
         ...create,
         data: {
@@ -573,78 +591,82 @@ for (const paid of [false, true])
         assert.equal((await run('unlink', { portal })).status, 200)
         assert.equal((await (await api(route, 'GET', undefined, teacher)).json()).schools.length, 0)
       }
-      if (!paid) await t.test('un cahier précédemment introuvable accepte la préparation du bon créneau de 4D', async () => {
-        const db = new DatabaseSync(join(dir, 'db'))
-        const first = randomUUID(), second = randomUUID()
-        const data = {
-          kind: 'lesson',
-          fromFeed: true,
-          title: 'Mathématiques',
-          group: '4D',
-          start: '2026-11-30T13:29:00.000Z',
-          journalAccess: 'unavailable'
-        }
-        try {
-          const insert = db.prepare('INSERT INTO items(email,id,revision,deleted,data) VALUES(?,?,1,0,?)')
-          insert.run('enseignant@example.invalid', first, JSON.stringify(data))
-          insert.run('enseignant@example.invalid', second, JSON.stringify({
-            ...data, start: '2026-11-30T14:37:00.000Z', journalAccess: 'editable', content: 'Séance suivante'
-          }))
-          const response = await api('items/' + first, 'PUT', {
-            baseRevision: 1, deleted: false, data: { ...data, content: 'Calcul mental', homework: 'Exercice 2' }
+      if (!paid) {
+        await t.test('un cahier précédemment introuvable accepte la préparation du bon créneau de 4D', async () => {
+          const db = new DatabaseSync(join(dir, 'db'))
+          const first = randomUUID(), second = randomUUID()
+          const data = {
+            kind: 'lesson',
+            fromFeed: true,
+            title: 'Mathématiques',
+            group: '4D',
+            start: '2026-11-30T13:29:00.000Z',
+            journalAccess: 'unavailable'
+          }
+          try {
+            const insert = db.prepare('INSERT INTO items(email,id,revision,deleted,data) VALUES(?,?,1,0,?)')
+            insert.run('enseignant@example.invalid', first, JSON.stringify(data))
+            insert.run('enseignant@example.invalid', second, JSON.stringify({
+              ...data, start: '2026-11-30T14:37:00.000Z', journalAccess: 'editable', content: 'Séance suivante'
+            }))
+            const response = await api('items/' + first, 'PUT', {
+              baseRevision: 1, deleted: false, data: { ...data, content: 'Calcul mental', homework: 'Exercice 2' }
+            }, teacher)
+            assert.equal(response.status, 200)
+            const stored = (await response.json()).item.data
+            assert.equal(stored.content, 'Calcul mental')
+            assert.equal(stored.homework, 'Exercice 2')
+            assert.equal(stored.start, data.start)
+            assert.equal(stored.journalAccess, undefined)
+            const next = db.prepare('SELECT revision, json_extract(data, ?) AS content FROM items WHERE id=?').get('$.content', second)
+            assert.equal(next?.revision, 1)
+            assert.equal(next?.content, 'Séance suivante')
+          }
+          finally { db.close() }
+        })
+      }
+      if (!paid) {
+        await t.test('un ancien client peut enregistrer le pense-bête sans écraser le créneau ni le cahier verrouillé', async () => {
+          const id = randomUUID(), path = 'items/' + id
+          const data = {
+            kind: 'lesson',
+            fromFeed: true,
+            title: 'Mathématiques',
+            start: '2026-11-23T08:00:00.000Z',
+            end: '2026-11-23T09:00:00.000Z',
+            group: '4D',
+            location: 'A12',
+            journalAccess: 'locked',
+            content: 'Séance publiée',
+            homework: 'Exercice 2'
+          }
+          const db = new DatabaseSync(join(dir, 'db'))
+          try {
+            db.prepare('INSERT INTO items(email,id,revision,deleted,data) VALUES(?,?,1,0,?)')
+              .run('enseignant@example.invalid', id, JSON.stringify(data))
+          }
+          finally { db.close() }
+          const todos = [{ id: '1', text: 'Prendre les compas', done: false }]
+          const response = await api(path, 'PUT', {
+            baseRevision: 1,
+            deleted: false,
+            data: {
+              kind: 'meeting',
+              title: 'Autre séance',
+              start: '2026-11-24T08:00:00Z',
+              location: 'B14',
+              journalAccess: 'editable',
+              content: '',
+              homework: '',
+              assignments: [],
+              todos,
+              reminderMinutes: 15
+            }
           }, teacher)
           assert.equal(response.status, 200)
-          const stored = (await response.json()).item.data
-          assert.equal(stored.content, 'Calcul mental')
-          assert.equal(stored.homework, 'Exercice 2')
-          assert.equal(stored.start, data.start)
-          assert.equal(stored.journalAccess, undefined)
-          const next = db.prepare('SELECT revision, json_extract(data, ?) AS content FROM items WHERE id=?').get('$.content', second)
-          assert.equal(next?.revision, 1)
-          assert.equal(next?.content, 'Séance suivante')
-        }
-        finally { db.close() }
-      })
-      if (!paid) await t.test('un ancien client peut enregistrer le pense-bête sans écraser le créneau ni le cahier verrouillé', async () => {
-        const id = randomUUID(), path = 'items/' + id
-        const data = {
-          kind: 'lesson',
-          fromFeed: true,
-          title: 'Mathématiques',
-          start: '2026-11-23T08:00:00.000Z',
-          end: '2026-11-23T09:00:00.000Z',
-          group: '4D',
-          location: 'A12',
-          journalAccess: 'locked',
-          content: 'Séance publiée',
-          homework: 'Exercice 2'
-        }
-        const db = new DatabaseSync(join(dir, 'db'))
-        try {
-          db.prepare('INSERT INTO items(email,id,revision,deleted,data) VALUES(?,?,1,0,?)')
-            .run('enseignant@example.invalid', id, JSON.stringify(data))
-        }
-        finally { db.close() }
-        const todos = [{ id: '1', text: 'Prendre les compas', done: false }]
-        const response = await api(path, 'PUT', {
-          baseRevision: 1,
-          deleted: false,
-          data: {
-            kind: 'meeting',
-            title: 'Autre séance',
-            start: '2026-11-24T08:00:00Z',
-            location: 'B14',
-            journalAccess: 'editable',
-            content: '',
-            homework: '',
-            assignments: [],
-            todos,
-            reminderMinutes: 15
-          }
-        }, teacher)
-        assert.equal(response.status, 200)
-        assert.deepEqual((await response.json()).item.data, { ...data, todos, reminderMinutes: 15 })
-      })
+          assert.deepEqual((await response.json()).item.data, { ...data, todos, reminderMinutes: 15 })
+        })
+      }
       if (!paid) {
         const archive = JSON.parse(await readFile(new URL('../../packages/shared/fixtures/notebook-v1.json', import.meta.url), 'utf8'))
         const restore = (items = archive.items) => api('items/restore', 'POST', { items }, teacher)
@@ -705,8 +727,9 @@ for (const paid of [false, true])
           assert.equal((await api('auth/me', 'GET', undefined, second)).status, 200)
           for (const { name } of db.prepare('SELECT name FROM sqlite_master WHERE type=\'table\'').all()) {
             const columns = db.prepare('SELECT name FROM pragma_table_info(?)').all(name)
-            if (columns.some(column => column.name === 'email'))
+            if (columns.some(column => column.name === 'email')) {
               assert.equal(db.prepare('SELECT count(*) AS n FROM ' + name + ' WHERE email=?').get(owner)?.n, 0, String(name))
+            }
           }
           assert.ok(db.prepare('SELECT 1 FROM lesson_files WHERE object_key=?').get('another-key'))
           const fresh = await login(owner, false)
@@ -719,3 +742,4 @@ for (const paid of [false, true])
       })
     }
   )
+}

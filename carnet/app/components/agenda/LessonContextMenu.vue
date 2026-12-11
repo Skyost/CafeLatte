@@ -12,7 +12,9 @@ const lesson = shallowRef<PlannerItem>()
 let trigger: HTMLElement | undefined
 const canPaste = computed(() => copiedEvent.value && !journalIsReadOnly(lesson.value?.data.journalAccess))
 function choose(action: EventClipboardAction) {
-  if (lesson.value && (action === 'copy' || canPaste.value)) emit('action', lesson.value, action)
+  if (lesson.value && (action === 'copy' || canPaste.value)) {
+    emit('action', lesson.value, action)
+  }
 }
 const actions = computed(() => [
   { label: 'Copier', command: () => choose('copy'), glyph: ClipboardCopy },
@@ -29,10 +31,14 @@ function show(event: MouseEvent | KeyboardEvent, button: HTMLElement, item: Plan
     const bounds = button.getBoundingClientRect()
     button.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: bounds.left, clientY: bounds.bottom, view: window }))
   }
-  else menu.value?.show(event)
+  else {
+    menu.value?.show(event)
+  }
 }
 function restoreFocus(event: KeyboardEvent) {
-  if (event.key === 'Escape') trigger?.focus()
+  if (event.key === 'Escape') {
+    trigger?.focus()
+  }
 }
 defineExpose({ show })
 </script>

@@ -1,7 +1,9 @@
 /** Reserve the tab during the click, before the document is fetched or generated. */
 export async function openDocumentTab(title: string, load: () => Promise<File | string>) {
   const tab = window.open('', '_blank')
-  if (!tab) throw new DOMException('Autorisez l’ouverture d’un nouvel onglet pour consulter le document.', 'NotAllowedError')
+  if (!tab) {
+    throw new DOMException('Autorisez l’ouverture d’un nouvel onglet pour consulter le document.', 'NotAllowedError')
+  }
   tab.opener = null
   const page = tab.document
   const viewport = page.createElement('meta')
@@ -19,7 +21,9 @@ export async function openDocumentTab(title: string, load: () => Promise<File | 
   }, { once: true })
   try {
     const document = await load()
-    if (!active || tab.closed) return
+    if (!active || tab.closed) {
+      return
+    }
     if (typeof document === 'string') {
       // Only validated web links are passed here. Do not send the notebook as a referrer.
       const link = page.createElement('a')
@@ -49,7 +53,9 @@ export async function openDocumentTab(title: string, load: () => Promise<File | 
     }
   }
   catch (error) {
-    if (active && !tab.closed) tab.close()
+    if (active && !tab.closed) {
+      tab.close()
+    }
     throw error
   }
 }

@@ -12,7 +12,9 @@ const props = defineProps<{
 const address = ref(props.school)
 const ent = ref('')
 const target = computed(() => {
-  if (ent.value) return props.portals?.find(portal => portal.id === ent.value)?.url
+  if (ent.value) {
+    return props.portals?.find(portal => portal.id === ent.value)?.url
+  }
   try {
     return teacherPortal(address.value).href
   }

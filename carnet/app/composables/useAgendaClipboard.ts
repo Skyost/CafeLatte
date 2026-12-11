@@ -40,12 +40,16 @@ export function useAgendaClipboard() {
       check()
       content = eventContent(typed, library?.attached)
     }
-    if (!content.notes) return {
-      message: content.omitted ? 'Aucun document réutilisable dans la bibliothèque PRONOTE.' : 'Aucun contenu à copier.',
-      severity: 'info'
+    if (!content.notes) {
+      return {
+        message: content.omitted ? 'Aucun document réutilisable dans la bibliothèque PRONOTE.' : 'Aucun contenu à copier.',
+        severity: 'info'
+      }
     }
     clearEventClipboard()
-    if (!await copyEvent(content, Promise.resolve(new Map()))) return
+    if (!await copyEvent(content, Promise.resolve(new Map()))) {
+      return
+    }
     return {
       message: content.omitted
         ? 'Contenu copié. Certains documents PRONOTE n’ont pas pu être identifiés et ont été omis.'
@@ -61,9 +65,12 @@ export function useAgendaClipboard() {
    */
   async function paste(item: PlannerItem, replace: boolean): Promise<ClipboardResult> {
     const copied = copiedEvent.value
-    if (!copied) throw new Error('Copiez d’abord le contenu d’un événement.')
-    if (item.data.kind === 'lesson' && journalIsReadOnly(item.data.journalAccess))
+    if (!copied) {
+      throw new Error('Copiez d’abord le contenu d’un événement.')
+    }
+    if (item.data.kind === 'lesson' && journalIsReadOnly(item.data.journalAccess)) {
       throw new Error('La saisie est indisponible dans PRONOTE pour ce créneau.')
+    }
     const { check } = notebookSession()
     const data = pastedEntry(item.data, copied.content, replace)
     await storePastedFiles(copied.files, mode.value === 'local', accountRequest)

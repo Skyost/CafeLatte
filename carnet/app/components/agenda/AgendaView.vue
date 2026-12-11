@@ -30,7 +30,9 @@ const lessonMenu = useTemplateRef('lessonMenu')
 function showLessonMenu(event: MouseEvent | KeyboardEvent) {
   const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-lesson-id]') : null
   const item = button && props.items.find(i => i.id === button.dataset.lessonId)
-  if (item) lessonMenu.value?.show(event, button, item)
+  if (item) {
+    lessonMenu.value?.show(event, button, item)
+  }
 }
 const range = useAgendaRange()
 // The journal editing layout always shows a whole week, whatever the saved day or week choice.
@@ -52,14 +54,18 @@ function visibleDay(day: Date) {
 /** Find the first displayed date on or after the requested local date. */
 function firstVisibleDay(from: Date) {
   let date = from
-  while (!visibleDay(date)) date = plusDays(date, 1)
+  while (!visibleDay(date)) {
+    date = plusDays(date, 1)
+  }
   return date
 }
 const today = ref(new Date())
 // The default selection only needs the date, even though the next-lesson clock updates every minute.
 const localMidnight = computed(() => new Date(today.value.getFullYear(), today.value.getMonth(), today.value.getDate()).getTime())
 const day = computed(() => {
-  if (props.selectedDay) return props.selectedDay
+  if (props.selectedDay) {
+    return props.selectedDay
+  }
   const date = new Date(localMidnight.value)
   return weekly.value ? firstVisibleDay(date) : date
 })
@@ -80,7 +86,9 @@ watch(school, () => {
   group.value = ''
 }, { flush: 'sync' })
 watch(schools, (portals) => {
-  if (school.value && (portals.length < 2 || !portals.includes(school.value))) school.value = ''
+  if (school.value && (portals.length < 2 || !portals.includes(school.value))) {
+    school.value = ''
+  }
 })
 const groups = computed(() =>
   [
@@ -90,7 +98,9 @@ const groups = computed(() =>
   ].sort((a, b) => a.localeCompare(b, 'fr'))
 )
 watch(groups, (options) => {
-  if (group.value && !options.includes(group.value)) group.value = ''
+  if (group.value && !options.includes(group.value)) {
+    group.value = ''
+  }
 })
 const filtered = computed(() => agendaItems.value.filter(i =>
   (!school.value || i.data.schoolPortal === school.value)
@@ -120,7 +130,9 @@ let clockTimer: ReturnType<typeof setTimeout>
 function updateClock() {
   clearTimeout(clockTimer)
   today.value = new Date()
-  if (!document.hidden) clockTimer = setTimeout(updateClock, 60_000 - today.value.getTime() % 60_000)
+  if (!document.hidden) {
+    clockTimer = setTimeout(updateClock, 60_000 - today.value.getTime() % 60_000)
+  }
 }
 onMounted(() => {
   updateClock()
@@ -149,7 +161,9 @@ const weekTitle = computed(() => {
 })
 const exporting = ref(false), exportError = ref('')
 async function exportPdf() {
-  if (exporting.value) return
+  if (exporting.value) {
+    return
+  }
   exporting.value = true
   exportError.value = ''
   const args = [weekly.value ? 'week' as const : 'day' as const, day.value, filtered.value, [school.value && schoolName(school.value), group.value].filter(Boolean).join(' · '),
@@ -168,7 +182,9 @@ async function exportPdf() {
   finally { exporting.value = false }
 }
 function openDay(day: Date) {
-  if (!props.editing) range.value = 'day'
+  if (!props.editing) {
+    range.value = 'day'
+  }
   emit('select', day)
 }
 </script>

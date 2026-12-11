@@ -6,9 +6,13 @@ import { calendarLimit } from '../../shared/calendar'
  * File, archive and calendar upload requests are authenticated before buffering.
  */
 export default defineEventHandler(async (event) => {
-  if (!event.path.startsWith('/api/')) return
+  if (!event.path.startsWith('/api/')) {
+    return
+  }
   setHeader(event, 'Cache-Control', 'no-store')
-  if (['GET', 'HEAD', 'OPTIONS'].includes(event.method)) return
+  if (['GET', 'HEAD', 'OPTIONS'].includes(event.method)) {
+    return
+  }
   const origin = getHeader(event, 'origin')
   if (
     getHeader(event, 'sec-fetch-site') === 'cross-site'
@@ -22,17 +26,25 @@ export default defineEventHandler(async (event) => {
   const upload = event.method === 'POST' && path === '/api/files'
   const calendar = event.method === 'POST' && path === '/api/items/import'
   const restore = event.method === 'POST' && path === '/api/items/restore'
-  if (upload || calendar || restore) await currentEmail(event)
+  if (upload || calendar || restore) {
+    await currentEmail(event)
+  }
   const declared = Number(getHeader(event, 'content-length'))
   if (upload && type.startsWith('application/octet-stream')) {
-    if (declared > lessonFileLimit) problem(413, 'Le fichier dépasse 8 Mo.')
+    if (declared > lessonFileLimit) {
+      problem(413, 'Le fichier dépasse 8 Mo.')
+    }
     event.context.upload = await limitedBytes(getRequestWebStream(event), lessonFileLimit)
     return
   }
-  if (!type.startsWith('application/json')) problem(415, 'Un corps JSON est requis.')
+  if (!type.startsWith('application/json')) {
+    problem(415, 'Un corps JSON est requis.')
+  }
   // JSON escaping can double the size of a calendar's line breaks.
   const limit = upload ? 4 * Math.ceil(lessonFileLimit / 3) + 32 : calendar ? 2 * calendarLimit + 1024 : restore ? 320 * 1024 : 96 * 1024
-  if (declared > limit) problem(413, 'Le contenu est trop volumineux.')
+  if (declared > limit) {
+    problem(413, 'Le contenu est trop volumineux.')
+  }
   const raw = await limitedText(getRequestWebStream(event), limit)
   try {
     event.context.input = raw ? JSON.parse(raw) : {}

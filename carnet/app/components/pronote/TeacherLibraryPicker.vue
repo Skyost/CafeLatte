@@ -28,9 +28,15 @@ const visible = computed(() => limit.value ? matches.value.slice(0, limit.value)
 const dateLabel = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 function attached(file: LessonAttachment) {
   return props.selected.some((a) => {
-    if (a.libraryId) return a.libraryId === file.libraryId
-    if (a.url) return a.url === file.url
-    if (!a.providerName) return false
+    if (a.libraryId) {
+      return a.libraryId === file.libraryId
+    }
+    if (a.url) {
+      return a.url === file.url
+    }
+    if (!a.providerName) {
+      return false
+    }
     const original = sourceFiles.value.filter(row => row.providerName === a.providerName)
     return original.length === 1 && original[0]!.libraryId === file.libraryId
   })
@@ -43,9 +49,15 @@ function toggleMultiple() {
   chosen.value.clear()
 }
 function chooseResource(file: LibraryResource['attachment']) {
-  if (!multiple.value) emit('select', [{ ...file }])
-  else if (chosen.value.has(file.libraryId)) chosen.value.delete(file.libraryId)
-  else chosen.value.add(file.libraryId)
+  if (!multiple.value) {
+    emit('select', [{ ...file }])
+  }
+  else if (chosen.value.has(file.libraryId)) {
+    chosen.value.delete(file.libraryId)
+  }
+  else {
+    chosen.value.add(file.libraryId)
+  }
 }
 const { ask } = useAsk()
 const managing = shallowRef<LibraryResource>()
@@ -61,18 +73,26 @@ async function manage(row: LibraryResource) {
   nameInput.value?.focus()
 }
 async function apply(operation: LibraryEdit['operation']) {
-  if (!managing.value || saving.value) return
+  if (!managing.value || saving.value) {
+    return
+  }
   const file = managing.value.attachment
   const edit: LibraryEdit = { operation, file, ...(operation === 'rename' && { name: targetName.value }) }
   editError.value = ''
   saving.value = true
   try {
-    if (operation === 'delete' && !await ask({ title: 'Supprimer de la bibliothèque ?', message: 'La ressource « ' + file.label + ' » sera supprimée de PRONOTE. Les séances et les devoirs qui utilisent cette ressource peuvent perdre leur pièce jointe.', confirm: 'Supprimer', danger: true })) return
+    if (operation === 'delete' && !await ask({ title: 'Supprimer de la bibliothèque ?', message: 'La ressource « ' + file.label + ' » sera supprimée de PRONOTE. Les séances et les devoirs qui utilisent cette ressource peuvent perdre leur pièce jointe.', confirm: 'Supprimer', danger: true })) {
+      return
+    }
     let result = await props.load(edit)
     if (result.confirmation) {
-      if (!await ask({ title: 'Confirmation de PRONOTE', message: result.confirmation, confirm: 'Confirmer la suppression', danger: true })) return
+      if (!await ask({ title: 'Confirmation de PRONOTE', message: result.confirmation, confirm: 'Confirmer la suppression', danger: true })) {
+        return
+      }
       result = await props.load({ ...edit, confirmation: result.confirmation })
-      if (result.confirmation) throw new Error('Les conditions de suppression ont changé. Vérifiez à nouveau la ressource.')
+      if (result.confirmation) {
+        throw new Error('Les conditions de suppression ont changé. Vérifiez à nouveau la ressource.')
+      }
     }
     resources.value = result.resources
     sourceFiles.value = result.attached

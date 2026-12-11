@@ -20,12 +20,14 @@ test('les portails ENT sont des liens HTTPS distincts des serveurs de données P
 
 test('les adresses PRONOTE des établissements sont normalisées pour le web, le téléphone et iCal', () => {
   const portal = 'https://0352318e.index-education.net/pronote/professeur.html'
-  for (const value of ['0352318E', 'https://0352318e.index-education.net', portal.replace('/professeur.html', ''), portal.replace('professeur', 'mobile.professeur')])
+  for (const value of ['0352318E', 'https://0352318e.index-education.net', portal.replace('/professeur.html', ''), portal.replace('professeur', 'mobile.professeur')]) {
     assert.equal(teacherPortal(value).href, portal)
+  }
   assert.equal(isPronoteHost('pronote.0330000a.ac-bordeaux.fr'), true)
   assert.equal(isPronoteHost('portail.college-albertlougnon.ac-reunion.fr'), true)
   assert.equal(isPronoteHost('pronote.0330000a.ac-bordeaux.fr.other.example'), false)
   assert.equal(isPronoteHost('autre.exemple.fr', 'AUTRE.EXEMPLE.FR'), true)
-  for (const suffix of ['eleve.html', 'parent.html', 'professeur.html?ticket=opaque'])
+  for (const suffix of ['eleve.html', 'parent.html', 'professeur.html?ticket=opaque']) {
     assert.throws(() => teacherPortal(portal.replace('professeur.html', suffix)))
+  }
 })

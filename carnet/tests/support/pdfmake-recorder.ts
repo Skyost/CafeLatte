@@ -39,8 +39,9 @@ pdfmake.addFonts({
  */
 export default {
   addVirtualFileSystem(files: Record<string, string>) {
-    for (const [name, content] of Object.entries(files))
+    for (const [name, content] of Object.entries(files)) {
       pdfmake.sharedVirtualfs.writeFileSync(name, Buffer.from(content, 'base64'))
+    }
   },
   addFonts: (fonts: object) => pdfmake.addFonts(fonts),
   createPdf(document: TDocumentDefinitions) {

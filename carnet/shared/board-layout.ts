@@ -119,7 +119,9 @@ export function placeWidgets(widgets: BoardWidget[], columns: number) {
 
 /** Reject invalid or off-canvas coordinates before importing or storing a layout. */
 export function validFrame(frame: BoardFrame | null) {
-  if (!frame || typeof frame !== 'object') return false
+  if (!frame || typeof frame !== 'object') {
+    return false
+  }
   const { x, y, width, height } = frame
   return [x, y, width, height].every(Number.isInteger)
     && x >= 0 && y >= 0 && width >= 1 && height >= 1 && x + width <= 1000 && y + height <= 1000
@@ -128,10 +130,12 @@ export function validFrame(frame: BoardFrame | null) {
 /** Apply a drag or a keyboard nudge without moving any edge past the board. */
 export function adjustFrame(start: BoardFrame, dx: number, dy: number, resize: boolean): BoardFrame {
   const bound = (n: number, min: number, max: number) => Math.max(min, Math.min(Math.round(n), max))
-  if (resize) return {
-    ...start,
-    width: bound(start.width + dx, Math.min(start.width, 160), 1000 - start.x),
-    height: bound(start.height + dy, Math.min(start.height, 120), 1000 - start.y)
+  if (resize) {
+    return {
+      ...start,
+      width: bound(start.width + dx, Math.min(start.width, 160), 1000 - start.x),
+      height: bound(start.height + dy, Math.min(start.height, 120), 1000 - start.y)
+    }
   }
   return {
     ...start,
@@ -196,7 +200,9 @@ function rosterEntries(text: string | null = '') {
   const entries = new Map<string, string>()
   for (const line of (text ?? '').split('\n')) {
     const label = line.trim()
-    if (label && !entries.has(label.toLowerCase())) entries.set(label.toLowerCase(), label)
+    if (label && !entries.has(label.toLowerCase())) {
+      entries.set(label.toLowerCase(), label)
+    }
   }
   return entries
 }
@@ -219,7 +225,9 @@ export function drawRound(text: string | null = '', drawn: string[] = []) {
 /** Append one uniformly selected remaining entry; an exhausted round stays complete. */
 export function drawNext(widget: BoardWidget) {
   const { selected, remaining } = drawRound(widget.text, widget.drawn)
-  if (remaining.length) selected.push(remaining[Math.floor(Math.random() * remaining.length)]!)
+  if (remaining.length) {
+    selected.push(remaining[Math.floor(Math.random() * remaining.length)]!)
+  }
   return selected
 }
 
@@ -253,7 +261,9 @@ export function stepList(widget: BoardWidget) {
 
 /** Whether a string is a real calendar day written as YYYY-MM-DD. */
 export function validDay(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false
+  }
   const [year, month, day] = value.split('-').map(Number) as [number, number, number]
   const date = new Date(Date.UTC(year, month - 1, day))
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day

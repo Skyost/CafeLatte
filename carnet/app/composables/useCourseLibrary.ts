@@ -11,25 +11,35 @@ export function useCourseLibrary() {
     const id = await importedCourseId(lesson.id)
     check()
     let source = items.value.find(row => row.id === lesson.id)
-    if (!source || source.data.kind !== 'lesson') throw Error('Cette séance a été retirée de l’agenda.')
+    if (!source || source.data.kind !== 'lesson') {
+      throw Error('Cette séance a été retirée de l’agenda.')
+    }
     const existing = items.value.find(row => row.data.kind === 'course' && row.id === (source!.data.courseId || id))
     if (existing) {
-      if (!source.data.courseId) await linkCourse(source, existing.id)
+      if (!source.data.courseId) {
+        await linkCourse(source, existing.id)
+      }
       return existing
     }
     if (!local && source.data.schoolId) {
       const result = await readLesson(source.id)
       check()
-      if (result.item) source = result.item
+      if (result.item) {
+        source = result.item
+      }
     }
     const key = classKey(source.data)
     const level = items.value.find(row => row.data.kind === 'courseClass' && classKey(row.data) === key)
     const data = await collectCourse(source.data, level?.data.levelId, async (attachment) => {
       check()
-      if (local) throw Error('Ce document est hébergé dans PRONOTE. Importez la séance depuis le carnet relié à votre établissement.')
+      if (local) {
+        throw Error('Ce document est hébergé dans PRONOTE. Importez la séance depuis le carnet relié à votre établissement.')
+      }
       const file = await readPronoteDocument(attachment, lesson.id, accountRequest)
       check()
-      if (typeof file === 'string') return { label: attachment.label, url: file }
+      if (typeof file === 'string') {
+        return { label: attachment.label, url: file }
+      }
       const stored = await addLessonFile(file, false, accountRequest)
       return { label: attachment.label, fileId: stored.fileId }
     })
@@ -52,7 +62,9 @@ export function useCourseLibrary() {
     const { check } = notebookSession()
     const archive = await readArchive(file)
     check()
-    if (archive.items.some(row => !libraryKinds.includes(row.data.kind))) throw Error('Choisissez un export de Mes séances. Les sauvegardes complètes se restaurent dans Mon compte.')
+    if (archive.items.some(row => !libraryKinds.includes(row.data.kind))) {
+      throw Error('Choisissez un export de Mes séances. Les sauvegardes complètes se restaurent dans Mon compte.')
+    }
     return (await restoreNotebook(archive)).restored
   }
   return { importLesson, exportLevel, importArchive }

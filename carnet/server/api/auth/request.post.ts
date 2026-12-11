@@ -9,10 +9,14 @@ import { clientAddress, database } from '#platform'
 export default defineEventHandler(async (event) => {
   const email = normalizeEmail(event.context.input?.email)
   const mailer = codeMailer(event)
-  if (!mailer) problem(503, 'L’envoi des codes reste à configurer sur ce serveur.')
+  if (!mailer) {
+    problem(503, 'L’envoi des codes reste à configurer sur ce serveur.')
+  }
   const config = instanceConfig(event)
   const check = await checkLoginChallenge(config.turnstile, event.context.input?.challengeToken, new URL(publicOrigin(event) || getRequestURL(event).origin).hostname)
-  if (check) problem(check.status, check.message)
+  if (check) {
+    problem(check.status, check.message)
+  }
   const db = await database(event)
   const now = Date.now()
   const { loginCodeMinutes, loginRequestWindowMinutes } = config.durations
@@ -20,7 +24,9 @@ export default defineEventHandler(async (event) => {
   await limit(event, 'ip:' + clientAddress(event), 30, windowMs)
   await limit(event, 'mail:' + email, 6, windowMs)
   // A code request must not disclose whether the address is on the instance's list.
-  if (!emailAllowed(event, email)) return { ok: true }
+  if (!emailAllowed(event, email)) {
+    return { ok: true }
+  }
   // Use rejection sampling to keep all six-digit codes equally likely.
   const sample = new Uint32Array(1)
   do {
@@ -36,7 +42,9 @@ export default defineEventHandler(async (event) => {
     now + loginCodeMinutes * 60_000,
     now - 60_000
   )
-  if (!rows.length) return { ok: true }
+  if (!rows.length) {
+    return { ok: true }
+  }
   try {
     await mailer.send({ to: email, code, minutes: loginCodeMinutes })
   }

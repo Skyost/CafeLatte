@@ -60,7 +60,9 @@ function defaultWidgets(): Widget[] {
 function load(item?: PlannerItem) {
   const layout = item?.data.layout
   activeId.value = item?.id ?? ''
-  if (!item) newId = crypto.randomUUID()
+  if (!item) {
+    newId = crypto.randomUUID()
+  }
   revision.value = item?.revision ?? 0
   title.value = item?.data.title ?? 'Mon écran'
   cardOpacity.value = layout?.cardOpacity ?? 100
@@ -73,24 +75,31 @@ function load(item?: PlannerItem) {
     ? JSON.parse(JSON.stringify(layout.widgets.filter(w => w && Object.hasOwn(labels, w.type))))
     : defaultWidgets()
   mode.value = layout?.mode ?? 'grid'
-  if (mode.value === 'free') placeWidgets(widgets.value, columns.value)
+  if (mode.value === 'free') {
+    placeWidgets(widgets.value, columns.value)
+  }
   timers.clear()
   dirty.value = false
   notice.value = ''
 }
 onMounted(() => load(screens.value[0]))
 watch(screens, (list) => {
-  if (dirty.value || busy.value) return
+  if (dirty.value || busy.value) {
+    return
+  }
   const current = list.find(i => i.id === activeId.value)
   if (
     (current && revision.value !== current.revision)
     || (activeId.value && !current)
     || (!activeId.value && list.length)
-  )
+  ) {
     load(current ?? list[0])
+  }
 })
 async function switchTo(id: string) {
-  if (dirty.value && !await ask({ title: 'Abandonner les modifications ?', message: 'Les changements apportés à cet écran ne sont pas enregistrés.', confirm: 'Abandonner', danger: true })) return
+  if (dirty.value && !await ask({ title: 'Abandonner les modifications ?', message: 'Les changements apportés à cet écran ne sont pas enregistrés.', confirm: 'Abandonner', danger: true })) {
+    return
+  }
   load(screens.value.find(i => i.id === id))
 }
 function edit() {
@@ -102,9 +111,13 @@ function play(widget: Widget, patch: BoardPlay) {
   Object.assign(widget, patch)
 }
 function setMode(next: BoardMode) {
-  if (mode.value === next) return
+  if (mode.value === next) {
+    return
+  }
   mode.value = next
-  if (next === 'free') placeWidgets(widgets.value, columns.value)
+  if (next === 'free') {
+    placeWidgets(widgets.value, columns.value)
+  }
   edit()
 }
 function place(widget: Widget, frame: BoardFrame) {
@@ -119,12 +132,16 @@ function addWidget(type: WidgetType) {
     groups: { groupBy: 'count', groupValue: 4 }
   }
   widgets.value.push({ id: crypto.randomUUID(), type, ...defaults[type] })
-  if (mode.value === 'free') placeWidgets(widgets.value, columns.value)
+  if (mode.value === 'free') {
+    placeWidgets(widgets.value, columns.value)
+  }
   edit()
 }
 function move(index: number, step: number) {
   const [widget] = widgets.value.splice(index, 1)
-  if (widget) widgets.value.splice(index + step, 0, widget)
+  if (widget) {
+    widgets.value.splice(index + step, 0, widget)
+  }
   edit()
 }
 async function persist() {
@@ -172,7 +189,9 @@ async function persist() {
   }
 }
 async function erase() {
-  if (!activeId.value) return
+  if (!activeId.value) {
+    return
+  }
   try {
     busy.value = true
     const id = activeId.value, name = title.value
@@ -194,19 +213,25 @@ async function project() {
   await nextTick()
   projection.value?.showModal()
   boardView.value?.focusAction()
-  if (document.fullscreenElement) return
+  if (document.fullscreenElement) {
+    return
+  }
   try {
     // Fullscreen accepts the document root, while the modal stays in the top layer.
     await document.documentElement.requestFullscreen()
     ownsFullscreen = true
-    if (!projecting.value) exitBoardFullscreen()
+    if (!projecting.value) {
+      exitBoardFullscreen()
+    }
   }
   catch {
     /* The dialog also supports projection when fullscreen is unavailable. */
   }
 }
 function exitBoardFullscreen() {
-  if (ownsFullscreen && document.fullscreenElement === document.documentElement) void document.exitFullscreen().catch(() => {})
+  if (ownsFullscreen && document.fullscreenElement === document.documentElement) {
+    void document.exitFullscreen().catch(() => {})
+  }
   ownsFullscreen = false
 }
 function leave() {
@@ -216,7 +241,9 @@ function leave() {
   void nextTick(() => boardView.value?.focusAction())
 }
 function fullscreenChanged() {
-  if (ownsFullscreen && !document.fullscreenElement && projecting.value) leave()
+  if (ownsFullscreen && !document.fullscreenElement && projecting.value) {
+    leave()
+  }
 }
 onMounted(() => document.addEventListener('fullscreenchange', fullscreenChanged))
 onUnmounted(() => {
@@ -225,7 +252,9 @@ onUnmounted(() => {
 })
 /** Return to the notebook before opening a projected lesson, keeping the board editor mounted. */
 function openLesson(item: PlannerItem) {
-  if (projecting.value) leave()
+  if (projecting.value) {
+    leave()
+  }
   emit('openLesson', item)
 }
 function removeWidget(index: number) {

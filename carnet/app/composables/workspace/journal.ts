@@ -25,17 +25,23 @@ export const journalStale = () => Date.now() - lastJournal >= 60_000
 /** Share an ongoing PRONOTE read between the agenda, the board and the lesson editor. */
 export function readLesson(id: string): Promise<LessonRead> {
   const running = lessonReads.get(id)
-  if (running) return running
+  if (running) {
+    return running
+  }
   const { check } = notebookSession()
   const request = api<LessonRead>('integrations/teacher', 'POST', { action: 'read', itemId: id, preferCalendar: true })
     .then((result) => {
       check()
-      if (result.item) adoptItem(result.item)
+      if (result.item) {
+        adoptItem(result.item)
+      }
       lastLessonRead = { id, at: Date.now() }
       return result
     })
     .finally(() => {
-      if (lessonReads.get(id) === request) lessonReads.delete(id)
+      if (lessonReads.get(id) === request) {
+        lessonReads.delete(id)
+      }
     })
   lessonReads.set(id, request)
   return request
@@ -43,16 +49,22 @@ export function readLesson(id: string): Promise<LessonRead> {
 
 /** Reopening a preview shortly after reading this lesson can use the copy already in the notebook. */
 export async function previewLesson(id: string) {
-  if (lastLessonRead?.id !== id || Date.now() - lastLessonRead.at >= 3 * 60_000) await readLesson(id)
+  if (lastLessonRead?.id !== id || Date.now() - lastLessonRead.at >= 3 * 60_000) {
+    await readLesson(id)
+  }
 }
 
 async function loadJournalState(generation: number) {
   const state = await api<NonNullable<typeof journalState.value>>('integrations/journal/sync', 'POST')
-  if (generation !== ticket.generation) return
+  if (generation !== ticket.generation) {
+    return
+  }
   const result = state.conflicts
     ? await api<{ conflicts: JournalConflict[] }>('integrations/journal/conflicts')
     : { conflicts: [] }
-  if (generation !== ticket.generation) return
+  if (generation !== ticket.generation) {
+    return
+  }
   journalState.value = state
   conflicts.value = result.conflicts
   await loadRemote()
@@ -64,33 +76,48 @@ export function syncJournalNow(verify = false, portal?: string) {
   const work = journalQueue
     .catch(() => {})
     .then(async () => {
-      if (generation !== ticket.generation || mode.value !== 'account') return
+      if (generation !== ticket.generation || mode.value !== 'account') {
+        return
+      }
       lastJournal = Date.now()
       await loadJournalState(generation)
-      if (!verify || generation !== ticket.generation) return
+      if (!verify || generation !== ticket.generation) {
+        return
+      }
       const flagged = new Set([...(journalState.value?.pendingItems || []), ...conflicts.value.map(c => c.itemId)])
       const lessons = records.value.filter(item => flagged.has(item.id) && !item.deleted && (!portal || item.data.schoolPortal === portal))
-      if (!lessons.length) return
+      if (!lessons.length) {
+        return
+      }
       const incomplete = new Set<string>()
       try {
         for (const lesson of lessons) {
-          if (generation !== ticket.generation) return
+          if (generation !== ticket.generation) {
+            return
+          }
           try {
             const reply = await api<JournalReply>('integrations/teacher', 'POST', { action: 'read', itemId: lesson.id, nativeOnly: true })
-            if (reply.provider !== 'device' || reply.journalMissing || Object.values(reply.fields).some(field => field.state === 'unavailable'))
+            if (reply.provider !== 'device' || reply.journalMissing || Object.values(reply.fields).some(field => field.state === 'unavailable')) {
               incomplete.add(lesson.id)
+            }
           }
           catch (error) {
-            if (!(error instanceof ApiError && (error.code === 'journal_unreadable' || error.status === 404))) throw error
+            if (!(error instanceof ApiError && (error.code === 'journal_unreadable' || error.status === 404))) {
+              throw error
+            }
             incomplete.add(lesson.id)
           }
         }
       }
       finally {
         // Earlier reads can already have resolved differences, even if a later lesson was inaccessible.
-        if (generation === ticket.generation) await loadJournalState(generation)
+        if (generation === ticket.generation) {
+          await loadJournalState(generation)
+        }
       }
-      if (generation !== ticket.generation) return
+      if (generation !== ticket.generation) {
+        return
+      }
       const remaining = new Set([...(journalState.value?.pendingItems || []), ...conflicts.value.map(c => c.itemId)])
       const unread = lessons.filter(item => incomplete.has(item.id) && remaining.has(item.id))
       if (unread.length === 1) {
@@ -98,7 +125,9 @@ export function syncJournalNow(verify = false, portal?: string) {
         const date = start ? ' du ' + new Date(start).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : ''
         return 'Le cahier de « ' + title + ' »' + date + ' reste à vérifier.'
       }
-      if (unread.length) return 'Les cahiers de ' + unread.length + ' séances restent à vérifier.'
+      if (unread.length) {
+        return 'Les cahiers de ' + unread.length + ' séances restent à vérifier.'
+      }
     })
   journalQueue = work
   return work
@@ -121,6 +150,8 @@ export function resolveConflict(conflict: Pick<JournalConflict, 'itemId' | 'revi
 export function syncAfterSave(saved: string) {
   const generation = ticket.generation
   void syncJournalNow().catch((issue) => {
-    if (generation === ticket.generation && !isJournalBusy(issue)) syncError.value = new Error(saved + ' ' + errorText(issue))
+    if (generation === ticket.generation && !isJournalBusy(issue)) {
+      syncError.value = new Error(saved + ' ' + errorText(issue))
+    }
   })
 }

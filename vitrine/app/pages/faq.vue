@@ -302,7 +302,9 @@ const fold = (text: string) =>
     .toLowerCase()
 const visible = computed(() => {
   const words = fold(search.value).split(/\s+/).filter(Boolean)
-  if (!words.length) return groups
+  if (!words.length) {
+    return groups
+  }
   return groups
     .map(g => ({
       ...g,
@@ -320,8 +322,9 @@ function toggleAll() {
 }
 function openHash(hash: string) {
   const id = hash.slice(1)
-  if (id && groups.some(g => g.questions.some(q => q.id === id)) && !expanded.value.includes(id))
+  if (id && groups.some(g => g.questions.some(q => q.id === id)) && !expanded.value.includes(id)) {
     expanded.value.push(id)
+  }
 }
 watch(() => route.hash, openHash, { immediate: true })
 usePublicPageSeo({

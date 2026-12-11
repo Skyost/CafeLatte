@@ -19,8 +19,9 @@ test('les vacances des élèves sont lues une fois par période et sans les date
 
 test('un cours est en vacances du samedi du départ jusqu’à la reprise du lundi', () => {
   const holidays = readHolidays(examples.records)
-  for (const { at, inHoliday } of examples.instants)
+  for (const { at, inHoliday } of examples.instants) {
     assert.equal(holidayAt(at, holidays) !== undefined, inHoliday, at)
+  }
 })
 
 test('la requête ne demande que la zone choisie, regroupée par période', () => {

@@ -11,7 +11,9 @@ let editor: Quill | undefined
 let refreshDocument: (() => void) | undefined
 onMounted(async () => {
   const { default: Quill, Delta } = await import('quill')
-  if (!host.value) return
+  if (!host.value) {
+    return
+  }
   editor = new Quill(host.value, {
     theme: 'snow',
     readOnly: props.readOnly,
@@ -26,7 +28,9 @@ onMounted(async () => {
   editor.setContents(new Delta(props.initial), 'silent')
   refreshDocument = () => {
     const change = editor!.getContents().diff(new Delta(props.initial))
-    if (change.length()) editor!.updateContents(change, 'silent')
+    if (change.length()) {
+      editor!.updateContents(change, 'silent')
+    }
     editor!.history.clear()
   }
   editor.root.setAttribute('role', 'textbox')

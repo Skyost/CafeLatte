@@ -15,8 +15,12 @@ async function openFile(file: LessonAttachment) {
   busy.value = true
   error.value = undefined
   try {
-    if (file.fileId) await downloadLessonFile(file, mode.value === 'local', accountRequest)
-    else await openDocumentTab(file.label, () => readPronoteDocument(file, props.itemId, accountRequest))
+    if (file.fileId) {
+      await downloadLessonFile(file, mode.value === 'local', accountRequest)
+    }
+    else {
+      await openDocumentTab(file.label, () => readPronoteDocument(file, props.itemId, accountRequest))
+    }
   }
   catch (issue) { error.value = issue }
   finally { busy.value = false }

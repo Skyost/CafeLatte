@@ -45,9 +45,15 @@ export async function collectCourse(data: ItemData, levelId: string | undefined,
   async function files(rows: LessonAttachment[] = []) {
     const result: LessonAttachment[] = []
     for (const row of rows) {
-      if (row.providerName) result.push(await materialize(row))
-      else if (row.fileId) result.push({ label: row.label, fileId: row.fileId })
-      else result.push({ label: row.label, url: row.url })
+      if (row.providerName) {
+        result.push(await materialize(row))
+      }
+      else if (row.fileId) {
+        result.push({ label: row.label, fileId: row.fileId })
+      }
+      else {
+        result.push({ label: row.label, url: row.url })
+      }
     }
     return result
   }
@@ -61,8 +67,9 @@ export async function collectCourse(data: ItemData, levelId: string | undefined,
   for (const [i, block] of (data.additionalContents || []).entries()) {
     course.additionalContents!.push({ title: block.title, ops: block.ops, plannedCategory: category(i + 1, block.id, block.plannedCategory), attachments: await files(block.attachments) })
   }
-  for (const row of assignmentsOf(data))
+  for (const row of assignmentsOf(data)) {
     course.assignments!.push({ text: row.text, attachments: await files(row.attachments) })
+  }
   return course
 }
 
@@ -76,12 +83,20 @@ export function courseSessions(items: PlannerItem[]) {
   const result = new Map<string, PlannerItem[]>()
   for (const row of items) {
     const { courseId, start, kind } = row.data
-    if (row.deleted || kind !== 'lesson' || !courseId || !start) continue
+    if (row.deleted || kind !== 'lesson' || !courseId || !start) {
+      continue
+    }
     const group = result.get(courseId)
-    if (group) group.push(row)
-    else result.set(courseId, [row])
+    if (group) {
+      group.push(row)
+    }
+    else {
+      result.set(courseId, [row])
+    }
   }
-  for (const group of result.values()) group.sort((a, b) => Date.parse(a.data.start!) - Date.parse(b.data.start!))
+  for (const group of result.values()) {
+    group.sort((a, b) => Date.parse(a.data.start!) - Date.parse(b.data.start!))
+  }
   return result
 }
 
@@ -96,7 +111,9 @@ export function matchingCourse(items: PlannerItem[], incoming: ItemData) {
     return JSON.stringify([blocksOf(data).map(b => [b.title, b.plannedCategory, b.ops, b.attachments]),
       assignmentsOf(data).map(a => [a.text, a.due, a.attachments || []])])
   }
-  if (!(incoming.content?.trim() || incoming.lessonTitle?.trim() || incoming.attachments?.length || incoming.additionalContents?.length || incoming.assignments?.length)) return
+  if (!(incoming.content?.trim() || incoming.lessonTitle?.trim() || incoming.attachments?.length || incoming.additionalContents?.length || incoming.assignments?.length)) {
+    return
+  }
   const key = contents(incoming)
   const matches = items.filter(row => !row.deleted && row.data.kind === 'course' && row.data.title === incoming.title
     && row.data.levelId === incoming.levelId && contents(row.data) === key)

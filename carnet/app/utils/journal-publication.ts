@@ -96,12 +96,16 @@ export async function publishLesson(
   for (;;) {
     const blocks = reply.categories || []
     const pending = reply.categoryDrafts ?? drafts
-    if (reply.provider !== 'device' || reply.journalAccess === 'locked') break
+    if (reply.provider !== 'device' || reply.journalAccess === 'locked') {
+      break
+    }
     const index = blocks.findIndex((block, i) => {
       const draft = pending[block.key] || (blocks.length === 1 ? pending.single : undefined)
       return draft && draft !== block.name && !tried.has(i + ':' + draft) && blocks.filter(b => b.key === block.key).length === 1
     })
-    if (index < 0) break
+    if (index < 0) {
+      break
+    }
     const block = blocks[index]!, value = (pending[block.key] || pending.single)!
     tried.add(index + ':' + value)
     progress('type')
@@ -113,16 +117,22 @@ export async function publishLesson(
       continue
     }
     const set = await request<{ confirmed?: boolean }>({ action: 'categorySet', itemId, key: reply.key, blocks, index, value })
-    if (!set.confirmed) throw new Error('PRONOTE n’a pas confirmé le type « ' + value + ' ».')
+    if (!set.confirmed) {
+      throw new Error('PRONOTE n’a pas confirmé le type « ' + value + ' ».')
+    }
     types.push(value)
     reply = await read()
   }
   const published: JournalField[] = []
   const ready = (field: JournalField) => reply.fields[field]?.state === 'write'
   const whole = journalFields.some(field => ready(field) && reply.fields[field]?.whole)
-  if (whole && !(await confirmWhole())) return { reply, published, types, unknownTypes, declined: true }
+  if (whole && !(await confirmWhole())) {
+    return { reply, published, types, unknownTypes, declined: true }
+  }
   for (const field of journalFields) {
-    if (!ready(field)) continue
+    if (!ready(field)) {
+      continue
+    }
     progress(field)
     try {
       const after = await request<JournalReply>({
@@ -134,11 +144,15 @@ export async function publishLesson(
         value: reply.fields[field]!.value,
         expected: reply.remote[field]
       })
-      if (!after.published) throw new Error('PRONOTE n’a pas confirmé l’envoi. Relisez la séance.')
+      if (!after.published) {
+        throw new Error('PRONOTE n’a pas confirmé l’envoi. Relisez la séance.')
+      }
       reply = after
     }
     catch (error) {
-      if (!published.length || !(error instanceof Error)) throw error
+      if (!published.length || !(error instanceof Error)) {
+        throw error
+      }
       return { reply, published, types, unknownTypes, writeError: error }
     }
     published.push(field)

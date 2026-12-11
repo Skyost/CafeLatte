@@ -30,8 +30,12 @@ const units = [
 ]
 function select(value: number | string) {
   custom.value = value === 'custom'
-  if (custom.value) update()
-  else minutes.value = value === '' ? undefined : Number(value)
+  if (custom.value) {
+    update()
+  }
+  else {
+    minutes.value = value === '' ? undefined : Number(value)
+  }
 }
 </script>
 

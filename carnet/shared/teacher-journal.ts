@@ -31,8 +31,9 @@ export function accessAfterRead(previous: JournalAccess | undefined, native: Nat
 /** 'stale' means PRONOTE could not be read again, but the type from an earlier read is shown. */
 export function categoryReadState(native: NativeJournal | undefined, access: JournalAccess | undefined, hasContent: boolean,
   rateLimited = false, known = false) {
-  if (!native?.missing && access !== 'unavailable' && !journalIsReadOnly(access) && native?.categories === undefined && (access === 'editable' || hasContent || known))
+  if (!native?.missing && access !== 'unavailable' && !journalIsReadOnly(access) && native?.categories === undefined && (access === 'editable' || hasContent || known)) {
     return known ? 'stale' : rateLimited ? 'rateLimited' : 'unknown'
+  }
 }
 
 /** PRONOTE uses a zero reference or a missing value for a block with no assigned category. */
@@ -46,18 +47,28 @@ export function journalCategoryName(reference: unknown) {
 export function nativeJournal(response: unknown, courseId: string): NativeJournal {
   const data = object(response)
   const journals = value(data?.listeCahiersDeTexte)
-  if (!Array.isArray(journals)) return {}
-  if (!journals.length) return data?.voirTousLeCDTetCharge === true ? { missing: true } : {}
+  if (!Array.isArray(journals)) {
+    return {}
+  }
+  if (!journals.length) {
+    return data?.voirTousLeCDTetCharge === true ? { missing: true } : {}
+  }
   const matches = journals.map(object).filter(j => object(value(j?.cours))?.N === courseId)
-  if (matches.length !== 1) return {}
+  if (matches.length !== 1) {
+    return {}
+  }
   const journal = matches[0]!
   const access = journal.verrouille === true ? 'locked' : journal.verrouille === false ? 'editable' : undefined
   const rows = value(journal.listeContenus)
-  if (!Array.isArray(rows)) return { access }
+  if (!Array.isArray(rows)) {
+    return { access }
+  }
   const categories: LessonCategory[] = []
   for (const r of rows) {
     const row = object(r), name = journalCategoryName(row?.categorie)
-    if (typeof row?.N !== 'string' || !row.N || typeof name !== 'string') return { access }
+    if (typeof row?.N !== 'string' || !row.N || typeof name !== 'string') {
+      return { access }
+    }
     categories.push({
       key: lessonCategoryKey(row.N),
       title: typeof row.L === 'string' ? row.L : '',
@@ -71,10 +82,14 @@ export function nativeJournal(response: unknown, courseId: string): NativeJourna
 export function applyLessonCategories(data: ItemData, blocks: LessonCategory[]) {
   const previous = data.lessonCategories || []
   data.lessonCategories = blocks
-  if (!data.categoryDrafts) return
+  if (!data.categoryDrafts) {
+    return
+  }
   const drafts = new Map(Object.entries(data.categoryDrafts))
   for (const block of blocks) {
-    if (blocks.filter(b => b.key === block.key).length !== 1) continue
+    if (blocks.filter(b => b.key === block.key).length !== 1) {
+      continue
+    }
     // The web editor and the mobile protocol identify content blocks differently.
     const old = previous.filter(b => b.title === block.title)
     if (old.length === 1 && blocks.filter(b => b.title === block.title).length === 1) {
@@ -85,8 +100,12 @@ export function applyLessonCategories(data: ItemData, blocks: LessonCategory[]) 
         drafts.delete(key)
       }
     }
-    if (drafts.get(block.key) === block.name) drafts.delete(block.key)
+    if (drafts.get(block.key) === block.name) {
+      drafts.delete(block.key)
+    }
   }
-  if (blocks.length === 1 && drafts.get('single') === blocks[0]?.name) drafts.delete('single')
+  if (blocks.length === 1 && drafts.get('single') === blocks[0]?.name) {
+    drafts.delete('single')
+  }
   data.categoryDrafts = Object.fromEntries(drafts)
 }

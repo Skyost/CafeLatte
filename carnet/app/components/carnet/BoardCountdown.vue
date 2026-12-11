@@ -6,7 +6,9 @@ const props = defineProps<{ widget: BoardWidget, now: Date, projected?: boolean 
 const days = computed(() => validDay(props.widget.date) ? daysUntil(props.widget.date, props.now) : undefined)
 const event = computed(() => props.widget.text?.trim() || '')
 const day = computed(() => {
-  if (!validDay(props.widget.date)) return ''
+  if (!validDay(props.widget.date)) {
+    return ''
+  }
   const [year, month, date] = props.widget.date.split('-').map(Number) as [number, number, number]
   return formatDate(new Date(year, month - 1, date), { weekday: 'long', day: 'numeric', month: 'long' })
 })

@@ -9,9 +9,12 @@ import { rememberedWebSessionDays } from '@cafe-latte/web/instance'
 export default defineEventHandler(async (event) => {
   const body = event.context.input
   const email = normalizeEmail(body?.email)
-  if (typeof body?.code !== 'string' || !/^\d{6}$/.test(body.code))
+  if (typeof body?.code !== 'string' || !/^\d{6}$/.test(body.code)) {
     problem(400, 'Saisissez les six chiffres du code.')
-  if (!emailAllowed(event, email)) problem(401, 'Code incorrect ou expiré.')
+  }
+  if (!emailAllowed(event, email)) {
+    problem(401, 'Code incorrect ou expiré.')
+  }
   const db = await database(event)
   const mac = await sign(event, email + ':' + body.code)
   const now = Date.now()
@@ -31,7 +34,9 @@ export default defineEventHandler(async (event) => {
     await db.run('UPDATE challenges SET attempts=attempts+1 WHERE email=? AND digest<>? AND attempts<5 AND expires>?', email, mac, now)
     problem(401, 'Code incorrect ou expiré.')
   }
-  if (mobile) return { email, token, accountId: account.id }
+  if (mobile) {
+    return { email, token, accountId: account.id }
+  }
   setCookie(event, cookieName, token, {
     httpOnly: true,
     secure: (publicOrigin(event) || getRequestURL(event).origin).startsWith('https:'),

@@ -27,16 +27,26 @@ async function post(url: string, headers: Record<string, string>, body: unknown,
     },
     body: JSON.stringify(body)
   })
-  if (!response.ok) throw new Error('Mail service unavailable')
+  if (!response.ok) {
+    throw new Error('Mail service unavailable')
+  }
   return response
 }
 
 /** Resolve auto mode consistently for the server and the local development launcher. */
 export function mailDriver(mail: InstanceConfig['email'], hasBinding: boolean, localConsole: boolean) {
-  if (mail.driver !== 'auto') return mail.driver
-  if (mail.resendApiKey) return 'resend'
-  if (hasBinding) return 'cloudflare'
-  if (localConsole && !mail.smtpUrl) return 'dev-console'
+  if (mail.driver !== 'auto') {
+    return mail.driver
+  }
+  if (mail.resendApiKey) {
+    return 'resend'
+  }
+  if (hasBinding) {
+    return 'cloudflare'
+  }
+  if (localConsole && !mail.smtpUrl) {
+    return 'dev-console'
+  }
   return 'smtp'
 }
 
@@ -54,10 +64,14 @@ export function createCodeMailer(
   switch (driver) {
     case 'simplemailer-free':
     case 'simplemailer-template': {
-      if (!mail.simpleMailerUrl || !mail.simpleMailerApiKey) return
+      if (!mail.simpleMailerUrl || !mail.simpleMailerApiKey) {
+        return
+      }
       const endpoint = URL.parse(mail.simpleMailerUrl)
       if (!endpoint || !['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password
-        || endpoint.search || endpoint.hash) return
+        || endpoint.search || endpoint.hash) {
+        return
+      }
       endpoint.pathname = endpoint.pathname.replace(/\/+$/, '') + '/send.php'
       return {
         provider: mail.simpleMailerProvider || null,
@@ -66,35 +80,45 @@ export function createCodeMailer(
             ? { to: code.to, locale: 'fr', params: mail.templateParams(code) }
             : { to: code.to, ...mail.render(code) }
           const response = await post(endpoint.href, { 'X-Api-Key': mail.simpleMailerApiKey }, body, simpleMailer)
-          if ((await response.json()).ok !== true) throw new Error('Mail service rejected message')
+          if ((await response.json()).ok !== true) {
+            throw new Error('Mail service rejected message')
+          }
         }
       }
     }
     case 'smtp':
-      if (from && smtp) return {
-        provider: config.smtpProvider || null,
-        send: code => smtp({ ...mail.render(code), from, to: code.to })
+      if (from && smtp) {
+        return {
+          provider: config.smtpProvider || null,
+          send: code => smtp({ ...mail.render(code), from, to: code.to })
+        }
       }
       return
     case 'cloudflare':
-      if (from && binding) return {
-        provider: 'Cloudflare Email Service',
-        async send(code) { await binding.send({ ...mail.render(code), from, to: code.to }) }
+      if (from && binding) {
+        return {
+          provider: 'Cloudflare Email Service',
+          async send(code) { await binding.send({ ...mail.render(code), from, to: code.to }) }
+        }
       }
       return
     case 'resend':
-      if (from && mail.resendApiKey) return {
-        provider: 'Resend',
-        async send(code) {
-          await post('https://api.resend.com/emails', { Authorization: 'Bearer ' + mail.resendApiKey },
-            { ...mail.render(code), from, to: [code.to] })
+      if (from && mail.resendApiKey) {
+        return {
+          provider: 'Resend',
+          async send(code) {
+            await post('https://api.resend.com/emails', { Authorization: 'Bearer ' + mail.resendApiKey },
+              { ...mail.render(code), from, to: [code.to] })
+          }
         }
       }
       return
     case 'dev-console':
-      if (localConsole) return {
-        provider: null,
-        async send(code) { console.info(`[Courriel local] ${code.to} — ${mail.render(code).text}`) }
+      if (localConsole) {
+        return {
+          provider: null,
+          async send(code) { console.info(`[Courriel local] ${code.to} — ${mail.render(code).text}`) }
+        }
       }
   }
 }

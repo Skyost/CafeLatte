@@ -65,8 +65,12 @@ test('les repères rapprochent les bords et les centres dans une tolérance en p
 test('les réglages de surface et de placement restent facultatifs sur les écrans enregistrés', () => {
   const layout = { columns: 1, widgets: [{ id: 'm', type: 'analog', showSeconds: true }], background: 'cleveland' }
   const validate = (extra: object) => validateItem({ kind: 'board', title: 'Temps', layout: { ...layout, ...extra } })
-  for (const extra of [{}, { cardOpacity: 40, snap: false, showModuleTitles: false }, { cardOpacity: 100 }, { backgroundFit: 'cover' }, { backgroundFit: 'contain' }]) assert.equal(validate(extra), undefined)
-  for (const extra of [{ cardOpacity: 101 }, { cardOpacity: 39 }, { cardOpacity: 80.5 }, { snap: 1 }, { showModuleTitles: 'false' }, { backgroundFit: 'stretch' }]) assert.ok(validate(extra))
+  for (const extra of [{}, { cardOpacity: 40, snap: false, showModuleTitles: false }, { cardOpacity: 100 }, { backgroundFit: 'cover' }, { backgroundFit: 'contain' }]) {
+    assert.equal(validate(extra), undefined)
+  }
+  for (const extra of [{ cardOpacity: 101 }, { cardOpacity: 39 }, { cardOpacity: 80.5 }, { snap: 1 }, { showModuleTitles: 'false' }, { backgroundFit: 'stretch' }]) {
+    assert.ok(validate(extra))
+  }
 })
 
 test('un minuteur accepte les secondes seules et conserve la limite de quatre heures', () => {
@@ -84,7 +88,9 @@ test('un minuteur accepte les secondes seules et conserve la limite de quatre he
 
 test('un tirage épuise les entrées distinctes et conserve le tour lorsque la liste change', () => {
   const widget: BoardWidget = { id: 'tirage', type: 'draw', text: ' Ocre\nIndigo\nOCRE\n\nSauge' }
-  for (let i = 0; i < 4; i++) widget.drawn = drawNext(widget)
+  for (let i = 0; i < 4; i++) {
+    widget.drawn = drawNext(widget)
+  }
   assert.deepEqual(new Set(widget.drawn), new Set(['Ocre', 'Indigo', 'Sauge']))
   assert.equal(widget.drawn!.length, 3)
   assert.deepEqual(drawRound('ocre\nBleu', widget.drawn), { selected: ['ocre'], remaining: ['Bleu'] })
@@ -106,8 +112,9 @@ test('les groupes sont équilibrés, suivent la liste et la validation des nouve
   const board = (widget: Partial<BoardWidget>) => ({ kind: 'board', title: 'Atelier', layout: { columns: 2, widgets: [{ id: 'm', type: 'qr', ...widget }] } })
   assert.equal(validateItem(board({ url: 'https://example.org/ressource', text: 'Ressource' })), undefined)
   assert.equal(validateItem(board({ type: 'countdown', date: '2027-02-28' })), undefined)
-  for (const invalid of [{ url: 'javascript:alert(1)' }, { type: 'countdown', date: '2027-02-30' }, { type: 'groups', groupValue: 1 }, { type: 'steps', step: -1 }, { type: 'groups', groups: [[1]] }])
+  for (const invalid of [{ url: 'javascript:alert(1)' }, { type: 'countdown', date: '2027-02-30' }, { type: 'groups', groupValue: 1 }, { type: 'steps', step: -1 }, { type: 'groups', groups: [[1]] }]) {
     assert.ok(validateItem(board(invalid as Partial<BoardWidget>)))
+  }
 })
 
 test('le compte à rebours compte les jours du calendrier et la séance du jour suit l’horaire', () => {

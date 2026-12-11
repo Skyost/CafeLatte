@@ -27,8 +27,9 @@ function feedUrl(event: H3Event, raw: unknown) {
     || url.username
     || url.password
     || url.href.length > 4096
-  )
+  ) {
     problem(400, 'L’adresse doit utiliser HTTPS et un domaine PRONOTE autorisé par ce serveur.')
+  }
   return url.href
 }
 /** Validate a school calendar URL and encrypt it for its owner. */
@@ -47,7 +48,9 @@ export async function readTeacherFeed(event: H3Event, raw: string) {
         Accept: 'text/calendar'
       }
     })
-    if (!response.ok) throw new Error()
+    if (!response.ok) {
+      throw new Error()
+    }
     text = await limitedText(response.body, calendarLimit)
   }
   catch {
@@ -91,13 +94,14 @@ export async function applyTeacherFeed(
       i.data.schoolId === school?.identity
       || (school && adoptLegacy && !i.data.schoolId && originalIds.has(i.id))
   )
-  if (school)
+  if (school) {
     imported = await Promise.all(
       imported.map(async entry => ({
         id: await sourceUuid(JSON.stringify([school.identity, entry.data.sourceId])),
         data: entry.data
       }))
     )
+  }
   const existing = new Map(saved.map(item => [item.id, item]))
   const scope = school?.identity || ''
   const aliases = await db.rows<{ item_id: string, source_id: string }>(
@@ -121,34 +125,40 @@ export async function applyTeacherFeed(
   }[] = []
   function save(id: string, data: ItemData) {
     const old = existing.get(id)
-    if (old?.deleted || (old && JSON.stringify(data) === JSON.stringify(old.data))) return
-    if (old)
+    if (old?.deleted || (old && JSON.stringify(data) === JSON.stringify(old.data))) {
+      return
+    }
+    if (old) {
       changes.push({
         sql: 'UPDATE items SET data=?,revision=revision+1 WHERE email=? AND id=? AND revision=?',
         args: [JSON.stringify(data), email, id, old.revision]
       })
-    else
+    }
+    else {
       changes.push({
         sql: `INSERT INTO items(email,id,revision,deleted,data) SELECT ?,?,1,0,?
           WHERE NOT EXISTS(SELECT 1 FROM school_year_reset WHERE julianday(last_cutoff)>julianday(?)) ON CONFLICT DO NOTHING`,
         args: [email, id, JSON.stringify(data), data.end || data.start!]
       })
+    }
   }
   const aliasChanges: typeof changes = []
   for (const item of entries) {
     const old = existing.get(item.id),
       external = item.data.sourceId!
     if (item.data.sourceCalendarKind === 'excluded') {
-      if (old && old.data.sourceCalendarKind !== 'excluded')
+      if (old && old.data.sourceCalendarKind !== 'excluded') {
         save(old.id, { ...old.data, sourceCalendarKind: 'excluded' })
+      }
       continue
     }
-    if (latest.get(item.id) !== external)
+    if (latest.get(item.id) !== external) {
       aliasChanges.push({
         sql: `INSERT INTO feed_aliases(email,scope,item_id,source_id) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM items WHERE email=? AND id=? AND deleted=0)
           ON CONFLICT(email,scope,item_id) DO UPDATE SET source_id=excluded.source_id`,
         args: [email, scope, item.id, external, email, item.id]
       })
+    }
     const incoming = old?.data.sourceId ? { ...item.data, sourceId: old.data.sourceId } : item.data
     save(item.id, {
       ...mergeLesson(old?.data, incoming, true),
@@ -159,11 +169,16 @@ export async function applyTeacherFeed(
   const { from, until } = window
   for (const item of existing.values()) {
     const start = Date.parse(item.data.start || '')
-    if (!active.has(item.id) && item.data.fromFeed && start >= from && start <= until)
+    if (!active.has(item.id) && item.data.fromFeed && start >= from && start <= until) {
       save(item.id, { ...item.data, sourceStatus: 'absent' })
+    }
   }
-  for (let i = 0; i < changes.length; i += 64) await db.batch(changes.slice(i, i + 64))
-  for (let i = 0; i < aliasChanges.length; i += 64) await db.batch(aliasChanges.slice(i, i + 64))
+  for (let i = 0; i < changes.length; i += 64) {
+    await db.batch(changes.slice(i, i + 64))
+  }
+  for (let i = 0; i < aliasChanges.length; i += 64) {
+    await db.batch(aliasChanges.slice(i, i + 64))
+  }
   return changes.length
 }
 
@@ -182,13 +197,21 @@ export async function sameTeacherExport(
   label: string,
   feed: URL
 ) {
-  if (!old.url) return false
+  if (!old.url) {
+    return false
+  }
   const previous = new URL(await unseal(event, 'ical', email, old.url))
   const folder = (url: URL) => url.pathname.replace(/[^/]*$/, '')
-  if (previous.origin !== feed.origin || folder(previous) !== folder(feed)) return false
-  if (previous.searchParams.get('icalsecurise') === feed.searchParams.get('icalsecurise')) return true
+  if (previous.origin !== feed.origin || folder(previous) !== folder(feed)) {
+    return false
+  }
+  if (previous.searchParams.get('icalsecurise') === feed.searchParams.get('icalsecurise')) {
+    return true
+  }
   const name = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr')
-  if (name(old.label) !== name(label)) return false
+  if (name(old.label) !== name(label)) {
+    return false
+  }
   const [a, b] = await Promise.all([readTeacherFeed(event, previous.href), readTeacherFeed(event, feed.href)])
   const slots = (rows: typeof a) =>
     rows

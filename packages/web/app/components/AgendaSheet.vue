@@ -22,7 +22,9 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'num
 const eventCount = computed(() => props.count ? props.count + (props.count === 1 ? ' événement' : ' événements') : 'Aucun événement')
 function selectDate(event: Event) {
   const value = (event.target as HTMLInputElement).value
-  if (value) emit('select', new Date(value + 'T12:00'))
+  if (value) {
+    emit('select', new Date(value + 'T12:00'))
+  }
 }
 </script>
 

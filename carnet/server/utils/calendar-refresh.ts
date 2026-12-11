@@ -24,10 +24,12 @@ export async function refreshCalendar(event: H3Event, db: Database, email: strin
   const changed = feed.url
     ? await syncFeed(event, email, feed.url, school)
     : await refreshTeacherDevice(event, db, email, { ...feed, ...school! })
-  if (feed.portal)
+  if (feed.portal) {
     await db.run('UPDATE teacher_links SET last_refresh=? WHERE email=? AND portal=? AND url IS ?', Date.now(), email, feed.portal, feed.url)
-  else
+  }
+  else {
     await db.run('UPDATE feeds SET last_refresh=? WHERE email=? AND url=?', Date.now(), email, feed.url)
+  }
   return changed
 }
 
@@ -42,7 +44,9 @@ export async function refreshNextCalendar(event: H3Event, db: Database, interval
     AND (? OR s.email IN (SELECT value FROM json_each(?)))
     ORDER BY max(s.last_refresh,coalesce(a.attempted,0)),s.email,scope LIMIT 1`,
   cutoff, Number(!allowedEmails.length), JSON.stringify(allowedEmails))
-  if (!candidate) return { processed: 0, idle: true }
+  if (!candidate) {
+    return { processed: 0, idle: true }
+  }
   const { email, scope } = candidate
   // Each parallel job keeps the identity it selected before contacting the school.
   event = Object.create(event, { context: { value: { ...event.context, notebookId: candidate.id } } }) as H3Event
@@ -50,10 +54,14 @@ export async function refreshNextCalendar(event: H3Event, db: Database, interval
   const claimed = await db.rows(`INSERT INTO calendar_attempts(email,scope,attempted) VALUES(?,?,?)
     ON CONFLICT(email,scope) DO UPDATE SET attempted=excluded.attempted WHERE attempted<=? RETURNING attempted`,
   email, scope, Date.now(), cutoff)
-  if (!claimed.length) return { processed: 0 }
+  if (!claimed.length) {
+    return { processed: 0 }
+  }
   return journalLock(db, email, async () => {
     const source = (await calendarsFor(db, email)).find(s => (s.portal || '') === scope)
-    if (!source || source.last_refresh > cutoff || !(await subscription(event, email)).active) return { processed: 0 }
+    if (!source || source.last_refresh > cutoff || !(await subscription(event, email)).active) {
+      return { processed: 0 }
+    }
     return { processed: 1, changed: await refreshCalendar(event, db, email, source) }
   })
 }
@@ -70,13 +78,19 @@ export async function refreshDueCalendars(event: H3Event, db: Database, interval
       started++
       try {
         const result = await refreshNextCalendar(event, db, interval)
-        if ('idle' in result) stop = true
+        if ('idle' in result) {
+          stop = true
+        }
         processed += result.processed
       }
       catch (error) {
         failed++
-        if (isError(error) && error.statusCode === 429) stop = true
-        else if (import.meta.dev) console.warn('[calendrier] Actualisation impossible :', error)
+        if (isError(error) && error.statusCode === 429) {
+          stop = true
+        }
+        else if (import.meta.dev) {
+          console.warn('[calendrier] Actualisation impossible :', error)
+        }
       }
     }
   }

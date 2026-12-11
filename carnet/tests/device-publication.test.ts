@@ -150,7 +150,9 @@ test('le compte professeur publie puis relit le contenu par le protocole du cahi
       assert.deepEqual(edit.Descriptif, typed('<p>Après &lt; &amp; &gt;</p>', 21))
       journal = fixture([{ ...original, descriptif: edit.Descriptif }], [homework])
     }
-    else assert.equal(wire.id, 'PageSaisieCahierDeTextes')
+    else {
+      assert.equal(wire.id, 'PageSaisieCahierDeTextes')
+    }
     return {
       status: 200,
       headers: new Headers(),

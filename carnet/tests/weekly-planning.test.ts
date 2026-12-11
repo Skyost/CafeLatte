@@ -38,7 +38,9 @@ test('a permitted session shares one weekly result between lessons and stops aft
   const calls: string[] = []
   t.mock.method(RequestFN.prototype, 'send', async function (this: { name: string }) {
     calls.push(this.name)
-    if (failure) throw failure
+    if (failure) {
+      throw failure
+    }
     const result = this.name === 'CDTPlanning' ? { listeCours: { V: [slot, { ...slot, N: 'second' }] } } : { listeMatieres: { V: [service] } }
     return { data: { data: result } }
   })
@@ -72,8 +74,9 @@ test('planning rows must identify the exact occurrence and supply complete secti
   assert.equal(nativeJournal(read(slot), course.id).categories?.[0]?.name, 'TP')
   for (const change of [{ N: 'other' }, { date: { V: '07/12/2026 10:00:00' } }, { numeroSemaine: 16 },
     { annulation: 'Annulé' }, { avecEdition: false }, { cdt: { V: { ...journal, ListeTravailAFaire: undefined } } },
-    { cdt: { V: { ...journal, listeContenus: { V: [{ ...block, ListePieceJointe: { V: [{ N: 'file' }] } }] } } } }])
+    { cdt: { V: { ...journal, listeContenus: { V: [{ ...block, ListePieceJointe: { V: [{ N: 'file' }] } }] } } } }]) {
     assert.equal(read({ ...slot, ...change }), undefined)
+  }
   assert.equal(read(slot, slot), undefined)
   assert.equal(read({ ...slot, cdt: 'illisible' }), undefined)
 })
@@ -88,7 +91,9 @@ test('a lesson without a journal reads like an empty detailed page', () => {
 test('weekly reads expire and discard old selections', (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 100 })
   const cache = new RecentReads<number>()
-  for (let i = 0; i < 9; i++) cache.put(String(i), i)
+  for (let i = 0; i < 9; i++) {
+    cache.put(String(i), i)
+  }
   assert.equal(cache.get('0'), undefined)
   assert.equal(cache.get('1'), 1)
   t.mock.timers.tick(120_000)

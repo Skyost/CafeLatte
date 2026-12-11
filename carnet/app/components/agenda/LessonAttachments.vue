@@ -19,7 +19,9 @@ const linkSchool = computed(() => teacherReconnectPortal(error.value))
 const editing = ref<number>()
 function editRow(i: number) {
   error.value = ''
-  if (editing.value !== undefined && editing.value !== i && !finishEdit()) return
+  if (editing.value !== undefined && editing.value !== i && !finishEdit()) {
+    return
+  }
   editing.value = i
 }
 function finishEdit() {
@@ -34,28 +36,44 @@ function finishEdit() {
 }
 const libraryKind = ref<'file' | 'link'>()
 function choose(kind: 'file' | 'link') {
-  if (!finishEdit()) return
-  if (props.loadLibrary) libraryKind.value = kind
-  else direct(kind)
+  if (!finishEdit()) {
+    return
+  }
+  if (props.loadLibrary) {
+    libraryKind.value = kind
+  }
+  else {
+    direct(kind)
+  }
 }
 function direct(kind: 'file' | 'link') {
   libraryKind.value = undefined
-  if (kind === 'file') pick()
-  else addLink()
+  if (kind === 'file') {
+    pick()
+  }
+  else {
+    addLink()
+  }
 }
 function selectResources(files: LessonAttachment[]) {
   rows.value = [...rows.value, ...files]
   libraryKind.value = undefined
 }
 function addLink() {
-  if (!finishEdit()) return
+  if (!finishEdit()) {
+    return
+  }
   rows.value.push({ label: '', url: '' })
   editing.value = rows.value.length - 1
 }
 function removeRow(i: number) {
   rows.value.splice(i, 1)
-  if (editing.value === i) editing.value = undefined
-  else if (editing.value !== undefined && editing.value > i) editing.value--
+  if (editing.value === i) {
+    editing.value = undefined
+  }
+  else if (editing.value !== undefined && editing.value > i) {
+    editing.value--
+  }
 }
 function pick(index?: number) {
   replaceAt.value = index
@@ -67,17 +85,26 @@ function pick(index?: number) {
 async function fileChanged(e: Event) {
   const el = e.target as HTMLInputElement,
     files = Array.from(el.files || [])
-  if (!files.length) return
+  if (!files.length) {
+    return
+  }
   busy.value = true
   emit('busy', true)
   error.value = ''
   try {
-    if (replaceAt.value === undefined && rows.value.length + files.length > 100)
+    if (replaceAt.value === undefined && rows.value.length + files.length > 100) {
       throw Error('Vous pouvez joindre jusqu’à 100 documents et liens par contenu ou devoir.')
+    }
     const selected: LessonAttachment[] = []
-    for (const file of files) selected.push(await addLessonFile(file, mode.value === 'local', accountRequest, props.draftPrefix))
-    if (replaceAt.value === undefined) rows.value = [...rows.value, ...selected]
-    else rows.value.splice(replaceAt.value, 1, selected[0]!)
+    for (const file of files) {
+      selected.push(await addLessonFile(file, mode.value === 'local', accountRequest, props.draftPrefix))
+    }
+    if (replaceAt.value === undefined) {
+      rows.value = [...rows.value, ...selected]
+    }
+    else {
+      rows.value.splice(replaceAt.value, 1, selected[0]!)
+    }
   }
   catch (e) {
     error.value = e instanceof Error ? e.message : 'Le fichier n’a pas pu être ajouté.'
@@ -89,7 +116,9 @@ async function fileChanged(e: Event) {
   }
 }
 async function readDocument(a: LessonAttachment) {
-  if (preview.value?.attachment === a) return preview.value.document
+  if (preview.value?.attachment === a) {
+    return preview.value.document
+  }
   return readPronoteDocument(a, props.itemId, accountRequest)
 }
 
@@ -102,9 +131,15 @@ async function open(a: LessonAttachment, inline = false) {
   emit('busy', true)
   error.value = ''
   try {
-    if (a.fileId) await downloadLessonFile(a, mode.value === 'local', accountRequest, props.draftPrefix)
-    else if (inline) preview.value = { attachment: a, document: await readDocument(a) }
-    else await openDocumentTab(a.label, () => readDocument(a))
+    if (a.fileId) {
+      await downloadLessonFile(a, mode.value === 'local', accountRequest, props.draftPrefix)
+    }
+    else if (inline) {
+      preview.value = { attachment: a, document: await readDocument(a) }
+    }
+    else {
+      await openDocumentTab(a.label, () => readDocument(a))
+    }
   }
   catch (e) {
     error.value = e instanceof Error ? e : 'Le document n’a pas pu être ouvert.'

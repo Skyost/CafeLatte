@@ -18,7 +18,9 @@ const rows = computed(() => {
     .sort((a, b) => Number(b.conflict) - Number(a.conflict) || (a.item?.data.start || '').localeCompare(b.item?.data.start || ''))
 })
 watch(rows, (current) => {
-  if (!current.some(row => row.id === selected.value)) selected.value = ''
+  if (!current.some(row => row.id === selected.value)) {
+    selected.value = ''
+  }
 })
 watch([selected, journalState], async ([id], _, onCleanup) => {
   let current = true
@@ -27,11 +29,17 @@ watch([selected, journalState], async ([id], _, onCleanup) => {
   })
   reading.value = Boolean(id)
   readError.value = ''
-  if (id !== comparison.value?.itemId) comparison.value = undefined
-  if (!id) return
+  if (id !== comparison.value?.itemId) {
+    comparison.value = undefined
+  }
+  if (!id) {
+    return
+  }
   try {
     const result = await accountRequest<JournalComparison>('integrations/journal/comparison/' + encodeURIComponent(id))
-    if (current) comparison.value = result
+    if (current) {
+      comparison.value = result
+    }
   }
   catch (error) {
     if (current) {
@@ -40,7 +48,9 @@ watch([selected, journalState], async ([id], _, onCleanup) => {
     }
   }
   finally {
-    if (current) reading.value = false
+    if (current) {
+      reading.value = false
+    }
   }
 })
 async function run<T>(action: () => Promise<T>, feedback: (result: T) => string) {
@@ -61,9 +71,11 @@ async function run<T>(action: () => Promise<T>, feedback: (result: T) => string)
 }
 function keep(choice: 'local' | 'remote') {
   const shown = comparison.value
-  if (shown) void run(() => resolveConflict(shown, choice), () => choice === 'remote'
-    ? 'Version PRONOTE conservée dans le carnet.'
-    : 'Version Café Latte conservée dans le carnet.')
+  if (shown) {
+    void run(() => resolveConflict(shown, choice), () => choice === 'remote'
+      ? 'Version PRONOTE conservée dans le carnet.'
+      : 'Version Café Latte conservée dans le carnet.')
+  }
 }
 const listId = useId()
 </script>

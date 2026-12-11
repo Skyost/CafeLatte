@@ -11,31 +11,44 @@ import { localCreatedKey, localKey, localRows } from './storage'
 /** Write one entry against its base revision, in this browser or in the account. */
 export async function mutate(data: ItemData, id: string, base: number, deleted = false) {
   const message = validateItem(data)
-  if (message) throw new Error(message)
+  if (message) {
+    throw new Error(message)
+  }
   const generation = ticket.generation
   if (mode.value === 'local') {
     const update = () => {
-      if (generation !== ticket.generation || !localStorage.getItem(localCreatedKey)) throw new Error('L’espace de travail a changé.')
+      if (generation !== ticket.generation || !localStorage.getItem(localCreatedKey)) {
+        throw new Error('L’espace de travail a changé.')
+      }
       const rows = localRows()
       const index = rows.findIndex(x => x.id === id)
-      if ((rows[index]?.revision || 0) !== base)
+      if ((rows[index]?.revision || 0) !== base) {
         throw new Error('Cette fiche a changé dans un autre onglet. Actualisez votre agenda.')
+      }
       const item = {
         id,
         data,
         deleted,
         revision: base + 1
       }
-      if (index < 0) rows.push(item)
-      else rows[index] = item
+      if (index < 0) {
+        rows.push(item)
+      }
+      else {
+        rows[index] = item
+      }
       localStorage.setItem(localKey, JSON.stringify(rows))
       records.value = rows
       return item
     }
-    if (navigator.locks) return navigator.locks.request(localKey, update)
+    if (navigator.locks) {
+      return navigator.locks.request(localKey, update)
+    }
     return update()
   }
-  if (mode.value !== 'account') throw new Error('Ouvrez un espace pour enregistrer une fiche.')
+  if (mode.value !== 'account') {
+    throw new Error('Ouvrez un espace pour enregistrer une fiche.')
+  }
   let item: PlannerItem
   try {
     ;({ item } = await api<{ item: PlannerItem }>('items/' + encodeURIComponent(id), 'PUT', {
@@ -45,15 +58,18 @@ export async function mutate(data: ItemData, id: string, base: number, deleted =
     }))
   }
   catch (e) {
-    if (e instanceof ApiError && e.status === 409) await loadRemote()
+    if (e instanceof ApiError && e.status === 409) {
+      await loadRemote()
+    }
     throw e
   }
   if (generation === ticket.generation) {
     // Keep the last fully applied page. Other devices may have written since that cursor.
     ++ticket.refresh
     const current = records.value.find(x => x.id === id)
-    if (!current || current.revision < item.revision)
+    if (!current || current.revision < item.revision) {
       records.value = [...records.value.filter(x => x.id !== id), item]
+    }
   }
   return item
 }
@@ -63,7 +79,9 @@ const revisionOf = (id: string) => records.value.find(x => x.id === id)?.revisio
 export function save(data: ItemData, id: string, base?: number) {
   return action(async () => {
     const item = await mutate(data, id, base ?? revisionOf(id))
-    if (mode.value === 'account' && data.kind === 'lesson') syncAfterSave('Séance enregistrée.')
+    if (mode.value === 'account' && data.kind === 'lesson') {
+      syncAfterSave('Séance enregistrée.')
+    }
     return item
   })
 }
@@ -72,9 +90,12 @@ export function save(data: ItemData, id: string, base?: number) {
 export function saveMany(entries: { id: string, data: ItemData }[]) {
   return action(async () => {
     const stored: PlannerItem[] = []
-    for (const { id, data } of entries)
+    for (const { id, data } of entries) {
       stored.push(await mutate(data, id, revisionOf(id)))
-    if (mode.value === 'account' && entries.some(({ data }) => data.kind === 'lesson')) syncAfterSave('Séances enregistrées.')
+    }
+    if (mode.value === 'account' && entries.some(({ data }) => data.kind === 'lesson')) {
+      syncAfterSave('Séances enregistrées.')
+    }
     return stored
   })
 }
@@ -90,8 +111,12 @@ export function setPreparationDone(itemId: string, todoId: string, done: boolean
     const item = records.value.find(row => row.id === itemId && !row.deleted)
     const todos = item?.data.todos
     const todo = todos?.find(entry => entry.id === todoId)
-    if (!item || !todos || !todo) throw new Error('Cette tâche ne figure plus dans la séance.')
-    if (todo.done === done) return
+    if (!item || !todos || !todo) {
+      throw new Error('Cette tâche ne figure plus dans la séance.')
+    }
+    if (todo.done === done) {
+      return
+    }
     await mutate({ ...item.data, todos: todos.map(entry => entry === todo ? { ...entry, done } : entry) }, itemId, item.revision)
   })
 }
@@ -99,7 +124,9 @@ export function setPreparationDone(itemId: string, todoId: string, done: boolean
 export function remove(id: string, base?: number) {
   return action(async () => {
     const old = records.value.find(x => x.id === id)
-    if (old) await mutate(old.data, id, base ?? old.revision, true)
+    if (old) {
+      await mutate(old.data, id, base ?? old.revision, true)
+    }
   })
 }
 
@@ -107,7 +134,9 @@ export function remove(id: string, base?: number) {
 export function undoRemove(id: string) {
   return action(async () => {
     const old = records.value.find(x => x.id === id)
-    if (!old?.deleted) throw new Error('Cet élément n’est plus disponible.')
+    if (!old?.deleted) {
+      throw new Error('Cet élément n’est plus disponible.')
+    }
     await mutate(old.data, id, old.revision, false)
   })
 }
@@ -116,9 +145,17 @@ export function undoRemove(id: string) {
 export async function setLessonTypeHidden(lesson: ItemData, hidden: boolean) {
   const opened = ticket.generation
   const id = await sourceUuid('lesson-visibility:' + lessonTypeKey(lesson))
-  if (opened !== ticket.generation) throw Error('Le carnet ouvert a changé.')
+  if (opened !== ticket.generation) {
+    throw Error('Le carnet ouvert a changé.')
+  }
   const previous = records.value.find(row => row.id === id)
-  if (Boolean(previous && !previous.deleted) === hidden) return
-  if (hidden) await save({ kind: 'lessonVisibility', title: lesson.title, visibilitySchool: visibilitySchool(lesson) }, id, previous?.revision ?? 0)
-  else await remove(id, previous!.revision)
+  if (Boolean(previous && !previous.deleted) === hidden) {
+    return
+  }
+  if (hidden) {
+    await save({ kind: 'lessonVisibility', title: lesson.title, visibilitySchool: visibilitySchool(lesson) }, id, previous?.revision ?? 0)
+  }
+  else {
+    await remove(id, previous!.revision)
+  }
 }

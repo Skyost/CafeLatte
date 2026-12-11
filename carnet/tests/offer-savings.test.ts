@@ -40,5 +40,7 @@ test('aucun détail annuel quand l’offre est gratuite, indisponible ou son mon
   for (const changes of [
     { mode: 'free' as const }, { available: false }, { annualAmount: undefined },
     { annualAmount: '1,235 €' }, { annualAmount: '2' }
-  ]) assert.equal(annualOfferQuote({ ...offer, ...changes }), undefined)
+  ]) {
+    assert.equal(annualOfferQuote({ ...offer, ...changes }), undefined)
+  }
 })

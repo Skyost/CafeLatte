@@ -13,7 +13,9 @@ export function usePublicPageSeo({ title, description }: {
   const image = origin + '/brand/share.png'
   const alt = 'Café Latte. ' + tagline + '. Un livre ouvert se dessine dans la mousse d’une tasse.'
 
-  if (origin) useHead({ link: [{ rel: 'canonical', href: origin + path }] })
+  if (origin) {
+    useHead({ link: [{ rel: 'canonical', href: origin + path }] })
+  }
 
   useSeoMeta({
     title,

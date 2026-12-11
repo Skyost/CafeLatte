@@ -31,14 +31,20 @@ export function createSessionCache<S>({ idle, lifetime, limit, now = Date.now }:
 
   async function request<T>(key: string, work: () => Promise<T>): Promise<T> {
     const blocked = rateLimits.get(key)
-    if (blocked && now() < blocked.until) throw blocked.error
-    if (blocked) rateLimits.delete(key)
+    if (blocked && now() < blocked.until) {
+      throw blocked.error
+    }
+    if (blocked) {
+      rateLimits.delete(key)
+    }
     try {
       return await work()
     }
     catch (error) {
       if ((error as { statusCode?: number } | null)?.statusCode === 429) {
-        if (!rateLimits.has(key) && rateLimits.size >= limit) rateLimits.delete(rateLimits.keys().next().value!)
+        if (!rateLimits.has(key) && rateLimits.size >= limit) {
+          rateLimits.delete(rateLimits.keys().next().value!)
+        }
         rateLimits.set(key, { until: now() + rateLimitPause, error })
       }
       throw error
@@ -53,8 +59,14 @@ export function createSessionCache<S>({ idle, lifetime, limit, now = Date.now }:
   }
   function store(key: string, entry: Entry) {
     const time = now()
-    for (const [other, old] of entries) if (!usable(old, time)) entries.delete(other)
-    while (entries.size >= limit) entries.delete(entries.keys().next().value!)
+    for (const [other, old] of entries) {
+      if (!usable(old, time)) {
+        entries.delete(other)
+      }
+    }
+    while (entries.size >= limit) {
+      entries.delete(entries.keys().next().value!)
+    }
     entries.set(key, entry)
   }
   async function run<T>(key: string, entry: Entry, work: (session: S) => Promise<T>) {
@@ -66,7 +78,9 @@ export function createSessionCache<S>({ idle, lifetime, limit, now = Date.now }:
       return result
     }
     catch (error) {
-      if (!keepsSession(error) && entries.get(key) === entry) entries.delete(key)
+      if (!keepsSession(error) && entries.get(key) === entry) {
+        entries.delete(key)
+      }
       throw error
     }
   }
@@ -88,10 +102,14 @@ export function createSessionCache<S>({ idle, lifetime, limit, now = Date.now }:
           return await run(key, cached, work)
         }
         catch (error) {
-          if (keepsSession(error)) throw error
+          if (keepsSession(error)) {
+            throw error
+          }
         }
       }
-      else if (cached) entries.delete(key)
+      else if (cached) {
+        entries.delete(key)
+      }
       let pending = opening.get(key)
       if (!pending || pending.version !== version) {
         const promise = request(key, open).then((opened) => {
@@ -103,7 +121,9 @@ export function createSessionCache<S>({ idle, lifetime, limit, now = Date.now }:
             until: time + lifetime,
             queue: Promise.resolve()
           }
-          if (opened.version && opening.get(key) === pending) store(key, entry)
+          if (opened.version && opening.get(key) === pending) {
+            store(key, entry)
+          }
           return entry
         })
         pending = { version, promise }
@@ -113,13 +133,19 @@ export function createSessionCache<S>({ idle, lifetime, limit, now = Date.now }:
         return run(key, await pending.promise, work)
       }
       finally {
-        if (opening.get(key) === pending) opening.delete(key)
+        if (opening.get(key) === pending) {
+          opening.delete(key)
+        }
       }
     },
     /** Drop stored credentials and prevent an in-flight sign-in from repopulating them. */
     forget(matches: (key: string) => boolean) {
       for (const map of [entries, opening, rateLimits]) {
-        for (const key of map.keys()) if (matches(key)) map.delete(key)
+        for (const key of map.keys()) {
+          if (matches(key)) {
+            map.delete(key)
+          }
+        }
       }
     },
     get size() {

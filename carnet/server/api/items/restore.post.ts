@@ -11,7 +11,9 @@ export default defineEventHandler(async (event) => {
   const email = await currentEmail(event)
   await requireSubscription(event, email)
   const rows: NotebookArchive['items'] = event.context.input?.items
-  if (!Array.isArray(rows) || !rows.length || rows.length > 100) problem(400, 'Lot de restauration invalide.')
+  if (!Array.isArray(rows) || !rows.length || rows.length > 100) {
+    problem(400, 'Lot de restauration invalide.')
+  }
   try {
     validateArchiveItems(rows)
   }
@@ -25,10 +27,14 @@ export default defineEventHandler(async (event) => {
   const skipped = new Set(preserved.map(row => row.id))
   let erased = preserved.filter(row => row.deleted).length
   const pending = rows.filter(row => !skipped.has(row.id))
-  if (!pending.length) return { restored: 0, erased }
+  if (!pending.length) {
+    return { restored: 0, erased }
+  }
   const ids = [...archiveFiles(pending)]
   if (ids.length) {
-    if (!await hasLessonFiles(db, email, ids)) problem(400, 'Une pièce jointe reste à transférer.')
+    if (!await hasLessonFiles(db, email, ids)) {
+      problem(400, 'Une pièce jointe reste à transférer.')
+    }
   }
   const restored = await db.rows<{ id: string }>(
     `INSERT INTO items(email,id,revision,deleted,data)

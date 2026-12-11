@@ -35,7 +35,9 @@ export default defineEventHandler(async (event) => {
 // An e-mail address or an HTTPS page where users can reach the operator.
 function publicContact(value: string | undefined) {
   const contact = value?.trim() || ''
-  if (/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contact) && contact.length <= 254) return contact
+  if (/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(contact) && contact.length <= 254) {
+    return contact
+  }
   try {
     const url = new URL(contact)
     return url.protocol === 'https:' && !url.username && !url.password ? url.href : null

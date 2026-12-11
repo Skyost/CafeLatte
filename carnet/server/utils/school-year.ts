@@ -44,7 +44,9 @@ export async function resetSchoolYear(db: Database, now: number, config: Setting
   const next = Temporal.PlainDate.compare(date, cutoffThisYear) < 0 ? cutoffThisYear : cutoffThisYear.add({ years: 1 })
   await db.run('INSERT OR IGNORE INTO school_year_reset(id,due) VALUES(1,?)', next.toString())
   const [state] = await db.rows<{ due: string }>('SELECT due FROM school_year_reset WHERE id=1')
-  if (!state || state.due > date.toString()) return
+  if (!state || state.due > date.toString()) {
+    return
+  }
   const due = Temporal.PlainDate.from(state.due)
   const cutoff = due.toZonedDateTime(config.calendar.timezone).toInstant().toString()
   const expired = `json_extract(data,'$.kind') IN ('lesson','meeting','council','task')
@@ -65,6 +67,8 @@ export async function resetSchoolYear(db: Database, now: number, config: Setting
       args: [due.add({ years: 1 }).toString(), state.due, cutoff]
     }])
     const [remaining] = await db.rows('SELECT id FROM school_year_reset WHERE due=?', state.due)
-    if (!remaining) break
+    if (!remaining) {
+      break
+    }
   } while (Date.now() - started < budgetMs)
 }

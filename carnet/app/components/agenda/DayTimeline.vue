@@ -8,7 +8,9 @@ import { schoolName } from '~/utils/planner'
 const props = defineProps<{ day: Date, items: PlannerItem[], showSchool: boolean }>()
 const emit = defineEmits<{ edit: [PlannerItem], prepare: [PlannerItem] }>()
 function contentTypes(data: ItemData) {
-  if (data.kind !== 'lesson') return ''
+  if (data.kind !== 'lesson') {
+    return ''
+  }
   const names = [...new Set(data.lessonCategories?.map(block => block.name))]
   const planned = [data.plannedCategory || data.categoryDrafts?.single, ...(data.additionalContents || []).map(b => b.plannedCategory)].filter(Boolean)
   return names.join(', ') || (planned.length ? 'Prévu : ' + [...new Set(planned)].join(', ') : '')

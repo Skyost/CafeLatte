@@ -8,7 +8,9 @@ import { eraseAccount } from '../../utils/account-deletion'
  */
 export default defineEventHandler(async (event) => {
   const email = await currentEmail(event)
-  if (event.context.input?.confirmEmail !== email) problem(400, 'Confirmez l’adresse du compte à supprimer.')
+  if (event.context.input?.confirmEmail !== email) {
+    problem(400, 'Confirmez l’adresse du compte à supprimer.')
+  }
   await eraseAccount(await database(event), email)
   forgetTeacherSessions(email)
   // The committed outbox survives an unavailable bucket or an interrupted request.

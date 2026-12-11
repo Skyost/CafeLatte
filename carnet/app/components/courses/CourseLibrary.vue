@@ -36,7 +36,9 @@ function addFromAgenda() {
 defineExpose({ add: () => edit(), addFromAgenda })
 watch(() => [route.query.fiche, courses.value] as const, ([id, rows]) => {
   const row = rows.find(i => i.id === id)
-  if (row && current.value?.id !== id) edit(row)
+  if (row && current.value?.id !== id) {
+    edit(row)
+  }
 }, { immediate: true })
 watch(filter, () => {
   limit.value = 40
@@ -45,7 +47,9 @@ watch(query, () => {
   agendaLimit.value = 30
 })
 async function run(action: () => Promise<void>, label = '') {
-  if (busy.value) return
+  if (busy.value) {
+    return
+  }
   busy.value = true
   progress.value = label
   notice.value = ''
@@ -63,7 +67,9 @@ async function run(action: () => Promise<void>, label = '') {
   }
 }
 function closeImport() {
-  if (busy.value) return
+  if (busy.value) {
+    return
+  }
   dialog.value = undefined
   error.value = ''
 }
@@ -78,10 +84,12 @@ async function fromFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (file) await run(async () => {
-    const count = await importArchive(file)
-    notice.value = count ? count + ' élément(s) importé(s). Les éléments déjà présents ont été conservés.' : 'Cet export figure déjà dans votre bibliothèque.'
-  }, 'Importation des fiches…')
+  if (file) {
+    await run(async () => {
+      const count = await importArchive(file)
+      notice.value = count ? count + ' élément(s) importé(s). Les éléments déjà présents ont été conservés.' : 'Cet export figure déjà dans votre bibliothèque.'
+    }, 'Importation des fiches…')
+  }
 }
 function pdf() {
   const { check } = notebookSession()

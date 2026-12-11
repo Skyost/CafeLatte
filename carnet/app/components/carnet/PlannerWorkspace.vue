@@ -57,13 +57,19 @@ watch([email, mode, section, teacherRevision], async (_, __, onCleanup) => {
   })
   teacher.value = undefined
   teacherFailed.value = false
-  if (mode.value !== 'account' || !['agenda', 'account'].includes(section.value)) return
+  if (mode.value !== 'account' || !['agenda', 'account'].includes(section.value)) {
+    return
+  }
   try {
     const result = await accountRequest<TeacherSummary>('integrations/teacher')
-    if (current) teacher.value = result
+    if (current) {
+      teacher.value = result
+    }
   }
   catch {
-    if (current) teacherFailed.value = true
+    if (current) {
+      teacherFailed.value = true
+    }
   }
 }, { immediate: true })
 const journalItemId = ref('')
@@ -110,13 +116,17 @@ watch(editor, () => editorRun.value++)
 // The reading dialog only appears once a lesson takes a while to come back from PRONOTE.
 const readingShown = ref(false)
 watch(() => editor.value?.loading, (loading) => {
-  if (!loading) readingShown.value = false
+  if (!loading) {
+    readingShown.value = false
+  }
 })
 // Hovering a lesson signs in to its school ahead of the click, at most once every few minutes.
 const prepared = new Map<string, number>()
 function prepare(item: PlannerItem) {
   const school = item.data.schoolId
-  if (mode.value !== 'account' || item.data.kind !== 'lesson' || !school || Date.now() - (prepared.get(school) ?? 0) < 3 * 60_000) return
+  if (mode.value !== 'account' || item.data.kind !== 'lesson' || !school || Date.now() - (prepared.get(school) ?? 0) < 3 * 60_000) {
+    return
+  }
   prepared.set(school, Date.now())
   // Without a warm-up, the lesson simply signs in when it opens.
   accountRequest('integrations/teacher', 'POST', { action: 'warm', schoolId: school }).catch(() => undefined)
@@ -135,17 +145,27 @@ watch(section, () => {
 })
 function reportIssue(issue: unknown) {
   const text = errorText(issue)
-  if (isJournalBusy(issue)) tell(text, 'info')
-  else if (text === error.value) dismiss()
-  else tell(text, 'error')
+  if (isJournalBusy(issue)) {
+    tell(text, 'info')
+  }
+  else if (text === error.value) {
+    dismiss()
+  }
+  else {
+    tell(text, 'error')
+  }
 }
 onUnmounted(dismiss)
 // A copy belongs to the open notebook and does not outlive it.
 onUnmounted(clearEventClipboard)
 function openSearch(event?: KeyboardEvent) {
-  if (event && !(event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey))) return
+  if (event && !(event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey))) {
+    return
+  }
   event?.preventDefault()
-  if ((!editor.value || inlineEditing.value) && !journalItemId.value) searching.value = true
+  if ((!editor.value || inlineEditing.value) && !journalItemId.value) {
+    searching.value = true
+  }
 }
 onMounted(() => window.addEventListener('keydown', openSearch))
 onUnmounted(() => window.removeEventListener('keydown', openSearch))
@@ -157,10 +177,16 @@ async function reveal(item: PlannerItem) {
     await navigateTo({ path: paths.courses, query: { fiche: item.id } })
     return
   }
-  if (kind === 'link') return go('links')
-  if (kind === 'board') return go('board')
+  if (kind === 'link') {
+    return go('links')
+  }
+  if (kind === 'board') {
+    return go('board')
+  }
   const scheduled = ['lesson', 'meeting', 'council'].includes(kind) && start
-  if (scheduled) selectedDay.value = new Date(start)
+  if (scheduled) {
+    selectedDay.value = new Date(start)
+  }
   const target: Section = scheduled ? 'agenda' : section.value === 'agenda' ? 'agenda' : 'notes'
   if (section.value !== target) {
     await navigateTo(paths[target])
@@ -175,7 +201,9 @@ function duplicate(data: ItemData) {
 watch(
   mode,
   () => {
-    if (mode.value === 'loading') return
+    if (mode.value === 'loading') {
+      return
+    }
     journalItemId.value = ''
     editor.value = undefined
     const query = new URLSearchParams(window.location.search)
@@ -183,8 +211,9 @@ watch(
       void navigateTo({ path: signIn, query: section.value === 'agenda' ? {} : { suivant: paths[section.value] } }, { replace: true })
       return
     }
-    if (mode.value === 'account' && query.has('subscription') && section.value !== 'account')
+    if (mode.value === 'account' && query.has('subscription') && section.value !== 'account') {
       void navigateTo({ path: paths.account, query: route.query }, { replace: true })
+    }
     selectedDay.value = undefined
   },
   { immediate: true }
@@ -196,10 +225,14 @@ let pendingOpen: (() => void) | undefined
  */
 async function leaveEntry(open: () => void) {
   const form = entryForm.value
-  if (!inlineEditing.value || !editor.value || !form?.hasActiveDraft()) return true
+  if (!inlineEditing.value || !editor.value || !form?.hasActiveDraft()) {
+    return true
+  }
   pendingOpen = open
   // A refused save keeps the form and its message on screen.
-  if (!await form.submit()) pendingOpen = undefined
+  if (!await form.submit()) {
+    pendingOpen = undefined
+  }
   return false
 }
 /** After a save in the journal editing layout, open the requested entry or the saved version of the same one. */
@@ -208,27 +241,39 @@ function closeInline() {
   pendingOpen = undefined
   editor.value = undefined
   const current = id ? visibleItems.value.find(i => i.id === id) : undefined
-  if (open) open()
-  else if (current) void openEntry(current, false, undefined, false)
+  if (open) {
+    open()
+  }
+  else if (current) {
+    void openEntry(current, false, undefined, false)
+  }
 }
 async function setEditing(on: boolean) {
   const apply = () => {
     editor.value = undefined
     editing.value = on
   }
-  if (await leaveEntry(apply)) apply()
+  if (await leaveEntry(apply)) {
+    apply()
+  }
 }
 async function add(kind: ItemData['kind'], when?: Date) {
   dismiss()
   const open = () => {
     editor.value = { kind, day: when ?? day.value }
   }
-  if (await leaveEntry(open)) open()
+  if (await leaveEntry(open)) {
+    open()
+  }
 }
 async function edit(item: PlannerItem, addHomework = false, clipboardAction?: EventClipboardAction) {
   // Choosing the lesson already open keeps the page as it is.
-  if (inlineEditing.value && editor.value?.item?.id === item.id && !addHomework && !clipboardAction) return
-  if (await leaveEntry(() => void openEntry(item, addHomework, clipboardAction))) await openEntry(item, addHomework, clipboardAction)
+  if (inlineEditing.value && editor.value?.item?.id === item.id && !addHomework && !clipboardAction) {
+    return
+  }
+  if (await leaveEntry(() => void openEntry(item, addHomework, clipboardAction))) {
+    await openEntry(item, addHomework, clipboardAction)
+  }
 }
 async function openEntry(item: PlannerItem, addHomework = false, clipboardAction?: EventClipboardAction, reread = true) {
   const read = reread && mode.value === 'account' && item.data.kind === 'lesson' && !!item.data.schoolId
@@ -242,30 +287,41 @@ async function openEntry(item: PlannerItem, addHomework = false, clipboardAction
   // Clipboard commands depend on fresh block identifiers. Ordinary opens can start with the local snapshot.
   const waitForRead = read && !!clipboardAction
   editor.value = { ...model, loading: waitForRead }
-  if (!read) return
+  if (!read) {
+    return
+  }
   const opening = editor.value
   const owner = email.value
   // A quick read opens the editor directly, without flashing the reading dialog first.
   const slow = setTimeout(() => {
-    if (waitForRead && editor.value === opening) readingShown.value = true
+    if (waitForRead && editor.value === opening) {
+      readingShown.value = true
+    }
   }, 400)
   let notice = ''
   let reconnectPortal: string | undefined
   try {
     const result = await readLesson(item.id)
-    if (mode.value !== 'account' || email.value !== owner) return
+    if (mode.value !== 'account' || email.value !== owner) {
+      return
+    }
     const stored = items.value.find(i => i.id === item.id) ?? item
     const readOnly = journalIsReadOnly(result.journalAccess ?? stored.data.journalAccess)
-    if (!readOnly && result.journalMissing)
+    if (!readOnly && result.journalMissing) {
       notice = 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Vous pouvez enregistrer votre préparation dans Café Latte.'
-    else if (!readOnly && result.categoryState === 'stale')
+    }
+    else if (!readOnly && result.categoryState === 'stale') {
       notice = 'Type relevé lors de la dernière lecture de PRONOTE.'
-    else if (!readOnly && result.categoryState === 'rateLimited')
+    }
+    else if (!readOnly && result.categoryState === 'rateLimited') {
       notice = 'PRONOTE limite temporairement les connexions. Rouvrez la séance dans quelques minutes pour actualiser son type.'
-    else if (!readOnly && result.categoryState === 'unknown')
+    }
+    else if (!readOnly && result.categoryState === 'unknown') {
       notice = 'Le type de contenu n’a pas pu être relu dans PRONOTE.'
-    else if (!readOnly && Object.values(result.fields).some(f => f.state === 'unavailable'))
+    }
+    else if (!readOnly && Object.values(result.fields).some(f => f.state === 'unavailable')) {
       notice = 'Une partie du cahier est indisponible dans PRONOTE.'
+    }
   }
   catch (error) {
     reconnectPortal = teacherReconnectPortal(error)
@@ -274,7 +330,9 @@ async function openEntry(item: PlannerItem, addHomework = false, clipboardAction
   finally {
     clearTimeout(slow)
   }
-  if (editor.value !== opening || mode.value !== 'account' || email.value !== owner) return
+  if (editor.value !== opening || mode.value !== 'account' || email.value !== owner) {
+    return
+  }
   const latest = items.value.find(i => i.id === item.id) ?? item
   opening.notice = notice
   opening.reconnectPortal = reconnectPortal
@@ -283,17 +341,20 @@ async function openEntry(item: PlannerItem, addHomework = false, clipboardAction
     opening.item = latest
     opening.loading = false
   }
-  else if (latest.revision !== item.revision) opening.updated = latest
+  else if (latest.revision !== item.revision) {
+    opening.updated = latest
+  }
 }
 
 /** Reopen on the updated revision and let the existing field-level draft recovery reconcile edits. */
 function reviewUpdate(resumeSave?: 'save' | 'publish') {
   const opening = editor.value
-  if (opening?.updated)
+  if (opening?.updated) {
     editor.value = {
       ...opening, item: opening.updated, updated: undefined, transferredDraft: entryForm.value?.snapshot(),
       addHomework: false, clipboardAction: undefined, resumeSave
     }
+  }
 }
 const agendaClipboard = useAgendaClipboard()
 /**
@@ -312,7 +373,9 @@ async function clipboardCommand(item: PlannerItem, action: EventClipboardAction)
   }
   try {
     const result = action === 'copy' ? await agendaClipboard.copy(item) : await agendaClipboard.paste(item, action === 'replace')
-    if (!result) return
+    if (!result) {
+      return
+    }
     const { undo } = result
     tell(result.message, result.severity, undo && {
       label: 'Annuler',
@@ -329,7 +392,9 @@ async function clipboardCommand(item: PlannerItem, action: EventClipboardAction)
 }
 /** Recover any unsaved edits before publishing the stored lesson from the agenda. */
 function publishFromAgenda(item: PlannerItem) {
-  if (mode.value !== 'account' || !item.data.schoolId || journalIsReadOnly(item.data.journalAccess)) return
+  if (mode.value !== 'account' || !item.data.schoolId || journalIsReadOnly(item.data.journalAccess)) {
+    return
+  }
   if (localStorage.getItem(entryDraftPrefix(email.value) + item.id)) {
     void edit(item)
     return
@@ -338,7 +403,9 @@ function publishFromAgenda(item: PlannerItem) {
 }
 /** Send in the background, once per lesson at a time. A lesson saved again during its send is sent again after it. */
 function queueSend(id: string) {
-  if (!sending.value.slice(1).includes(id)) sending.value.push(id)
+  if (!sending.value.slice(1).includes(id)) {
+    sending.value.push(id)
+  }
 }
 /** Show the revision written by a send in the open editor, unless the teacher is already changing it. */
 function sendFinished() {
@@ -346,9 +413,15 @@ function sendFinished() {
   sendRun.value++
   const open = editor.value
   const latest = id && visibleItems.value.find(i => i.id === id)
-  if (!open?.item || !latest || open.item.id !== id || open.loading || latest.revision === open.item.revision) return
-  if (entryForm.value?.hasActiveDraft()) open.updated = latest
-  else open.item = latest
+  if (!open?.item || !latest || open.item.id !== id || open.loading || latest.revision === open.item.revision) {
+    return
+  }
+  if (entryForm.value?.hasActiveDraft()) {
+    open.updated = latest
+  }
+  else {
+    open.item = latest
+  }
 }
 async function toggle(i: PlannerItem, done: boolean) {
   try {
@@ -369,7 +442,9 @@ async function retryConnection() {
 }
 const refreshing = ref(false)
 async function reload() {
-  if (refreshing.value) return
+  if (refreshing.value) {
+    return
+  }
   refreshing.value = true
   try {
     if (section.value === 'agenda' && feedConnected.value) {
@@ -378,7 +453,9 @@ async function reload() {
     }
     else {
       await refresh()
-      if (section.value === 'account') teacherRevision.value++
+      if (section.value === 'account') {
+        teacherRevision.value++
+      }
       tell('Carnet actualisé.')
     }
   }

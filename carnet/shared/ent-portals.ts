@@ -34,15 +34,22 @@ const builtInPortals: EntPortal[] = [
 
 /** Combine the built-in ENT catalogue with validated instance-specific HTTPS entry points. */
 export function entPortals(config?: string) {
-  if (!config?.trim()) return builtInPortals
+  if (!config?.trim()) {
+    return builtInPortals
+  }
   try {
     const custom: unknown = JSON.parse(config)
-    if (!custom || typeof custom !== 'object' || Array.isArray(custom)) throw Error()
+    if (!custom || typeof custom !== 'object' || Array.isArray(custom)) {
+      throw Error()
+    }
     const extra = Object.entries(custom).map(([name, address]) => {
-      if (!name.trim() || typeof address !== 'string') throw Error()
-      const url = new URL(address)
-      if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash)
+      if (!name.trim() || typeof address !== 'string') {
         throw Error()
+      }
+      const url = new URL(address)
+      if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash) {
+        throw Error()
+      }
       return { id: 'custom:' + name, name, url: url.href }
     })
     return [...builtInPortals, ...extra]
@@ -54,8 +61,12 @@ export function entPortals(config?: string) {
 
 /** Resolve the selected ENT identifier, allowing an empty selection for automatic redirection. */
 export function entPortal(id: unknown, config?: string) {
-  if (id === undefined || id === '') return undefined
+  if (id === undefined || id === '') {
+    return undefined
+  }
   const provider = entPortals(config).find(ent => ent.id === id)
-  if (!provider) throw new Error('Choisissez un ENT dans la liste ou utilisez la redirection automatique.')
+  if (!provider) {
+    throw new Error('Choisissez un ENT dans la liste ou utilisez la redirection automatique.')
+  }
   return provider
 }

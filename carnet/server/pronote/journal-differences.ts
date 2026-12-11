@@ -8,7 +8,9 @@ import { normalizedOps } from './journal-parts.ts'
 export function journalDifferences(field: JournalField, local: JournalBlock[] | Assignment[], remote: JournalBlock[] | Assignment[]) {
   const differences: JournalDifference[] = []
   function compare(label: string, a = '', b = '') {
-    if (a !== b) differences.push({ label, local: a, remote: b })
+    if (a !== b) {
+      differences.push({ label, local: a, remote: b })
+    }
   }
   function documents(label: string, a: LessonAttachment[] = [], b: LessonAttachment[] = []) {
     for (let j = 0; j < Math.max(a.length, b.length); j++) {
@@ -37,8 +39,12 @@ export function journalDifferences(field: JournalField, local: JournalBlock[] | 
       if (normalizedOps(localOps) !== normalizedOps(remoteOps)) {
         const leftText = documentText(localOps), rightText = documentText(remoteOps)
         const formatted = localOps.some(op => op.attributes) || remoteOps.some(op => op.attributes)
-        if (formatted) differences.push({ label: prefix + (leftText === rightText ? 'Mise en forme' : 'Texte'), local: localOps, remote: remoteOps })
-        else compare(prefix + 'Texte', leftText, rightText)
+        if (formatted) {
+          differences.push({ label: prefix + (leftText === rightText ? 'Mise en forme' : 'Texte'), local: localOps, remote: remoteOps })
+        }
+        else {
+          compare(prefix + 'Texte', leftText, rightText)
+        }
       }
     }
     else {
@@ -50,8 +56,12 @@ export function journalDifferences(field: JournalField, local: JournalBlock[] | 
     documents(prefix, left?.attachments, right?.attachments)
     // Only surface technical identities when they explain an otherwise invisible difference.
     if (before === differences.length) {
-      if (left && right) compare(prefix + 'Référence PRONOTE', left.id, right.id)
-      else compare(prefix + 'Présence', left ? 'Présent' : '', right ? 'Présent' : '')
+      if (left && right) {
+        compare(prefix + 'Référence PRONOTE', left.id, right.id)
+      }
+      else {
+        compare(prefix + 'Présence', left ? 'Présent' : '', right ? 'Présent' : '')
+      }
     }
   }
   return differences

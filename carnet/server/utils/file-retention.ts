@@ -35,7 +35,9 @@ export async function deleteDiscardedFiles(db: Database, deleteObjects: (keys: s
       'SELECT object_key FROM discarded_files' + (ownerPrefix ? ' WHERE object_key GLOB ?' : '') + ' LIMIT 500',
       ...(ownerPrefix ? [ownerPrefix + '/*'] : [])
     )
-    if (!queued.length) return
+    if (!queued.length) {
+      return
+    }
     const keys = queued.map(row => row.object_key)
     await deleteObjects(keys)
     await db.run('DELETE FROM discarded_files WHERE object_key IN (SELECT value FROM json_each(?))', JSON.stringify(keys))

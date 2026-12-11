@@ -19,7 +19,9 @@ const icon = readFileSync(join(root, brand, 'icon.svg'), 'utf8')
 const signature = readFileSync(join(root, brand, 'logo.svg'), 'utf8')
 const inverse = signature.replaceAll('#2B1D16', '#F6EFE6')
 const paths = [...icon.matchAll(/<path fill="([^"]+)" d="([^"]+)"\s*\/>/g)]
-if (paths.length !== 4) throw Error('Vérifiez les tracés de la tasse avant de générer les icônes natives.')
+if (paths.length !== 4) {
+  throw Error('Vérifiez les tracés de la tasse avant de générer les icônes natives.')
+}
 
 function save(path: string, value: string | Buffer) {
   const out = join(root, path)

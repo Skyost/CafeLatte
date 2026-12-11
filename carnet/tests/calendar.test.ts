@@ -135,7 +135,9 @@ test('le flux PRONOTE rétablit le créneau de référence en conservant le cahi
     todos: [{ id: '1', text: 'Compas', done: false }]
   }
   const merged = mergeLesson(edited, source, true)
-  for (const key of ['title', 'start', 'end', 'location', 'group']) assert.equal(merged[key], source[key])
+  for (const key of ['title', 'start', 'end', 'location', 'group']) {
+    assert.equal(merged[key], source[key])
+  }
   assert.equal(merged.lessonTitle, edited.lessonTitle)
   assert.deepEqual(merged.todos, edited.todos)
   assert.equal(merged.reminderMinutes, 15)
@@ -386,8 +388,9 @@ test('le QR professeur exige une adresse de l’espace professeur et deux champs
     jeton: 'fixture'
   }
   assert.deepEqual(teacherQr(JSON.stringify(qr)), qr)
-  for (const url of [qr.url.replace('professeur', 'eleve'), qr.url.replace('https:', 'http:'), qr.url + '?secret=fixture'])
+  for (const url of [qr.url.replace('professeur', 'eleve'), qr.url.replace('https:', 'http:'), qr.url + '?secret=fixture']) {
     assert.throws(() => teacherQr({ ...qr, url }))
+  }
   assert.throws(() => teacherQr({ url: qr.url }))
 })
 

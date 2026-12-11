@@ -24,7 +24,9 @@ async function confirm() {
     confirm: 'Supprimer définitivement',
     danger: true,
     focusCancel: true
-  })) return
+  })) {
+    return
+  }
   try {
     await eraseNotebook(owner)
   }

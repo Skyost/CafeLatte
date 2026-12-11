@@ -35,14 +35,22 @@ export function holidayQuery(zone: HolidayZone, now = new Date()) {
  * académie and lists teachers' dates separately.
  */
 export function readHolidays(records: unknown): SchoolHoliday[] {
-  if (!Array.isArray(records)) return []
+  if (!Array.isArray(records)) {
+    return []
+  }
   const periods = new Map<string, SchoolHoliday>()
   for (const record of records) {
     const { description, start_date: start, end_date: end, population } = record ?? {}
-    if (typeof description !== 'string' || typeof start !== 'string' || typeof end !== 'string') continue
-    if (typeof population === 'string' && population.startsWith('Enseignants')) continue
+    if (typeof description !== 'string' || typeof start !== 'string' || typeof end !== 'string') {
+      continue
+    }
+    if (typeof population === 'string' && population.startsWith('Enseignants')) {
+      continue
+    }
     const from = Date.parse(start), to = Date.parse(end)
-    if (!(to > from)) continue
+    if (!(to > from)) {
+      continue
+    }
     const holiday = { name: description.trim(), start: new Date(from).toISOString(), end: new Date(to).toISOString() }
     periods.set(holiday.start + holiday.end, holiday)
   }

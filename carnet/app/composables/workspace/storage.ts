@@ -12,8 +12,9 @@ export const preferenceKey = 'cafe-latte.mode'
 /** Read the notebook stored in this browser. */
 export function localRows(): PlannerItem[] {
   const value: unknown = JSON.parse(localStorage.getItem(localKey) || '[]')
-  if (!Array.isArray(value) || value.some(x => !x?.id || !x.revision || validateItem(x.data)))
+  if (!Array.isArray(value) || value.some(x => !x?.id || !x.revision || validateItem(x.data))) {
     throw new Error('Impossible de lire l’agenda de ce navigateur.')
+  }
   return value
 }
 
@@ -22,7 +23,9 @@ export async function clearNotebookCache(owner: string) {
   const prefix = entryDraftPrefix(owner)
   await clearDraftFiles(prefix)
   for (const key of Object.keys(localStorage)) {
-    if (key.startsWith(prefix)) localStorage.removeItem(key)
+    if (key.startsWith(prefix)) {
+      localStorage.removeItem(key)
+    }
   }
   localStorage.removeItem('cafe-latte:portal:' + owner)
   if (owner === 'local') {
@@ -33,7 +36,9 @@ export async function clearNotebookCache(owner: string) {
   }
   else {
     localStorage.removeItem(accountIdKey(owner))
-    if (localStorage.getItem(lastOwnerKey) === owner) localStorage.removeItem(lastOwnerKey)
+    if (localStorage.getItem(lastOwnerKey) === owner) {
+      localStorage.removeItem(lastOwnerKey)
+    }
   }
 }
 
@@ -42,7 +47,9 @@ export function notebookSession() {
   const opened = ticket.generation
   const local = mode.value === 'local'
   function check() {
-    if (opened !== ticket.generation || (local ? !localStorage.getItem(localCreatedKey) : mode.value !== 'account')) throw Error('Le carnet ouvert a changé.')
+    if (opened !== ticket.generation || (local ? !localStorage.getItem(localCreatedKey) : mode.value !== 'account')) {
+      throw Error('Le carnet ouvert a changé.')
+    }
   }
   check()
   return { local, check }

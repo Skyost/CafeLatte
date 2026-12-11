@@ -18,12 +18,21 @@ export function timetableKind(uid: string, categories: string[], title: string) 
   const labels = categories.map(fold)
   const council
     = /\bconseils? de classe\b/.test(fold(title)) || labels.some(x => /^conseils? de classe$/.test(x))
-  if (labels.includes('agenda')) return 'excluded'
-  if (/^(?:evenements?|ferie|vacances)-/i.test(uid)) return 'excluded'
-  if (/^conseil(?:declasse)?-/i.test(uid)) return 'council'
-  if (/^cours-/i.test(uid) || labels.some(x => /^cours(?:\s*-|$)/.test(x)))
+  if (labels.includes('agenda')) {
+    return 'excluded'
+  }
+  if (/^(?:evenements?|ferie|vacances)-/i.test(uid)) {
+    return 'excluded'
+  }
+  if (/^conseil(?:declasse)?-/i.test(uid)) {
+    return 'council'
+  }
+  if (/^cours-/i.test(uid) || labels.some(x => /^cours(?:\s*-|$)/.test(x))) {
     return council ? 'council' : 'lesson'
-  if (labels.some(x => /^conseils? de classe$/.test(x))) return 'council'
+  }
+  if (labels.some(x => /^conseils? de classe$/.test(x))) {
+    return 'council'
+  }
   return 'unknown'
 }
 
@@ -59,7 +68,9 @@ function withoutCalendarMetadata(fragment: string) {
   const nodes = parseDocument(fragment, { withStartIndices: true, withEndIndices: true }).children
   let cleaned = '', cursor = 0
   for (const node of nodes) {
-    if (node.type !== 'text') continue
+    if (node.type !== 'text') {
+      continue
+    }
     const start = node.startIndex!, end = node.endIndex! + 1
     const raw = fragment.slice(start, end)
     const prior = node.prev
@@ -67,7 +78,9 @@ function withoutCalendarMetadata(fragment: string) {
     const kept = raw.split('\n').filter((line, i) =>
       (!i && !startsLine) || !metadataLine.test(decodeHTML(line))
     ).join('\n')
-    if (kept === raw) continue
+    if (kept === raw) {
+      continue
+    }
     cleaned += fragment.slice(cursor, start) + kept
     cursor = end
   }
@@ -92,7 +105,9 @@ export function calendarJournal(description: string, extractFileNames = true): C
 function parseCalendarJournal(description: string, extractFileNames: boolean, cleanFragment: (html: string) => string): CalendarJournal | undefined {
   const text = description.replace(/\r/g, '')
   const headings = [...text.matchAll(/^\s*<strong\b[^>]*>([^<>]{0,500}?)<\/strong>/gim)]
-  if (!headings.length) return
+  if (!headings.length) {
+    return
+  }
   const legacy: string[] = [],
     ops: TextOp[] = [],
     attachments: LessonAttachment[] = [],
@@ -114,34 +129,53 @@ function parseCalendarJournal(description: string, extractFileNames: boolean, cl
       && /\.(?:pdf|docx?|od[tps]|xlsx?|pptx?|rtf|txt|csv|zip|sb[23]|ggb|py|png|jpe?g|gif|webp|svg|mp[34]|wav|ogg|mov|webm)$/i.test(name))
     const bodyHtml = fileTail ? fragment.slice(0, endOfMarkup) : fragment
     const { ops: body, attachments: links } = readFragment(bodyHtml)
-    if (fileTail) links.push(...names.map(label => ({ label, providerName: label })))
+    if (fileTail) {
+      links.push(...names.map(label => ({ label, providerName: label })))
+    }
     if (given) {
       const work = plain(bodyHtml)
-      if (work || links.length) received.push({ given: given[1]!.trim(), text: work, attachments: links })
+      if (work || links.length) {
+        received.push({ given: given[1]!.trim(), text: work, attachments: links })
+      }
       continue
     }
-    for (const link of links)
-      if (!attachments.some(a => a.label === link.label && a.url === link.url)) attachments.push(link)
+    for (const link of links) {
+      if (!attachments.some(a => a.label === link.label && a.url === link.url)) {
+        attachments.push(link)
+      }
+    }
     const due = /^pour le\s+(.+)$/i.exec(title)
     if (due) {
       const work = plain(bodyHtml)
-      if (work) assignments.push({ text: work, due: due[1]!.trim() })
+      if (work) {
+        assignments.push({ text: work, due: due[1]!.trim() })
+      }
       continue
     }
     const label = /^contenu(?:s)?(?: de la séance)?$/i.test(title) ? '' : title
     const former = [label, plain(fragment)].filter(Boolean).join('\n')
-    if (former) legacy.push(former)
-    if (!blocks) lessonTitle = label
-    else if (label) ops.push({ insert: label }, {
-      insert: '\n',
-      attributes: {
-        header: 2
-      }
-    })
-    if (documentText(body)) ops.push(...body)
+    if (former) {
+      legacy.push(former)
+    }
+    if (!blocks) {
+      lessonTitle = label
+    }
+    else if (label) {
+      ops.push({ insert: label }, {
+        insert: '\n',
+        attributes: {
+          header: 2
+        }
+      })
+    }
+    if (documentText(body)) {
+      ops.push(...body)
+    }
     blocks++
   }
-  if (!ops.length) ops.push(...plainDocument(''))
+  if (!ops.length) {
+    ops.push(...plainDocument(''))
+  }
   return {
     blocks,
     lessonTitle,
@@ -164,9 +198,13 @@ export function applyCalendarJournal(data: ItemData, previous: ItemData | undefi
   if (previous?.nativeJournalRead === true) {
     // iCal has no block IDs or document ownership. Only merge fields for which both
     // the previous import and the incoming export unambiguously describe the same block.
-    if (description === oldDescription || !before || !next) return
+    if (description === oldDescription || !before || !next) {
+      return
+    }
     if (!previous.additionalContents?.length && previous.contentId && before.blocks === 1 && next.blocks === 1) {
-      if (data.lessonTitle === before.lessonTitle) data.lessonTitle = next.lessonTitle
+      if (data.lessonTitle === before.lessonTitle) {
+        data.lessonTitle = next.lessonTitle
+      }
       if (data.content === before.content && JSON.stringify(data.contentOps) === JSON.stringify(before.ops)) {
         data.content = next.content
         data.contentOps = next.ops
@@ -177,8 +215,9 @@ export function applyCalendarJournal(data: ItemData, previous: ItemData | undefi
       const task = work[0]!, old = before.assignments[0]!, updated = next.assignments[0]!
       if (task.id && task.text === old.text && (old.due === updated.due || old.text === updated.text)) {
         const result = { ...task, text: updated.text }
-        if (assignmentDate(old.due) && assignmentDate(task.due) === assignmentDate(old.due) && assignmentDate(updated.due))
+        if (assignmentDate(old.due) && assignmentDate(task.due) === assignmentDate(old.due) && assignmentDate(updated.due)) {
           result.due = updated.due
+        }
         data.assignments = [result]
         data.homework = result.text
       }
@@ -193,11 +232,19 @@ export function applyCalendarJournal(data: ItemData, previous: ItemData | undefi
   if (before && previous && (previous.content !== before.content || !uneditedWork)) {
     for (const extractFileNames of [true, false]) {
       const former = parseCalendarJournal(oldDescription, extractFileNames, formerMetadataFilter)
-      if (!former) continue
-      if (matchesWork(former.assignments)) uneditedWork = true
+      if (!former) {
+        continue
+      }
+      if (matchesWork(former.assignments)) {
+        uneditedWork = true
+      }
       if (previous.content !== before.content && (previous.content === former.content
-        || (previous.lessonTitle === undefined && previous.content === former.legacyContent))) before = former
-      if (uneditedWork && previous.content === before.content) break
+        || (previous.lessonTitle === undefined && previous.content === former.legacyContent))) {
+        before = former
+      }
+      if (uneditedWork && previous.content === before.content) {
+        break
+      }
     }
   }
   const files = (source: ItemData | undefined, journal: CalendarJournal | undefined) => {
@@ -206,8 +253,9 @@ export function applyCalendarJournal(data: ItemData, previous: ItemData | undefi
       ...((source?.sourceAttachments as LessonAttachment[] | undefined) || []),
       ...(journal?.attachments || [])
     ]) {
-      if (!result.some(r => (r.url && r.url === a.url) || (r.label === a.label && (!a.url || !r.url))))
+      if (!result.some(r => (r.url && r.url === a.url) || (r.label === a.label && (!a.url || !r.url)))) {
         result.push(a)
+      }
     }
     return result
   }
@@ -216,11 +264,15 @@ export function applyCalendarJournal(data: ItemData, previous: ItemData | undefi
   if (
     previous?.attachments === undefined
     || JSON.stringify(previous.attachments) === JSON.stringify(oldFiles)
-  )
+  ) {
     data.attachments = nextFiles
-  if (!next) return
-  if (previous?.lessonTitle === undefined || previous.lessonTitle === before?.lessonTitle)
+  }
+  if (!next) {
+    return
+  }
+  if (previous?.lessonTitle === undefined || previous.lessonTitle === before?.lessonTitle) {
     data.lessonTitle = next.lessonTitle
+  }
   const unedited
     = previous?.content === undefined
       || previous.content === (before?.content ?? '')

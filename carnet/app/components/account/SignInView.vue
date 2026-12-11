@@ -32,11 +32,21 @@ const disabled = computed(() => working.value || busy.value)
 // Existing accounts can still sign in while new subscriptions are unavailable.
 const canUseAccount = computed(() => instance.value?.emailLogin && (!props.signup || status.value === 'open'))
 const title = computed(() => {
-  if (localOnly.value) return 'Le carnet de cet appareil'
-  if (openingCarnet.value) return 'Ouverture du carnet…'
-  if (checkoutPath.value) return 'Activer mon abonnement'
-  if (account.value) return props.signup ? 'Mon inscription' : 'Retrouver mon carnet'
-  if (sent.value) return 'Saisir le code'
+  if (localOnly.value) {
+    return 'Le carnet de cet appareil'
+  }
+  if (openingCarnet.value) {
+    return 'Ouverture du carnet…'
+  }
+  if (checkoutPath.value) {
+    return 'Activer mon abonnement'
+  }
+  if (account.value) {
+    return props.signup ? 'Mon inscription' : 'Retrouver mon carnet'
+  }
+  if (sent.value) {
+    return 'Saisir le code'
+  }
   return props.signup ? 'Créer mon carnet' : 'Retrouver mon carnet'
 })
 let check = 0
@@ -51,13 +61,19 @@ async function loadBilling() {
   loadingBilling.value = true
   try {
     const result = await accountRequest<Billing>('billing')
-    if (id === check) billing.value = result
+    if (id === check) {
+      billing.value = result
+    }
   }
   catch (e) {
-    if (id === check) message.value = errorText(e)
+    if (id === check) {
+      message.value = errorText(e)
+    }
   }
   finally {
-    if (id === check) loadingBilling.value = false
+    if (id === check) {
+      loadingBilling.value = false
+    }
   }
 }
 watch(
@@ -69,7 +85,9 @@ watch(
   { immediate: true }
 )
 async function task(work: () => Promise<unknown>) {
-  if (working.value) return
+  if (working.value) {
+    return
+  }
   message.value = ''
   working.value = true
   try {
@@ -86,14 +104,18 @@ const nextPage = computed(() => typeof route.query.suivant === 'string' && /^\/c
 watch(
   () => openingCarnet.value && !working.value,
   (ready) => {
-    if (ready) return navigateTo(nextPage.value, { replace: true })
+    if (ready) {
+      return navigateTo(nextPage.value, { replace: true })
+    }
   },
   { immediate: true }
 )
 function submit() {
   return task(async () => {
     if (!sent.value) {
-      if (instance.value?.turnstileSiteKey && !challengeToken.value) return
+      if (instance.value?.turnstileSiteKey && !challengeToken.value) {
+        return
+      }
       try {
         await requestCode(address.value.trim(), challengeToken.value || undefined)
       }
@@ -117,8 +139,12 @@ function resetCode() {
 }
 function local() {
   return task(async () => {
-    if (account.value) await logout()
-    if (mode.value !== 'local') await openLocal()
+    if (account.value) {
+      await logout()
+    }
+    if (mode.value !== 'local') {
+      await openLocal()
+    }
     await navigateTo(nextPage.value)
   })
 }
@@ -131,7 +157,9 @@ function chooseAccount() {
 }
 function checkout() {
   return task(async () => {
-    if (await purchase(cycle.value)) billing.value = { active: true }
+    if (await purchase(cycle.value)) {
+      billing.value = { active: true }
+    }
   })
 }
 </script>

@@ -28,7 +28,9 @@ function details(item: PlannerItem) {
 /** Keep the event heading together while letting journal text and homework flow onto later pages. */
 function dayContent(day: Date, items: PlannerItem[], compact: boolean): Content[] {
   const rows = eventsForDate(items, day)
-  if (!rows.length) return [{ text: 'Aucun événement.', color: muted }]
+  if (!rows.length) {
+    return [{ text: 'Aucun événement.', color: muted }]
+  }
   return rows.flatMap((item): Content[] => {
     const d = item.data
     const entries: Content[] = [{
@@ -56,10 +58,14 @@ function dayContent(day: Date, items: PlannerItem[], compact: boolean): Content[
         paddingBottom: () => compact ? 2 : 4
       }
     }]
-    if (d.lessonTitle) entries.push({ text: d.lessonTitle, bold: true })
+    if (d.lessonTitle) {
+      entries.push({ text: d.lessonTitle, bold: true })
+    }
     if (d.kind === 'lesson') {
       const body = lessonBody(d)
-      if (body) entries.push({ text: body })
+      if (body) {
+        entries.push({ text: body })
+      }
       for (const [i, task] of assignmentsOf(d).entries()) {
         entries.push({
           text: [
@@ -95,7 +101,9 @@ function weekTable(days: Date[], items: PlannerItem[], compact: boolean, keepCol
       const metadata = details(item)
       // pdfmake cannot split an oversized "unbreakable" row across sheets.
       const label = item.data.title + metadata
-      if (label.length > 300 || /[\r\n]/.test(label)) keepRowsTogether = false
+      if (label.length > 300 || /[\r\n]/.test(label)) {
+        keepRowsTogether = false
+      }
       byHour[Number(hours.slice(0, 2))]![column]!.push({
         stack: [
           { text: hours, color: crema, bold: true, fontSize: 9 },
@@ -109,7 +117,9 @@ function weekTable(days: Date[], items: PlannerItem[], compact: boolean, keepCol
     { length: Math.max(...hour.map(cell => cell.length)) },
     (_, i) => hour.map(cell => cell[i] ?? '')
   ))
-  if (!rows.length) rows.push([{ text: 'Aucun événement cette semaine.', color: muted, colSpan: columns.length }, ...Array<string>(columns.length - 1).fill('')])
+  if (!rows.length) {
+    rows.push([{ text: 'Aucun événement cette semaine.', color: muted, colSpan: columns.length }, ...Array<string>(columns.length - 1).fill('')])
+  }
   return {
     table: {
       widths: columns.map(() => '*'),
@@ -192,7 +202,9 @@ export async function createAgendaPdf(range: 'day' | 'week', day: Date, items: P
   let result = await render(false)
   if (result.pages === 2) {
     const compact = await render(true)
-    if (compact.pages === 1) result = compact
+    if (compact.pages === 1) {
+      result = compact
+    }
   }
   const name = 'cafe-latte-' + (week ? 'semaine-' : 'jour-') + dateKey(week ? days[0]! : day) + '.pdf'
   return new File([await result.output.getBlob()], name, { type: 'application/pdf' })

@@ -18,7 +18,9 @@ let loading: Promise<ChallengeWidget> | undefined
 
 /** Load Cloudflare's API only on an instance and screen that uses the challenge. */
 export function loadTurnstile(): Promise<ChallengeWidget> {
-  if (window.turnstile) return Promise.resolve(window.turnstile)
+  if (window.turnstile) {
+    return Promise.resolve(window.turnstile)
+  }
   loading ??= new Promise<ChallengeWidget>((resolve, reject) => {
     const script = document.createElement('script')
     function failed() {
@@ -31,8 +33,12 @@ export function loadTurnstile(): Promise<ChallengeWidget> {
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
     script.onload = () => {
       clearTimeout(timer)
-      if (window.turnstile) resolve(window.turnstile)
-      else failed()
+      if (window.turnstile) {
+        resolve(window.turnstile)
+      }
+      else {
+        failed()
+      }
     }
     script.onerror = failed
     document.head.appendChild(script)

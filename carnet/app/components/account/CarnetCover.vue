@@ -7,9 +7,13 @@ const canvas = ref<HTMLCanvasElement>()
 function draw() {
   const el = canvas.value
   const ctx = el?.getContext('2d')
-  if (!el || !ctx) return
+  if (!el || !ctx) {
+    return
+  }
   const box = el.getBoundingClientRect()
-  if (!box.width || !box.height) return
+  if (!box.width || !box.height) {
+    return
+  }
   const ratio = Math.max(1, window.devicePixelRatio || 1)
   el.width = box.width * ratio
   el.height = box.height * ratio
@@ -77,7 +81,9 @@ let obs: ResizeObserver | undefined
 onMounted(() => {
   draw()
   obs = new ResizeObserver(draw)
-  if (canvas.value) obs.observe(canvas.value)
+  if (canvas.value) {
+    obs.observe(canvas.value)
+  }
 })
 onUnmounted(() => obs?.disconnect())
 </script>

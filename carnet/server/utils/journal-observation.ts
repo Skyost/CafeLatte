@@ -17,15 +17,21 @@ export const localParts = (data: ItemData, field: JournalField) =>
   field === 'content' ? blocksOf(data) : assignmentsOf(data)
 /** Apply one structured section and update its plain-text counterpart. */
 export function installParts(data: ItemData, field: JournalField, parts: Parts) {
-  if (field === 'content') setBlocks(data, parts as JournalBlock[])
+  if (field === 'content') {
+    setBlocks(data, parts as JournalBlock[])
+  }
   else {
     data.assignments = parts as Assignment[]
     data.homework = homeworkText(data.assignments)
   }
 }
 function identified(parts: Parts, reference: Parts): Parts {
-  if (parts.some(p => p.id) || parts.length !== reference.length) return parts
-  if (parts.length === 1) return [{ ...parts[0]!, id: reference[0]?.id }] as Parts
+  if (parts.some(p => p.id) || parts.length !== reference.length) {
+    return parts
+  }
+  if (parts.length === 1) {
+    return [{ ...parts[0]!, id: reference[0]?.id }] as Parts
+  }
   return parts.map((part) => {
     const matches = reference.filter(other =>
       'text' in part && 'text' in other
@@ -41,47 +47,75 @@ function identified(parts: Parts, reference: Parts): Parts {
 
 /** Match renewed provider IDs only when every value and position agrees and each changed block is unambiguous. */
 function withRenewedReferences(data: ItemData, field: JournalField, local: Parts, remote: Parts) {
-  if (local.length !== remote.length || !local.some((part, i) => part.id !== remote[i]!.id)) return
+  if (local.length !== remote.length || !local.some((part, i) => part.id !== remote[i]!.id)) {
+    return
+  }
   const oldIds = new Set(local.map(part => part.id)), newIds = new Set(remote.map(part => part.id))
   if (oldIds.has(undefined) || newIds.has(undefined) || oldIds.has('') || newIds.has('')
-    || oldIds.size !== local.length || newIds.size !== remote.length) return
+    || oldIds.size !== local.length || newIds.size !== remote.length) {
+    return
+  }
 
   const values = normalizedSection(field, local, false).map(value => JSON.stringify(value))
   const observed = normalizedSection(field, remote, false)
   const keys = new Map<string, string>()
   for (const [i, part] of local.entries()) {
-    if (values[i] !== JSON.stringify(observed[i])) return
+    if (values[i] !== JSON.stringify(observed[i])) {
+      return
+    }
     const before = part.id!, after = remote[i]!.id!
-    if (before === after) continue
-    if (newIds.has(before) || oldIds.has(after) || values.indexOf(values[i]!) !== values.lastIndexOf(values[i]!)) return
-    if (field === 'content') keys.set(lessonCategoryKey(before), lessonCategoryKey(after))
+    if (before === after) {
+      continue
+    }
+    if (newIds.has(before) || oldIds.has(after) || values.indexOf(values[i]!) !== values.lastIndexOf(values[i]!)) {
+      return
+    }
+    if (field === 'content') {
+      keys.set(lessonCategoryKey(before), lessonCategoryKey(after))
+    }
   }
   const updated = { ...data }
   if (keys.size && (data.lessonCategories?.length || data.categoryDrafts)) {
     const ids = new Set([...oldIds, ...newIds])
-    if (new Set(Array.from(ids, id => lessonCategoryKey(id!))).size !== ids.size) return
+    if (new Set(Array.from(ids, id => lessonCategoryKey(id!))).size !== ids.size) {
+      return
+    }
     const drafts = new Map(Object.entries(data.categoryDrafts ?? {}))
     for (const [before, after] of keys) {
       const draft = drafts.get(before)
-      if (!draft) continue
-      if (drafts.has(after) && drafts.get(after) !== draft) return
+      if (!draft) {
+        continue
+      }
+      if (drafts.has(after) && drafts.get(after) !== draft) {
+        return
+      }
       drafts.set(after, draft)
       drafts.delete(before)
     }
     const categories = data.lessonCategories?.map(block => ({ ...block, key: keys.get(block.key) ?? block.key }))
-    if (categories && new Set(categories.map(block => block.key)).size !== categories.length) return
-    if (categories) updated.lessonCategories = categories
-    if (data.categoryDrafts) updated.categoryDrafts = Object.fromEntries(drafts)
+    if (categories && new Set(categories.map(block => block.key)).size !== categories.length) {
+      return
+    }
+    if (categories) {
+      updated.lessonCategories = categories
+    }
+    if (data.categoryDrafts) {
+      updated.categoryDrafts = Object.fromEntries(drafts)
+    }
   }
   const parts = local.map((part, i) => ({ ...part, id: remote[i]!.id })) as Parts
   installParts(updated, field, parts)
-  if (!validateItem(updated)) return updated
+  if (!validateItem(updated)) {
+    return updated
+  }
 }
 
 // A previously imported calendar uses a single rich document even for several native blocks.
 function legacyImport(data: ItemData, field: JournalField) {
   const journal = calendarJournal(String((data.sourceSnapshot as ItemData | undefined)?.sourceDescription || ''))
-  if (!journal) return
+  if (!journal) {
+    return
+  }
   return localParts(
     {
       kind: 'lesson',
@@ -110,7 +144,9 @@ export function reconcileNativeParts(
   const data = { ...item }
   let local = localParts(item, field)
   let base: Parts
-  if (link?.native_base) base = JSON.parse(link.native_base)
+  if (link?.native_base) {
+    base = JSON.parse(link.native_base)
+  }
   else {
     const calendar = legacyImport(item, field)
     // Before the first provider read, the draft may have a type but no block ID yet.
@@ -124,8 +160,12 @@ export function reconcileNativeParts(
       }
     }
     // Adopt identities only when the old single-document representation is unambiguous.
-    if (calendar && sameSection(field, local, calendar)) local = remote
-    else if (field === 'homework' || remote.length <= 1) local = identified(local, remote)
+    if (calendar && sameSection(field, local, calendar)) {
+      local = remote
+    }
+    else if (field === 'homework' || remote.length <= 1) {
+      local = identified(local, remote)
+    }
     base = calendar ? identified(calendar, remote) : []
     if (
       !calendar
@@ -134,12 +174,17 @@ export function reconcileNativeParts(
       === (field === 'content'
         ? remote.map(b => documentText((b as JournalBlock).ops)).join('\n\n')
         : homeworkText(remote as Assignment[]))
-    )
+    ) {
       base = remote
+    }
   }
-  if (alreadyPublished) base = remote
+  if (alreadyPublished) {
+    base = remote
+  }
   const renewed = withRenewedReferences(data, field, local, remote)
-  if (renewed) return { data: renewed, common: remote, conflict: false, state: 'equal' }
+  if (renewed) {
+    return { data: renewed, common: remote, conflict: false, state: 'equal' }
+  }
   const equal = sameSection(field, local, remote)
   const pull = adoptPublication || equal || sameSection(field, local, base)
   const conflict = !pull && !sameSection(field, remote, base)
@@ -180,7 +225,9 @@ export async function observeNativeParts(
     confirmedRevision === item.revision
   )
   const issue = validateItem(data)
-  if (issue) problem(422, issue)
+  if (issue) {
+    problem(422, issue)
+  }
   const stored
     = JSON.stringify(data) === JSON.stringify(item.data)
       ? item
@@ -258,7 +305,8 @@ export async function refreshNativePending(db: Database, email: string) {
        WHERE l.email=? AND l.field=? AND i.deleted=0 AND l.native_base IS NOT NULL AND i.revision<>l.checked_revision`,
       email, field
     )
-    for (let index = 0; index < changed.length; index += 25)
+    for (let index = 0; index < changed.length; index += 25) {
       await db.batch(changed.slice(index, index + 25).flatMap(row => refreshStatements(email, row)))
+    }
   }
 }

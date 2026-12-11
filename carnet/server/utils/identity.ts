@@ -30,14 +30,18 @@ export function emailAllowed(event: H3Event, email: string) {
 /** CAFELATTE_PUBLIC_ORIGIN may be written with a trailing slash or a path. Only its origin is compared and reused. */
 export function publicOrigin(event: H3Event) {
   const configured = instanceConfig(event).url
-  if (!configured || !URL.canParse(configured)) return undefined
+  if (!configured || !URL.canParse(configured)) {
+    return undefined
+  }
   const url = new URL(configured)
   return url.protocol === 'https:' || url.protocol === 'http:' ? url.origin : undefined
 }
 /** Read the persistent instance secret or report an unconfigured server. */
 export function secret(event: H3Event) {
   const key = instanceConfig(event).secret
-  if (!key || key.length < 32) problem(503, 'La clé secrète du serveur reste à configurer.')
+  if (!key || key.length < 32) {
+    problem(503, 'La clé secrète du serveur reste à configurer.')
+  }
   return key
 }
 /** Encode bytes in lowercase hexadecimal for database keys and bearer tokens. */
@@ -53,13 +57,14 @@ let signingKey: { secret: string, key: Promise<CryptoKey> } | undefined
 /** Compute an instance-keyed HMAC used by challenges and rate-limit keys. */
 export async function sign(event: H3Event, text: string) {
   const current = secret(event)
-  if (signingKey?.secret !== current)
+  if (signingKey?.secret !== current) {
     signingKey = {
       secret: current,
       key: crypto.subtle.importKey('raw', encoder.encode(current), { name: 'HMAC', hash: 'SHA-256' }, false, [
         'sign'
       ])
     }
+  }
   return hex(await crypto.subtle.sign('HMAC', await signingKey.key, encoder.encode(text)))
 }
 /** Read a mobile bearer token or the web session cookie. */
@@ -73,7 +78,9 @@ export function tokenFor(event: H3Event) {
 /** Resolve a live session and detect requests sent from a tab belonging to another account. */
 export async function currentEmail(event: H3Event) {
   const token = tokenFor(event)
-  if (!token || token.length !== 64) problem(401, 'Connectez-vous pour ouvrir votre espace.')
+  if (!token || token.length !== 64) {
+    problem(401, 'Connectez-vous pour ouvrir votre espace.')
+  }
   const db = await database(event)
   const hash = await digest(token)
   const [session] = await db.rows<{ email: string, id: string }>(
@@ -82,14 +89,18 @@ export async function currentEmail(event: H3Event) {
     Date.now()
   )
   if (!session) {
-    if ((await db.rows('SELECT 1 FROM erased_sessions WHERE digest=? AND expires>?', hash, Date.now())).length)
+    if ((await db.rows('SELECT 1 FROM erased_sessions WHERE digest=? AND expires>?', hash, Date.now())).length) {
       throw createError({ statusCode: 410, data: { code: 'account_deleted', message: 'Ce compte a été supprimé.' } })
+    }
     problem(401, 'Votre session a expiré. Demandez un nouveau code.')
   }
-  if (!emailAllowed(event, session.email)) problem(401, 'Votre adresse n’a plus accès à ce serveur.')
+  if (!emailAllowed(event, session.email)) {
+    problem(401, 'Votre adresse n’a plus accès à ce serveur.')
+  }
   const expected = getHeader(event, 'x-cafe-account')
-  if (expected && expected !== session.email)
+  if (expected && expected !== session.email) {
     problem(401, 'Le compte ouvert dans ce navigateur a changé. Rouvrez le carnet.')
+  }
   event.context.notebookId = session.id
   return session.email
 }
@@ -107,5 +118,7 @@ export async function limit(event: H3Event, subject: string, max: number, period
     max,
     now
   )
-  if (!rows.length) problem(429, 'Trop de demandes. Réessayez plus tard.')
+  if (!rows.length) {
+    problem(429, 'Trop de demandes. Réessayez plus tard.')
+  }
 }

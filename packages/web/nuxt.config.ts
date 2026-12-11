@@ -54,7 +54,11 @@ export default defineNuxtConfig({
   hooks: {
     // Components are named after their file in every layer, whatever folder groups them.
     'components:dirs'(dirs) {
-      for (const dir of dirs) if (typeof dir === 'object') dir.pathPrefix = false
+      for (const dir of dirs) {
+        if (typeof dir === 'object') {
+          dir.pathPrefix = false
+        }
+      }
     }
   },
   // The root ESLint configuration extends the one generated for the carnet.

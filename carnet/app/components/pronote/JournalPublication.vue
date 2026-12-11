@@ -46,7 +46,9 @@ const reply = computed(() => outcome.value?.reply)
 const readOnly = computed(() => journalIsReadOnly(reply.value?.journalAccess))
 const rows = computed(() => journalFields.flatMap((field) => {
   const status = reply.value?.fields[field]
-  if (!status) return []
+  if (!status) {
+    return []
+  }
   const done = ['published', 'equal', 'pulled'].includes(status.state)
   const sent = done && outcome.value!.published.includes(field)
   return [{
@@ -57,11 +59,19 @@ const rows = computed(() => journalFields.flatMap((field) => {
 }))
 const conflicting = computed(() => journalFields.filter(field => reply.value?.fields[field]?.state === 'conflict'))
 const summary = computed(() => {
-  if (!outcome.value || readOnly.value || reply.value?.journalMissing || reply.value?.connectPortal || conflicting.value.length) return ''
-  if (outcome.value.declined) return 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été envoyés.'
+  if (!outcome.value || readOnly.value || reply.value?.journalMissing || reply.value?.connectPortal || conflicting.value.length) {
+    return ''
+  }
+  if (outcome.value.declined) {
+    return 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été envoyés.'
+  }
   const complete = rows.value.length > 0 && rows.value.every(row => row.done) && !outcome.value.unknownTypes.length
-  if (outcome.value.published.length) return complete ? 'Séance envoyée vers PRONOTE.' : 'Envoi partiel. Consultez le détail des rubriques ci-dessus.'
-  if (complete && (reply.value?.provider !== 'device' || !reply.value.publication)) return 'Aucun envoi confirmé pour cette séance.'
+  if (outcome.value.published.length) {
+    return complete ? 'Séance envoyée vers PRONOTE.' : 'Envoi partiel. Consultez le détail des rubriques ci-dessus.'
+  }
+  if (complete && (reply.value?.provider !== 'device' || !reply.value.publication)) {
+    return 'Aucun envoi confirmé pour cette séance.'
+  }
   return complete ? 'La séance est déjà à jour dans PRONOTE.' : ''
 })
 
@@ -72,13 +82,17 @@ async function teacherRequest<T>(body: Record<string, unknown>) {
       return await accountRequest<T>('integrations/teacher', 'POST', body)
     }
     catch (error) {
-      if (!isJournalBusy(error) || attempt >= 10) throw error
+      if (!isJournalBusy(error) || attempt >= 10) {
+        throw error
+      }
       await new Promise(resolve => setTimeout(resolve, 1000))
     }
   }
 }
 async function publish() {
-  if (busy.value) return
+  if (busy.value) {
+    return
+  }
   busy.value = true
   message.value = ''
   failed.value = false
@@ -99,12 +113,18 @@ async function publish() {
       }),
       (current) => { step.value = current }
     )
-    if (outcome.value.writeError) throw outcome.value.writeError
+    if (outcome.value.writeError) {
+      throw outcome.value.writeError
+    }
     if (conflicting.value.length) {
       const compared = await accountRequest<JournalComparison>('integrations/journal/comparison/' + encodeURIComponent(props.itemId))
       const sections = compared.sections.filter(section => section.conflict)
-      if (sections.length) comparison.value = { ...compared, sections }
-      else message.value = 'Les versions ont changé depuis la lecture. Relisez la séance.'
+      if (sections.length) {
+        comparison.value = { ...compared, sections }
+      }
+      else {
+        message.value = 'Les versions ont changé depuis la lecture. Relisez la séance.'
+      }
     }
   }
   catch (error) {
@@ -132,12 +152,16 @@ async function publish() {
         emit('done', summary.value)
         emit('close')
       }
-      else revealed.value = true
+      else {
+        revealed.value = true
+      }
     }
   }
 }
 async function keep(choice: 'local' | 'remote') {
-  if (!comparison.value || busy.value) return
+  if (!comparison.value || busy.value) {
+    return
+  }
   busy.value = true
   message.value = ''
   try {

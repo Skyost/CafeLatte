@@ -22,8 +22,9 @@ export function teacherQr(value: unknown): TeacherQr {
     || typeof data !== 'object'
     || typeof data.url !== 'string'
     || ![data.login, data.jeton].every(v => typeof v === 'string' && v.length > 0 && v.length <= 4096)
-  )
+  ) {
     throw Error('Choisissez le QR d’ajout de compte généré dans votre Espace Professeurs.')
+  }
   let url: URL
   try {
     url = new URL(data.url)
@@ -39,7 +40,8 @@ export function teacherQr(value: unknown): TeacherQr {
     || url.search
     || url.hash
     || !/^\/(?:[\w-]+\/)*(?:mobile\.)?professeur\.html$/.test(url.pathname)
-  )
+  ) {
     throw Error('Un QR de l’Espace Professeurs est requis.')
+  }
   return { url: url.href, login: data.login, jeton: data.jeton }
 }

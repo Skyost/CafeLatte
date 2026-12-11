@@ -22,6 +22,8 @@ export function monitorBrowser(nuxt: NuxtApp, dsn: string) {
     captureException(error)
   })
   nuxt.hook('app:error', (error) => {
-    if (!error.statusCode || error.statusCode >= 500) captureException(error)
+    if (!error.statusCode || error.statusCode >= 500) {
+      captureException(error)
+    }
   })
 }

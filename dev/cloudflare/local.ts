@@ -14,7 +14,9 @@ const cloudflareDir = fileURLToPath(new URL('.', import.meta.url))
 const root = resolve(cloudflareDir, '../..')
 process.chdir(root)
 const mode = process.argv[2]
-if (mode !== 'dev' && mode !== 'preview') throw Error('Usage : pnpm dev:cloudflare | pnpm preview:cloudflare')
+if (mode !== 'dev' && mode !== 'preview') {
+  throw Error('Usage : pnpm dev:cloudflare | pnpm preview:cloudflare')
+}
 
 const site = 'http://localhost:8787'
 const carnet = 'http://localhost:8788'
@@ -26,8 +28,12 @@ const state = resolve('.cloudflare/state')
 /** Run preparation in order before either server starts accepting requests. */
 function run(cwd: string, ...args: string[]) {
   const result = spawnSync(process.execPath, args, { cwd, env, stdio: 'inherit' })
-  if (result.error) throw result.error
-  if (result.status !== 0) process.exit(result.status ?? 1)
+  if (result.error) {
+    throw result.error
+  }
+  if (result.status !== 0) {
+    process.exit(result.status ?? 1)
+  }
 }
 
 // Only create the local key when absent, preserving operator-supplied test credentials.
@@ -45,12 +51,18 @@ run(cloudflareDir, wrangler, 'd1', 'migrations', 'apply', 'DATABASE', '--local',
 const children = new Set<ChildProcess>()
 let stopping = false
 function stop(code: number) {
-  if (stopping) return
+  if (stopping) {
+    return
+  }
   stopping = true
   process.exitCode = code
-  for (const child of children) child.kill('SIGTERM')
+  for (const child of children) {
+    child.kill('SIGTERM')
+  }
   setTimeout(() => {
-    for (const child of children) child.kill('SIGKILL')
+    for (const child of children) {
+      child.kill('SIGKILL')
+    }
   }, 5000).unref()
 }
 process.once('SIGINT', () => stop(0))
@@ -89,7 +101,9 @@ for (const [app, port] of [['carnet', '8788'], ['vitrine', '8787']]) {
       const deadline = Date.now() + 60000
       while (!stopping) {
         const response = await fetch(carnet + '/api/instance', { signal: AbortSignal.timeout(1000) }).catch(() => null)
-        if (response?.ok) break
+        if (response?.ok) {
+          break
+        }
         if (Date.now() >= deadline) {
           console.error('Le carnet local ne répond pas sur ' + carnet)
           stop(1)
@@ -97,7 +111,9 @@ for (const [app, port] of [['carnet', '8788'], ['vitrine', '8787']]) {
         }
         await delay(150)
       }
-      if (stopping) break
+      if (stopping) {
+        break
+      }
     }
   }
 }

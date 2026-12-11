@@ -9,7 +9,9 @@ import type { LessonAttachment } from '#shared/lesson-document'
  */
 export function useLessonLibrary(itemId: string | undefined, linked: boolean, draftFiles: () => LessonAttachment[][], trackTransfer: (started: boolean) => void) {
   const { notebookSession, accountRequest } = useWorkspace()
-  if (!itemId || !linked) return undefined
+  if (!itemId || !linked) {
+    return undefined
+  }
   let request: Promise<LessonLibrary> | undefined
   const read = () => accountRequest<LessonLibrary>('integrations/teacher', 'POST', { action: 'library', itemId })
   async function change(edit: LibraryEdit) {
@@ -21,7 +23,9 @@ export function useLessonLibrary(itemId: string | undefined, linked: boolean, dr
       const library = await accountRequest<LessonLibrary>('integrations/teacher', 'POST', { action: 'library', itemId, edit })
       check()
       if (!library.confirmation) {
-        for (const files of draftFiles()) updateDraftReferences(files, edit, before.attached)
+        for (const files of draftFiles()) {
+          updateDraftReferences(files, edit, before.attached)
+        }
         request = Promise.resolve(library)
       }
       return library
@@ -33,7 +37,9 @@ export function useLessonLibrary(itemId: string | undefined, linked: boolean, dr
     finally { trackTransfer(false) }
   }
   function load(edit?: LibraryEdit): Promise<LessonLibrary> {
-    if (edit) return change(edit)
+    if (edit) {
+      return change(edit)
+    }
     request ??= read().catch((error: unknown) => {
       request = undefined
       throw error

@@ -38,16 +38,24 @@ const currencySymbols: Record<string, string> = { '€': 'EUR', '£': 'GBP' }
 function readOfferPrice(label?: string | null) {
   // French displays group thousands with spaces. Accept ungrouped decimal points as well.
   const parts = label?.trim().match(/^(?:(€|£|[A-Z]{3})\s*)?(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[,.](\d+))?\s*(€|£|[A-Z]{3})?$/u)
-  if (!parts || !!parts[1] === !!parts[4]) return
+  if (!parts || !!parts[1] === !!parts[4]) {
+    return
+  }
   const unit = parts[1] || parts[4]!
   const currency = currencySymbols[unit] ?? unit
-  if (!Intl.supportedValuesOf('currency').includes(currency)) return
+  if (!Intl.supportedValuesOf('currency').includes(currency)) {
+    return
+  }
   const format = new Intl.NumberFormat('fr-FR', { style: 'currency', currency })
   const decimals = format.resolvedOptions().maximumFractionDigits ?? 2
   const fraction = parts[3] ?? ''
-  if (fraction.length > decimals) return
+  if (fraction.length > decimals) {
+    return
+  }
   const minorUnits = Number(parts[2]!.replace(/\s/g, '') + fraction.padEnd(decimals, '0'))
-  if (!Number.isSafeInteger(minorUnits)) return
+  if (!Number.isSafeInteger(minorUnits)) {
+    return
+  }
   return { currency, minorUnits, decimals, format }
 }
 
@@ -61,9 +69,13 @@ export interface AnnualOfferQuote {
 
 /** Show the annual plan’s monthly equivalent even if the instance has no comparable monthly price. */
 export function annualOfferQuote(offer?: PublicOffer): AnnualOfferQuote | undefined {
-  if (offer?.mode !== 'revenuecat' || !offer.available) return
+  if (offer?.mode !== 'revenuecat' || !offer.available) {
+    return
+  }
   const annual = readOfferPrice(offer.annualAmount)
-  if (!annual) return
+  if (!annual) {
+    return
+  }
   const divisor = 10 ** annual.decimals
   const quote: AnnualOfferQuote = {
     monthlyEquivalent: annual.format.format(Math.round(annual.minorUnits / 12) / divisor)
@@ -71,8 +83,9 @@ export function annualOfferQuote(offer?: PublicOffer): AnnualOfferQuote | undefi
   const monthly = readOfferPrice(offer.amount)
   if (monthly && monthly.currency === annual.currency) {
     const fullYear = 12 * monthly.minorUnits
-    if (Number.isSafeInteger(fullYear) && fullYear > annual.minorUnits)
+    if (Number.isSafeInteger(fullYear) && fullYear > annual.minorUnits) {
       quote.saved = annual.format.format((fullYear - annual.minorUnits) / divisor)
+    }
   }
   return quote
 }
@@ -146,6 +159,7 @@ export interface PublicInstance {
  * Missing settings, zero, and an equal or shorter lifetime return undefined.
  */
 export function rememberedWebSessionDays(durations?: PublicInstance['durations']) {
-  if (durations && durations.rememberedWebSessionDays * 24 > durations.webSessionHours)
+  if (durations && durations.rememberedWebSessionDays * 24 > durations.webSessionHours) {
     return durations.rememberedWebSessionDays
+  }
 }

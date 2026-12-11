@@ -61,5 +61,7 @@ export function clear() {
   schoolCalendar.value = false
   journalState.value = undefined
   conflicts.value = []
-  for (const reset of resets) reset()
+  for (const reset of resets) {
+    reset()
+  }
 }

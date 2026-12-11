@@ -21,12 +21,16 @@ const assignments = computed(() => new Map(items.value.filter(i => i.data.kind =
 const classes = computed(() => {
   const found = new Map<string, ItemData>()
   for (const { data } of items.value) {
-    if ((data.kind === 'lesson' && data.group) || data.kind === 'courseClass') found.set(classKey(data), data)
+    if ((data.kind === 'lesson' && data.group) || data.kind === 'courseClass') {
+      found.set(classKey(data), data)
+    }
   }
   return [...found.entries()].sort(([a], [b]) => a.localeCompare(b, 'fr', { numeric: true }))
 })
 watch(levels, (rows) => {
-  if (!rows.some(r => r.id === levelId.value)) levelId.value = rows[0]?.id || ''
+  if (!rows.some(r => r.id === levelId.value)) {
+    levelId.value = rows[0]?.id || ''
+  }
 }, { immediate: true })
 watch([tab, levelId], () => {
   editing.value = undefined
@@ -49,7 +53,9 @@ function submit() {
   return run(async () => {
     const row = editing.value, title = label.value.trim()
     const chapter = tab.value === 'Chapitres'
-    if ((chapter ? chapters : levels).value.some(i => i.id !== row?.id && i.data.title.localeCompare(title, 'fr', { sensitivity: 'base' }) === 0)) throw Error('Ce nom existe déjà.')
+    if ((chapter ? chapters : levels).value.some(i => i.id !== row?.id && i.data.title.localeCompare(title, 'fr', { sensitivity: 'base' }) === 0)) {
+      throw Error('Ce nom existe déjà.')
+    }
     await save({ kind: chapter ? 'courseChapter' : 'courseLevel', title, ...(chapter && { levelId: levelId.value }) }, row?.id || crypto.randomUUID(), row?.revision || 0)
     editing.value = undefined
     label.value = ''
@@ -57,15 +63,21 @@ function submit() {
 }
 function erase(row: PlannerItem) {
   return run(async () => {
-    if (items.value.some(i => i.data.levelId === row.id || i.data.chapterId === row.id)) throw Error('Ce classement est encore utilisé. Réattribuez ses fiches, classes ou chapitres avant de le supprimer.')
-    if (await useAsk().ask({ title: 'Supprimer « ' + row.data.title + ' » ?', confirm: 'Supprimer', danger: true })) await remove(row.id, row.revision)
+    if (items.value.some(i => i.data.levelId === row.id || i.data.chapterId === row.id)) {
+      throw Error('Ce classement est encore utilisé. Réattribuez ses fiches, classes ou chapitres avant de le supprimer.')
+    }
+    if (await useAsk().ask({ title: 'Supprimer « ' + row.data.title + ' » ?', confirm: 'Supprimer', danger: true })) {
+      await remove(row.id, row.revision)
+    }
   })
 }
 function assign(key: string, data: ItemData, level: string) {
   return run(async () => {
     const old = assignments.value.get(key)
     if (!level) {
-      if (old) await remove(old.id, old.revision)
+      if (old) {
+        await remove(old.id, old.revision)
+      }
       return
     }
     await save({ kind: 'courseClass', title: data.kind === 'lesson' ? data.group! : data.title, levelId: level, visibilitySchool: visibilitySchool(data) }, await classAssignmentId(data), old?.revision)

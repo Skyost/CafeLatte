@@ -12,16 +12,22 @@ const error = ref('')
 const checked = ref(false)
 
 async function run(action: BillingAction = 'load') {
-  if (pending.value) return
+  if (pending.value) {
+    return
+  }
   pending.value = action
   error.value = ''
   checked.value = false
   try {
-    if (action === 'checkout' && !await purchase(cycle.value)) return
+    if (action === 'checkout' && !await purchase(cycle.value)) {
+      return
+    }
     const readStatus = action === 'load' || action === 'checkout'
     const result = await accountRequest<BillingStatus & { url?: string }>(
       readStatus ? 'billing' : 'billing/' + action, readStatus ? 'GET' : 'POST')
-    if (result.url) location.assign(result.url)
+    if (result.url) {
+      location.assign(result.url)
+    }
     else {
       status.value = result
       checked.value = action === 'refresh'

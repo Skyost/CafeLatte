@@ -14,8 +14,9 @@ export default defineEventHandler(async (event) => {
     || typeof input.itemId !== 'string'
     || !Number.isSafeInteger(input.revision)
     || !['local', 'remote'].includes(input.choice)
-  )
+  ) {
     problem(400, 'Choix de résolution invalide.')
+  }
   await journalLock(db, email, () => resolveJournal(db, email, input))
   return { ok: true }
 })

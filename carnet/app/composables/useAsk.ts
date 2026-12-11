@@ -26,7 +26,9 @@ export function useAsk() {
       const pending: ConfirmRequest = {
         ...request,
         answer(accepted) {
-          if (current.value === pending) current.value = undefined
+          if (current.value === pending) {
+            current.value = undefined
+          }
           resolve(accepted)
         }
       }

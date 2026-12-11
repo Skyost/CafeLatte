@@ -32,11 +32,12 @@ async function action(fn: () => Promise<string>) {
 function upload(event: Event) {
   const input = event.target as HTMLInputElement,
     file = input.files?.[0]
-  if (file)
+  if (file) {
     void action(async () => {
       const count = await importCalendar(file)
       return count + ' événement(s) importé(s) ou actualisé(s).'
     })
+  }
   input.value = ''
 }
 </script>

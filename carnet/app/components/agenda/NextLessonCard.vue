@@ -26,7 +26,9 @@ const content = computed(() => blocks.value.map(block => ({
 })).filter(block => block.title || block.text))
 const excerpt = computed(() => {
   const first = content.value[0]
-  if (!first) return ''
+  if (!first) {
+    return ''
+  }
   const lead = first.text.split('\n').slice(0, 4).join('\n').slice(0, 200).trimEnd()
   return lead.length < first.text.length ? lead + '…' : lead
 })

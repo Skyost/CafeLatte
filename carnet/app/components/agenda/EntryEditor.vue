@@ -97,7 +97,9 @@ const { editorVersion, observedCategories, categoryDrafts, categoryOptions, extr
 const hiddenByRule = computed(() => items.value.find(row => row.id === props.item?.id)?.hiddenByRule === true)
 const pendingRule = ref<boolean>()
 async function changeVisibilityRule(hidden: boolean) {
-  if (!props.item || pendingRule.value !== undefined) return
+  if (!props.item || pendingRule.value !== undefined) {
+    return
+  }
   pendingRule.value = hidden
   message.value = ''
   try {
@@ -167,40 +169,60 @@ const { notice: clipboardNotice, disabled: clipboardDisabled, copy: copyContent,
 // A context-menu action uses the same recovered draft and PRONOTE read as opening the lesson.
 const copyingFromAgenda = ref(props.clipboardAction === 'copy' && !draft.conflicting.value)
 onMounted(async () => {
-  if (!props.clipboardAction || draft.conflicting.value) return
+  if (!props.clipboardAction || draft.conflicting.value) {
+    return
+  }
   if (props.clipboardAction === 'copy') {
     if (await copyContent()) {
       emit('saved', clipboardNotice.value)
       emit('close')
     }
-    else copyingFromAgenda.value = false
+    else {
+      copyingFromAgenda.value = false
+    }
   }
-  else await pasteContent(props.clipboardAction === 'replace')
+  else {
+    await pasteContent(props.clipboardAction === 'replace')
+  }
 })
 function finishDraft() {
   draft.finish()
-  if (filePrefix) void clearDraftFiles(filePrefix).catch(() => {})
+  if (filePrefix) {
+    void clearDraftFiles(filePrefix).catch(() => {})
+  }
 }
 async function closeEditor() {
-  if (!working.value && !fileBusy.value && pendingRule.value === undefined && await draft.guard()) emit('close')
+  if (!working.value && !fileBusy.value && pendingRule.value === undefined && await draft.guard()) {
+    emit('close')
+  }
 }
 async function discardDraft() {
-  if (working.value || fileBusy.value) return
-  if (!await ask({ title: 'Abandonner le brouillon ?', message: 'Les modifications non enregistrées de cette fiche seront perdues.', confirm: 'Abandonner', danger: true })) return
+  if (working.value || fileBusy.value) {
+    return
+  }
+  if (!await ask({ title: 'Abandonner le brouillon ?', message: 'Les modifications non enregistrées de cette fiche seront perdues.', confirm: 'Abandonner', danger: true })) {
+    return
+  }
   finishDraft()
   emit('close')
 }
 function resolveDraft(restore: boolean) {
   draft.resolve(restore)
   editorVersion.value++
-  if (restore && props.resumeSave) void persist(false, props.resumeSave === 'publish')
+  if (restore && props.resumeSave) {
+    void persist(false, props.resumeSave === 'publish')
+  }
 }
 // A save interrupted by a newer revision continues on it, unless both versions changed the same field.
 onMounted(() => {
-  if (props.resumeSave && !draft.conflicting.value) void persist(false, props.resumeSave === 'publish')
+  if (props.resumeSave && !draft.conflicting.value) {
+    void persist(false, props.resumeSave === 'publish')
+  }
 })
 const lastLesson = computed(() => {
-  if (kind.value !== 'lesson' || !group.value.trim() || !start.value) return undefined
+  if (kind.value !== 'lesson' || !group.value.trim() || !start.value) {
+    return undefined
+  }
   return items.value
     .filter(
       i =>
@@ -224,12 +246,15 @@ function startChanged(value: string) {
   const previous = Date.parse(start.value)
   const duration = end.value && previous ? Date.parse(end.value) - previous : 3600000
   start.value = value
-  if (value && scheduled.value)
+  if (value && scheduled.value) {
     end.value = localInput(new Date(Date.parse(value) + Math.max(60000, duration)))
+  }
 }
 /** Save, delete or save and send the entry. Resolves true once the change is stored or handed to the updated revision. */
 async function persist(deleting = false, exchange = false): Promise<boolean> {
-  if (working.value || fileBusy.value || pendingRule.value !== undefined || draft.conflicting.value) return false
+  if (working.value || fileBusy.value || pendingRule.value !== undefined || draft.conflicting.value) {
+    return false
+  }
   if (props.updated) {
     // Save on the updated revision rather than overwrite it. Deleting still asks to review it first.
     emit('review', deleting ? undefined : exchange ? 'publish' : 'save')
@@ -252,10 +277,14 @@ async function persist(deleting = false, exchange = false): Promise<boolean> {
     message.value = 'Choisissez une date de fin de répétition après le premier cours.'
     return false
   }
-  if (!deleting && todoInput.value.trim()) addTodo()
+  if (!deleting && todoInput.value.trim()) {
+    addTodo()
+  }
   working.value = true
   try {
-    if (deleting && props.item) await remove(props.item.id, props.item.revision)
+    if (deleting && props.item) {
+      await remove(props.item.id, props.item.revision)
+    }
     else {
       const data: ItemData = {
         ...original.value,
@@ -280,7 +309,9 @@ async function persist(deleting = false, exchange = false): Promise<boolean> {
         data.hidden = hidden.value
         data.courseId = fields.courseId || undefined
       }
-      else data.content = content.value.trim()
+      else {
+        data.content = content.value.trim()
+      }
       if (kind.value === 'lesson' && !readOnlyJournal.value) {
         data.contentId = primaryId.value
         data.plannedCategory = primaryCategory.value
@@ -289,7 +320,9 @@ async function persist(deleting = false, exchange = false): Promise<boolean> {
         data.categoryDrafts = Object.fromEntries(categoryDrafts)
         data.lessonTitle = lessonTitle.value.trim()
         data.attachments = attachments.value
-        if (original.value.additionalContents || extraBlocks.value.length) data.additionalContents = extraBlocks.value.map(b => b.block)
+        if (original.value.additionalContents || extraBlocks.value.length) {
+          data.additionalContents = extraBlocks.value.map(b => b.block)
+        }
         data.assignments = assignments.value
           .map(row => ({ ...row, text: row.text.trim() }))
           .filter(row => row.text || row.attachments.length)
@@ -298,7 +331,9 @@ async function persist(deleting = false, exchange = false): Promise<boolean> {
       }
       if (filePrefix) {
         const check = () => {
-          if (owner !== email.value || mode.value !== 'account') throw Error('Le carnet ouvert a changé.')
+          if (owner !== email.value || mode.value !== 'account') {
+            throw Error('Le carnet ouvert a changé.')
+          }
         }
         await uploadDraftFiles(filePrefix, archiveFiles([{ id: draft.id, data }]), accountRequest, check)
         check()
@@ -314,8 +349,12 @@ async function persist(deleting = false, exchange = false): Promise<boolean> {
       }
     }
     finishDraft()
-    if (deleting) emit('deleted', props.item!.id)
-    else emit('saved', repeats.value.length ? (repeats.value.length + 1) + ' ' + (kind.value === 'lesson' ? 'cours ajoutés' : 'événements ajoutés') + ' à l’agenda.' : 'Modifications enregistrées.')
+    if (deleting) {
+      emit('deleted', props.item!.id)
+    }
+    else {
+      emit('saved', repeats.value.length ? (repeats.value.length + 1) + ' ' + (kind.value === 'lesson' ? 'cours ajoutés' : 'événements ajoutés') + ' à l’agenda.' : 'Modifications enregistrées.')
+    }
     emit('close')
     return true
   }
@@ -346,7 +385,9 @@ const dialogTitle = computed(() => props.item
 // The inline editor names the lesson itself, its day and its slot, like a page of the journal.
 const inlineSchedule = computed(() => {
   const from = original.value.start
-  if (!from) return ''
+  if (!from) {
+    return ''
+  }
   const day = formatDate(from, { weekday: 'long', day: 'numeric', month: 'long' })
   return day.charAt(0).toUpperCase() + day.slice(1) + ' · ' + hour(from) + (original.value.end ? ' – ' + hour(original.value.end) : '')
 })

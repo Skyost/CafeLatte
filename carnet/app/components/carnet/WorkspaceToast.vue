@@ -5,7 +5,9 @@ const { notice, dismiss } = useNotice()
 const running = ref(false)
 async function act() {
   const action = notice.value?.action
-  if (!action || running.value) return
+  if (!action || running.value) {
+    return
+  }
   running.value = true
   try {
     await action.run()

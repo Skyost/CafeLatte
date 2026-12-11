@@ -31,12 +31,16 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, binar
   catch (error) {
     if (requestGeneration === ticket.generation && error instanceof ApiError && error.status === 410 && error.code === 'account_deleted') {
       const owner = email.value || localStorage.getItem(lastOwnerKey)
-      if (owner) await clearNotebookCache(owner)
+      if (owner) {
+        await clearNotebookCache(owner)
+      }
       erasedNotice.value = 'Votre compte a été supprimé.'
       clear()
     }
     if (requestGeneration === ticket.generation && mode.value === 'account' && error instanceof ApiError
-      && error.status === 401 && !path.startsWith('auth/verify')) clear()
+      && error.status === 401 && !path.startsWith('auth/verify')) {
+      clear()
+    }
     throw error
   }
 }
@@ -49,7 +53,9 @@ export async function action<T>(work: () => Promise<T>) {
     return await work()
   }
   catch (e) {
-    if (!isJournalBusy(e)) error.value = e
+    if (!isJournalBusy(e)) {
+      error.value = e
+    }
     throw e
   }
   finally {
@@ -59,5 +65,7 @@ export async function action<T>(work: () => Promise<T>) {
 
 /** An inline message already explains this request; keep unrelated workspace errors visible. */
 export function acknowledgeError(issue: unknown) {
-  if (error.value === issue) error.value = undefined
+  if (error.value === issue) {
+    error.value = undefined
+  }
 }

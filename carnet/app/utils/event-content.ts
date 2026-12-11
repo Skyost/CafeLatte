@@ -21,11 +21,19 @@ export type EventClipboardAction = 'copy' | 'append' | 'replace'
 export function eventContent(data: Partial<ItemData>, attached: LessonAttachment[] = []) {
   let omitted = false
   const portable = (rows: LessonAttachment[] = []) => rows.flatMap((row) => {
-    if (!validAttachments([row])) return []
-    if (!row.providerName) return [row]
-    if (data.schoolId && row.libraryId) return [row]
+    if (!validAttachments([row])) {
+      return []
+    }
+    if (!row.providerName) {
+      return [row]
+    }
+    if (data.schoolId && row.libraryId) {
+      return [row]
+    }
     const matches = attached.filter(a => a.providerName === row.providerName)
-    if (data.schoolId && matches.length === 1) return [matches[0]!]
+    if (data.schoolId && matches.length === 1) {
+      return [matches[0]!]
+    }
     omitted = true
     return []
   })
@@ -88,10 +96,16 @@ export function replacedBlocks(pasted: JournalBlock[], previous: PriorBlock[]) {
   const drafts = new Map<string, string>()
   const blocks = pasted.map((block, i) => {
     const prior = previous[i]
-    if (!prior?.id) return block
+    if (!prior?.id) {
+      return block
+    }
     // An untyped copy gets a fresh unassigned block if the existing one has a type.
-    if ((!block.plannedCategory || block.plannedCategory === 'Aucune') && prior.name && prior.name !== 'Aucune') return block
-    if (prior.key && block.plannedCategory && block.plannedCategory !== prior.name) drafts.set(prior.key, block.plannedCategory)
+    if ((!block.plannedCategory || block.plannedCategory === 'Aucune') && prior.name && prior.name !== 'Aucune') {
+      return block
+    }
+    if (prior.key && block.plannedCategory && block.plannedCategory !== prior.name) {
+      drafts.set(prior.key, block.plannedCategory)
+    }
     return { ...block, id: prior.id, plannedCategory: undefined }
   })
   return { blocks, drafts }
@@ -103,10 +117,16 @@ export function replacedBlocks(pasted: JournalBlock[], previous: PriorBlock[]) {
  * @throws If a PRONOTE document cannot leave its school.
  */
 export function portableToSchool(content: EventContent, schoolId: string | undefined) {
-  if (content.schoolId === schoolId) return
+  if (content.schoolId === schoolId) {
+    return
+  }
   const documents = [...content.blocks, ...content.assignments].flatMap(part => part.attachments || [])
-  if (documents.some(file => file.providerName)) throw new Error('Collez ces documents PRONOTE dans une séance du même établissement.')
-  for (const link of documents) delete link.libraryId
+  if (documents.some(file => file.providerName)) {
+    throw new Error('Collez ces documents PRONOTE dans une séance du même établissement.')
+  }
+  for (const link of documents) {
+    delete link.libraryId
+  }
 }
 
 /**
@@ -135,7 +155,9 @@ export function pastedEntry(data: ItemData, copy: EventContent, replace: boolean
     setBlocks(next, blocks)
     next.categoryDrafts = Object.fromEntries(drafts)
   }
-  else setBlocks(next, [...current, ...snapshot.blocks])
+  else {
+    setBlocks(next, [...current, ...snapshot.blocks])
+  }
   next.assignments = [...(replace ? [] : assignmentsOf(next)), ...snapshot.assignments]
   next.homework = homeworkText(next.assignments)
   return next

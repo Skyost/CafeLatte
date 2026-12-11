@@ -9,7 +9,9 @@ export function useHolidayZone() {
   onMounted(() => {
     try {
       const stored = localStorage.getItem(preference)
-      if (holidayZones.includes(stored as HolidayZone)) zone.value = stored as HolidayZone
+      if (holidayZones.includes(stored as HolidayZone)) {
+        zone.value = stored as HolidayZone
+      }
     }
     catch { /* Without storage, the zone is asked again next time. */ }
   })
@@ -18,8 +20,12 @@ export function useHolidayZone() {
     set(value: HolidayZone | '') {
       zone.value = value
       try {
-        if (value) localStorage.setItem(preference, value)
-        else localStorage.removeItem(preference)
+        if (value) {
+          localStorage.setItem(preference, value)
+        }
+        else {
+          localStorage.removeItem(preference)
+        }
       }
       catch { /* The choice still applies for this session. */ }
     }
@@ -56,7 +62,9 @@ export function useSchoolHolidays() {
       }
     }
     catch {
-      if (current) status.value = 'error'
+      if (current) {
+        status.value = 'error'
+      }
     }
   }, { immediate: true })
   return { zone, zones: holidayZones, holidays, status }

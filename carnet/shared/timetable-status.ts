@@ -20,7 +20,9 @@ export function calendarHeading(summary: string, description: string, categories
   const prefix = /^([^:\n<>]{1,160}?)\s*:\s*(\S[\s\S]*)$/u.exec(summary)
   if (prefix) {
     const label = prefix[1]!.trim()
-    if (label === firstLine || scheduleLabel.test(label)) return { title: prefix[2]!, label }
+    if (label === firstLine || scheduleLabel.test(label)) {
+      return { title: prefix[2]!, label }
+    }
   }
   const category = categories.map(value => value.replace(/^cours\s*[-–]\s*/iu, '').trim()).find(value => scheduleLabel.test(value))
   return { title: summary, label: scheduleLabel.test(firstLine) ? firstLine : category }

@@ -27,7 +27,9 @@ export interface LessonAttachment {
 }
 /** Accept absolute HTTP(S) links that do not contain credentials. */
 export function webUrl(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length > 4096) return false
+  if (typeof value !== 'string' || value.length > 4096) {
+    return false
+  }
   try {
     const u = new URL(value)
     return ['http:', 'https:'].includes(u.protocol) && !!u.host && !u.username && !u.password
@@ -112,14 +114,22 @@ export function readFragment(html: string) {
   const ops: TextOp[] = [],
     attachments: LessonAttachment[] = []
   function append(text: string, attrs: Marks = {}) {
-    if (!text) return
+    if (!text) {
+      return
+    }
     const attributes = Object.keys(attrs).length ? attrs : undefined
     const last = ops.at(-1)
-    if (last && JSON.stringify(last.attributes) === JSON.stringify(attributes)) last.insert += text
-    else ops.push({ insert: text, ...(attributes && { attributes }) })
+    if (last && JSON.stringify(last.attributes) === JSON.stringify(attributes)) {
+      last.insert += text
+    }
+    else {
+      ops.push({ insert: text, ...(attributes && { attributes }) })
+    }
   }
   function newline(attrs: Marks = {}, force = false) {
-    if (force || (ops.length && !ops.at(-1)!.insert.endsWith('\n'))) append('\n', attrs)
+    if (force || (ops.length && !ops.at(-1)!.insert.endsWith('\n'))) {
+      append('\n', attrs)
+    }
   }
   type Node = ReturnType<typeof parseDocument>['children'][number]
   function separatesLines(node: Node | null) {
@@ -131,19 +141,24 @@ export function readFragment(html: string) {
   function visit(node: Node, marks: Marks, list?: 'ordered' | 'bullet') {
     if (node.type === 'text') {
       // Whitespace between block tags indents the HTML source. The tags already delimit the lines.
-      if (/^[\t\n\f\r ]+$/.test(node.data) && (separatesLines(node.prev) || separatesLines(node.next))) return
+      if (/^[\t\n\f\r ]+$/.test(node.data) && (separatesLines(node.prev) || separatesLines(node.next))) {
+        return
+      }
       append(node.data.replace(/\u00a0/g, ' '), marks)
       return
     }
-    if (node.type !== 'tag' || ['style', 'script', 'iframe', 'object', 'template'].includes(node.name)) return
+    if (node.type !== 'tag' || ['style', 'script', 'iframe', 'object', 'template'].includes(node.name)) {
+      return
+    }
     const tag = node.name
     if (tag === 'a') {
       const label = textOf(node).trim().slice(0, 500),
         url = node.attribs.href?.trim()
       if (label && url && !/^javascript:|^data:|^file:/i.test(url)) {
         const attachment = webUrl(url) ? { label, url } : { label, providerName: label }
-        if (!attachments.some(a => a.label === label && a.url === attachment.url))
+        if (!attachments.some(a => a.label === label && a.url === attachment.url)) {
           attachments.push(attachment)
+        }
       }
       const siblings = node.parent && 'children' in node.parent ? node.parent.children : []
       if (siblings.some(other => other !== node && other.type === 'text' && other.data.trim())) {
@@ -156,26 +171,45 @@ export function readFragment(html: string) {
       return
     }
     const block = paragraphTags.has(tag)
-    if (block) newline()
+    if (block) {
+      newline()
+    }
     const attrs = { ...marks }
     const style = node.attribs.style || ''
-    if (['strong', 'b'].includes(tag) || /font-weight:\s*(?:bold|[6-9]00)/i.test(style)) attrs.bold = true
-    if (['em', 'i'].includes(tag) || /font-style:\s*italic/i.test(style)) attrs.italic = true
-    if (tag === 'u' || /text-decoration[^;]*underline/i.test(style)) attrs.underline = true
-    if (['s', 'strike', 'del'].includes(tag) || /text-decoration[^;]*line-through/i.test(style))
+    if (['strong', 'b'].includes(tag) || /font-weight:\s*(?:bold|[6-9]00)/i.test(style)) {
+      attrs.bold = true
+    }
+    if (['em', 'i'].includes(tag) || /font-style:\s*italic/i.test(style)) {
+      attrs.italic = true
+    }
+    if (tag === 'u' || /text-decoration[^;]*underline/i.test(style)) {
+      attrs.underline = true
+    }
+    if (['s', 'strike', 'del'].includes(tag) || /text-decoration[^;]*line-through/i.test(style)) {
       attrs.strike = true
-    for (const child of node.children)
+    }
+    for (const child of node.children) {
       visit(child, attrs, tag === 'ol' ? 'ordered' : tag === 'ul' ? 'bullet' : list)
-    if (block)
+    }
+    if (block) {
       newline(
         tag === 'li' ? { list: list || 'bullet' } : /^h[123]$/.test(tag) ? { header: Number(tag[1]) } : {}
       )
+    }
   }
-  for (const child of parseDocument(html.trim()).children) visit(child, {})
-  while (ops.length && !ops.at(-1)!.insert.trim() && !ops.at(-1)!.attributes) ops.pop()
-  if (ops.length && !ops.at(-1)!.attributes) ops.at(-1)!.insert = ops.at(-1)!.insert.trimEnd()
+  for (const child of parseDocument(html.trim()).children) {
+    visit(child, {})
+  }
+  while (ops.length && !ops.at(-1)!.insert.trim() && !ops.at(-1)!.attributes) {
+    ops.pop()
+  }
+  if (ops.length && !ops.at(-1)!.attributes) {
+    ops.at(-1)!.insert = ops.at(-1)!.insert.trimEnd()
+  }
   newline()
-  if (!ops.length) append('\n')
+  if (!ops.length) {
+    append('\n')
+  }
   return { ops, attachments }
 }
 
@@ -187,8 +221,12 @@ export function documentHtml(ops: TextOp[]) {
   function finish(marks: Marks) {
     const next = marks.list === 'ordered' ? 'ol' : marks.list === 'bullet' ? 'ul' : ''
     if (next !== list) {
-      if (list) html.push('</' + list + '>')
-      if (next) html.push('<' + next + '>')
+      if (list) {
+        html.push('</' + list + '>')
+      }
+      if (next) {
+        html.push('<' + next + '>')
+      }
       list = next
     }
     const tag = list ? 'li' : marks.header ? 'h' + marks.header : 'p'
@@ -201,13 +239,20 @@ export function documentHtml(ops: TextOp[]) {
     for (const [i, part] of parts.entries()) {
       let text = escape(part)
       if (text) {
-        for (const [mark, tag] of [['bold', 'strong'], ['italic', 'em'], ['underline', 'u'], ['strike', 's']] as const)
-          if (marks[mark]) text = '<' + tag + '>' + text + '</' + tag + '>'
+        for (const [mark, tag] of [['bold', 'strong'], ['italic', 'em'], ['underline', 'u'], ['strike', 's']] as const) {
+          if (marks[mark]) {
+            text = '<' + tag + '>' + text + '</' + tag + '>'
+          }
+        }
         line += text
       }
-      if (i < parts.length - 1) finish(marks)
+      if (i < parts.length - 1) {
+        finish(marks)
+      }
     }
   }
-  if (list) html.push('</' + list + '>')
+  if (list) {
+    html.push('</' + list + '>')
+  }
   return html.join('')
 }

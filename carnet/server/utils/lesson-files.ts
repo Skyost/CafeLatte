@@ -12,7 +12,9 @@ export const lessonFileLimit = 8 * 1024 * 1024
 export async function pruneLessonFiles(event: Context, db: Database, now: number, unusedFileHours: number, email?: string) {
   await pruneUnreferencedFiles(db, now, unusedFileHours, email)
   // A teacher's upload never waits on, or fails because of, the storage of other files.
-  if (!email) await deleteDiscardedFiles(db, keys => fileStore(event).delete(keys))
+  if (!email) {
+    await deleteDiscardedFiles(db, keys => fileStore(event).delete(keys))
+  }
 }
 
 /**
@@ -22,7 +24,9 @@ export async function pruneLessonFiles(event: Context, db: Database, now: number
 export async function storeLessonFile(event: Context, db: Database, email: string, bytes: Uint8Array<ArrayBuffer>, now: number) {
   const id = hex(await crypto.subtle.digest('SHA-256', bytes))
   const known = await db.rows('UPDATE lesson_files SET created=? WHERE email=? AND file_id=? RETURNING file_id', now, email, id)
-  if (known.length) return id
+  if (known.length) {
+    return id
+  }
   // The account appears in object keys only as a digest.
   const key = (await digest(email)) + '/' + id + '/' + crypto.randomUUID()
   const store = fileStore(event)
@@ -33,7 +37,9 @@ export async function storeLessonFile(event: Context, db: Database, email: strin
       ON CONFLICT(email,file_id) DO UPDATE SET created=excluded.created RETURNING object_key`,
       email, id, key, bytes.length, now
     )
-    if (kept?.object_key !== key) await store.delete([key])
+    if (kept?.object_key !== key) {
+      await store.delete([key])
+    }
   }
   catch (error) {
     // Deletion can win while bytes are in transit. A lost database reply can also mean the file was committed.
@@ -60,7 +66,9 @@ export async function hasLessonFiles(db: Database, email: string, ids: string[])
 export function base64(bytes: Uint8Array) {
   let binary = ''
   // Spreading a large array into String.fromCharCode overflows the call stack.
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  }
   return btoa(binary)
 }
 /** Decode stored or uploaded attachment data to bytes. */

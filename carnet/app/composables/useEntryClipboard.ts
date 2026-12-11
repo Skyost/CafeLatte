@@ -42,7 +42,9 @@ export function useEntryClipboard(form: ClipboardForm) {
   const disabled = computed(form.busy)
 
   async function copy() {
-    if (disabled.value) return
+    if (disabled.value) {
+      return
+    }
     // Use the visible selection, including unsaved edits. A combined legacy body may have several distinct types.
     const rows = blocks.contentRows.value.map(({ block, categories }) => {
       const types = new Set(categories.map(category => category.selected))
@@ -78,12 +80,15 @@ export function useEntryClipboard(form: ClipboardForm) {
       const files = copiedDraftFiles(form.filePrefix, archiveFiles([{ id: form.draftId, data: entry }]))
       const copied = await copyEvent(snapshot, files)
       check()
-      if (!copied) return
+      if (!copied) {
+        return
+      }
       notice.value = snapshot.omitted
         ? 'Contenu copié. Certains documents PRONOTE n’ont pas pu être identifiés et ont été omis.'
         : 'Contenu copié. Vous pouvez le coller dans un autre événement.'
-      if (blocks.contentRows.value.some(row => new Set(row.categories.map(c => c.selected)).size > 1))
+      if (blocks.contentRows.value.some(row => new Set(row.categories.map(c => c.selected)).size > 1)) {
         notice.value += ' Le texte groupé a été copié sans type, car PRONOTE lui en associe plusieurs.'
+      }
       return true
     }
     catch (issue) { notice.value = errorText(issue) }
@@ -92,25 +97,41 @@ export function useEntryClipboard(form: ClipboardForm) {
 
   /** Apply a copy, or the content of a course, to the open draft. */
   async function paste(replace = false, course?: ItemData) {
-    if ((!course && !copiedEvent.value) || disabled.value || (kind.value === 'lesson' && readOnly.value)) return
+    if ((!course && !copiedEvent.value) || disabled.value || (kind.value === 'lesson' && readOnly.value)) {
+      return
+    }
     trackTransfer(true)
     try {
       const { check } = notebookSession()
       const clip = course ? { content: eventContent({ ...course, kind: 'lesson' }), files: new Map<string, Blob>() } : copiedEvent.value
       check()
-      if (!clip) return
+      if (!clip) {
+        return
+      }
       const snapshot = structuredClone(clip.content)
       if (kind.value === 'lesson') {
         portableToSchool(snapshot, original.value.schoolId)
-        if (form.filePrefix && clip.files.size) await pasteDraftFiles(form.filePrefix, clip.files)
+        if (form.filePrefix && clip.files.size) {
+          await pasteDraftFiles(form.filePrefix, clip.files)
+        }
         check()
-        if (replace || (blocks.empty.value && snapshot.blocks.length)) blocks.replaceBlocks(snapshot.blocks)
-        else blocks.appendBlocks(snapshot.blocks)
+        if (replace || (blocks.empty.value && snapshot.blocks.length)) {
+          blocks.replaceBlocks(snapshot.blocks)
+        }
+        else {
+          blocks.appendBlocks(snapshot.blocks)
+        }
         const work = snapshot.assignments.map(row => ({ ...row, attachments: row.attachments || [] }))
-        if (replace) assignments.value = work
-        else assignments.value.push(...work)
+        if (replace) {
+          assignments.value = work
+        }
+        else {
+          assignments.value.push(...work)
+        }
       }
-      else content.value = replace ? snapshot.notes : [content.value, snapshot.notes].filter(Boolean).join('\n\n')
+      else {
+        content.value = replace ? snapshot.notes : [content.value, snapshot.notes].filter(Boolean).join('\n\n')
+      }
       notice.value = replace ? 'Contenu remplacé dans le brouillon.' : 'Contenu ajouté au brouillon.'
     }
     catch (issue) { notice.value = errorText(issue) }

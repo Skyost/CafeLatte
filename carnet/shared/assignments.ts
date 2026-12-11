@@ -25,8 +25,9 @@ export function assignmentsOf(data: {
   if (
     Array.isArray(data.assignments)
     && (!('homework' in data) || homeworkText(data.assignments) === (data.homework || ''))
-  )
+  ) {
     return data.assignments
+  }
   return data.homework ? [{ text: data.homework }] : []
 }
 

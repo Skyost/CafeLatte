@@ -17,7 +17,9 @@ onMounted(() => setTimeout(() => input.value?.focus(), 50))
 const icons = { course: BookOpen, courseLevel: BookOpen, courseChapter: BookOpen, courseClass: Users, lessonVisibility: CalendarDays, lesson: CalendarDays, meeting: Users, council: Users, task: CheckSquare, note: StickyNote, board: Monitor, link: Link2 }
 function detail(item: PlannerItem) {
   const { start, group, location, url, kind } = item.data
-  if (kind === 'link') return url
+  if (kind === 'link') {
+    return url
+  }
   const parts = [
     start && formatDate(start, kind === 'task'
       ? { weekday: 'short', day: 'numeric', month: 'short' }
@@ -28,13 +30,17 @@ function detail(item: PlannerItem) {
   return parts.length ? parts.join(', ') : kindNames[kind]
 }
 function move(step: number) {
-  if (!results.value.length) return
+  if (!results.value.length) {
+    return
+  }
   active.value = (active.value + step + results.value.length) % results.value.length
   document.getElementById(listId + '-' + active.value)?.scrollIntoView({ block: 'nearest' })
 }
 function choose(index = active.value) {
   const result = results.value[index]
-  if (result) emit('open', result.item)
+  if (result) {
+    emit('open', result.item)
+  }
 }
 </script>
 

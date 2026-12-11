@@ -25,7 +25,9 @@ watch([period, weekStart], () => {
 const dates = computed(() => period.value === 'tomorrow' ? [props.nextDay] : props.week)
 const caption = computed(() => {
   const first = dates.value[0]!, last = dates.value.at(-1)!
-  if (period.value === 'tomorrow') return formatDate(first, { weekday: 'long', day: 'numeric', month: 'long' })
+  if (period.value === 'tomorrow') {
+    return formatDate(first, { weekday: 'long', day: 'numeric', month: 'long' })
+  }
   return 'Du ' + formatDate(first, { day: 'numeric', month: first.getMonth() === last.getMonth() ? undefined : 'long' })
     + ' au ' + formatDate(last, { day: 'numeric', month: 'long' })
 })
@@ -35,10 +37,14 @@ const preparations = computed(() => {
   const days = new Set(dates.value.map(day => dateKey(day)))
   return props.items.flatMap(({ id, data }) => {
     if (!data.start || !data.todos?.length || data.sourceStatus === 'cancelled'
-      || !['lesson', 'meeting', 'council'].includes(data.kind)) return []
+      || !['lesson', 'meeting', 'council'].includes(data.kind)) {
+      return []
+    }
     const time = Date.parse(data.start)
     const day = dateKey(data.start)
-    if (!days.has(day)) return []
+    if (!days.has(day)) {
+      return []
+    }
     const context = [data.group || data.title, hour(data.start)].join(' · ')
     return data.todos.map(todo => ({ itemId: id, todo, time, day, context }))
   }).sort((a, b) => a.time - b.time)

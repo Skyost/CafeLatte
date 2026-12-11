@@ -17,7 +17,9 @@ export interface SearchResult {
 function excerptOf(body: string, words: string[]) {
   const folded = fold(body)
   const at = Math.min(...words.map(word => folded.indexOf(word)).filter(index => index >= 0))
-  if (!Number.isFinite(at)) return undefined
+  if (!Number.isFinite(at)) {
+    return undefined
+  }
   const from = Math.max(0, at - 40)
   const text = body.slice(from, from + 140).replace(/\s+/g, ' ').trim()
   return (from > 0 ? '…' : '') + text + (from + 140 < body.length ? '…' : '')
@@ -26,11 +28,15 @@ function excerptOf(body: string, words: string[]) {
 /** Search titles first, then classes, rooms, lesson content, homework, checklists and links. */
 export function searchNotebook(items: PlannerItem[], query: string, now = Date.now(), limit = 40): SearchResult[] {
   const words = fold(query).split(/\s+/).filter(Boolean)
-  if (!words.length) return []
+  if (!words.length) {
+    return []
+  }
   const scored: (SearchResult & { score: number })[] = []
   for (const item of items) {
     const { data } = item
-    if (data.sourceCalendarKind === 'excluded' || ['courseLevel', 'courseChapter', 'courseClass'].includes(data.kind)) continue
+    if (data.sourceCalendarKind === 'excluded' || ['courseLevel', 'courseChapter', 'courseClass'].includes(data.kind)) {
+      continue
+    }
     const heading = [data.title, data.lessonTitle, data.group, data.location].filter(Boolean).join(' ')
     const body = [
       (data.kind === 'lesson' || data.kind === 'course') ? lessonBody(data) : data.content,
@@ -40,7 +46,9 @@ export function searchNotebook(items: PlannerItem[], query: string, now = Date.n
     ].filter(Boolean).join('\n')
     const foldedHeading = fold(heading)
     const all = foldedHeading + '\n' + fold(body)
-    if (!words.every(word => all.includes(word))) continue
+    if (!words.every(word => all.includes(word))) {
+      continue
+    }
     const inHeading = words.every(word => foldedHeading.includes(word))
     // Closer dates come first among equally relevant results, so this week's lesson precedes last year's.
     const distance = data.start ? Math.abs(Date.parse(data.start) - now) / 86_400_000 : 365

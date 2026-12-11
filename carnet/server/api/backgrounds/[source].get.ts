@@ -20,7 +20,9 @@ export default defineCachedEventHandler(
       const base = source === 'met' ? 'https://www.metmuseum.org/art/collection/search/' : 'https://www.clevelandart.org/art/'
       return { url: work.image, credit: [museum, work.title, work.artist].join(' · '), page: base + work.id }
     }
-    if (source !== 'bing' && source !== 'nasa') throw createError({ statusCode: 404 })
+    if (source !== 'bing' && source !== 'nasa') {
+      throw createError({ statusCode: 404 })
+    }
     const bing = 'https://www.bing.com'
     const nasa = 'https://www.nasa.gov'
     try {
@@ -30,13 +32,17 @@ export default defineCachedEventHandler(
           : nasa + '/feeds/iotd-feed/',
         { signal: AbortSignal.timeout(8000) }
       )
-      if (!response.ok) throw Error()
+      if (!response.ok) {
+        throw Error()
+      }
       const body = await limitedText(response.body, 1_000_000)
       if (source === 'bing') {
         const photo = JSON.parse(body).images?.[0]
         const url = new URL(photo.url, bing)
         const id = url.searchParams.get('id')
-        if (url.origin !== bing || url.pathname !== '/th' || !id) throw Error()
+        if (url.origin !== bing || url.pathname !== '/th' || !id) {
+          throw Error()
+        }
         return {
           url: url.href, credit: String(photo.copyright || 'Bing'), page: bing,
           fallbackUrl: '/api/backgrounds/bing-image?id=' + encodeURIComponent(id)
@@ -47,13 +53,14 @@ export default defineCachedEventHandler(
         const url = DomUtils.getElementsByTagName('enclosure', item.children)[0]?.attribs.url
         const title = DomUtils.getElementsByTagName('title', item.children)[0]
         const link = DomUtils.getElementsByTagName('link', item.children)[0]
-        if (url?.startsWith(nasa + '/') && title)
+        if (url?.startsWith(nasa + '/') && title) {
           return {
             url,
             credit: 'NASA · ' + DomUtils.textContent(title),
             page:
               link && DomUtils.textContent(link).startsWith(nasa + '/') ? DomUtils.textContent(link) : nasa
           }
+        }
       }
       throw Error()
     }

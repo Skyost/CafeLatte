@@ -38,9 +38,13 @@ export function useLessonBlocks(original: Ref<Partial<ItemData>>, readOnly: Ref<
   const combinedBody = computed(() => !original.value.nativeJournalRead && !original.value.additionalContents && !original.value.contentId && !original.value.plannedCategory)
   /** Match an older block without a provider ID to its observed type. */
   function legacyKey(block: JournalBlock, index: number) {
-    if (block.id || block.plannedCategory || original.value.nativeJournalRead) return
+    if (block.id || block.plannedCategory || original.value.nativeJournalRead) {
+      return
+    }
     const category = observedCategories.value[index]
-    if (category && (category.title === block.title || (combinedBody.value && index === 0))) return category.key
+    if (category && (category.title === block.title || (combinedBody.value && index === 0))) {
+      return category.key
+    }
   }
   const primaryLegacyKey = ref(legacyKey(primaryBlock, 0))
   function blockRows(blocks: JournalBlock[], previous: BlockRow[] = []): BlockRow[] {
@@ -75,20 +79,32 @@ export function useLessonBlocks(original: Ref<Partial<ItemData>>, readOnly: Ref<
 
   /** Store a type against its existing provider key or alongside a new block. */
   function setCategory(index: number, category: { key?: string, name: string }, value: string) {
-    if ((index === 0 && observedCategories.value.length <= 1) || categoryDrafts.get('single') === value) categoryDrafts.delete('single')
-    if (category.key) {
-      if (!value || value === category.name) categoryDrafts.delete(category.key)
-      else categoryDrafts.set(category.key, value)
+    if ((index === 0 && observedCategories.value.length <= 1) || categoryDrafts.get('single') === value) {
+      categoryDrafts.delete('single')
     }
-    else contentRows.value[index]!.block.plannedCategory = value || undefined
+    if (category.key) {
+      if (!value || value === category.name) {
+        categoryDrafts.delete(category.key)
+      }
+      else {
+        categoryDrafts.set(category.key, value)
+      }
+    }
+    else {
+      contentRows.value[index]!.block.plannedCategory = value || undefined
+    }
   }
   function setContent(text: string, ops: TextOp[]) {
     content.value = text
     contentOps.value = ops
   }
   function setBlockText(index: number, text: string, ops: TextOp[]) {
-    if (index === 0) setContent(text, ops)
-    else extraBlocks.value[index - 1]!.block.ops = ops
+    if (index === 0) {
+      setContent(text, ops)
+    }
+    else {
+      extraBlocks.value[index - 1]!.block.ops = ops
+    }
   }
   /** Make [block] the first content, whose fields the lesson stores at its top level. */
   function setPrimary(block: JournalBlock | undefined, legacy?: string) {
@@ -105,9 +121,13 @@ export function useLessonBlocks(original: Ref<Partial<ItemData>>, readOnly: Ref<
   }
   /** Promote the next block when the primary block is removed. */
   function removeBlock(index: number) {
-    if (!extraBlocks.value.length) return
+    if (!extraBlocks.value.length) {
+      return
+    }
     const removed = contentRows.value[index]!
-    if (removed.categoryKey) categoryDrafts.delete(removed.categoryKey)
+    if (removed.categoryKey) {
+      categoryDrafts.delete(removed.categoryKey)
+    }
     if (index > 0) {
       extraBlocks.value.splice(index - 1, 1)
       return
@@ -124,7 +144,9 @@ export function useLessonBlocks(original: Ref<Partial<ItemData>>, readOnly: Ref<
     const previous = contentRows.value.map(({ block, categories: [category] }) => ({ id: block.id, key: category?.key, name: category?.name }))
     const { blocks, drafts } = replacedBlocks(pasted, previous)
     categoryDrafts.clear()
-    for (const [key, name] of drafts) categoryDrafts.set(key, name)
+    for (const [key, name] of drafts) {
+      categoryDrafts.set(key, name)
+    }
     setPrimary(blocks.shift())
     extraBlocks.value = blocks.map(block => ({ key: crypto.randomUUID(), block }))
   }
@@ -134,7 +156,9 @@ export function useLessonBlocks(original: Ref<Partial<ItemData>>, readOnly: Ref<
   /** Read the contents again from a newer revision of the lesson. */
   function reload(data: Partial<ItemData>) {
     categoryDrafts.clear()
-    for (const [key, name] of Object.entries(data.categoryDrafts ?? {})) categoryDrafts.set(key, name)
+    for (const [key, name] of Object.entries(data.categoryDrafts ?? {})) {
+      categoryDrafts.set(key, name)
+    }
     primaryLegacyKey.value = legacyKey(primaryBlock, 0)
     extraBlocks.value = blockRows(data.additionalContents ?? [], extraBlocks.value)
   }
@@ -145,7 +169,9 @@ export function useLessonBlocks(original: Ref<Partial<ItemData>>, readOnly: Ref<
       get: () => Object.fromEntries(categoryDrafts),
       set: (values: Record<string, string>) => {
         categoryDrafts.clear()
-        for (const [key, value] of Object.entries(values)) categoryDrafts.set(key, value)
+        for (const [key, value] of Object.entries(values)) {
+          categoryDrafts.set(key, value)
+        }
       }
     }),
     blocks: computed({

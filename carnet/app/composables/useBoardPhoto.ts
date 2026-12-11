@@ -33,9 +33,13 @@ export function useBoardPhoto(background: Ref<NonNullable<BoardLayout['backgroun
   const photo = ref<BoardPhoto>()
   const photoStatus = ref('')
   watch([background, day], ([source], [previous], onCleanup) => {
-    if (source !== previous) photo.value = undefined
+    if (source !== previous) {
+      photo.value = undefined
+    }
     photoStatus.value = ''
-    if (source === 'chalk' || source === 'slate') return
+    if (source === 'chalk' || source === 'slate') {
+      return
+    }
 
     const request = new AbortController()
     let retry: ReturnType<typeof setTimeout>
@@ -55,16 +59,22 @@ export function useBoardPhoto(background: Ref<NonNullable<BoardLayout['backgroun
           await preload(url, request.signal)
         }
         catch (error) {
-          if (request.signal.aborted || !data.fallbackUrl) throw error
+          if (request.signal.aborted || !data.fallbackUrl) {
+            throw error
+          }
           url = data.fallbackUrl
           await preload(url, request.signal)
         }
-        if (request.signal.aborted) return
+        if (request.signal.aborted) {
+          return
+        }
         photo.value = { ...data, url }
         photoStatus.value = ''
       }
       catch {
-        if (request.signal.aborted) return
+        if (request.signal.aborted) {
+          return
+        }
         photoStatus.value = photo.value
           ? 'Actualisation de la photo en attente. L’image précédente reste affichée.'
           : 'Photo indisponible pour le moment. Une nouvelle tentative est prévue.'
@@ -73,7 +83,9 @@ export function useBoardPhoto(background: Ref<NonNullable<BoardLayout['backgroun
       }
     }
 
-    if (!photo.value) photoStatus.value = 'Chargement de la photo…'
+    if (!photo.value) {
+      photoStatus.value = 'Chargement de la photo…'
+    }
     void load()
   }, { immediate: true })
   return { photo, photoStatus }

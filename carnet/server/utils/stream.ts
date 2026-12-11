@@ -7,7 +7,9 @@ export async function limitedBytes(stream: ReadableStream<Uint8Array> | null | u
     try {
       for (;;) {
         const { value, done } = await reader.read()
-        if (done) break
+        if (done) {
+          break
+        }
         total += value.byteLength
         if (total > limit) {
           await reader.cancel()

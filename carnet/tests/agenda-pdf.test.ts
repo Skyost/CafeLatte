@@ -29,9 +29,15 @@ const cases = JSON.parse(readFileSync(fixture, 'utf8')) as AgendaCase[]
 
 /** List printed strings in reading order, leaving out empty cells. */
 function texts(node: Content | undefined): string[] {
-  if (node === undefined || node === null) return []
-  if (typeof node === 'string' || typeof node === 'number') return String(node) ? [String(node)] : []
-  if (Array.isArray(node)) return node.flatMap(child => texts(child as Content))
+  if (node === undefined || node === null) {
+    return []
+  }
+  if (typeof node === 'string' || typeof node === 'number') {
+    return String(node) ? [String(node)] : []
+  }
+  if (Array.isArray(node)) {
+    return node.flatMap(child => texts(child as Content))
+  }
   const value = node as Record<string, any>
   if ('text' in value) {
     const text = typeof value.text === 'object'
@@ -39,9 +45,15 @@ function texts(node: Content | undefined): string[] {
       : String(value.text)
     return text ? [text] : []
   }
-  if (value.stack) return texts(value.stack)
-  if (value.columns) return texts(value.columns)
-  if (value.table) return texts(value.table.body)
+  if (value.stack) {
+    return texts(value.stack)
+  }
+  if (value.columns) {
+    return texts(value.columns)
+  }
+  if (value.table) {
+    return texts(value.table.body)
+  }
   return []
 }
 
@@ -64,7 +76,9 @@ async function print(sample: AgendaCase) {
 }
 
 if (process.env.UPDATE_AGENDA_PDF) {
-  for (const sample of cases) sample.expected = await print(sample)
+  for (const sample of cases) {
+    sample.expected = await print(sample)
+  }
   writeFileSync(fixture, JSON.stringify(cases, null, 2) + '\n')
 }
 
