@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { BookOpen, ClipboardList, MapPin, Paperclip, Pencil, Plus, Send } from '@lucide/vue'
+import { BookOpen, ClipboardList, Clock, MapPin, Paperclip, Pencil, Plus, Users } from '@lucide/vue'
 import { assignmentsOf } from '#shared/assignments'
 import { assignmentDue, blocksOf } from '#shared/journal-blocks'
 import { documentText } from '#shared/lesson-document'
-import { timetableNotice, type PlannerItem } from '#shared/planner'
+import { type PlannerItem, timetableNotice } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import { homeworkForLesson } from '~/utils/lesson-homework'
 import { dateKey, errorText, formatDate, hour } from '~/utils/planner'
 
 const props = defineProps<{ item: PlannerItem, current: boolean, today: Date }>()
 const emit = defineEmits<{ edit: [addHomework?: boolean], publish: [] }>()
-const { mode, items, setPreparationDone, acknowledgeError } = useWorkspace()
+const { items, setPreparationDone, acknowledgeError } = useWorkspace()
 const data = computed(() => props.item.data)
 const { issue: readIssue, refresh: retryRead } = useUpcomingJournal(() => props.item)
 const lessonTitle = computed(() => data.value.lessonTitle?.trim() || data.value.title)
@@ -62,18 +62,6 @@ async function checkTodo(done: boolean, id: string) {
     <template #label>
       {{ lessonTitle }}
     </template>
-    <template #summary>
-      <span class="schedule">
-        <span v-if="lessonTitle !== data.title">{{ data.title }} ·</span>
-        <span v-if="data.group">{{ data.group }}</span>
-        <span
-          v-if="current"
-          class="live"
-        >En cours</span>
-        <span v-else>{{ dayLabel }},</span>
-        <time :datetime="data.start">{{ timeRange }}</time>
-      </span>
-    </template>
     <template #action>
       <Button
         type="button"
@@ -106,9 +94,19 @@ async function checkTodo(done: boolean, id: string) {
         </Button>
       </div>
       <div
-        v-if="data.location || timetableNotice(data)"
+        v-if="data.group || data.location || timetableNotice(data)"
         class="lesson-meta"
       >
+        <span>
+          <Clock :size="14" />
+          <span
+            v-if="current"
+            class="live"
+          >En cours</span>
+          <span v-else>{{ dayLabel }},</span>
+          <time :datetime="data.start">{{ timeRange }}</time>
+        </span>
+        <span v-if="data.group"><Users :size="14" />{{ data.group }}</span>
         <span v-if="data.location"><MapPin :size="14" />{{ data.location }}</span>
         <small v-if="timetableNotice(data)">{{ timetableNotice(data) }}</small>
       </div>
@@ -209,14 +207,6 @@ async function checkTodo(done: boolean, id: string) {
         </details>
       </div>
       <small v-if="readOnly">Cahier en lecture seule dans PRONOTE.</small>
-      <Button
-        v-else-if="mode === 'account' && data.schoolId"
-        class="publish"
-        type="button"
-        @click="emit('publish')"
-      >
-        <Send :size="15" />Envoyer vers PRONOTE
-      </Button>
     </div>
   </AgendaDisclosure>
 </template>
@@ -254,6 +244,7 @@ async function checkTodo(done: boolean, id: string) {
 }
 
 .lesson-meta {
+  flex-direction: column;
   color: var(--muted);
   font: var(--agenda-meta);
 
