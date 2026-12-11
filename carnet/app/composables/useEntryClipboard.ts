@@ -5,8 +5,8 @@ import type { LessonAttachment, TextOp } from '#shared/lesson-document'
 import { archiveFiles } from '#shared/notebook-archive'
 import type { ItemData } from '~/composables/useWorkspace'
 import type { useLessonBlocks } from '~/composables/useLessonBlocks'
-import { clearEventClipboard, copiedEvent, copyEvent, currentEventCopy } from '~/utils/event-clipboard'
-import { eventContent } from '~/utils/event-content'
+import { clearEventClipboard, copiedEvent, copyEvent } from '~/utils/event-clipboard'
+import { eventContent, portableToSchool } from '~/utils/event-content'
 import { copiedDraftFiles, pasteDraftFiles } from '~/utils/lesson-files'
 import { errorText } from '~/utils/planner'
 
@@ -96,16 +96,12 @@ export function useEntryClipboard(form: ClipboardForm) {
     trackTransfer(true)
     try {
       const { check } = notebookSession()
-      const clip = course ? { content: eventContent({ ...course, kind: 'lesson' }), files: new Map<string, Blob>() } : await currentEventCopy()
+      const clip = course ? { content: eventContent({ ...course, kind: 'lesson' }), files: new Map<string, Blob>() } : copiedEvent.value
       check()
       if (!clip) return
       const snapshot = structuredClone(clip.content)
       if (kind.value === 'lesson') {
-        const documents = [...snapshot.blocks, ...snapshot.assignments].flatMap(part => part.attachments || [])
-        if (snapshot.schoolId !== original.value.schoolId) {
-          if (documents.some(file => file.providerName)) throw new Error('Collez ces documents PRONOTE dans une séance du même établissement.')
-          for (const link of documents) delete link.libraryId
-        }
+        portableToSchool(snapshot, original.value.schoolId)
         if (form.filePrefix && clip.files.size) await pasteDraftFiles(form.filePrefix, clip.files)
         check()
         if (replace || (blocks.empty.value && snapshot.blocks.length)) blocks.replaceBlocks(snapshot.blocks)

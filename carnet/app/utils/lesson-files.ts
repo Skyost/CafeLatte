@@ -74,6 +74,17 @@ export async function pasteDraftFiles(prefix: string, files: Map<string, Blob>) 
   for (const [id, blob] of files) await localFile(prefix + id, blob)
 }
 
+/**
+ * Keep pasted documents that were still pending in their source draft, before an entry referencing
+ * them is saved without an editor: in this browser for the local notebook, otherwise in the account.
+ */
+export async function storePastedFiles(files: Map<string, Blob>, local: boolean, request: ReturnType<typeof useWorkspace>['accountRequest']) {
+  for (const [id, blob] of files) {
+    if (local) await localFile(id, blob)
+    else if ((await request<{ id: string }>('files', 'POST', blob)).id !== id) throw Error('Le transfert d’une pièce jointe est incomplet.')
+  }
+}
+
 /** Upload staged files just before saving. A retry sends the same content hashes. */
 export async function uploadDraftFiles(prefix: string, ids: Set<string>, request: ReturnType<typeof useWorkspace>['accountRequest'], check: () => void) {
   for (const id of ids) {

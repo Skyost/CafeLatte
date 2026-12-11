@@ -1,6 +1,7 @@
 import type { LibraryEdit } from '../../shared/document-library'
 import { editLibraryResource, libraryResources, libraryRows } from '../pronote/document-library'
-import { alreadyVisible, draftSection, publishesOtherDrafts, publishSection, readSection, sectionChange } from '../pronote/journal-parts'
+import { alreadyVisible, draftSection, publicationDate, publishesOtherDrafts, publishSection, readSection, sectionChange } from '../pronote/journal-parts'
+import { assignmentDate } from '../../shared/journal-blocks'
 import {
   changeDeviceCategory,
   deviceJournalPage,
@@ -332,6 +333,8 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
     ])).then(hash => 'device:' + hash)
 
     const today = Temporal.Now.plainDateISO(instanceConfig(event).calendar.timezone).toString()
+    // The visibility date chosen in the notebook. Without one, a publication is visible today.
+    const publishOn = assignmentDate(item.data.publicationDate)
     async function compare(page: DeviceJournalPage) {
       const remote = readSection(page)
       const metadata = nativeJournal({
@@ -355,20 +358,26 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
           const current = await journalItem(db, email, item.id)
           try {
             sectionChange(page, field, localParts(current.data, field))
-            fields[field] = { ...status, whole: publishesOtherDrafts(page, field, today) }
+            fields[field] = { ...status, whole: publishesOtherDrafts(page, field, today, publishOn) }
           }
           catch (e) { fields[field] = { state: 'nativeManual', reason: (e as Error).message } }
         }
       }
       let latest = await journalItem(db, email, item.id)
-      const data = { ...latest.data, nativeJournalRead: true, journalAccess: metadata.access }
+      const data: ItemData = { ...latest.data, nativeJournalRead: true, journalAccess: metadata.access }
       if (metadata.categories) applyLessonCategories(data, metadata.categories)
+      // Keep the visibility date observed in PRONOTE, so the editor can show it next to the requested one.
+      const observed = assignmentDate(page.publication)
+      if (observed) data.journalPublication = observed
+      else delete data.journalPublication
       if (JSON.stringify(data) !== JSON.stringify(latest.data)) latest = await storeItem(db, email, item.id, latest.revision, false, data)
       const summary = (field: JournalField) => nativeSummary(field, localParts(latest.data, field))
-      // The text can already match a draft or a scheduled journal. An explicit write still has to make it visible.
-      if (!usePlanning && !alreadyVisible(page, today) && journalFields.every(field => ['equal', 'pulled'].includes(fields[field]!.state))) {
+      // The text can already match a draft or a scheduled journal. An explicit write still has to make it visible,
+      // or move it to the visibility date chosen in the notebook.
+      const moved = publicationDate(page, today, publishOn) !== assignmentDate(page.publication)
+      if (!usePlanning && (!alreadyVisible(page, today) || moved) && journalFields.every(field => ['equal', 'pulled'].includes(fields[field]!.state))) {
         const field = draftSection(page)
-        if (field) fields[field] = { state: 'write', value: summary(field), whole: publishesOtherDrafts(page, field, today) }
+        if (field) fields[field] = { state: 'write', value: summary(field), whole: publishesOtherDrafts(page, field, today, publishOn) }
       }
       return {
         latest,
@@ -432,7 +441,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       return { confirmed: true }
     }
     if (input.action === 'write' && input.key !== await snapshotKey(page, item))
-      problem(409, 'La séance a changé. Comparez-la de nouveau avant de publier.')
+      problem(409, 'La séance a changé. Comparez-la de nouveau avant de l’envoyer.')
     const { latest, reply } = await compare(page)
     if (input.action !== 'write') return reply
     const field = input.field as JournalField
@@ -441,7 +450,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       problem(409, 'Les versions ont changé. Comparez de nouveau la séance.')
     const desired = localParts(latest.data, field)
     if (reply.fields[field]?.whole && input.publishWholeJournal !== true)
-      problem(409, 'Confirmez la publication des autres éléments du brouillon.')
+      problem(409, 'Confirmez l’envoi des autres éléments du brouillon.')
     const result = await publishSection({
       page,
       field,
@@ -450,6 +459,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
         ? schoolCategories(await sdk.teacherJournalCategories(session))
         : undefined,
       today,
+      publishOn,
       whole: input.publishWholeJournal === true,
       current: async () => (await journalItem(db, email, item.id)).revision === latest.revision,
       read: () => read().then(r => deviceJournalPage(r, course.id)),
@@ -460,8 +470,8 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
         return sdk.uploadTeacherFile(session, school.portal, name, bytes)
       }
     })
-    if (result.status === 'changed') problem(409, 'La séance a changé. Comparez-la de nouveau avant de publier.')
-    if (result.status !== 'confirmed') problem(409, 'PRONOTE n’a pas confirmé la publication. Relisez la séance avant tout nouvel envoi.')
+    if (result.status === 'changed') problem(409, 'La séance a changé. Comparez-la de nouveau avant de l’envoyer.')
+    if (result.status !== 'confirmed') problem(409, 'PRONOTE n’a pas confirmé l’envoi. Relisez la séance avant tout nouvel envoi.')
     const after = result.page
     // A confirmed upload has a provider identity. Adopt it only for the draft which was sent.
     await observeNativeParts(db, email, item.id, field, readSection(after), latest.revision)

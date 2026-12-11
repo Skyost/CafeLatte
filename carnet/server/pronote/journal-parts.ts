@@ -428,9 +428,20 @@ export function draftSection(page: DeviceJournalPage): keyof Section | undefined
   if (parts.homework.some(w => w.text.trim() || w.attachments?.length)) return 'homework'
 }
 
-/** Detect when making this field visible today would also expose other material. */
-export function publishesOtherDrafts(page: DeviceJournalPage, field: keyof Section, today: string) {
-  if (alreadyVisible(page, today)) return false
+/**
+ * Date written with the next publication: the requested one, otherwise the date already in effect,
+ * otherwise today. Returns undefined for an invalid date.
+ */
+export function publicationDate(page: DeviceJournalPage, today: string, requested?: string) {
+  if (requested) return assignmentDate(requested)
+  return alreadyVisible(page, today) ? assignmentDate(page.publication) : assignmentDate(today)
+}
+
+/** Detect when publishing this field would expose other material sooner than PRONOTE currently plans. */
+export function publishesOtherDrafts(page: DeviceJournalPage, field: keyof Section, today: string, requested?: string) {
+  const current = assignmentDate(page.publication), target = publicationDate(page, today, requested)
+  // A visible journal shows nothing new, and a later date never reveals the other parts earlier.
+  if (alreadyVisible(page, today) || (current && target && target >= current)) return false
   const parts = readSection(page)
   return (
     (field === 'content'
@@ -447,6 +458,8 @@ export async function publishSection(options: {
   desired: JournalBlock[] | Assignment[]
   categories?: ReadonlyMap<string, Row>
   today: string
+  /** Visibility date chosen by the teacher, as YYYY-MM-DD. By default, the journal becomes visible today. */
+  publishOn?: string
   whole: boolean
   current: () => Promise<boolean>
   read: () => Promise<DeviceJournalPage | undefined>
@@ -455,13 +468,15 @@ export async function publishSection(options: {
 }) {
   const { page, field, desired } = options
   const today = assignmentDate(options.today)
-  if (!today || (value(page.journal.datePublication) && !assignmentDate(page.publication))) throw Error('Date de publication invalide.')
-  if (page.journal.verrouille !== false || (publishesOtherDrafts(page, field, today) && !options.whole))
-    throw Error('La publication de ce cahier nécessite une confirmation.')
+  const publishedOn = today && publicationDate(page, today, options.publishOn)
+  if (!today || !publishedOn || (value(page.journal.datePublication) && !assignmentDate(page.publication))) throw Error('Date de publication invalide.')
+  if (page.journal.verrouille !== false || (publishesOtherDrafts(page, field, today, options.publishOn) && !options.whole))
+    throw Error('L’envoi de ce cahier nécessite une confirmation.')
   const plan = sectionChange(page, field, desired, options.categories ?? new Map())
   const visible = alreadyVisible(page, today)
+  const sameDate = publishedOn === assignmentDate(page.publication)
   if (!plan.edits.length) {
-    if (visible || draftSection(page) !== field) throw Error('Aucune modification à publier.')
+    if ((visible && sameDate) || draftSection(page) !== field) throw Error('Aucune modification à envoyer.')
     if (!sameSection(field, desired, readSection(page)[field])) throw Error('Les versions de cette rubrique diffèrent encore.')
   }
   for (const f of plan.uploads) f.row.IDFichier = await options.upload(f.fileId, f.name)
@@ -475,13 +490,12 @@ export async function publishSection(options: {
       return { status: 'changed' as const }
   }
   const j = page.journal
-  const publishedOn = visible ? assignmentDate(page.publication)! : today
   await options.save(
     {
       N: j.N || -1,
       E: j.N ? 2 : 1,
       Publie: true,
-      DatePublication: visible ? j.datePublication : dateValue(publishedOn),
+      DatePublication: sameDate ? j.datePublication : dateValue(publishedOn),
       commentairePrive: j.commentairePrive,
       noteProchaineSeance: j.noteProchaineSeance,
       ...(plan.edits.length && { [field === 'content' ? 'Contenus' : 'ListeTravauxAFaire']: plan.edits })

@@ -6,7 +6,14 @@ import type { AgendaHoliday } from '@cafe-latte/web/notebook'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, eventsForDate, formatDate, hour, plusDays } from '~/utils/planner'
 
-const props = defineProps<{ dates: Date[], selected: Date, items: PlannerItem[], holidayFor: (day: Date) => AgendaHoliday }>()
+const props = defineProps<{
+  dates: Date[]
+  selected: Date
+  items: PlannerItem[]
+  holidayFor: (day: Date) => AgendaHoliday
+  /** Entry open beside the week in the journal editing layout. */
+  activeId?: string
+}>()
 defineEmits<{ edit: [PlannerItem], prepare: [PlannerItem], add: [Date], day: [Date] }>()
 const scroller = useTemplateRef('scroller')
 function showSelectedDay() {
@@ -128,7 +135,8 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
             type="button"
             :data-lesson-id="s.item.data.kind === 'lesson' ? s.item.id : undefined"
             class="period"
-            :class="[s.item.data.kind, { cancelled: s.item.data.sourceStatus === 'cancelled', filled: hasLessonContent(s.item.data) }]"
+            :class="[s.item.data.kind, { cancelled: s.item.data.sourceStatus === 'cancelled', filled: hasLessonContent(s.item.data), active: s.item.id === activeId }]"
+            :aria-current="s.item.id === activeId ? 'true' : undefined"
             :style="{
               top: ((s.start / 60 - first) * 100) / hours.length + '%',
               height: (((s.end - s.start) / 60) * 100) / hours.length + '%',
@@ -354,6 +362,14 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
       strong {
         text-decoration: line-through;
       }
+    }
+
+    // The lesson open in the journal editor stands out like a page held open.
+    &.active {
+      z-index: 1;
+      border-color: var(--espresso);
+      border-left-color: var(--caramel);
+      box-shadow: 0 0 0 1px var(--espresso), 0 6px 16px color-mix(in srgb, var(--shadow) 18%, transparent);
     }
 
     &:focus-visible {

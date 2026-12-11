@@ -3,7 +3,7 @@ import { ClipboardCopy, ClipboardPaste, Replace } from '@lucide/vue'
 import ContextMenu from 'openvue/contextmenu'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import type { PlannerItem } from '#shared/planner'
-import { copiedEvent, currentEventCopy } from '~/utils/event-clipboard'
+import { copiedEvent } from '~/utils/event-clipboard'
 import type { EventClipboardAction } from '~/utils/event-content'
 
 const emit = defineEmits<{ action: [PlannerItem, EventClipboardAction] }>()
@@ -24,7 +24,6 @@ const actions = computed(() => [
 function show(event: MouseEvent | KeyboardEvent, button: HTMLElement, item: PlannerItem) {
   trigger = button
   lesson.value = item
-  void currentEventCopy()
   if (event instanceof KeyboardEvent) {
     event.preventDefault()
     const bounds = button.getBoundingClientRect()

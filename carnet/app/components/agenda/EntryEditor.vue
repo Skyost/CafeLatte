@@ -10,8 +10,9 @@ import { journalIsReadOnly } from '#shared/teacher-journal'
 import { assignmentsOf, homeworkText } from '#shared/assignments'
 import { CalendarClock, Check, Copy, NotebookPen, Plus, Send, Trash2, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
-import { errorText, formatDate, kindNames, localInput } from '~/utils/planner'
+import { dateKey, errorText, formatDate, hour, kindNames, localInput } from '~/utils/planner'
 import { copyOfEntry } from '~/utils/repeat'
+import LatteDialog from '~/components/ui/LatteDialog.vue'
 
 const props = defineProps<{
   item?: PlannerItem
@@ -28,10 +29,13 @@ const props = defineProps<{
   /** Open the homework section with a fresh assignment ready to type. */
   addHomework?: boolean
   clipboardAction?: EventClipboardAction
+  /** Show the form beside the week, as in the journal editing layout, instead of in a dialog. */
+  inline?: boolean
 }>()
 const emit = defineEmits<{ review: [resume?: 'save' | 'publish'], close: [], saved: [string], exchange: [string], deleted: [string], duplicate: [ItemData] }>()
 const { save, saveMany, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
+const { sendOnSave } = useJournalEditing()
 const original = computed<Partial<ItemData>>(() => {
   const data = props.item?.data ?? (props.template ? copyOfEntry(props.template) : {})
   return JSON.parse(JSON.stringify(data))
@@ -69,6 +73,7 @@ function entryFields(data: Partial<ItemData>) {
     attachments: data.attachments ?? [],
     todos: data.todos ?? [],
     hidden: data.hidden === true,
+    publicationDate: data.publicationDate ?? '',
     reminder: data.reminderMinutes ?? undefined,
     assignments: assignmentsOf(data).map(row => ({ ...row, attachments: row.attachments || [] }))
   }
@@ -78,13 +83,15 @@ const libraryCourses = computed(() => items.value.filter(row => row.data.kind ==
 const selectedCourse = computed(() => libraryCourses.value.find(row => row.id === fields.courseId)?.data)
 const {
   kind, title, group, location, start, end, primaryId, primaryCategory, lessonTitle, content, contentOps,
-  attachments, todos, hidden, reminder, assignments
+  attachments, todos, hidden, publicationDate, reminder, assignments
 } = toRefs(fields)
 // A recovered council draft selects the same option as a newly created event.
 const formKind = computed(() => kind.value === 'council' ? 'meeting' : kind.value)
 const readOnlyJournal = computed(() => journalIsReadOnly(original.value.journalAccess))
 // Saving first, then sending the journal is only possible for a lesson linked to a school and stored in the account.
 const canPublish = computed(() => !!props.item?.data.schoolId && kind.value === 'lesson' && mode.value === 'account' && !readOnlyJournal.value)
+// In the journal editing layout, every save can also send the lesson to PRONOTE.
+const sendsOnSave = computed(() => props.inline && sendOnSave.value && canPublish.value)
 const blocks = useLessonBlocks(original, readOnlyJournal, { primaryId, primaryCategory, lessonTitle, content, contentOps, attachments })
 const { editorVersion, observedCategories, categoryDrafts, categoryOptions, extraBlocks, contentRows, setCategory, setBlockText, addBlock, removeBlock } = blocks
 const hiddenByRule = computed(() => items.value.find(row => row.id === props.item?.id)?.hiddenByRule === true)
@@ -121,7 +128,7 @@ const creationSlot = (props.initialKind === 'note' || props.initialKind === 'tas
 const draftKey = entryDraftPrefix(owner) + (props.item?.id || creationSlot)
 const draft = useEntryDraft(draftKey, reactive({
   courseId: toRef(fields, 'courseId'), kind, title, group, location, start, end, reminder, content, contentOps, lessonTitle,
-  primaryId, primaryCategory, attachments, todos, todoInput, hidden, ...blocks.draftFields,
+  primaryId, primaryCategory, attachments, todos, todoInput, hidden, publicationDate, ...blocks.draftFields,
   // Focusing a new, empty homework row is not an edit to the saved lesson.
   assignments: computed({
     get: () => assignments.value.filter(row => row.id || row.text.trim() || row.due || row.attachments.length),
@@ -139,7 +146,11 @@ watch(() => props.item, () => {
 const composing = ref(false)
 defineExpose({
   hasActiveDraft: () => composing.value || draft.dirty.value || fileBusy.value || working.value || pendingRule.value !== undefined || !!props.addHomework,
-  snapshot: draft.snapshot
+  snapshot: draft.snapshot,
+  /** Save before another lesson opens. False when the form stays open with a message. */
+  submit: () => persist(false, sendsOnSave.value),
+  /** Apply a context-menu command to the visible draft, unsaved edits included. Its notice shows in the form. */
+  clipboard: (action: EventClipboardAction) => action === 'copy' ? copyContent() : pasteContent(action === 'replace')
 })
 // After opening the saved or recovered entry, the native disclosure belongs to the user.
 const initiallyOpenReminder = reminder.value != null || hidden.value || props.item?.hiddenByRule === true
@@ -216,17 +227,18 @@ function startChanged(value: string) {
   if (value && scheduled.value)
     end.value = localInput(new Date(Date.parse(value) + Math.max(60000, duration)))
 }
-async function persist(deleting = false, exchange = false) {
-  if (working.value || fileBusy.value || pendingRule.value !== undefined || draft.conflicting.value) return
+/** Save, delete or save and send the entry. Resolves true once the change is stored or handed to the updated revision. */
+async function persist(deleting = false, exchange = false): Promise<boolean> {
+  if (working.value || fileBusy.value || pendingRule.value !== undefined || draft.conflicting.value) return false
   if (props.updated) {
     // Save on the updated revision rather than overwrite it. Deleting still asks to review it first.
     emit('review', deleting ? undefined : exchange ? 'publish' : 'save')
-    return
+    return !deleting
   }
   message.value = ''
   if (!deleting && !title.value.trim()) {
     message.value = 'Indiquez un titre.'
-    return
+    return false
   }
   if (
     !deleting && !linkedTimetable.value
@@ -234,11 +246,11 @@ async function persist(deleting = false, exchange = false) {
     && (!start.value || !end.value || Date.parse(end.value) <= Date.parse(start.value))
   ) {
     message.value = 'La fin doit suivre le début.'
-    return
+    return false
   }
   if (!deleting && repeatFields.value?.incomplete) {
     message.value = 'Choisissez une date de fin de répétition après le premier cours.'
-    return
+    return false
   }
   if (!deleting && todoInput.value.trim()) addTodo()
   working.value = true
@@ -282,6 +294,7 @@ async function persist(deleting = false, exchange = false) {
           .map(row => ({ ...row, text: row.text.trim() }))
           .filter(row => row.text || row.attachments.length)
         data.homework = homeworkText(data.assignments)
+        data.publicationDate = publicationDate.value || undefined
       }
       if (filePrefix) {
         const check = () => {
@@ -297,47 +310,75 @@ async function persist(deleting = false, exchange = false) {
         finishDraft()
         emit('close')
         emit('exchange', stored.id)
-        return
+        return true
       }
     }
     finishDraft()
     if (deleting) emit('deleted', props.item!.id)
     else emit('saved', repeats.value.length ? (repeats.value.length + 1) + ' ' + (kind.value === 'lesson' ? 'cours ajoutés' : 'événements ajoutés') + ' à l’agenda.' : 'Modifications enregistrées.')
     emit('close')
+    return true
   }
   catch (err) {
     message.value = errorText(err)
+    return false
   }
   finally {
     working.value = false
   }
 }
+const dialogTitle = computed(() => props.item
+  ? kindNames[kind.value]
+  : props.template
+    ? 'Copie de « ' + props.template.title + ' »'
+    : scheduled.value
+      ? 'Ajouter à l’agenda'
+      : {
+          ...kindNames,
+          lesson: 'Nouveau cours',
+          meeting: 'Nouvel événement',
+          task: 'Nouvelle tâche',
+          note: 'Nouvelle note',
+          board: 'Nouvel écran',
+          link: 'Nouveau lien',
+          lessonVisibility: kindNames.lessonVisibility
+        }[formKind.value])
+// The inline editor names the lesson itself, its day and its slot, like a page of the journal.
+const inlineSchedule = computed(() => {
+  const from = original.value.start
+  if (!from) return ''
+  const day = formatDate(from, { weekday: 'long', day: 'numeric', month: 'long' })
+  return day.charAt(0).toUpperCase() + day.slice(1) + ' · ' + hour(from) + (original.value.end ? ' – ' + hour(original.value.end) : '')
+})
 </script>
 
 <template>
-  <LatteDialog
-    wide
-    :visible="!copyingFromAgenda"
-    :title="
-      item
-        ? kindNames[kind]
-        : template
-          ? 'Copie de « ' + template.title + ' »'
-          : scheduled
-            ? 'Ajouter à l’agenda'
-            : {
-              ...kindNames,
-              lesson: 'Nouveau cours',
-              meeting: 'Nouvel événement',
-              task: 'Nouvelle tâche',
-              note: 'Nouvelle note',
-              board: 'Nouvel écran',
-              link: 'Nouveau lien',
-              lessonVisibility: kindNames.lessonVisibility,
-            }[formKind]
-    "
-    @update:visible="closeEditor"
+  <component
+    :is="inline ? 'section' : LatteDialog"
+    v-bind="inline
+      ? { 'class': 'inline-entry', 'aria-labelledby': 'inline-entry-title' }
+      : { 'wide': true, 'visible': !copyingFromAgenda, 'title': dialogTitle, 'onUpdate:visible': closeEditor }"
   >
+    <header
+      v-if="inline"
+      class="inline-head"
+    >
+      <p
+        v-if="item && kind === 'lesson'"
+        class="inline-kicker"
+      >
+        {{ [item.data.group, item.data.location].filter(Boolean).join(' · ') || kindNames.lesson }}
+      </p>
+      <h2 id="inline-entry-title">
+        {{ item ? title || dialogTitle : dialogTitle }}
+      </h2>
+      <p
+        v-if="item && inlineSchedule"
+        class="inline-when"
+      >
+        {{ inlineSchedule }}
+      </p>
+    </header>
     <form
       class="entry-form"
       @compositionstart="composing = true"
@@ -432,8 +473,9 @@ async function persist(deleting = false, exchange = false) {
       >
         <Plus :size="15" />Ajouter le contenu de la fiche au cahier
       </Button>
+      <template v-if="linkedTimetable && inline" />
       <div
-        v-if="linkedTimetable"
+        v-else-if="linkedTimetable"
         class="timetable-source"
       >
         <p><strong>{{ title }}</strong></p>
@@ -625,6 +667,13 @@ async function persist(deleting = false, exchange = false) {
         :file-busy="fileBusy"
         @busy="trackTransfer"
       />
+      <PublicationDateField
+        v-if="canPublish"
+        v-model="publicationDate"
+        :observed="original.journalPublication"
+        :lesson-day="original.start && dateKey(original.start)"
+        :disabled="working"
+      />
       <details
         v-if="(scheduled || kind === 'task') && (start || kind === 'lesson')"
         class="event-details"
@@ -700,14 +749,26 @@ async function persist(deleting = false, exchange = false) {
           Abandonner le brouillon
         </Button>
         <div class="save-actions">
+          <label
+            v-if="inline && canPublish"
+            class="check-label send-on-save"
+          ><Checkbox
+            v-model="sendOnSave"
+            binary
+          /> Envoyer vers PRONOTE à chaque enregistrement</label>
           <Button
             type="submit"
+            :value="sendsOnSave ? 'publish' : undefined"
             :disabled="working || fileBusy || draft.conflicting.value"
           >
-            <Check :size="17" />{{ repeats.length ? 'Ajouter ' + (repeats.length + 1) + ' ' + (kind === 'lesson' ? 'cours' : 'événements') : 'Enregistrer' }}
+            <component
+              :is="sendsOnSave ? Send : Check"
+              :size="sendsOnSave ? 16 : 17"
+              aria-hidden="true"
+            />{{ repeats.length ? 'Ajouter ' + (repeats.length + 1) + ' ' + (kind === 'lesson' ? 'cours' : 'événements') : sendsOnSave ? 'Enregistrer et envoyer' : 'Enregistrer' }}
           </Button>
           <Button
-            v-if="canPublish"
+            v-if="canPublish && !sendsOnSave"
             type="submit"
             value="publish"
             variant="outlined"
@@ -716,7 +777,7 @@ async function persist(deleting = false, exchange = false) {
             <Send
               :size="16"
               aria-hidden="true"
-            /><span>Enregistrer et publier dans PRONOTE</span>
+            /><span>Enregistrer et envoyer vers PRONOTE</span>
           </Button>
         </div>
       </div>
@@ -732,11 +793,73 @@ async function persist(deleting = false, exchange = false) {
         rel="noopener noreferrer"
       >PRONOTE, {{ school.host }} ↗</a>
     </form>
-  </LatteDialog>
+  </component>
 </template>
 
 <style scoped lang="scss">
 @use '@cafe-latte/web/styles/breakpoints' as *;
+
+// Beside the week, the editor reads as the open page of the journal.
+.inline-entry {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: clamp(var(--space-4), 2vw, var(--space-6));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--page);
+}
+
+.inline-head {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding-bottom: var(--space-4);
+  padding-inline-end: var(--space-6);
+  border-bottom: 1px solid var(--line);
+
+  // The same caramel ribbon marks the selected day in the week.
+  &::after {
+    content: '';
+    position: absolute;
+    top: calc(-1 * clamp(var(--space-4), 2vw, var(--space-6)));
+    right: 0;
+    width: 12px;
+    height: 2.4rem;
+    background: var(--caramel);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  }
+
+  h2 {
+    margin: 0;
+    font: 400 var(--text-2xl) var(--serif);
+    color: var(--espresso);
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.inline-kicker {
+  color: var(--roast);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.inline-when {
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.send-on-save {
+  margin-inline-end: auto;
+  color: var(--muted);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
 
 .visibility-rule {
   grid-column: 1 / -1;

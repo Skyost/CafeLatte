@@ -10,18 +10,20 @@ Depuis la racine du dépôt, `pnpm dev` ouvre le serveur sur le port 3000. Le ca
 
 Dans l’agenda, l’icône PDF exporte la sélection affichée. La vue **Jour** détaille le contenu et les devoirs en portrait. La vue **Semaine** présente les créneaux en paysage. Si vous fermez une fiche en cours de saisie, rouvrez-la pour reprendre le brouillon. Pour un nouvel événement, revenez au même jour.
 
-## Relier PRONOTE et publier une séance
+## Relier PRONOTE et envoyer une séance
 
 1. Dans **Carnet → Pronote**, importez le QR d’ajout de compte mobile de votre Espace Professeurs, puis saisissez son code temporaire. Si vous passez par un ENT, le volet **Où trouver mon QR code ?** permet d’ouvrir votre portail et explique comment obtenir le QR. Les identifiants PRONOTE directs sont aussi acceptés lorsque l’établissement les propose.
 2. Choisissez **Rafraîchir la liste des cours**. Les cours rejoignent l’agenda avec les changements transmis par l’établissement. Une séance annulée apparaît barrée. **À vérifier** signale une séance qui a disparu du flux.
-3. Ouvrez une séance et choisissez **Enregistrer et synchroniser le cahier** pour comparer le contenu et les devoirs. Vous pouvez reprendre la version de PRONOTE ou choisir le champ à envoyer avec **Publier dans PRONOTE**. Le serveur relit la séance pour confirmer l’écriture.
+3. Ouvrez une séance et choisissez **Enregistrer et synchroniser le cahier** pour comparer le contenu et les devoirs. Vous pouvez reprendre la version de PRONOTE ou choisir le champ à envoyer avec **Envoyer vers PRONOTE**. Le serveur relit la séance pour confirmer l’écriture.
 4. Pour passer de « Cours » à « TP », par exemple, choisissez **Changer le type** sur le bloc concerné, puis **Enregistrer le type**. Les catégories et les droits de saisie dépendent de l’établissement. Les cahiers verrouillés restent consultables.
+
+Pour remplir plusieurs séances à la suite, choisissez **Saisie du cahier** dans l’agenda. La semaine reste à gauche et le cahier de la séance choisie s’ouvre à droite. Passer à une autre séance enregistre la précédente. Cochez **Envoyer vers PRONOTE à chaque enregistrement** pour l’envoyer au passage : un message confirme l’envoi, et la fenêtre habituelle ne s’ouvre qu’en cas de conflit ou de question. Dans chaque séance, **Visibilité dans PRONOTE** fixe la date à partir de laquelle les élèves voient le contenu et le travail à faire.
 
 Le carnet conserve la dernière version commune pour repérer ce qui a changé de chaque côté. Si les deux versions ont évolué, vous choisissez celle à garder. Les évaluations liées et les devoirs ciblés se modifient dans PRONOTE.
 
 Une séance s’ouvre aussitôt avec la dernière version enregistrée, puis se met à jour avec la relecture de PRONOTE. Si vous avez commencé à écrire, vos modifications sont conservées et l’enregistrement les reporte sur la version actualisée.
 
-Pour cette relecture, le serveur garde l’emploi du temps de la semaine en mémoire jusqu’à deux minutes. Un cours déplacé ou annulé entre-temps apparaît donc à la relecture suivante. La publication relit toujours la séance en entier. Lorsque l’établissement ouvre l’onglet **Cahier de textes → Planning** au compte, une seule requête relit la semaine d’une classe, et la lecture séance par séance prend le relais dès qu’un élément manque. Ce chemin suit le client web de PRONOTE 2026, mais il n’a pas encore été vérifié avec un compte qui dispose de cet onglet.
+Pour cette relecture, le serveur garde l’emploi du temps de la semaine en mémoire jusqu’à deux minutes. Un cours déplacé ou annulé entre-temps apparaît donc à la relecture suivante. L’envoi relit toujours la séance en entier. Lorsque l’établissement ouvre l’onglet **Cahier de textes → Planning** au compte, une seule requête relit la semaine d’une classe, et la lecture séance par séance prend le relais dès qu’un élément manque. Ce chemin suit le client web de PRONOTE 2026, mais il n’a pas encore été vérifié avec un compte qui dispose de cet onglet.
 
 ## Emporter son carnet
 

@@ -3,6 +3,7 @@ import type { JournalBlock } from '#shared/journal-blocks'
 import { commonLessonCategories, lessonCategoryKey } from '#shared/lesson-categories'
 import { documentText, plainDocument, type LessonAttachment, type TextOp } from '#shared/lesson-document'
 import type { ItemData } from '~/composables/useWorkspace'
+import { replacedBlocks } from '~/utils/event-content'
 
 /** An additional content of the lesson, keyed for the list and matched to its PRONOTE type. */
 export type BlockRow = { key: string, block: JournalBlock, legacyKey?: string }
@@ -120,18 +121,10 @@ export function useLessonBlocks(original: Ref<Partial<ItemData>>, readOnly: Ref<
     && !contentRows.value[0]!.categories.some(category => category.selected && category.selected !== 'Aucune'))
   /** Replace every content by pasted ones, keeping the PRONOTE identifiers of the existing contents. */
   function replaceBlocks(pasted: JournalBlock[]) {
-    const previous = contentRows.value
+    const previous = contentRows.value.map(({ block, categories: [category] }) => ({ id: block.id, key: category?.key, name: category?.name }))
+    const { blocks, drafts } = replacedBlocks(pasted, previous)
     categoryDrafts.clear()
-    const blocks = pasted.map((block, i) => {
-      const prior = previous[i]
-      if (!prior?.block.id) return block
-      const category = prior.categories[0]!
-      // An untyped copy gets a fresh unassigned block if the existing one has a type.
-      if ((!block.plannedCategory || block.plannedCategory === 'Aucune') && category.name && category.name !== 'Aucune') return block
-      if (category.key && block.plannedCategory && block.plannedCategory !== category.name)
-        categoryDrafts.set(category.key, block.plannedCategory)
-      return { ...block, id: prior.block.id, plannedCategory: undefined }
-    })
+    for (const [key, name] of drafts) categoryDrafts.set(key, name)
     setPrimary(blocks.shift())
     extraBlocks.value = blocks.map(block => ({ key: crypto.randomUUID(), block }))
   }

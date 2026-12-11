@@ -53,6 +53,10 @@ export interface ItemData {
   contentOps?: TextOp[]
   /** Links and files belonging to the primary block. */
   attachments?: LessonAttachment[]
+  /** Date, as YYYY-MM-DD, from which the next PRONOTE publication makes the journal visible. Absent: on publication. */
+  publicationDate?: string
+  /** Visibility date last read in PRONOTE, as YYYY-MM-DD. Maintained by the server. */
+  journalPublication?: string
   /** Visibility flag stored separately from the synchronization tombstone. */
   hidden?: boolean
   /** School scope of a visibility rule or a lesson detached from PRONOTE by a backup. */
@@ -154,6 +158,9 @@ export function validateItem(value: unknown): string | undefined {
   if (d.contentOps !== undefined && !validDocument(d.contentOps)) return 'Mise en forme invalide.'
   if (d.attachments !== undefined && !validAttachments(d.attachments)) return 'Pièces jointes invalides.'
   if (d.hidden !== undefined && typeof d.hidden !== 'boolean') return 'Visibilité invalide.'
+  for (const k of ['publicationDate', 'journalPublication'] as const) {
+    if (d[k] !== undefined && (typeof d[k] !== 'string' || !validDay(d[k]))) return 'Date de publication invalide.'
+  }
   if ((d.visibilitySchool !== undefined || d.kind === 'lessonVisibility')
     && (typeof d.visibilitySchool !== 'string' || d.visibilitySchool.length > 2048))
     return 'Établissement de la règle de masquage invalide.'

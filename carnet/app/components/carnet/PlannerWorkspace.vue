@@ -2,10 +2,10 @@
 import { NuxtLink } from '#components'
 import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
 import type { EventClipboardAction } from '~/utils/event-content'
-import { observeEventClipboard } from '~/utils/event-clipboard'
+import { clearEventClipboard } from '~/utils/event-clipboard'
 import { palette } from '@cafe-latte/shared/palette'
 import { isJournalBusy } from '~/utils/api-response'
-import { CalendarPlus, Link2, Plus, RefreshCw } from '@lucide/vue'
+import { CalendarPlus, Link2, MousePointerClick, Plus, RefreshCw } from '@lucide/vue'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { errorText, type Section, sectionNames, sectionPaths as paths } from '~/utils/planner'
@@ -67,6 +67,10 @@ watch([email, mode, section, teacherRevision], async (_, __, onCleanup) => {
   }
 }, { immediate: true })
 const journalItemId = ref('')
+// Lessons saved in the journal editing layout and sent to PRONOTE one after the other, without a dialog.
+const sending = ref<string[]>([]), sendRun = ref(0)
+const { editing } = useJournalEditing()
+const inlineEditing = computed(() => editing.value && section.value === 'agenda')
 function showConnections() {
   journalItemId.value = ''
   go('pronote')
@@ -85,6 +89,20 @@ const editor = ref<{
   reconnectPortal?: string
   notice?: string
 }>()
+/** Props shared by the dialog and the inline editor. */
+const editorProps = (open: NonNullable<typeof editor.value>) => ({
+  updated: !!open.updated,
+  transferredDraft: open.transferredDraft,
+  resumeSave: open.resumeSave,
+  notice: open.notice,
+  reconnectPortal: open.reconnectPortal,
+  item: open.item,
+  initialKind: open.kind,
+  day: open.day,
+  template: open.template,
+  addHomework: open.addHomework,
+  clipboardAction: open.clipboardAction
+})
 // Each opening gets a fresh editor, including when a copy replaces the entry being viewed.
 const entryForm = useTemplateRef('entryForm')
 const editorRun = ref(0)
@@ -122,15 +140,12 @@ function reportIssue(issue: unknown) {
   else tell(text, 'error')
 }
 onUnmounted(dismiss)
-let stopObservingClipboard: (() => void) | undefined
-onMounted(() => {
-  stopObservingClipboard = observeEventClipboard()
-})
-onUnmounted(() => stopObservingClipboard?.())
+// A copy belongs to the open notebook and does not outlive it.
+onUnmounted(clearEventClipboard)
 function openSearch(event?: KeyboardEvent) {
   if (event && !(event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey))) return
   event?.preventDefault()
-  if (!editor.value && !journalItemId.value) searching.value = true
+  if ((!editor.value || inlineEditing.value) && !journalItemId.value) searching.value = true
 }
 onMounted(() => window.addEventListener('keydown', openSearch))
 onUnmounted(() => window.removeEventListener('keydown', openSearch))
@@ -174,12 +189,49 @@ watch(
   },
   { immediate: true }
 )
-function add(kind: ItemData['kind'], when?: Date) {
+let pendingOpen: (() => void) | undefined
+/**
+ * In the journal editing layout, opening another entry first saves the one being written.
+ * Returns true when the caller can open the next one now. Otherwise it opens once the save closes the form.
+ */
+async function leaveEntry(open: () => void) {
+  const form = entryForm.value
+  if (!inlineEditing.value || !editor.value || !form?.hasActiveDraft()) return true
+  pendingOpen = open
+  // A refused save keeps the form and its message on screen.
+  if (!await form.submit()) pendingOpen = undefined
+  return false
+}
+/** After a save in the journal editing layout, open the requested entry or the saved version of the same one. */
+function closeInline() {
+  const open = pendingOpen, id = editor.value?.item?.id
+  pendingOpen = undefined
+  editor.value = undefined
+  const current = id ? visibleItems.value.find(i => i.id === id) : undefined
+  if (open) open()
+  else if (current) void openEntry(current, false, undefined, false)
+}
+async function setEditing(on: boolean) {
+  const apply = () => {
+    editor.value = undefined
+    editing.value = on
+  }
+  if (await leaveEntry(apply)) apply()
+}
+async function add(kind: ItemData['kind'], when?: Date) {
   dismiss()
-  editor.value = { kind, day: when ?? day.value }
+  const open = () => {
+    editor.value = { kind, day: when ?? day.value }
+  }
+  if (await leaveEntry(open)) open()
 }
 async function edit(item: PlannerItem, addHomework = false, clipboardAction?: EventClipboardAction) {
-  const read = mode.value === 'account' && item.data.kind === 'lesson' && !!item.data.schoolId
+  // Choosing the lesson already open keeps the page as it is.
+  if (inlineEditing.value && editor.value?.item?.id === item.id && !addHomework && !clipboardAction) return
+  if (await leaveEntry(() => void openEntry(item, addHomework, clipboardAction))) await openEntry(item, addHomework, clipboardAction)
+}
+async function openEntry(item: PlannerItem, addHomework = false, clipboardAction?: EventClipboardAction, reread = true) {
+  const read = reread && mode.value === 'account' && item.data.kind === 'lesson' && !!item.data.schoolId
   const model = {
     kind: item.data.kind,
     addHomework,
@@ -243,6 +295,38 @@ function reviewUpdate(resumeSave?: 'save' | 'publish') {
       addHomework: false, clipboardAction: undefined, resumeSave
     }
 }
+const agendaClipboard = useAgendaClipboard()
+/**
+ * Copy or paste from the agenda's context menu without opening the entry. The open journal page and
+ * an entry with an unsaved draft use their editor, so that the visible version is the one copied or changed.
+ */
+async function clipboardCommand(item: PlannerItem, action: EventClipboardAction) {
+  if (inlineEditing.value && editor.value?.item?.id === item.id && !editor.value.loading && entryForm.value) {
+    await entryForm.value.clipboard(action)
+    return
+  }
+  const owner = mode.value === 'account' ? email.value : 'local'
+  if (localStorage.getItem(entryDraftPrefix(owner) + item.id)) {
+    await edit(item, false, action)
+    return
+  }
+  try {
+    const result = action === 'copy' ? await agendaClipboard.copy(item) : await agendaClipboard.paste(item, action === 'replace')
+    if (!result) return
+    const { undo } = result
+    tell(result.message, result.severity, undo && {
+      label: 'Annuler',
+      async run() {
+        try {
+          await undo()
+          tell('Collage annulé.')
+        }
+        catch (error) { reportIssue(error) }
+      }
+    })
+  }
+  catch (error) { reportIssue(error) }
+}
 /** Recover any unsaved edits before publishing the stored lesson from the agenda. */
 function publishFromAgenda(item: PlannerItem) {
   if (mode.value !== 'account' || !item.data.schoolId || journalIsReadOnly(item.data.journalAccess)) return
@@ -251,6 +335,20 @@ function publishFromAgenda(item: PlannerItem) {
     return
   }
   journalItemId.value = item.id
+}
+/** Send in the background, once per lesson at a time. A lesson saved again during its send is sent again after it. */
+function queueSend(id: string) {
+  if (!sending.value.slice(1).includes(id)) sending.value.push(id)
+}
+/** Show the revision written by a send in the open editor, unless the teacher is already changing it. */
+function sendFinished() {
+  const id = sending.value.shift()
+  sendRun.value++
+  const open = editor.value
+  const latest = id && visibleItems.value.find(i => i.id === id)
+  if (!open?.item || !latest || open.item.id !== id || open.loading || latest.revision === open.item.revision) return
+  if (entryForm.value?.hasActiveDraft()) open.updated = latest
+  else open.item = latest
 }
 async function toggle(i: PlannerItem, done: boolean) {
   try {
@@ -458,14 +556,47 @@ useHead({
         :selected-day="selectedDay"
         :items="visibleItems"
         :toggle-task="toggle"
+        :editing="editing"
+        :active-id="editor?.item?.id"
         @select="selectedDay = $event"
         @edit="edit"
-        @clipboard="(item, action) => edit(item, false, action)"
+        @clipboard="clipboardCommand"
         @publish="publishFromAgenda"
         @prepare="prepare"
         @add="add"
         @notes="go('notes')"
-      />
+        @editing="setEditing"
+      >
+        <template #editor>
+          <EntryEditor
+            v-if="editor && !editor.loading"
+            ref="entryForm"
+            :key="editorRun"
+            inline
+            v-bind="editorProps(editor)"
+            @review="reviewUpdate"
+            @close="closeInline"
+            @exchange="queueSend"
+            @saved="tell"
+            @deleted="deleted('Élément supprimé.', $event)"
+            @duplicate="duplicate"
+          />
+          <div
+            v-else
+            class="journal-placeholder"
+            :aria-busy="editor?.loading ? 'true' : undefined"
+          >
+            <EmptyFold
+              :icon="MousePointerClick"
+              large
+            />
+            <h3>{{ editor?.loading ? 'Lecture de la séance dans PRONOTE…' : 'Choisissez une séance' }}</h3>
+            <p v-if="!editor?.loading">
+              Son cahier de textes s’ouvre ici. En passant à une autre séance, vos modifications sont enregistrées.
+            </p>
+          </div>
+        </template>
+      </AgendaView>
       <CourseLibrary
         v-else-if="section === 'courses'"
         ref="courseLibrary"
@@ -501,8 +632,16 @@ useHead({
       :item-id="journalItemId"
       @close="journalItemId = ''"
     />
+    <JournalPublication
+      v-else-if="sending.length"
+      :key="sendRun"
+      quiet
+      :item-id="sending[0]!"
+      @done="tell"
+      @close="sendFinished"
+    />
     <LatteDialog
-      v-if="editor?.loading && readingShown"
+      v-if="editor?.loading && readingShown && !inlineEditing"
       :visible="true"
       title="Cahier de textes"
       @update:visible="editor = undefined"
@@ -512,20 +651,10 @@ useHead({
       </p>
     </LatteDialog>
     <EntryEditor
-      v-else-if="editor && !editor.loading"
+      v-else-if="editor && !editor.loading && !inlineEditing"
       ref="entryForm"
       :key="editorRun"
-      :updated="!!editor.updated"
-      :transferred-draft="editor.transferredDraft"
-      :resume-save="editor.resumeSave"
-      :notice="editor.notice"
-      :reconnect-portal="editor.reconnectPortal"
-      :item="editor.item"
-      :initial-kind="editor.kind"
-      :day="editor.day"
-      :template="editor.template"
-      :add-homework="editor.addHomework"
-      :clipboard-action="editor.clipboardAction"
+      v-bind="editorProps(editor)"
       @review="reviewUpdate"
       @close="editor = undefined"
       @exchange="journalItemId = $event"
@@ -608,6 +737,32 @@ useHead({
     to {
       transform: rotate(1turn);
     }
+  }
+}
+
+// Same folded page as the empty agenda day, in the place of the lesson being written.
+.journal-placeholder {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  min-height: 22rem;
+  padding: var(--space-8) var(--space-6);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  color: var(--muted);
+  text-align: center;
+
+  h3 {
+    margin: 0;
+    font: 400 var(--card-title) var(--serif);
+    color: var(--espresso);
+  }
+
+  p {
+    max-width: 30ch;
+    margin: 0;
   }
 }
 

@@ -25,6 +25,15 @@ export function importedCourseId(lessonId: string) {
 }
 
 /**
+ * Type a saved lesson's block carries as shown in its editor: a pending draft first, then the type
+ * planned for a new block, then the one observed in PRONOTE.
+ */
+export function selectedCategory(data: Partial<ItemData>, index: number, id?: string, planned?: string) {
+  const key = id ? lessonCategoryKey(id) : data.lessonCategories?.[index]?.key
+  return (key && data.categoryDrafts?.[key]) || planned || (index === 0 && data.categoryDrafts?.single) || data.lessonCategories?.[index]?.name || undefined
+}
+
+/**
  * Build a reusable library session from teaching material in an agenda entry.
  * Copies blocks, types and homework instructions. Occurrence dates, homework
  * deadlines and PRONOTE block IDs are left out so another class can reuse it.
@@ -42,10 +51,7 @@ export async function collectCourse(data: ItemData, levelId: string | undefined,
     }
     return result
   }
-  function category(index: number, id?: string, planned?: string) {
-    const key = id ? lessonCategoryKey(id) : data.lessonCategories?.[index]?.key
-    return (key && data.categoryDrafts?.[key]) || planned || (index === 0 && data.categoryDrafts?.single) || data.lessonCategories?.[index]?.name || undefined
-  }
+  const category = (index: number, id?: string, planned?: string) => selectedCategory(data, index, id, planned)
   const course: ItemData = {
     kind: 'course', title: (data.lessonTitle?.trim() || data.title).slice(0, 300),
     levelId, content: data.content || '', contentOps: documentFor(data),

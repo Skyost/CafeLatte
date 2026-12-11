@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
-import { clearEventClipboard } from '~/utils/event-clipboard'
 import { ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, Copy, HardDrive, LogOut, School, Smartphone } from '@lucide/vue'
 
 defineProps<{
@@ -33,7 +32,6 @@ const hostOf = (portal: string) => new URL(portal).host
 async function copyOrigin() {
   try {
     await navigator.clipboard.writeText(origin)
-    clearEventClipboard()
     copyNotice.value = 'Adresse copiée.'
   }
   catch {

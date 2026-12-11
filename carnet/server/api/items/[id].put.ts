@@ -33,11 +33,12 @@ export default defineEventHandler(async (event) => {
     if (original && hasPronoteTimetable(original)) {
       const protectedKeys: string[] = [
         ...timetableFields, 'kind', 'schoolId', 'schoolPortal', 'teacherSubject', 'fromFeed',
-        'sourceId', 'nativeJournalRead', 'sourceSnapshot', 'sourceStatus', 'sourceStatusLabel', 'sourceCalendarKind', 'journalAccess'
+        'sourceId', 'nativeJournalRead', 'sourceSnapshot', 'sourceStatus', 'sourceStatusLabel', 'sourceCalendarKind', 'journalAccess',
+        'journalPublication'
       ]
       if (journalIsReadOnly(original.journalAccess)) protectedKeys.push(
         'lessonTitle', 'lessonCategories', 'categoryOptions', 'categoryDrafts', 'plannedCategory', 'content',
-        'contentOps', 'additionalContents', 'contentId', 'assignments', 'homework', 'attachments'
+        'contentOps', 'additionalContents', 'contentId', 'assignments', 'homework', 'attachments', 'publicationDate'
       )
       for (const key of protectedKeys) {
         if (original[key] === undefined) Reflect.deleteProperty(body.data, key)

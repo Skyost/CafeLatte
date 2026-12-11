@@ -3,11 +3,15 @@ import { Check, CircleAlert, Minus } from '@lucide/vue'
 import { journalFields, type JournalComparison, type JournalField } from '#shared/journal'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import { isJournalBusy } from '~/utils/api-response'
-import { errorText } from '~/utils/planner'
+import { errorText, journalVisibility } from '~/utils/planner'
 import { publishLesson, type PublicationOutcome, type PublicationStep } from '~/utils/journal-publication'
 
-const props = defineProps<{ itemId: string }>()
-const emit = defineEmits<{ close: [] }>()
+const props = defineProps<{
+  itemId: string
+  /** Send in the background: the dialog only appears when the teacher has something to decide or read. */
+  quiet?: boolean
+}>()
+const emit = defineEmits<{ close: [], done: [message: string] }>()
 const { items, accountRequest, syncJournal, resolveConflict, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const item = computed(() => items.value.find(i => i.id === props.itemId))
@@ -18,7 +22,8 @@ const outcome = ref<PublicationOutcome>(),
   message = ref(''),
   refreshWarning = ref(''),
   failed = ref(false),
-  reconnectPortal = ref<string>()
+  reconnectPortal = ref<string>(),
+  revealed = ref(!props.quiet)
 const steps: Record<PublicationStep, string> = {
   read: 'Lecture de la séance dans PRONOTE…',
   type: 'Changement du type de contenu…',
@@ -30,10 +35,10 @@ const states: Record<string, string> = {
   published: 'Déjà à jour dans PRONOTE',
   equal: 'Déjà à jour dans PRONOTE',
   pulled: 'Mis à jour depuis PRONOTE',
-  write: 'Non publié',
+  write: 'Non envoyé',
   conflict: 'Modifié dans PRONOTE et dans Café Latte',
   localDraft: 'Conservé dans Café Latte',
-  unpublished: 'Rien n’est encore publié pour cette séance',
+  unpublished: 'Rien n’est encore envoyé pour cette séance',
   nativeManual: 'À modifier directement dans PRONOTE',
   unavailable: 'Indisponible dans PRONOTE'
 }
@@ -47,16 +52,16 @@ const rows = computed(() => journalFields.flatMap((field) => {
   return [{
     field,
     done,
-    text: sent ? 'Publié dans PRONOTE' : status.reason || states[status.state] || status.state
+    text: sent ? 'Envoyé vers PRONOTE' : status.reason || states[status.state] || status.state
   }]
 }))
 const conflicting = computed(() => journalFields.filter(field => reply.value?.fields[field]?.state === 'conflict'))
 const summary = computed(() => {
   if (!outcome.value || readOnly.value || reply.value?.journalMissing || reply.value?.connectPortal || conflicting.value.length) return ''
-  if (outcome.value.declined) return 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été publiés.'
+  if (outcome.value.declined) return 'Rien n’a été envoyé. Les autres brouillons du cahier PRONOTE n’ont pas été envoyés.'
   const complete = rows.value.length > 0 && rows.value.every(row => row.done) && !outcome.value.unknownTypes.length
-  if (outcome.value.published.length) return complete ? 'Séance publiée dans PRONOTE.' : 'Publication partielle. Consultez le détail des rubriques ci-dessus.'
-  if (complete && (reply.value?.provider !== 'device' || !reply.value.publication)) return 'Aucune publication confirmée pour cette séance.'
+  if (outcome.value.published.length) return complete ? 'Séance envoyée vers PRONOTE.' : 'Envoi partiel. Consultez le détail des rubriques ci-dessus.'
+  if (complete && (reply.value?.provider !== 'device' || !reply.value.publication)) return 'Aucun envoi confirmé pour cette séance.'
   return complete ? 'La séance est déjà à jour dans PRONOTE.' : ''
 })
 
@@ -87,9 +92,9 @@ async function publish() {
       props.itemId,
       item.value?.data.categoryDrafts || {},
       () => ask({
-        title: 'Publier aussi les autres brouillons ?',
-        message: 'Ce cahier PRONOTE contient d’autres éléments en brouillon. Ils seront publiés en même temps que cette séance.',
-        confirm: 'Tout publier',
+        title: 'Envoyer aussi les autres brouillons ?',
+        message: 'Ce cahier PRONOTE contient d’autres éléments en brouillon. Ils seront envoyés avec cette séance et deviendront visibles à la même date.',
+        confirm: 'Tout envoyer',
         cancel: 'Ne rien envoyer'
       }),
       (current) => { step.value = current }
@@ -119,6 +124,16 @@ async function publish() {
     }
     step.value = undefined
     busy.value = false
+    if (!revealed.value) {
+      // A clean send only needs a toast. Anything else opens the usual dialog.
+      const clean = !message.value && !refreshWarning.value && !conflicting.value.length && !outcome.value?.declined
+        && !outcome.value?.unknownTypes.length && ['Séance envoyée vers PRONOTE.', 'La séance est déjà à jour dans PRONOTE.'].includes(summary.value)
+      if (clean) {
+        emit('done', summary.value)
+        emit('close')
+      }
+      else revealed.value = true
+    }
   }
 }
 async function keep(choice: 'local' | 'remote') {
@@ -145,8 +160,8 @@ onMounted(publish)
 
 <template>
   <LatteDialog
-    :visible="true"
-    title="Publier dans PRONOTE"
+    :visible="revealed"
+    title="Envoyer vers PRONOTE"
     :wide="Boolean(conflicting.length)"
     @update:visible="!busy && emit('close')"
   >
@@ -173,7 +188,7 @@ onMounted(publish)
         v-else-if="reply.connectPortal"
         severity="info"
       >
-        <p>Reliez votre compte professeur pour publier dans le cahier de cet établissement.</p>
+        <p>Reliez votre compte professeur pour envoyer vers le cahier de cet établissement.</p>
         <TeacherReconnect
           connect
           :portal="reply.connectPortal"
@@ -203,10 +218,10 @@ onMounted(publish)
         v-for="name in outcome!.unknownTypes"
         :key="name"
       >
-        Le type « {{ name }} » n’est pas proposé par cet établissement. Choisissez-en un autre dans la séance, puis publiez de nouveau.
+        Le type « {{ name }} » n’est pas proposé par cet établissement. Choisissez-en un autre dans la séance, puis envoyez-la de nouveau.
       </p>
-      <p v-if="outcome!.published.length && reply.publication">
-        Date de publication dans PRONOTE : {{ reply.publication }}.
+      <p v-if="outcome!.published.length && journalVisibility(reply.publication)">
+        {{ journalVisibility(reply.publication) }} dans PRONOTE.
       </p>
       <section
         v-if="conflicting.length"
@@ -216,7 +231,7 @@ onMounted(publish)
         <h3 id="publication-conflict-title">
           Deux versions différentes
         </h3>
-        <p>Choisissez la version à publier pour les rubriques à départager.</p>
+        <p>Choisissez la version à envoyer pour les rubriques à départager.</p>
         <JournalComparisonView
           v-if="comparison"
           :comparison="comparison"
@@ -230,13 +245,13 @@ onMounted(publish)
             variant="outlined"
             @click="keep('remote')"
           >
-            Publier la version PRONOTE
+            Garder la version PRONOTE
           </Button>
           <Button
             type="button"
             @click="keep('local')"
           >
-            Garder et publier ma version
+            Garder et envoyer ma version
           </Button>
         </div>
       </section>

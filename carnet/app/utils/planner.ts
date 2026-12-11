@@ -1,4 +1,5 @@
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
+import { assignmentDate, assignmentDue } from '../../shared/journal-blocks.ts'
 
 export { kindNames, sectionNames, sectionPaths, type Section } from '@cafe-latte/web/notebook'
 
@@ -80,4 +81,13 @@ export function eventsForDate(items: PlannerItem[], day: Date) {
 /** Extract a displayable error message for an unsuccessful notebook operation. */
 export function errorText(err: unknown) {
   return err instanceof Error ? err.message : 'L’opération a échoué. Réessayez.'
+}
+/**
+ * Describe when PRONOTE shows a journal to students, such as « Visible depuis le jeudi 3 décembre ».
+ * Accepts YYYY-MM-DD or DD/MM/YYYY.
+ */
+export function journalVisibility(value: string | undefined, today = new Date()) {
+  const iso = assignmentDate(value)
+  if (!iso) return undefined
+  return (iso <= dateKey(today) ? 'Visible depuis le ' : 'Visible à partir du ') + assignmentDue(iso)
 }

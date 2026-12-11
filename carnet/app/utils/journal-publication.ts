@@ -134,7 +134,7 @@ export async function publishLesson(
         value: reply.fields[field]!.value,
         expected: reply.remote[field]
       })
-      if (!after.published) throw new Error('PRONOTE n’a pas confirmé la publication. Relisez la séance.')
+      if (!after.published) throw new Error('PRONOTE n’a pas confirmé l’envoi. Relisez la séance.')
       reply = after
     }
     catch (error) {

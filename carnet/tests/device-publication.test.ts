@@ -11,6 +11,7 @@ import {
 import { changeDeviceCategory, deviceJournalPage, schoolCategories } from '../server/pronote/device-journal.ts'
 import {
   draftSection,
+  publicationDate,
   publicationMatches,
   publishesOtherDrafts,
   publishSection,
@@ -213,6 +214,46 @@ test('un brouillon identique ou programmé devient visible aujourd’hui sans r�
   const multiple = read(fixture([original, { ...original, N: 'b2' }], [], { datePublication: undefined }))
   await assert.rejects(() => publish(multiple, readSection(multiple).content.reverse(), 'content', '2026-11-23',
     async () => multiple, async () => assert.fail()), /rubrique diffèrent encore/)
+})
+
+test('une date de visibilité choisie programme la publication ou déplace celle de PRONOTE', async () => {
+  const later = typed('30/11/2026 0:0:0', 7)
+  // A draft is written with the chosen date and confirmed by rereading it.
+  let page = read(fixture([original], [], { datePublication: undefined }))
+  const saved = await publishSection({
+    page, field: 'content', desired: edited(page), today: '2026-11-23', publishOn: '2026-11-30', whole: false,
+    current: async () => true, read: async () => page, upload: async () => assert.fail('aucun fichier à envoyer'),
+    save: async (edit) => {
+      assert.deepEqual(edit.DatePublication, later)
+      const [block] = edit.Contenus as Record<string, unknown>[]
+      page = read(fixture([{ ...original, descriptif: block!.Descriptif }], [], { datePublication: edit.DatePublication }))
+    }
+  })
+  assert.equal(saved.status, 'confirmed')
+  // Without a chosen date, a scheduled journal is still made visible today; once visible, its date stays.
+  assert.equal(publicationDate(page, '2026-11-23'), '2026-11-23')
+  assert.equal(publicationDate(page, '2026-12-01'), '2026-11-30')
+  assert.equal(publicationDate(page, '2026-11-23', '2026-12-02'), '2026-12-02')
+  // A visible journal moves to the chosen date without rewriting its contents.
+  const visible = read(fixture([original]))
+  let writes = 0
+  const moved = await publishSection({
+    page: visible, field: 'content', desired: readSection(visible).content, today: '2026-11-25', publishOn: '2026-11-30', whole: false,
+    current: async () => true, read: async () => writes ? read(fixture([original], [], { datePublication: later })) : visible,
+    upload: async () => assert.fail('aucun fichier à envoyer'),
+    save: async (edit) => {
+      writes++
+      assert.deepEqual(edit.DatePublication, later)
+      assert.ok(!('Contenus' in edit))
+    }
+  })
+  assert.equal(moved.status, 'confirmed')
+  // Postponing never reveals the homework sooner; bringing a scheduled journal forward does.
+  const scheduled = read(fixture([original], [homework], { datePublication: typed('28/11/2026', 7) }))
+  assert.equal(publishesOtherDrafts(scheduled, 'content', '2026-11-23', '2026-11-30'), false)
+  assert.ok(publishesOtherDrafts(scheduled, 'content', '2026-11-23', '2026-11-25'))
+  assert.ok(publishesOtherDrafts(read(fixture([original], [homework], { datePublication: undefined })), 'content', '2026-11-23', '2026-11-30'))
+  assert.equal(publishesOtherDrafts(read(fixture([original], [homework])), 'content', '2026-11-25', '2026-11-20'), false)
 })
 
 test('un créneau verrouillé ou ambigu, les contenus multiples et les devoirs ciblés restent protégés', () => {
