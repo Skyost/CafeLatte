@@ -33,6 +33,10 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# Generated Dart files. Keep the shared palette for Flutter-only builds.
+*.g.dart
+!lib/design/theme/palette.g.dart
+
 # Symbolication related
 app.*.symbols
 

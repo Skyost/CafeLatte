@@ -3,5 +3,6 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+dart run slang
 flutter test --reporter=compact tool/screenshots/store_assets_test.dart "$@"
 echo "Images écrites dans $(pwd)/tool/screenshots/outputs/store"

@@ -26,8 +26,11 @@ Depuis `mobile/`, utilisez Flutter avec la version de Dart indiquée dans le [pu
 
 ```sh
 flutter pub get
+dart run slang
 flutter run
 ```
+
+Les traductions Dart sont générées localement. Relancez `dart run slang` après toute modification de [lib/i18n/fr](lib/i18n/fr) ou de [slang.yaml](slang.yaml), y compris après une mise à jour du dépôt, avant l’analyse, les tests ou la compilation.
 
 Sur un émulateur Android, saisissez `http://10.0.2.2:3027` pour joindre le carnet lancé à la racine avec `pnpm dev:teacher`. Pour vérifier une modification, lancez `flutter analyze` puis `flutter test` depuis `mobile/`.
 
