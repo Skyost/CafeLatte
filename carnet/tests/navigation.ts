@@ -2443,7 +2443,7 @@ test('la fenêtre de publication compare les versions puis actualise le cahier d
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, timezoneId: 'Europe/Paris' })
   await page.clock.setFixedTime(new Date('2026-12-08T14:10:00+01:00'))
   const item = { id: 'seance', revision: 1, deleted: false, data: {
-    kind: 'lesson', title: 'Mathématiques', group: '5e 1', schoolId: 'college', fromFeed: true,
+    kind: 'lesson', title: 'Mathématiques - 5e 1', group: '5e 1', schoolId: 'college', fromFeed: true,
     journalAccess: 'editable', start: '2026-12-08T14:06:00+01:00', end: '2026-12-08T14:59:00+01:00',
     content: 'Construire deux triangles de même aire.', homework: ''
   } }
@@ -2498,6 +2498,7 @@ test('la fenêtre de publication compare les versions puis actualise le cahier d
   await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer et envoyer vers PRONOTE', exact: true }).click()
   const modal = page.getByRole('dialog', { name: 'Envoyer vers PRONOTE' })
   await modal.getByRole('table').waitFor()
+  assert.match(await modal.innerText(), /Mathématiques\s*· 5e 1/)
   assert.equal(await modal.getByRole('columnheader', { name: 'PRONOTE' }).count(), 1)
   assert.ok(await modal.locator('mark').count() > 0)
   assert.ok(!calls.includes('write'))
@@ -2580,7 +2581,7 @@ test('le cahier affiche le bilan avant les séances et rétablit uniquement la v
   const portal = 'https://college.example.invalid/pronote/professeur.html'
   const items = Array.from({ length: 15 }, (_, i) => ({
     id: 'lesson-' + i, revision: 3, deleted: false,
-    data: { kind: 'lesson', title: 'Mathématiques', group: '6e 2', schoolId: 'college', schoolPortal: portal, start: new Date(2026, 11, 8 + i, 16, 7).toISOString() }
+    data: { kind: 'lesson', title: 'Mathématiques - 6e 2', group: '6e 2', schoolId: 'college', schoolPortal: portal, start: new Date(2026, 11, 8 + i, 16, 7).toISOString() }
   }))
   const pending = new Set(items.map(item => item.id))
   const resolutions: unknown[] = []
@@ -2619,6 +2620,8 @@ test('le cahier affiche le bilan avant les séances et rétablit uniquement la v
   const refresh = page.getByRole('button', { name: 'Actualiser le cahier' })
   const lessons = page.getByRole('button', { name: /Modification locale/ })
   await lessons.first().click()
+  assert.equal(await lessons.first().getByText('Mathématiques', { exact: true }).count(), 1)
+  assert.equal(await lessons.first().getByText(/^6e 2 · /).count(), 1)
   const restore = page.getByRole('button', { name: 'Rétablir la version PRONOTE' })
   await restore.waitFor()
   await refresh.click()
@@ -2637,6 +2640,7 @@ test('le cahier affiche le bilan avant les séances et rétablit uniquement la v
   }
   const dialog = page.getByRole('dialog', { name: 'Rétablir la version PRONOTE ?' })
   await restore.click()
+  assert.match(await dialog.innerText(), /Mathématiques · 6e 2 · /)
   await dialog.getByRole('button', { name: 'Annuler' }).click()
   assert.deepEqual(resolutions, [])
   await restore.click()

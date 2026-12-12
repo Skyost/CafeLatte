@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BookOpen, ChevronDown, GitCompareArrows, Pencil, RefreshCw, RotateCcw } from '@lucide/vue'
 import type { JournalComparison } from '#shared/journal'
-import type { PlannerItem } from '#shared/planner'
+import { type PlannerItem, timetableTitle } from '#shared/planner'
 import { isJournalBusy } from '~/utils/api-response'
 import { errorText, formatDate, hour } from '~/utils/planner'
 
@@ -95,8 +95,12 @@ async function restore(item?: PlannerItem) {
   if (!shown || working.value || reading.value) {
     return
   }
-  const { title, start } = item?.data || {}
-  const lesson = [title, start && formatDate(start, { dateStyle: 'long', timeStyle: 'short' })].filter(Boolean).join(' · ')
+  const start = item?.data.start
+  const lesson = [
+    item && timetableTitle(item.data),
+    item?.data.group,
+    start && formatDate(start, { dateStyle: 'long', timeStyle: 'short' })
+  ].filter(Boolean).join(' · ')
   const sections = shown.sections.map(section => section.field === 'content' ? 'le contenu de la séance' : 'le travail à faire')
   if (await ask({
     title: 'Rétablir la version PRONOTE ?',
@@ -184,7 +188,7 @@ const listId = useId()
             <small>{{ formatDate(row.item.data.start, { month: 'short' }) }}</small>
           </time>
           <span class="lesson-name">
-            <strong>{{ row.item?.data.title || 'Séance' }}</strong>
+            <strong>{{ row.item ? timetableTitle(row.item.data) : 'Séance' }}</strong>
             <small>{{ [row.item?.data.group, row.item?.data.start && hour(row.item.data.start)].filter(Boolean).join(' · ') }}</small>
           </span>
           <span

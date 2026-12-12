@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Check, CircleAlert, Minus } from '@lucide/vue'
 import { journalFields, type JournalComparison, type JournalField } from '#shared/journal'
+import { timetableTitle } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import { isJournalBusy } from '~/utils/api-response'
 import { errorText, journalVisibility } from '~/utils/planner'
@@ -189,8 +190,8 @@ onMounted(publish)
     :wide="Boolean(conflicting.length)"
     @update:visible="!busy && emit('close')"
   >
-    <p>
-      <strong>{{ item?.data.title }}</strong><template v-if="item?.data.group">
+    <p v-if="item">
+      <strong>{{ timetableTitle(item.data) }}</strong><template v-if="item.data.group">
         · {{ item.data.group }}
       </template>
     </p>
