@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { assignmentDue, lessonBody } from '#shared/journal-blocks'
 import { assignmentsOf } from '#shared/assignments'
+import { timetableTitle } from '#shared/planner'
 import { BookOpen } from '@lucide/vue'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { formatDate } from '~/utils/planner'
@@ -18,7 +19,7 @@ const work = computed(() => assignmentsOf(props.lesson.data))
       <BookOpen :size="16" /> Séance précédente du
       {{ formatDate(lesson.data.start!, { day: 'numeric', month: 'long' }) }}
     </summary>
-    <strong>{{ lesson.data.lessonTitle || lesson.data.title }}</strong>
+    <strong>{{ lesson.data.lessonTitle || timetableTitle(lesson.data) }}</strong>
     <p>{{ lessonBody(lesson.data) || 'Aucun contenu renseigné.' }}</p>
     <template v-if="work.length">
       <strong>Travail à faire</strong>

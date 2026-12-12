@@ -97,8 +97,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       ),
                       title: Text(
                         [
-                          result.entry.title,
-                          if (result.entry.data['lessonTitle'] != result.entry.title) result.entry.data['lessonTitle'],
+                          result.entry.timetableTitle,
+                          if (result.entry.data['lessonTitle'] case final String heading when heading != result.entry.title && heading != result.entry.timetableTitle) heading,
                         ].whereType<String>().where((s) => s.isNotEmpty).join(', '),
                       ),
                       subtitle: Text(

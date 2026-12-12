@@ -2,7 +2,6 @@ import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
-import 'package:cafe_latte/features/courses/domain/course_library.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -65,7 +64,7 @@ class _SessionLinksState extends ConsumerState<CourseSessionLinks> {
             children: [
               for (final row in choices.take(limit))
                 FTile(
-                  title: Text(agendaLessonTitle(row)),
+                  title: Text(row.lessonHeading),
                   subtitle: Text(
                     [
                       DateFormat.yMMMd('fr').add_Hm().format(row.start!),

@@ -24,7 +24,7 @@ void main() {
         dirty: false,
         deleted: false,
         conflict: null,
-        data: {'title': 'Mathématiques', 'kind': 'lesson', 'lessonTitle': title, 'schoolId': 'college'},
+        data: {'title': 'MATHEMATIQUES - 5 1', 'group': '5 1', 'kind': 'lesson', 'lessonTitle': title, 'schoolId': 'college'},
       );
       tester
           .state<NavigatorState>(find.byType(Navigator).last)
@@ -34,6 +34,9 @@ void main() {
             ),
           );
       await tester.pumpAndSettle();
+      expect(find.text('MATHEMATIQUES'), findsOneWidget);
+      expect(find.text('5 1'), findsOneWidget);
+      expect(find.text('MATHEMATIQUES - 5 1'), findsNothing);
       Finder title(String text) => find.byWidgetPredicate((w) => w is EditableText && w.controller.text == text);
       final Finder localTitle = title('Cercles');
       expect(localTitle, findsOneWidget);

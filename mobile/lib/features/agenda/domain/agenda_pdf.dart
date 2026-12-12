@@ -295,7 +295,7 @@ class _AgendaLayout {
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   ..._text(
-                    entry.title,
+                    entry.timetableTitle,
                     style: pw.TextStyle(fontSize: compact ? 12 : 14, fontWeight: _bold),
                   ),
                   ..._text(_details(entry), style: pw.TextStyle(fontSize: 9, color: _muted)),
@@ -428,7 +428,7 @@ class _AgendaLayout {
                           style: pw.TextStyle(fontSize: 9, fontWeight: _bold, color: _crema),
                         ),
                         pw.SizedBox(height: compact ? 1 : 2),
-                        ..._text(entry.title, style: const pw.TextStyle(fontSize: 11, fontWeight: _bold)),
+                        ..._text(entry.timetableTitle, style: const pw.TextStyle(fontSize: 11, fontWeight: _bold)),
                         pw.SizedBox(height: 1),
                         ..._text(_details(entry), style: pw.TextStyle(fontSize: 9, color: _muted)),
                       ],

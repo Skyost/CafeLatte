@@ -61,6 +61,7 @@
   "hideLesson": "Masquer ce cours de l’agenda",
   "hideLessonHint": "Il reste dans le carnet et se réaffiche depuis l’agenda.",
   "hideLessonType": "Masquer tous les cours « {title} »",
+  "hideLessonTypeForGroup": "Masquer tous les cours « {title} » pour {group}",
   "hideLessonTypeHint": "Règle immédiate pour les séances actuelles et futures du même établissement, ou sans établissement pour un cours local.",
   "hideLessonTypeSchool": "Règle immédiate pour les séances actuelles et futures de {school}.",
   "holidayClash": {
@@ -132,7 +133,7 @@
   "previousLesson": "Séance précédente · {start}",
   "pronoteDocument": "Document PRONOTE",
   "pronoteHost": "PRONOTE · {host}",
-  "pronoteReadOnly": "Emploi du temps PRONOTE · Lecture seule",
+  "pronoteReadOnly": "Horaires, classe et salle définis dans PRONOTE",
   "pronoteReconnectDocument": "Reconnectez votre Espace Professeurs pour ouvrir ce document.",
   "pronoteReconnectJournal": "Reconnectez votre Espace Professeurs pour accéder au cahier de textes.",
   "publishHint": "Publiez la séance pour que vos élèves voient son contenu et le travail à faire.",

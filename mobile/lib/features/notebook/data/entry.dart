@@ -132,6 +132,12 @@ class Entry {
     return subject.isEmpty ? title : subject;
   }
 
+  /// Use the journal heading when available, otherwise display the subject without its class.
+  String get lessonHeading {
+    final String heading = (data['lessonTitle'] as String? ?? '').trim();
+    return heading.isEmpty ? timetableTitle : heading;
+  }
+
   /// Stored notebook item kind, defaulting to a note for older rows.
   String get kind => data['kind'] as String? ?? 'note';
 

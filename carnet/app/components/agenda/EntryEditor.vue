@@ -463,8 +463,8 @@ const inlineSchedule = computed(() => {
         v-else-if="linkedTimetable"
         class="timetable-source"
       >
-        <p><strong>{{ title }}</strong></p>
-        <small>Emploi du temps PRONOTE, en lecture seule</small>
+        <p><strong>{{ timetableTitle(fields) }}</strong></p>
+        <small>Horaires, classe et salle définis dans PRONOTE</small>
         <dl class="timetable-facts">
           <div
             v-for="(value, label) in {
@@ -693,7 +693,7 @@ const inlineSchedule = computed(() => {
             :model-value="pendingRule ?? hiddenByRule"
             :disabled="pendingRule !== undefined || working"
             @update:model-value="changeVisibilityRule"
-          /><span>Masquer tous les cours « {{ item.data.title }} »<small>
+          /><span>Masquer tous les cours « {{ timetableTitle(item.data) }} »<template v-if="timetableTitle(item.data) !== item.data.title"> pour {{ item.data.group }}</template><small>
             Règle immédiate pour les séances actuelles et futures
             {{ school ? 'de ' + school.host : item.data.schoolId || item.data.visibilitySchool ? 'de cet établissement' : 'sans établissement' }}.
           </small></span></label>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { BookOpen, CalendarDays, CheckSquare, Link2, Monitor, Search, StickyNote, Users } from '@lucide/vue'
+import { timetableTitle } from '#shared/planner'
 import type { PlannerItem } from '~/composables/useWorkspace'
 import { formatDate, kindNames } from '~/utils/planner'
 import { searchNotebook } from '~/utils/search'
@@ -15,6 +16,12 @@ watch(results, () => (active.value = 0))
 // The dialog moves focus once it is shown, so focus the field after it.
 onMounted(() => setTimeout(() => input.value?.focus(), 50))
 const icons = { course: BookOpen, courseLevel: BookOpen, courseChapter: BookOpen, courseClass: Users, lessonVisibility: CalendarDays, lesson: CalendarDays, meeting: Users, council: Users, task: CheckSquare, note: StickyNote, board: Monitor, link: Link2 }
+function heading({ data }: PlannerItem) {
+  const subject = timetableTitle(data)
+  return data.lessonTitle && data.lessonTitle !== subject && data.lessonTitle !== data.title
+    ? subject + ', ' + data.lessonTitle
+    : subject
+}
 function detail(item: PlannerItem) {
   const { start, group, location, url, kind } = item.data
   if (kind === 'link') {
@@ -96,7 +103,7 @@ function choose(index = active.value) {
           :stroke-width="1.8"
         /></span>
         <span class="result-text">
-          <strong>{{ item.data.title }}<template v-if="item.data.lessonTitle && item.data.lessonTitle !== item.data.title">, {{ item.data.lessonTitle }}</template></strong>
+          <strong>{{ heading(item) }}</strong>
           <small>{{ detail(item) }}</small>
           <small
             v-if="excerpt"

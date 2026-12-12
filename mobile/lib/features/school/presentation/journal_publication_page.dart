@@ -201,7 +201,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
       children: [
         if (entry != null) ...[
           Text(
-            [entry.title, entry.data['group']].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
+            [entry.timetableTitle, entry.data['group']].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
             style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
           ),
           const SizedBox(height: LatteSpace.md),

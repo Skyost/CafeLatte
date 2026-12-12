@@ -2,7 +2,7 @@ import { palette } from '@cafe-latte/shared/palette'
 import signature from '@cafe-latte/shared/brand/logo.svg?raw'
 import { notebookPdf } from './notebook-pdf'
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces'
-import { timetableNotice } from '#shared/planner'
+import { timetableNotice, timetableTitle } from '#shared/planner'
 import { assignmentDue, lessonBody } from '#shared/journal-blocks'
 import { assignmentsOf } from '#shared/assignments'
 import type { PlannerItem } from '~/composables/useWorkspace'
@@ -38,7 +38,7 @@ function dayContent(day: Date, items: PlannerItem[], compact: boolean): Content[
         widths: ['*', 'auto'],
         body: [[{
           stack: [
-            { text: d.title, bold: true, fontSize: compact ? 12 : 14 },
+            { text: timetableTitle(d), bold: true, fontSize: compact ? 12 : 14 },
             { text: details(item), color: muted, fontSize: 9 }
           ]
         }, {
@@ -100,14 +100,15 @@ function weekTable(days: Date[], items: PlannerItem[], compact: boolean, keepCol
       const hours = eventHours(item, day)
       const metadata = details(item)
       // pdfmake cannot split an oversized "unbreakable" row across sheets.
-      const label = item.data.title + metadata
+      const title = timetableTitle(item.data)
+      const label = title + metadata
       if (label.length > 300 || /[\r\n]/.test(label)) {
         keepRowsTogether = false
       }
       byHour[Number(hours.slice(0, 2))]![column]!.push({
         stack: [
           { text: hours, color: crema, bold: true, fontSize: 9 },
-          { text: item.data.title, bold: true, fontSize: 11, margin: [0, compact ? 1 : 2, 0, 1] },
+          { text: title, bold: true, fontSize: 11, margin: [0, compact ? 1 : 2, 0, 1] },
           { text: metadata, color: muted, fontSize: 9 }
         ]
       })

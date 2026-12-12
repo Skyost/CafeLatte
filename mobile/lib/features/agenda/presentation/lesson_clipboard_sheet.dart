@@ -28,7 +28,7 @@ Future<LessonClipboardAction?> showLessonClipboard(BuildContext context, Entry e
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text([entry.title, if (entry.data['group'] case final String group when group.isNotEmpty) group].join(' · '), style: display.copyWith(fontSize: LatteTextSize.title)),
+                Text([entry.timetableTitle, if (entry.data['group'] case final String group when group.isNotEmpty) group].join(' · '), style: display.copyWith(fontSize: LatteTextSize.title)),
                 const SizedBox(height: LatteSpace.md),
                 FTileGroup(
                   children: [

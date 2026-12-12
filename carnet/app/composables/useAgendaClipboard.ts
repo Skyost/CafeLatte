@@ -1,5 +1,6 @@
 import type { LessonLibrary } from '#shared/document-library'
 import { journalIsReadOnly } from '#shared/teacher-journal'
+import { timetableTitle } from '#shared/planner'
 import { selectedCategory } from '#shared/course-library'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { clearEventClipboard, copiedEvent, copyEvent } from '~/utils/event-clipboard'
@@ -76,7 +77,7 @@ export function useAgendaClipboard() {
     await storePastedFiles(copied.files, mode.value === 'local', accountRequest)
     check()
     const stored = await save(data, item.id, item.revision)
-    const target = [item.data.title, item.data.group].filter(Boolean).join(' · ')
+    const target = [timetableTitle(item.data), item.data.group].filter(Boolean).join(' · ')
     return {
       message: (replace ? 'Contenu remplacé dans « ' : 'Contenu collé dans « ') + target + ' ».',
       severity: 'success',

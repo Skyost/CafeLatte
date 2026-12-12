@@ -785,7 +785,7 @@ class PreviousLesson extends ConsumerWidget {
               spacing: 4,
               children: [
                 Text(
-                  previous.data['lessonTitle'] as String? ?? previous.title,
+                  previous.lessonHeading,
                   style: const TextStyle(fontWeight: LatteWeight.semibold),
                 ),
                 if (lessonBody(previous.data).isNotEmpty) Text(lessonBody(previous.data)),

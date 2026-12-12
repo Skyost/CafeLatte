@@ -245,7 +245,7 @@ class _AgendaImportState extends ConsumerState<_AgendaImport> {
             children: [
               for (final row in lessons.take(limit))
                 FTile(
-                  title: Text(agendaLessonTitle(row)),
+                  title: Text(row.lessonHeading),
                   subtitle: Text(
                     [DateFormat.yMMMd('fr').add_Hm().format(row.start!), row.data['group'], if (ids.contains(row.data['courseId'])) translations.courses.linked].whereType<String>().join(' · '),
                   ),

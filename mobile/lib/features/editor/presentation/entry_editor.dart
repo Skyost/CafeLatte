@@ -681,7 +681,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
         ],
         if (linkedTimetable) ...[
           _TimetableSummary(
-            title: title.text,
+            title: widget.entry?.timetableTitle ?? title.text,
             start: sourceTime('start'),
             end: sourceTime('end'),
             group: group.text,
@@ -809,7 +809,11 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
           if (current != null) ...[
             const SizedBox(height: LatteSpace.sm),
             FCheckbox(
-              label: Text(translations.editor.hideLessonType(title: current.title)),
+              label: Text(
+                current.timetableTitle == current.title
+                    ? translations.editor.hideLessonType(title: current.title)
+                    : translations.editor.hideLessonTypeForGroup(title: current.timetableTitle, group: current.data['group'] as String),
+              ),
               description: Text(
                 switch (current.data['schoolPortal']) {
                   final String portal => translations.editor.hideLessonTypeSchool(school: Uri.tryParse(portal)?.host ?? portal),
