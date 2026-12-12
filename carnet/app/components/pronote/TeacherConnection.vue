@@ -13,6 +13,7 @@ type State = {
   schools: {
     portal: string
     label: string
+    challenge?: string
   }[]
   portal: string
 }
@@ -63,6 +64,14 @@ function restartPairing() {
   clearSecrets()
   message.value = ''
 }
+function resumePin() {
+  const school = selectedSchool.value
+  if (school?.challenge) {
+    reconnect.value = true
+    challenge.value = school.challenge
+    challengePortal.value = school.portal
+  }
+}
 function toggleReconnect() {
   restartPairing()
   reconnect.value = !reconnect.value
@@ -72,6 +81,7 @@ function pick(value: string) {
   reconnect.value = false
   selected.value = value
   portal.value = value
+  resumePin()
   confirmUnlink.value = false
   message.value = ''
 }
@@ -82,6 +92,7 @@ async function status(prefer = selected.value) {
     ? prefer
     : state.value.portal
   portal.value = selected.value
+  resumePin()
 }
 async function action(kind: 'pair' | 'calendar' | 'unlink') {
   busy.value = true
@@ -90,6 +101,10 @@ async function action(kind: 'pair' | 'calendar' | 'unlink') {
   try {
     if (kind === 'pair') {
       const action = challenge.value ? 'devicePin' : method.value === 'qr' ? 'deviceQr' : 'devicePassword'
+      // Changing schools leaves the prompt available. Submitting the PIN consumes it.
+      if (action === 'devicePin' && selectedSchool.value?.challenge === challenge.value) {
+        delete selectedSchool.value.challenge
+      }
       const result = await accountRequest<{
         challenge?: string
         portal: string
@@ -185,14 +200,19 @@ onMounted(() => {
           :size="28"
           aria-hidden="true"
         />
-        <div><strong>{{ selectedSchool.label }}</strong><span>{{ reconnect ? 'Choisissez un mode pour renouveler la connexion' : 'Compte professeur lié' }}</span></div>
+        <div>
+          <strong>{{ selectedSchool.label }}</strong>
+          <span v-if="challenge">Confirmation de l’appareil</span>
+          <span v-else>{{ reconnect ? 'Choisissez un mode pour renouveler la connexion' : 'Compte professeur lié' }}</span>
+        </div>
       </div>
       <template v-if="!selectedSchool || reconnect">
-        <p>
+        <p v-if="!challenge">
           La liaison est facultative. Le serveur Café Latte conserve un jeton chiffré pour retrouver le cahier
           de votre établissement. <NuxtLink to="/confidentialite#pronote">Données de la liaison</NuxtLink>
         </p>
         <fieldset
+          v-if="!challenge"
           class="login-methods"
           :disabled="busy"
         >
@@ -218,7 +238,7 @@ onMounted(() => {
             autofocus
           /></label>
           <p>PRONOTE demande le PIN personnel de votre compte pour autoriser Café Latte.</p>
-          <div class="actions">
+          <div class="actions pin-actions">
             <Button
               type="submit"
               :disabled="busy"
@@ -227,7 +247,6 @@ onMounted(() => {
             </Button>
             <Button
               variant="outlined"
-              class="pairing-secondary"
               type="button"
               :disabled="busy"
               @click="restartPairing"
@@ -450,6 +469,14 @@ onMounted(() => {
 .teacher-link .button {
   margin: 0;
   width: fit-content;
+}
+
+.pin-actions {
+  max-width: 22rem;
+
+  .button {
+    flex: 1 1 10rem;
+  }
 }
 
 .teacher-tools {

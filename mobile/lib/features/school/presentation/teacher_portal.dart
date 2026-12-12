@@ -105,6 +105,22 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
     final List<dynamic> options = [...?value['schools'] as List<dynamic>?];
     selected = options.any((s) => s['portal'] == selected) ? selected : value['portal'] as String? ?? '';
     portal.text = selected;
+    resumePin();
+  }
+
+  /// The server only discloses PIN prompts started by this notebook session.
+  Json? get selectedSchool {
+    final List<dynamic> schools = state?['schools'] as List<dynamic>? ?? [];
+    return schools.whereType<Json>().where((entry) => entry['portal'] == selected).firstOrNull;
+  }
+
+  /// Switching schools preserves the prompt until the PIN is submitted.
+  void resumePin() {
+    if (selectedSchool?['challenge'] case final String id) {
+      challenge = id;
+      challengePortal = selected;
+      renewing = true;
+    }
   }
 
   Future<void> run(Future<void> Function() action) async {
@@ -174,6 +190,9 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
         'challenge': challenge,
         'pin': pin.text,
       };
+      if (selectedSchool?['challenge'] == challenge) {
+        selectedSchool?.remove('challenge');
+      }
       challenge = '';
       pin.clear();
     } else if (method == 'qr') {
@@ -206,6 +225,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
       return;
     }
     selected = result['portal'] as String;
+    renewing = false;
     await loadStatus();
     if (!mounted) {
       return;
@@ -299,6 +319,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
                   renewing = false;
                   selected = value ?? '';
                   portal.text = selected;
+                  resumePin();
                 }),
               ),
             ),
@@ -308,6 +329,7 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
             _LinkedAccount(
               label: label,
               showModes: showModes,
+              needsPin: challenge.isNotEmpty,
               renewing: renewing,
               onRefresh: enabled ? () => run(calendar) : null,
               onToggleModes: working
@@ -421,6 +443,7 @@ class _LinkedAccount extends StatelessWidget {
   const _LinkedAccount({
     required this.label,
     required this.showModes,
+    required this.needsPin,
     required this.renewing,
     required this.onRefresh,
     required this.onToggleModes,
@@ -432,6 +455,9 @@ class _LinkedAccount extends StatelessWidget {
 
   /// Whether the ways to link the account are shown below.
   final bool showModes;
+
+  /// A pending PIN takes the place of the QR and password choices.
+  final bool needsPin;
 
   /// Whether the user is renewing the connection.
   final bool renewing;
@@ -468,10 +494,11 @@ class _LinkedAccount extends StatelessWidget {
                       fontWeight: LatteWeight.bold,
                     ),
                   ),
-                  Text(
-                    showModes ? translations.school.chooseRenewMode : translations.school.accountLinked,
-                    style: TextStyle(color: context.palette.muted),
-                  ),
+                  if (!needsPin)
+                    Text(
+                      showModes ? translations.school.chooseRenewMode : translations.school.accountLinked,
+                      style: TextStyle(color: context.palette.muted),
+                    ),
                 ],
               ),
             ),
@@ -607,28 +634,6 @@ class _ConnectionModes extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       SizedBox(height: linked ? 18 : 0),
-      Text(
-        translations.school.linkHint,
-        style: TextStyle(color: context.palette.muted),
-      ),
-      const SizedBox(height: LatteSpace.md),
-      Text(
-        translations.school.mode,
-        style: const TextStyle(fontWeight: LatteWeight.semibold),
-      ),
-      const SizedBox(height: LatteSpace.sm),
-      Segmented<String>(
-        label: translations.school.mode,
-        icons: const {'qr': FLucideIcons.qrCode, 'password': FLucideIcons.keyRound},
-        wrapLabels: true,
-        values: {
-          'qr': translations.school.qrCode,
-          'password': translations.school.username,
-        },
-        value: method,
-        onChanged: onMethod,
-      ),
-      const SizedBox(height: LatteSpace.lg),
       if (needsPin) ...[
         _PortalField(
           controller: pin,
@@ -641,7 +646,35 @@ class _ConnectionModes extends StatelessWidget {
           onPress: working ? null : onPair,
           child: Text(translations.school.checkPin),
         ),
+        const SizedBox(height: LatteSpace.sm),
+        FButton(
+          variant: .outline,
+          onPress: working ? null : () => onMethod(method),
+          child: Text(translations.common.cancel),
+        ),
       ] else ...[
+        Text(
+          translations.school.linkHint,
+          style: TextStyle(color: context.palette.muted),
+        ),
+        const SizedBox(height: LatteSpace.md),
+        Text(
+          translations.school.mode,
+          style: const TextStyle(fontWeight: LatteWeight.semibold),
+        ),
+        const SizedBox(height: LatteSpace.sm),
+        Segmented<String>(
+          label: translations.school.mode,
+          icons: const {'qr': FLucideIcons.qrCode, 'password': FLucideIcons.keyRound},
+          wrapLabels: true,
+          values: {
+            'qr': translations.school.qrCode,
+            'password': translations.school.username,
+          },
+          value: method,
+          onChanged: onMethod,
+        ),
+        const SizedBox(height: LatteSpace.lg),
         if (method != 'qr' && !linked)
           _PortalField(
             controller: portal,

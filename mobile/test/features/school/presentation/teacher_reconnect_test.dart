@@ -28,6 +28,7 @@ void main() {
     (tester) async {
       const school = 'https://college.example.invalid/pronote/professeur.html';
       bool reachable = false;
+      bool pinRequired = false;
       final client = MockClient((request) async {
         check(request.method).equals('GET');
         if (!reachable) {
@@ -36,7 +37,7 @@ void main() {
         return http.Response(
           jsonEncode({
             'schools': [
-              {'portal': school, 'label': 'Professeur'},
+              {'portal': school, 'label': 'Professeur', if (pinRequired) 'challenge': 'pending'},
             ],
             'portal': school,
             'native': true,
@@ -106,6 +107,15 @@ void main() {
       await tester.pumpAndSettle();
       check(result).equals(false);
       check(find.text('Préparation en cours')).findsOne();
+
+      pinRequired = true;
+      await tester.tap(find.text('Aide'));
+      await tester.pumpAndSettle();
+      check(find.text('Vérifier le PIN')).findsOne();
+      check(find.text('Scanner le QR')).findsNothing();
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      check(find.text('Scanner le QR')).findsOne();
     },
   );
 }

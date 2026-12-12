@@ -239,5 +239,20 @@ DELETE FROM teacher_challenges;
 CREATE TRIGGER forget_session_challenge AFTER DELETE ON sessions BEGIN
   DELETE FROM teacher_challenges WHERE owner=OLD.digest;
 END;
+` },
+  { name: '0021_teacher_pin.sql', sql: `-- A background renewal for one school must not replace another school's PIN prompt.
+DROP TRIGGER forget_session_challenge;
+ALTER TABLE teacher_challenges RENAME TO single_teacher_challenge;
+CREATE TABLE teacher_challenges (
+  owner TEXT NOT NULL, portal TEXT NOT NULL, id TEXT NOT NULL, payload TEXT NOT NULL,
+  expires INTEGER NOT NULL, device_version TEXT, PRIMARY KEY(owner,portal)
+);
+INSERT INTO teacher_challenges(owner,portal,id,payload,expires)
+  SELECT owner,portal,id,payload,expires FROM single_teacher_challenge;
+DROP TABLE single_teacher_challenge;
+CREATE INDEX teacher_challenge_expiry ON teacher_challenges(expires);
+CREATE TRIGGER forget_session_challenge AFTER DELETE ON sessions BEGIN
+  DELETE FROM teacher_challenges WHERE owner=OLD.digest;
+END;
 ` }
 ] as const

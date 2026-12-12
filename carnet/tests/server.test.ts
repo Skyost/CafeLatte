@@ -590,6 +590,52 @@ for (const paid of [false, true]) {
         assert.equal((await edit.json()).data.code, 'teacher_login_required')
         assert.equal((await run('unlink', { portal })).status, 200)
         assert.equal((await (await api(route, 'GET', undefined, teacher)).json()).schools.length, 0)
+        await t.test('le jeton survit à la perte du profil et une demande de PIN reprend la même liaison', async () => {
+          const portal = 'https://school.example.invalid/device/professeur.html'
+          const pair = (username: string) => run('devicePassword', { portal, username, password: 'Local test' })
+          const rejected = await pair('inconnu')
+          assert.equal(rejected.status, 409)
+          assert.match((await rejected.json()).data.message, /identifiants/)
+          assert.equal((await pair('prof')).status, 200)
+          const reader = new DatabaseSync(join(dir, 'db'), { readOnly: true })
+          try {
+            const link = () => reader.prepare('SELECT identity,device FROM teacher_links WHERE portal=?').get(portal)!
+            const { identity, device } = link()
+            const warm = () => run('warm', { schoolId: identity })
+            assert.equal((await warm()).status, 200)
+            assert.equal(link().device, device)
+            const refresh = await api('integrations/pronote/refresh', 'POST', { portal, force: true }, teacher)
+            assert.equal(refresh.status, 502)
+            assert.notEqual(link().device, device)
+            const prompt = await warm()
+            assert.equal(prompt.status, 409)
+            assert.match((await prompt.json()).data.message, /PIN/)
+            const status = async (auth = teacher) => (await (await api(route, 'GET', undefined, auth)).json()).schools[0]
+            const { challenge } = await status()
+            assert.ok(challenge)
+            assert.equal((await warm()).status, 409)
+            assert.equal((await status()).challenge, challenge)
+            const confirm = (auth = teacher) => run('devicePin', { portal, pin: '1234', challenge }, auth)
+            assert.equal((await confirm(second)).status, 409)
+            const phone = await login('enseignant@example.invalid', true)
+            assert.equal((await status(phone)).challenge, undefined)
+            const concurrent = await run('warm', { schoolId: identity }, phone)
+            assert.equal(concurrent.status, 409)
+            assert.match((await concurrent.json()).data.message, /confirmation par PIN/)
+            assert.equal((await confirm(phone)).status, 409)
+            assert.equal((await status()).challenge, challenge)
+            assert.equal((await confirm()).status, 200)
+            assert.equal((await run('warm', { schoolId: identity }, phone)).status, 200)
+            assert.equal((await status()).challenge, undefined)
+            assert.equal((await confirm()).status, 409)
+            assert.equal((await warm()).status, 200)
+            assert.equal(link().identity, identity)
+          }
+          finally {
+            reader.close()
+            await run('unlink', { portal })
+          }
+        })
       }
       if (!paid) {
         await t.test('un cahier précédemment introuvable accepte la préparation du bon créneau de 4D', async () => {

@@ -1,43 +1,11 @@
-import type { RefreshInformation, SecurityModal, SessionHandle } from '@blockshub/pawnote-lts'
+import type { RefreshInformation, SessionHandle } from '@blockshub/pawnote-lts'
 import { Temporal } from '@js-temporal/polyfill'
 import type { H3Event } from 'h3'
 import { database } from '#platform'
+import type { Database } from './platform-types'
 import { sourceUuid, type ImportedLesson } from '../../shared/calendar'
 import { timetableStatus } from '../../shared/timetable-status'
 import type { TeacherQr } from '../../shared/teacher-qr'
-
-// Linking a teacher account through PRONOTE's mobile device login, with its security PIN when asked.
-type Step = {
-  information: SessionHandle['information']
-  instance: SessionHandle['instance']
-  modal: SecurityModal
-  deviceUUID: string
-}
-
-function deviceLabel(uuid: string) {
-  return 'Café Latte ' + uuid.slice(0, 6)
-}
-
-async function finishSecurity(portal: string, step: Step, pin?: string) {
-  const { sdk, session } = await pronoteClient(portal)
-  Object.assign(session, { information: step.information, instance: step.instance })
-  if (step.modal.shouldEnterPIN && (!pin || !(await sdk.securityCheckPIN(session, pin)))) {
-    problem(403, 'PIN de sécurité refusé. Recommencez la connexion.')
-  }
-  const deviceName = deviceLabel(step.deviceUUID)
-  // PRONOTE's PIN challenge also asks whether to remember this device.
-  const remember = step.modal.shouldEnterPIN || step.modal.shouldEnterSource
-  if (remember) {
-    await sdk.securitySource(session, deviceName)
-  }
-  await sdk.securitySave(session, step.modal, {
-    ...(step.modal.shouldEnterPIN && { pin }),
-    ...(remember && { deviceName })
-  })
-  const { authentication, identity, initialUsername } = step.modal.context
-  const refresh = await sdk.finishLoginManually(session, authentication, identity, initialUsername)
-  return { refresh, session, deviceUUID: step.deviceUUID }
-}
 
 /** Pair the teacher account and persist only the material needed to resume its device session. */
 export async function pairTeacherDevice(
@@ -47,185 +15,14 @@ export async function pairTeacherDevice(
   portal: string,
   qr?: TeacherQr
 ) {
-  const db = await database(event),
-    owner = await digest(tokenFor(event))
+  const db = await database(event)
   await limit(event, 'prof-device:' + email, 10, 600000)
-  await db.run('DELETE FROM teacher_challenges WHERE expires<=?', Date.now())
-  const [prior] = await db.rows<DeviceSchool>(
-    'SELECT * FROM teacher_links WHERE email=? AND portal=?',
-    email,
-    portal
-  )
-  let signed: {
-    refresh: RefreshInformation
-    session: SessionHandle
-    deviceUUID: string
+  const result = await withTeacherDeviceLease(event, db, email, portal, () =>
+    authenticateTeacher(event, db, email, input, portal, qr))
+  if ('challenge' in result || result.linked) {
+    return result
   }
-  try {
-    if (input.action === 'devicePin') {
-      if (!/^\d{4,6}$/.test(input.pin) || typeof input.challenge !== 'string') {
-        problem(400, 'Saisissez le PIN de sécurité PRONOTE.')
-      }
-      const [row] = await db.rows<{ payload: string }>(
-        'DELETE FROM teacher_challenges WHERE owner=? AND id=? AND portal=? AND expires>? RETURNING payload',
-        owner,
-        input.challenge,
-        portal,
-        Date.now()
-      )
-      if (!row) {
-        problem(409, 'La demande a expiré. Recommencez la connexion.')
-      }
-      const serialized = await unseal(event, 'prof-challenge', owner, row.payload)
-      const step = JSON.parse(serialized) as Step
-      // Dates inside the SDK instance describe school weeks and grading periods.
-      step.instance = JSON.parse(JSON.stringify(step.instance), (_, v) =>
-        typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v) ? new Date(v) : v
-      )
-      signed = await finishSecurity(portal, step, input.pin)
-    }
-    else {
-      if (
-        (qr
-          ? !/^\d{4}$/.test(input.code)
-          : !(
-              typeof input.username === 'string'
-              && input.username.trim().length <= 256
-              && input.username.trim()
-              && typeof input.password === 'string'
-              && input.password.length
-              && input.password.length <= 1024
-            ))
-      ) {
-        problem(400, qr ? 'Saisissez les quatre chiffres du QR.' : 'Saisissez vos identifiants PRONOTE.')
-      }
-      const { sdk, session } = await pronoteClient(portal)
-      const previous
-        = prior?.device
-          && (JSON.parse(
-            await unseal(event, 'prof-device', deviceStorageOwner(email, portal), prior.device)
-          ) as DeviceCredentials)
-      const deviceUUID = previous ? previous.deviceUUID : crypto.randomUUID()
-      try {
-        const options = { deviceUUID, navigatorIdentifier: 'Café Latte' }
-        const refresh = qr
-          ? await sdk.loginQrCode(session, { ...options, qr, pin: input.code })
-          : await sdk.loginCredentials(session, {
-              ...options,
-              url: portal,
-              kind: sdk.AccountKind.TEACHER,
-              username: input.username.trim(),
-              password: input.password
-            })
-        signed = { session, refresh, deviceUUID }
-      }
-      catch (e) {
-        if (!(e instanceof sdk.SecurityError)) {
-          throw e
-        }
-        const modal = e.handle
-        if (
-          modal.shouldCustomPassword
-          || modal.shouldCustomDoubleAuth
-          || (!modal.shouldEnterSource && !modal.shouldEnterPIN)
-        ) {
-          problem(
-            409,
-            'Terminez la configuration de sécurité dans votre Espace Professeurs puis recommencez.'
-          )
-        }
-        const step = {
-          information: session.information,
-          instance: session.instance,
-          modal,
-          deviceUUID
-        }
-        if (modal.shouldEnterPIN) {
-          const id = crypto.randomUUID()
-          await db.run(
-            'INSERT OR REPLACE INTO teacher_challenges(owner,id,portal,payload,expires) VALUES(?,?,?,?,?)',
-            owner,
-            id,
-            portal,
-            await seal(event, 'prof-challenge', owner, JSON.stringify(step)),
-            Date.now() + instanceConfig(event).durations.teacherPinMinutes * 60_000
-          )
-          return { challenge: id, portal }
-        }
-        signed = await finishSecurity(portal, step)
-      }
-    }
-  }
-  catch (e) {
-    if (e && typeof e === 'object' && 'statusCode' in e) {
-      throw e
-    }
-    const sdk = await import('../pronote/pawnote')
-    propagateRateLimit(e, sdk)
-    if (e instanceof sdk.BusyPageError || e instanceof sdk.PageUnavailableError
-      || e instanceof TypeError || (e instanceof Error && e.name === 'TimeoutError')) {
-      problem(502, 'Le portail professeur est indisponible. Vérifiez son adresse et réessayez.')
-    }
-    problem(
-      409,
-      'PRONOTE n’a pas confirmé la connexion. Vérifiez vos identifiants ou générez un nouveau QR professeur.'
-    )
-  }
-  const { session, refresh, deviceUUID } = signed
-  if (
-    refresh.kind !== 8
-    || session.information.accountKind !== 8
-    || !session.user.id
-    || !session.user.name
-    || !refresh.username || !refresh.token
-  ) {
-    problem(409, 'Le compte professeur n’a pas pu être vérifié.')
-  }
-  const nativeId = await sign(event, 'prof-login:' + JSON.stringify([portal, refresh.username]))
-  const sealed = await seal(
-    event,
-    'prof-device',
-    deviceStorageOwner(email, portal),
-    JSON.stringify({ deviceUUID, refresh } satisfies DeviceCredentials)
-  )
-  const { teacherCalendarURL } = await import('../pronote/pawnote')
-  const feed = await teacherCalendarURL(session).catch(() => null)
-  if (prior && prior.native_id !== nativeId) {
-    const stored: DeviceCredentials | undefined = prior.device
-      ? JSON.parse(await unseal(event, 'prof-device', deviceStorageOwner(email, portal), prior.device))
-      : undefined
-    const matches = stored?.refresh.username === refresh.username
-      || (feed && await sameTeacherExport(event, email, { label: prior.label || '', url: prior.url }, session.user.name, feed))
-    if (!matches) {
-      problem(
-        409,
-        'Un autre compte est déjà associé à cet établissement. Vérifiez le compte ou dissociez-le avant de continuer.'
-      )
-    }
-  }
-  const identity = prior?.identity || nativeId
-  await db.run(
-    'INSERT INTO teacher_links(email,portal,identity,label,native_id,device) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING',
-    email,
-    portal,
-    identity,
-    session.user.name,
-    nativeId,
-    sealed
-  )
-  const update = await db.rows(
-    'UPDATE OR IGNORE teacher_links SET native_id=?,device=?,label=? WHERE email=? AND portal=? AND identity=? AND native_id IS ? RETURNING identity',
-    nativeId,
-    sealed,
-    session.user.name,
-    email,
-    portal,
-    identity,
-    prior ? prior.native_id : nativeId
-  )
-  if (!update.length) {
-    problem(409, 'Ce professeur est déjà associé à un autre carnet.')
-  }
+  const { session, prior, feed, identity } = result
   // Pairing remains valid when the school's calendar export is disabled or unavailable.
   if (feed) {
     try {
@@ -275,6 +72,164 @@ export async function pairTeacherDevice(
       notice: 'Compte relié. Actualisez la liste des cours pour reprendre l’import.'
     }
   }
+}
+
+// Keep timetable downloads outside the device lease. They cannot rotate the token.
+async function authenticateTeacher(
+  event: H3Event, db: Database, email: string, input: Record<string, any>, portal: string, qr?: TeacherQr
+) {
+  await db.run('DELETE FROM teacher_challenges WHERE expires<=?', Date.now())
+  const [prior] = await db.rows<DeviceSchool>(
+    'SELECT * FROM teacher_links WHERE email=? AND portal=?',
+    email,
+    portal
+  )
+  let signed: {
+    refresh: RefreshInformation
+    session: SessionHandle
+    deviceUUID: string
+  }
+  try {
+    if (input.action === 'devicePin') {
+      if (!/^\d{4,6}$/.test(input.pin) || typeof input.challenge !== 'string') {
+        problem(400, 'Saisissez le PIN de sécurité PRONOTE.')
+      }
+      const { step, renewal } = await takeTeacherChallenge(event, db, portal, input.challenge, prior?.device)
+      const { sdk, session } = await pronoteClient(portal)
+      Object.assign(session, { information: step.information, instance: step.instance })
+      const finish = () => finishTeacherSecurity(session, step.modal, step.deviceUUID, input.pin)
+      if (renewal && prior?.device) {
+        const device = await rotateTeacherToken(event, db, email, portal, prior.device, session, finish)
+        rememberTeacherSession(email, portal, device, { sdk, session })
+        return { linked: true as const, portal, label: prior.label, notice: 'Connexion à PRONOTE confirmée.' }
+      }
+      signed = { session, refresh: await finish(), deviceUUID: step.deviceUUID }
+    }
+    else {
+      if (
+        (qr
+          ? !/^\d{4}$/.test(input.code)
+          : !(
+              typeof input.username === 'string'
+              && input.username.trim().length <= 256
+              && input.username.trim()
+              && typeof input.password === 'string'
+              && input.password.length
+              && input.password.length <= 1024
+            ))
+      ) {
+        problem(400, qr ? 'Saisissez les quatre chiffres du QR.' : 'Saisissez vos identifiants PRONOTE.')
+      }
+      const { sdk, session } = await pronoteClient(portal)
+      const previous
+        = prior?.device
+          && (JSON.parse(
+            await unseal(event, 'prof-device', deviceStorageOwner(email, portal), prior.device)
+          ) as DeviceCredentials)
+      const deviceUUID = previous ? previous.deviceUUID : crypto.randomUUID()
+      try {
+        const options = { deviceUUID, navigatorIdentifier: previous ? previous.refresh.navigatorIdentifier : undefined }
+        const refresh = qr
+          ? await sdk.loginQrCode(session, { ...options, qr, pin: input.code })
+          : await sdk.loginCredentials(session, {
+              ...options,
+              url: portal,
+              kind: sdk.AccountKind.TEACHER,
+              username: input.username.trim(),
+              password: input.password
+            })
+        signed = { session, refresh, deviceUUID }
+      }
+      catch (e) {
+        if (!(e instanceof sdk.SecurityError)) {
+          throw e
+        }
+        const prompt = await teacherSecurityStep(event, db, portal, session, e.handle, deviceUUID)
+        if (prompt) {
+          return prompt
+        }
+        signed = { session, refresh: await finishTeacherSecurity(session, e.handle, deviceUUID), deviceUUID }
+      }
+    }
+  }
+  catch (e) {
+    if (e && typeof e === 'object' && 'statusCode' in e) {
+      throw e
+    }
+    const sdk = await import('../pronote/pawnote')
+    propagateRateLimit(e, sdk)
+    if (e instanceof sdk.BadCredentialsError) {
+      problem(409, qr
+        ? 'PRONOTE a refusé le QR ou son code temporaire. Générez un nouveau QR depuis votre Espace Professeurs.'
+        : 'PRONOTE a refusé ces identifiants. Utilisez ceux du Client PRONOTE en mode Enseignant ou générez un QR depuis votre ENT.')
+    }
+    if (e instanceof sdk.AccountDisabledError || e instanceof sdk.AccessDeniedError) {
+      problem(403, 'PRONOTE refuse l’accès à l’Espace Professeurs pour ce compte. Vérifiez vos droits auprès de l’établissement.')
+    }
+    if (e instanceof sdk.BusyPageError || e instanceof sdk.PageUnavailableError
+      || e instanceof TypeError || (e instanceof Error && e.name === 'TimeoutError')) {
+      problem(502, 'Le portail professeur est indisponible. Vérifiez son adresse et réessayez.')
+    }
+    problem(502, 'PRONOTE n’a pas pu terminer la connexion. Réessayez dans quelques instants.')
+  }
+  const { session, refresh, deviceUUID } = signed
+  if (
+    refresh.kind !== 8
+    || session.information.accountKind !== 8
+    || !session.user.id
+    || !session.user.name
+    || !refresh.username || !refresh.token
+  ) {
+    problem(409, 'Le compte professeur n’a pas pu être vérifié.')
+  }
+  const nativeId = await sign(event, 'prof-login:' + JSON.stringify([portal, refresh.username]))
+  const sealed = await seal(
+    event,
+    'prof-device',
+    deviceStorageOwner(email, portal),
+    JSON.stringify({ deviceUUID, refresh } satisfies DeviceCredentials)
+  )
+  const sdk = await import('../pronote/pawnote')
+  const feed = await sdk.teacherCalendarURL(session).catch(() => null)
+  if (prior && prior.native_id !== nativeId) {
+    const stored: DeviceCredentials | undefined = prior.device
+      ? JSON.parse(await unseal(event, 'prof-device', deviceStorageOwner(email, portal), prior.device))
+      : undefined
+    const matches = stored?.refresh.username === refresh.username
+      || (feed && await sameTeacherExport(event, email, { label: prior.label || '', url: prior.url }, session.user.name, feed))
+    if (!matches) {
+      problem(
+        409,
+        'Un autre compte est déjà associé à cet établissement. Vérifiez le compte ou dissociez-le avant de continuer.'
+      )
+    }
+  }
+  const identity = prior?.identity || nativeId
+  await db.run(
+    'INSERT INTO teacher_links(email,portal,identity,label,native_id,device) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING',
+    email,
+    portal,
+    identity,
+    session.user.name,
+    nativeId,
+    sealed
+  )
+  const update = await db.rows(
+    'UPDATE OR IGNORE teacher_links SET native_id=?,device=?,label=? WHERE email=? AND portal=? AND identity=? AND native_id IS ? RETURNING identity',
+    nativeId,
+    sealed,
+    session.user.name,
+    email,
+    portal,
+    identity,
+    prior ? prior.native_id : nativeId
+  )
+  if (!update.length) {
+    problem(409, 'Ce professeur est déjà associé à un autre carnet.')
+  }
+  await db.run('DELETE FROM teacher_challenges WHERE portal=? AND owner IN (SELECT digest FROM sessions WHERE email=?)', portal, email)
+  rememberTeacherSession(email, portal, sealed, { sdk, session })
+  return { session, prior, feed, identity }
 }
 
 /** Import four weeks of the native timetable when the school's calendar export is unavailable. */

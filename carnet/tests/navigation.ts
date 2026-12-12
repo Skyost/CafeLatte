@@ -864,6 +864,7 @@ test('le carnet distingue la synchronisation en cours, les erreurs et le remplac
   const portal = 'https://college.example.invalid/pronote/professeur.html'
   const busyMessage = 'Une synchronisation est en cours. Réessayez dans un instant.'
   let blocked = true
+  let pinRequired = false
   await page.route(new URL('/api/**', origin).href, (route) => {
     const request = route.request(), path = new URL(request.url()).pathname
     if (request.method() === 'POST' && (path.endsWith('/teacher') || path.endsWith('/refresh'))) {
@@ -875,7 +876,7 @@ test('le carnet distingue la synchronisation en cours, les erreurs et le remplac
       '/api/auth/me': { email: 'prof@example.invalid' },
       '/api/items': { items: [] },
       '/api/integrations/pronote': { connected: true, lastRefresh: Date.now() },
-      '/api/integrations/teacher': { native: true, portal, schools: [{ portal, label: 'Professeur' }] },
+      '/api/integrations/teacher': { native: true, portal, schools: [{ portal, label: 'Professeur', challenge: pinRequired ? 'pending' : undefined }] },
       '/api/integrations/journal/sync': { conflicts: 0 }
     }
     return route.fulfill({ json: responses[path] ?? {} })
@@ -929,6 +930,26 @@ test('le carnet distingue la synchronisation en cours, les erreurs et le remplac
   await page.getByRole('button', { name: 'Scanner le QR' }).waitFor()
   assert.equal(await code.count(), 0)
   assert.equal(await status.count(), 0)
+
+  pinRequired = true
+  await page.goto(origin + '/carnet/pronote?etablissement=' + encodeURIComponent(portal))
+  await page.getByLabel('PIN de sécurité du compte PRONOTE').waitFor()
+  assert.equal(await active.count(), 0)
+  await choose(page, 'Établissement', 'Ajouter un établissement…')
+  await active.waitFor()
+  await choose(page, 'Établissement', new URL(portal).host)
+  await page.getByLabel('PIN de sécurité du compte PRONOTE').waitFor()
+  const verify = page.getByRole('button', { name: 'Vérifier le PIN' })
+  const restart = page.getByRole('button', { name: 'Recommencer' })
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    const first = (await verify.boundingBox())!, second = (await restart.boundingBox())!
+    assert.equal(first.height, second.height)
+    assert.equal(first.width, second.width)
+    assert.ok(second.x + second.width <= width)
+  }
+  await restart.click()
+  await active.waitFor()
 })
 
 test('la fiche affiche les documents PRONOTE et télécharge uniquement sur demande', async (t) => {

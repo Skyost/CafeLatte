@@ -52,6 +52,10 @@ export function createSessionCache<S>({ idle, lifetime, limit, now = Date.now }:
   }
 
   const usable = (entry: Entry, time: number) => time < entry.idle && time < entry.until
+  function ready(session: S, version = ''): Entry {
+    const time = now()
+    return { version, session, idle: time + idle, until: time + lifetime, queue: Promise.resolve() }
+  }
   // Client errors (4xx) describe the request, not the session.
   const keepsSession = (error: unknown) => {
     const status = (error as { statusCode?: number } | undefined)?.statusCode
@@ -85,6 +89,12 @@ export function createSessionCache<S>({ idle, lifetime, limit, now = Date.now }:
     }
   }
   return {
+    /** Reuse an interactive sign-in, superseding any earlier in-flight renewal. */
+    remember(key: string, version: string, session: S) {
+      opening.delete(key)
+      entries.delete(key)
+      store(key, ready(session, version))
+    },
     /**
      * Runs work on the session cached for key, or on a new one from open.
      * version identifies the stored credentials. A different version ignores the cache.
@@ -113,14 +123,7 @@ export function createSessionCache<S>({ idle, lifetime, limit, now = Date.now }:
       let pending = opening.get(key)
       if (!pending || pending.version !== version) {
         const promise = request(key, open).then((opened) => {
-          const time = now()
-          const entry: Entry = {
-            version: opened.version ?? '',
-            session: opened.session,
-            idle: time + idle,
-            until: time + lifetime,
-            queue: Promise.resolve()
-          }
+          const entry = ready(opened.session, opened.version)
           if (opened.version && opening.get(key) === pending) {
             store(key, entry)
           }

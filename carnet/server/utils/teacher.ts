@@ -51,9 +51,15 @@ function requireDevice(portal: string): never {
 
 /** Describe connected schools and the available login choices without returning credentials. */
 export async function teacherStatus(event: H3Event, email: string) {
-  const schools = await schoolsFor(await database(event), email)
+  const db = await database(event)
+  const schools = await schoolsFor(db, email)
+  const prompts = await pendingTeacherPins(event, db)
   return {
-    schools: schools.map(({ portal, label }) => ({ portal, label })),
+    schools: await Promise.all(schools.map(async ({ portal, label, device }) => {
+      const prompt = prompts.find(row => row.portal === portal)
+      const challenge = prompt && device && prompt.device_version === await digest(device) ? prompt.id : undefined
+      return { portal, label, challenge }
+    })),
     // The previous web client iterates windows when opening the connection settings.
     windows: [],
     mode: null,
@@ -258,6 +264,10 @@ async function unlinkSchool(db: Database, email: string, schools: TeacherLink[],
   }
   const itemIds = 'SELECT id FROM items WHERE email=? AND json_extract(data,\'$.schoolId\')=?'
   await db.batch([
+    {
+      sql: 'DELETE FROM teacher_challenges WHERE portal=? AND owner IN (SELECT digest FROM sessions WHERE email=?)',
+      args: [portal, email]
+    },
     ...['teacher_pending', 'teacher_course_pairs', 'journal_pairs', 'journal_links'].map(table => ({
       sql: 'DELETE FROM ' + table + ' WHERE email=? AND item_id IN (' + itemIds + ')',
       args: [email, email, target.identity]

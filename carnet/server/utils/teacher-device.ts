@@ -117,6 +117,11 @@ const sessions = createSessionCache<{ sdk: Pawnote, session: SessionHandle }>({
   limit: 200
 })
 
+/** An interactive login has already produced a usable session for the next lesson. */
+export function rememberTeacherSession(email: string, portal: string, device: string, client: { sdk: Pawnote, session: SessionHandle }) {
+  sessions.remember(deviceStorageOwner(email, portal), device, client)
+}
+
 /** Release this process's teacher sessions when the notebook is erased. */
 export function forgetTeacherSessions(email: string) {
   sessions.forget(key => JSON.parse(key)[0] === email)
@@ -126,6 +131,14 @@ export function forgetTeacherSessions(email: string) {
  * PRONOTE accepts concurrent sign-ins with one device token but keeps only the token issued last.
  * Serialize rotations per account and portal across servers, and always start from the stored token.
  */
+export function withTeacherDeviceLease<T>(event: H3Event, db: Database, email: string, portal: string, work: () => Promise<T>) {
+  const operation = deviceLease(db, email, portal, work)
+  // Keep the rotation alive on Workers even if the user closes the tab during sign-in.
+  // Scheduled tasks have no HTTP request and already await the operation.
+  event.waitUntil?.(operation.catch(() => {}))
+  return operation
+}
+
 async function deviceLease<T>(db: Database, email: string, portal: string, work: () => Promise<T>) {
   const nonce = crypto.randomUUID(), deadline = Date.now() + 20_000
   for (;;) {
@@ -133,7 +146,7 @@ async function deviceLease<T>(db: Database, email: string, portal: string, work:
     const lease = await db.rows(
       `INSERT INTO teacher_device_leases VALUES(?,?,?,?) ON CONFLICT(email,portal)
       DO UPDATE SET nonce=excluded.nonce,expires=excluded.expires WHERE expires<=? RETURNING nonce`,
-      email, portal, nonce, now + 60_000, now
+      email, portal, nonce, now + 120_000, now
     )
     if (lease.length) {
       break
@@ -151,61 +164,107 @@ async function deviceLease<T>(db: Database, email: string, portal: string, work:
   }
 }
 
-async function resumeTeacherDevice(event: H3Event, db: Database, email: string, school: DeviceSchool) {
-  const key = deviceStorageOwner(email, school.portal)
-  return deviceLease(db, email, school.portal, async () => {
-    // Another server may have rotated the token while this request waited.
-    const [link] = await db.rows<{ device: string | null }>('SELECT device FROM teacher_links WHERE email=? AND portal=?', email, school.portal)
-    if (!link?.device) {
-      throw createError({
-        statusCode: 409,
-        data: {
-          code: 'teacher_login_required',
-          portal: school.portal,
-          message: 'PRONOTE demande de renouveler la liaison de cet établissement.'
-        }
-      })
-    }
-    const current = link.device
-    const credentials: DeviceCredentials = JSON.parse(await unseal(event, 'prof-device', key, current))
-    const { sdk, session } = await pronoteClient(school.portal)
-    let refresh: RefreshInformation
-    try {
-      refresh = await sdk.loginToken(session, { ...credentials.refresh, deviceUUID: credentials.deviceUUID })
-    }
-    catch (error) {
-      propagateRateLimit(error, sdk)
-      if (error instanceof sdk.BadCredentialsError || error instanceof sdk.SecurityError) {
-        throw createError({
-          statusCode: 409,
-          data: {
-            code: 'teacher_login_required',
-            portal: school.portal,
-            message: 'PRONOTE demande de renouveler la liaison de cet établissement.'
-          }
-        })
-      }
-      problem(502, 'La session de lecture PRONOTE est temporairement indisponible.')
-    }
-    if (
-      refresh.kind !== 8
-      || !refresh.token
-      || !refresh.username || refresh.username !== credentials.refresh.username
-    ) {
+function reconnect(portal: string, message: string): never {
+  throw createError({ statusCode: 409, data: { code: 'teacher_login_required', portal, message } })
+}
+
+const pinRequired = 'PRONOTE demande votre PIN de sécurité. Confirmez-le dans la rubrique Pronote.'
+
+/**
+ * A successful authentication can invalidate the previous token before PRONOTE returns
+ * the teacher profile. Save it at the SDK hand-off, even if the profile request fails.
+ */
+export async function rotateTeacherToken(
+  event: H3Event, db: Database, email: string, portal: string, current: string,
+  session: SessionHandle, login: (credentials: DeviceCredentials) => Promise<RefreshInformation>
+) {
+  const key = deviceStorageOwner(email, portal)
+  const credentials: DeviceCredentials = JSON.parse(await unseal(event, 'prof-device', key, current))
+  let device: string | undefined
+  session.onRefresh = async (refresh) => {
+    if (refresh.kind !== 8 || !refresh.token || !refresh.username || refresh.username !== credentials.refresh.username) {
       problem(409, 'PRONOTE n’a pas confirmé le compte associé.')
     }
     const sealed = await seal(event, 'prof-device', key, JSON.stringify({ ...credentials, refresh }))
-    // Under the lease, only a new link from the user can replace the token read above.
     const stored = await db.rows(
-      'UPDATE teacher_links SET device=?,native_id=? WHERE email=? AND portal=? AND device=? RETURNING device',
-      sealed,
-      await sign(event, 'prof-login:' + JSON.stringify([school.portal, refresh.username])),
-      email,
-      school.portal,
-      current
+      'UPDATE teacher_links SET device=? WHERE email=? AND portal=? AND device=? RETURNING identity',
+      sealed, email, portal, current
     )
-    // Cache only the session matching the stored credentials.
-    return { sdk, session, device: stored.length ? sealed : undefined }
+    if (!stored.length) {
+      problem(409, 'La liaison PRONOTE a changé. Rouvrez la séance.')
+    }
+    device = sealed
+  }
+  try {
+    await login(credentials)
+    if (!device) {
+      problem(502, 'PRONOTE n’a pas confirmé le renouvellement de la connexion.')
+    }
+    return device
+  }
+  finally {
+    // Cached sessions must not retain an HTTP request or a database binding.
+    delete session.onRefresh
+  }
+}
+
+async function resumeTeacherDevice(event: H3Event, db: Database, email: string, school: DeviceSchool) {
+  const { portal } = school
+  return withTeacherDeviceLease(event, db, email, portal, async () => {
+    // Another server may have rotated the token while this request waited.
+    const [link] = await db.rows<{ device: string | null }>(
+      'SELECT device FROM teacher_links WHERE email=? AND portal=? AND identity=?', email, portal, school.identity
+    )
+    if (!link?.device) {
+      reconnect(portal, 'Reliez votre compte professeur dans la rubrique Pronote.')
+    }
+    const current = link.device
+    const version = await digest(current)
+    // A refresh from a second device or a scheduled task must not invalidate an
+    // outstanding PIN exchange. Only its originating session can complete it.
+    const now = Date.now()
+    const prompts = await db.rows<{ owner: string, device_version: string | null }>(
+      `SELECT c.owner,c.device_version FROM teacher_challenges c JOIN sessions s ON s.digest=c.owner
+       WHERE s.email=? AND c.portal=? AND c.expires>? AND s.expires>?
+         AND (c.device_version IS NULL OR c.device_version=?)`,
+      email, portal, now, now, version
+    )
+    if (prompts.length) {
+      const owner = event.node && await digest(tokenFor(event))
+      if (prompts.some(row => row.owner === owner && row.device_version === version)) {
+        reconnect(portal, pinRequired)
+      }
+      problem(409, 'Une confirmation par PIN est en cours. Terminez-la sur l’appareil qui a lancé la connexion.')
+    }
+    const { sdk, session } = await pronoteClient(portal)
+    try {
+      const device = await rotateTeacherToken(event, db, email, portal, current, session, async ({ refresh, deviceUUID }) => {
+        try {
+          return await sdk.loginToken(session, { ...refresh, deviceUUID })
+        }
+        catch (error) {
+          if (!(error instanceof sdk.SecurityError)) {
+            throw error
+          }
+          const prompt = await teacherSecurityStep(event, db, portal, session, error.handle, deviceUUID, version)
+          if (prompt) {
+            reconnect(portal, pinRequired)
+          }
+          return finishTeacherSecurity(session, error.handle, deviceUUID)
+        }
+      })
+      return { sdk, session, device }
+    }
+    catch (error) {
+      propagateRateLimit(error, sdk)
+      if (isError(error)) {
+        throw error
+      }
+      if (error instanceof sdk.BadCredentialsError) {
+        reconnect(portal, 'PRONOTE a refusé la connexion enregistrée. Reliez à nouveau cet établissement avec un QR ou vos identifiants PRONOTE.')
+      }
+      problem(502, 'La session de lecture PRONOTE est temporairement indisponible.')
+    }
   })
 }
 
