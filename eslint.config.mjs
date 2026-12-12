@@ -1,7 +1,7 @@
 import withNuxt from './carnet/.nuxt/eslint.config.mjs'
 
 export default withNuxt({
-  ignores: ['mobile/**', 'packages/pawnote/**', '**/.data/**', '**/.cloudflare/**', '**/.nuxt/**', '**/.output/**', '**/dist/**']
+  ignores: ['mobile/**', '**/.data/**', '**/.cloudflare/**', '**/.nuxt/**', '**/.output/**', '**/dist/**']
 }, {
   rules: {
     'curly': ['error', 'all'],

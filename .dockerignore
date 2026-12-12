@@ -2,11 +2,11 @@
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
+!patches
+!patches/**
 !carnet
 !carnet/**
 !packages
-!packages/pawnote
-!packages/pawnote/**
 !packages/shared
 !packages/shared/**
 !packages/web

@@ -5,6 +5,12 @@ import { libraryExtension, type LibraryEdit, type LibraryResource } from '../../
 
 type Row = Record<string, unknown>
 
+/** Read the native catalogue, distinguishing an unavailable catalogue from an empty one. */
+export function libraryRows(page: unknown): Row[] | undefined {
+  const list = (page as { ListeDocumentsJoints?: { V?: unknown } } | undefined)?.ListeDocumentsJoints?.V
+  return Array.isArray(list) ? list.filter((r): r is Row => !!r && typeof r === 'object' && !Array.isArray(r)) : undefined
+}
+
 /** Keep only ordinary downloadable files and external web links. No session URL leaves the server. */
 export function libraryResources(rows: Row[]): LibraryResource[] {
   const resources = new Map<string, LibraryResource>()

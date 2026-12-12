@@ -50,7 +50,7 @@ Les commandes ci-dessous se lancent à la racine, après l’installation des d�
 
 Les deux modes Cloudflare utilisent Wrangler en local et partagent la base de `.cloudflare/state/`. La clé de l’instance est créée au premier lancement dans `dev/cloudflare/.dev.vars`. Pour tester l’envoi des codes en mode compilé, ajoutez les réglages de votre messagerie de test dans ce fichier.
 
-L’interface Vue est dans [app/](app/), l’API et les adaptateurs SQLite et D1 dans [server/](server/). Les clients et le serveur échangent des [fiches versionnées](shared/planner.ts). Le paquet local [Pawnote](../packages/pawnote/README.md) assure les échanges avec PRONOTE. Le carnet compare les fiches dans [journal.ts](server/utils/journal.ts).
+L’interface Vue est dans [app/](app/), l’API et les adaptateurs SQLite et D1 dans [server/](server/). Les clients et le serveur échangent des [fiches versionnées](shared/planner.ts). La comparaison avec PRONOTE est implémentée dans [journal.ts](server/utils/journal.ts).
 
 ## Note sur l’utilisation des agents de code
 

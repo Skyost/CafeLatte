@@ -35,7 +35,6 @@ Ouvrez le carnet local pour essayer l’agenda sans compte. Pour tester la synch
 | [Carnet](carnet/README.md) | Agenda, liaison PRONOTE et sauvegardes. Application Nuxt et API Nitro. |
 | [Compagnon mobile](mobile/README.md) | Carnet hors ligne et rappels sur Android et iOS. Application Flutter. |
 | [Vitrine](vitrine/README.md) | Accueil, tarifs et FAQ. Site statique généré par Nuxt. |
-| [Pawnote](packages/pawnote/README.md) | Client TypeScript de PRONOTE pour le serveur du carnet. |
 | [Socle web](packages/web/README.md) | Composants Vue, styles et navigation partagés par les deux applications web. |
 | [Ressources communes](packages/shared/README.md) | Palette, logos, zones scolaires et jeux de données de test du web et du mobile. |
 
@@ -53,6 +52,6 @@ Ce projet a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.
 
 ## Licence
 
-Café Latte est publié sous [licence MIT](LICENSE). Le dépôt contient aussi [notre fork de Pawnote LTS](packages/pawnote/README.md), sous [licence GPL-3.0-or-later](packages/pawnote/LICENSE.md). Le serveur du carnet intègre ce fork : ses distributions, comme l’image Docker, relèvent donc aussi de la GPL.
+Café Latte est publié sous [licence MIT](LICENSE). Son connecteur PRONOTE utilise [Pawnote LTS](https://github.com/BlocksHub/Pawnote-LTS), dont la [licence GPL-3.0-or-later](patches/Pawnote-LICENSE.md) s’applique aux distributions qui l’embarquent.
 
 PRONOTE est une marque déposée d’Index Éducation. Café Latte est un projet indépendant, sans affiliation avec Index Éducation.

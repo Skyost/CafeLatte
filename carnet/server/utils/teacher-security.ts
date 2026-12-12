@@ -1,4 +1,4 @@
-import type { SecurityModal, SessionHandle } from '@cafe-latte/pawnote'
+import type { SecurityModal, SessionHandle } from '@blockshub/pawnote-lts'
 import type { H3Event } from 'h3'
 import type { Database } from './platform-types'
 
@@ -68,10 +68,16 @@ export async function takeTeacherChallenge(event: H3Event, db: Database, portal:
 
 /** Remember the device only after PRONOTE accepts every required check. */
 export async function finishTeacherSecurity(session: SessionHandle, modal: SecurityModal, deviceUUID: string, pin?: string) {
-  const { finishDeviceLogin } = await import('@cafe-latte/pawnote')
-  const refresh = await finishDeviceLogin(session, modal, 'Café Latte ' + deviceUUID.slice(0, 6), pin)
-  if (!refresh) {
+  const sdk = await import('../pronote/pawnote')
+  if (modal.shouldEnterPIN && (!pin || !(await sdk.securityCheckPIN(session, pin)))) {
     problem(403, 'PIN de sécurité refusé. Recommencez la connexion.')
   }
-  return refresh
+  const deviceName = 'Café Latte ' + deviceUUID.slice(0, 6)
+  await sdk.securitySource(session, deviceName)
+  await sdk.securitySave(session, modal, {
+    ...(modal.shouldEnterPIN && { pin }),
+    deviceName
+  })
+  const { authentication, identity, initialUsername } = modal.context
+  return sdk.finishLoginManually(session, authentication, identity, initialUsername)
 }

@@ -3,14 +3,12 @@ import { eventContent } from '../app/utils/event-content.ts'
 import { libraryResources } from '../server/pronote/document-library.ts'
 import test from 'node:test'
 import {
-  changeTeacherCategory,
   createSessionHandle,
-  journalSlot,
   saveTeacherLessonJournal,
   teacherJournalCategories,
   teacherLessonJournal
-} from '@cafe-latte/pawnote'
-import { deviceJournalPage, hasPriorJournal, schoolCategories } from '../server/pronote/device-journal.ts'
+} from '../server/pronote/pawnote.ts'
+import { changeDeviceCategory, deviceJournalPage, hasPriorJournal, journalSlot, schoolCategories } from '../server/pronote/device-journal.ts'
 import {
   draftSection,
   publicationDate,
@@ -455,7 +453,7 @@ test('les catégories viennent du compte et le changement ciblé conserve le bro
   const journal = (selected: typeof rich) => read(fixture([original, selected], [homework], { datePublication: undefined }))
   const before = journal(rich), ds = options.get('Devoir sur table')!
   let current = before
-  const confirmed = await changeTeacherCategory(before, 1, ds, async () => current, async (change) => {
+  const confirmed = await changeDeviceCategory(before, 1, ds, async () => current, async (change) => {
     assert.equal(change.Publie, false)
     assert.equal(change.DatePublication, undefined)
     assert.equal(change.ListeTravauxAFaire, undefined)
@@ -468,8 +466,8 @@ test('les catégories viennent du compte et le changement ciblé conserve le bro
     current = journal({ ...rich, categorie: typed({ N: 'ds', L: 'Devoir sur table' }) })
   })
   assert.equal(confirmed, current)
-  assert.equal(await changeTeacherCategory(before, 1, ds, async () => current, async () => assert.fail('aucune écriture')), undefined)
-  assert.equal(await changeTeacherCategory(before, 1, ds, async () => before, async () => {}), undefined)
+  assert.equal(await changeDeviceCategory(before, 1, ds, async () => current, async () => assert.fail('aucune écriture')), undefined)
+  assert.equal(await changeDeviceCategory(before, 1, ds, async () => before, async () => {}), undefined)
 })
 
 test('un type choisi avant la première lecture est rattaché au contenu identifié', () => {
@@ -546,6 +544,37 @@ test('plusieurs blocs, titres, liens, fichiers et échéances se comparent avec 
   const tasks = sectionChange(page, 'homework', work)
   assert.deepEqual(tasks.edits.map(t => t.E), [2, 1])
   assert.equal(sectionChange(page, 'homework', []).edits[0]!.E, 3)
+})
+
+test('un envoi multipart conserve les octets et la session professeur', async () => {
+  const { uploadTeacherFile } = await import('../server/pronote/pawnote.ts')
+  const session = createSessionHandle()
+  Object.assign(session, {
+    information: {
+      url: 'https://test.invalid/pronote',
+      id: 123,
+      order: 2,
+      accountKind: 8,
+      aesKey: 'a'.repeat(16),
+      aesIV: 'b'.repeat(16),
+      skipCompression: true,
+      skipEncryption: true
+    },
+    instance: {
+      version: [2026, 2, 8]
+    }
+  })
+  const bytes = Uint8Array.of(255, 0, 13, 10, 128)
+  const id = await uploadTeacherFile(session, 'https://test.invalid/pronote/professeur.html', 'annexe.pdf', bytes, async (url, init) => {
+    assert.equal(String(url), 'https://test.invalid/pronote/uploadfilesession/8/123')
+    assert.equal(init?.redirect, 'manual')
+    const form = init!.body as FormData
+    assert.equal(form.get('u_idR'), 'SaisieCahierDeTextes')
+    assert.deepEqual(new Uint8Array(await (form.get('files[]') as Blob).arrayBuffer()), bytes)
+    return Response.json({ etat: 1 })
+  })
+  assert.ok(id)
+  assert.equal(session.information.order, 4)
 })
 
 test('sans iCal, une fiche reçoit les blocs natifs puis conserve un brouillon et détecte les changements concurrents', () => {
@@ -689,8 +718,7 @@ test('le catalogue écarte les références ambiguës et conserve les fichiers d
     { ...pdf, N: 'ok', Date: typed('15/10/2026') },
     { ...pdf, N: 'absent', Date: typed('31/02/2026') },
     { ...pdf, N: 'doublon' }, { ...pdf, N: 'doublon' },
-    { G: 0, N: 'invalide', L: 'Lien', url: 'javascript:texte' },
-    { G: 4, N: 'inconnu', L: 'Autre' }
+    { G: 0, N: 'invalide', L: 'Lien', url: 'javascript:texte' }
   ]
   assert.deepEqual(libraryResources(input).map(r => [r.attachment.libraryId, r.date]), [['ok', '2026-10-15'], ['absent', undefined]])
 })

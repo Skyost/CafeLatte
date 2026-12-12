@@ -21,7 +21,7 @@
     "db:prepare": "node scripts/prepare-migrations.ts"
   },
   "dependencies": {
-    "@cafe-latte/pawnote": "workspace:*",
+    "@blockshub/pawnote-lts": "1.6.4",
     "@cafe-latte/shared": "workspace:*",
     "@cafe-latte/web": "workspace:*",
     "@fontsource/dm-serif-text": "^5.3.0",
