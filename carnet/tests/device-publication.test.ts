@@ -8,7 +8,7 @@ import {
   teacherJournalCategories,
   teacherLessonJournal
 } from '../server/pronote/pawnote.ts'
-import { changeDeviceCategory, deviceJournalPage, hasPriorJournal, schoolCategories } from '../server/pronote/device-journal.ts'
+import { changeDeviceCategory, deviceJournalPage, hasPriorJournal, journalSlot, schoolCategories } from '../server/pronote/device-journal.ts'
 import {
   draftSection,
   publicationDate,
@@ -293,6 +293,36 @@ test('première saisie sur un créneau identifié, avec contrôle du contenu et 
   assert.equal(concurrent.status, 'changed')
   const absent = await publish(before, desired, 'content', '16/12/2026', async () => before, async () => {})
   assert.equal(absent.status, 'unconfirmed')
+})
+
+test('la première saisie accepte la fin de la récréation du même créneau sans déplacer le cours', () => {
+  const lesson = {
+    id: course.id, groupNames: ['6 3'], blockPosition: 84, blockLength: 4,
+    startDate: new Date(2026, 11, 16, 9, 13), endDate: new Date(2026, 11, 16, 10, 6)
+  }
+  const endings = ['08h35', '08h50', '09h05', '09h13', '09h28', '09h43', '09h58', '10h06', '10h41']
+  const grid = { blocksPerDay: 40, endings, attendanceEndings: endings.with(7, '10h26') }
+  const slot = journalSlot(lesson, grid)
+  const page = {
+    ...firstPage, listeClasses: typed([{ L: '6 3' }]),
+    DateCoursDeb: typed('16/12/2026 09:13:00', 7), DateCoursFin: typed('16/12/2026 10:26:00', 7)
+  }
+  const decode = (change = {}, target = slot) => deviceJournalPage({ ...page, ...change }, course.id, false, target)
+  assert.ok(decode()?.initial)
+  assert.ok(decode({ DateCoursFin: typed('16/12/2026 10:06:00', 7) })?.initial)
+  assert.equal(lesson.endDate.getTime(), new Date(2026, 11, 16, 10, 6).getTime())
+  for (const change of [
+    { DateCoursFin: typed('16/12/2026 10:16:00', 7) }, { DateCoursFin: typed('17/12/2026 10:26:00', 7) },
+    { DateCoursDeb: typed('16/12/2026 09:12:00', 7) }, { listeClasses: typed([{ L: '5 1' }]) }, { verrouille: true }
+  ]) {
+    assert.equal(decode(change), undefined)
+  }
+  for (const change of [
+    { attendanceEndings: undefined }, { attendanceEndings: endings.with(7, '10h66') },
+    { endings: endings.with(7, '10h05') }, { blocksPerDay: 41 }
+  ]) {
+    assert.equal(decode({}, journalSlot(lesson, { ...grid, ...change })), undefined)
+  }
 })
 
 test('un premier devoir sans contenu reprend la prochaine échéance du créneau', async () => {

@@ -2,7 +2,7 @@ import { libraryRows } from './document-library.ts'
 import { documentText, readFragment } from '../../shared/lesson-document.ts'
 import { validCategoryName } from '../../shared/lesson-categories.ts'
 import { journalDateTime } from './weekly-planning.ts'
-import type { TimetableClassLesson } from '@blockshub/pawnote-lts'
+import type { InstanceParameters, TimetableClassLesson } from '@blockshub/pawnote-lts'
 import type { ItemData } from '../../shared/planner.ts'
 import { calendarJournal } from '../../shared/pronote-calendar.ts'
 
@@ -30,8 +30,41 @@ function blockText(block: Row) {
   }
   return documentText(readFragment(html).ops)
 }
+
 /** A timetable occurrence eligible for a first entry, after checking the school's timetable flags. */
-export type JournalSlot = Pick<TimetableClassLesson, 'id' | 'startDate' | 'endDate' | 'groupNames'>
+export type JournalSlot = Pick<TimetableClassLesson, 'id' | 'startDate' | 'endDate' | 'groupNames'> & {
+  /** End of the same block including the break, when confirmed by the school's attendance grid. */
+  attendanceEndDate?: Date
+}
+
+function gridTime(day: Date, label?: string) {
+  const time = label?.match(/^([01]?\d|2[0-3])h([0-5]\d)$/)
+  if (!time) {
+    return
+  }
+  const date = new Date(day)
+  date.setHours(Number(time[1]), Number(time[2]), 0, 0)
+  return date
+}
+
+/**
+ * The journal can include the following break in DateCoursFin. Pair the two school
+ * grids by the lesson's last block, keeping the actual timetable end for the agenda.
+ */
+export function journalSlot(
+  course: Pick<TimetableClassLesson, 'id' | 'startDate' | 'endDate' | 'groupNames' | 'blockPosition' | 'blockLength'>,
+  grid: Pick<InstanceParameters, 'blocksPerDay' | 'endings' | 'attendanceEndings'>
+): JournalSlot {
+  const last = course.blockPosition % grid.blocksPerDay + course.blockLength - 1
+  if (!grid.attendanceEndings || course.blockLength < 1 || last < 0 || last >= grid.blocksPerDay) {
+    return course
+  }
+  const end = gridTime(course.startDate, grid.endings[last])
+  const attendanceEndDate = gridTime(course.startDate, grid.attendanceEndings[last])
+  return end?.getTime() === course.endDate.getTime() && attendanceEndDate && attendanceEndDate > end
+    ? { ...course, attendanceEndDate }
+    : course
+}
 
 /** A previously observed journal must never be treated as a first entry when a read omits it. */
 export function hasPriorJournal(data: ItemData) {
@@ -52,9 +85,10 @@ export function hasPriorJournal(data: ItemData) {
 export function isBlankJournal(data: unknown, slot: JournalSlot) {
   const page = row(data)
   const groups = list(page?.listeClasses)
+  const end = unwrap(page?.DateCoursFin)
   return list(page?.listeCahiersDeTexte)?.length === 0 && page?.verrouille !== true
     && unwrap(page?.DateCoursDeb) === journalDateTime(slot.startDate)
-    && unwrap(page?.DateCoursFin) === journalDateTime(slot.endDate)
+    && (end === journalDateTime(slot.endDate) || (!!slot.attendanceEndDate && end === journalDateTime(slot.attendanceEndDate)))
     && slot.groupNames.length === 1 && !!slot.groupNames[0] && groups?.length === 1 && groups[0]?.L === slot.groupNames[0]
 }
 

@@ -7,6 +7,7 @@ import {
   deviceJournalPage,
   type DeviceJournalPage,
   hasPriorJournal,
+  journalSlot,
   schoolCategories
 } from '../pronote/device-journal'
 import type { ItemData, PlannerItem } from '../../shared/planner'
@@ -346,7 +347,7 @@ async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle
   const exact = source.sourceId === JSON.stringify([course.id, source.start])
   const sameClass = sameTeachingClass(course, source.title, source.group || '')
   const initialSlot = table.blankSlots.has(course.id) && !course.canceled && sameClass && !hasPriorJournal(data)
-    ? course
+    ? journalSlot(course, session.instance)
     : undefined
   return { course, week, planningClass: table.planningClasses.get(course.id), identified: exact || sameClass, initialSlot }
 }
