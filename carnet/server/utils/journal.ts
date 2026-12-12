@@ -16,6 +16,7 @@ interface Link {
   observed: string
   native_base?: string | null
   native_observed?: string | null
+  native_pending: number
   assignment_base?: string | null
   assignments?: string | null
   conflict: number
@@ -71,23 +72,28 @@ export async function journalItem(db: Database, email: string, id: string) {
   }
   return item
 }
-async function linksFor(db: Database, email: string, id: string) {
-  return db.rows<Link>('SELECT * FROM journal_links WHERE email=? AND item_id=? ORDER BY field', email, id)
-}
+/** Older imports can have a structured common version but no separate observation. */
+const observedParts = (row: Link) => row.native_observed ?? row.native_base
+
 async function versionOf(links: Link[]) {
-  return digest(JSON.stringify(links.map(l => [l.field, l.observed, l.conflict, l.assignments || null, l.native_observed || null])))
+  return digest(JSON.stringify(links.map(l => [l.field, l.base, l.observed, l.conflict, l.native_pending, l.assignments, observedParts(l)])))
 }
 // Shared by the agenda count and the detailed, on-demand comparison.
 const pendingSection = `l.conflict=0 AND CASE WHEN l.native_base IS NULL
   THEN coalesce(json_extract(i.data,'$.'||l.field),'')<>l.base ELSE l.native_pending END`
 
-/** Compare only one lesson against its last provider observation, without contacting PRONOTE. */
-export async function journalComparison(db: Database, email: string, itemId: string): Promise<JournalComparison> {
-  const rows = await db.rows<Link & { data: string, revision: number, pending: number }>(
+/** Restoration must select exactly the sections included in the comparison. */
+function comparisonRows(db: Database, email: string, itemId: string) {
+  return db.rows<Link & { data: string, revision: number, pending: number }>(
     `SELECT l.*,i.data,i.revision,(${pendingSection}) pending FROM journal_links l
      JOIN items i ON i.email=l.email AND i.id=l.item_id
      WHERE l.email=? AND l.item_id=? AND i.deleted=0 ORDER BY l.field`, email, itemId
   )
+}
+
+/** Compare only one lesson against its last provider observation, without contacting PRONOTE. */
+export async function journalComparison(db: Database, email: string, itemId: string): Promise<JournalComparison> {
+  const rows = await comparisonRows(db, email, itemId)
   const first = rows[0]
   if (!first) {
     problem(404, 'Cette séance ne figure plus dans le cahier.')
@@ -98,7 +104,7 @@ export async function journalComparison(db: Database, email: string, itemId: str
     revision: first.revision,
     remoteVersion: await versionOf(rows),
     sections: rows.filter(row => row.conflict || row.pending).map((row) => {
-      const observed = row.native_observed || row.native_base
+      const observed = observedParts(row)
       const local = journalText(data)[row.field]
       return {
         field: row.field,
@@ -153,7 +159,7 @@ export async function journalConflicts(db: Database, email: string) {
   }
   return result
 }
-/** Apply a conflict choice after checking the local revision and observed remote version. */
+/** Resolve only conflicts, or explicitly restore every displayed section of one lesson. */
 export async function resolveJournal(
   db: Database,
   email: string,
@@ -165,20 +171,22 @@ export async function resolveJournal(
   }
 ) {
   const item = await journalItem(db, email, input.itemId)
-  const rows = await linksFor(db, email, item.id)
+  const rows = await comparisonRows(db, email, item.id)
+  const restore = input.choice === 'restore'
+  const fields = rows.filter(row => row.conflict || (restore && row.pending))
   if (
     item.revision !== input.revision
-    || !rows.some(l => l.conflict)
+    || !fields.length
     || (await versionOf(rows)) !== input.remoteVersion
   ) {
-    problem(409, 'Le conflit a changé. Comparez à nouveau les versions.')
+    problem(409, 'La séance a changé. Comparez à nouveau les versions.')
   }
-  const fields = rows.filter(l => l.conflict)
-  if (input.choice === 'remote') {
+  if (restore || input.choice === 'remote') {
     const data = { ...item.data }
     for (const row of fields) {
-      if (row.native_observed) {
-        installParts(data, row.field, JSON.parse(row.native_observed))
+      const observed = observedParts(row)
+      if (observed) {
+        installParts(data, row.field, JSON.parse(observed))
         continue
       }
       data[row.field] = row.observed
@@ -210,9 +218,11 @@ export async function resolveJournal(
   }
   // A concurrent local edit stays pending against the last read provider text.
   await db.run(
-    'UPDATE journal_links SET base=observed,native_base=native_observed,checked_revision=0,conflict=0 WHERE email=? AND item_id=? AND conflict=1',
+    `UPDATE journal_links SET base=observed,native_base=coalesce(native_observed,native_base),checked_revision=0,native_pending=0,conflict=0
+     WHERE email=? AND item_id=? AND field IN (${fields.map(() => '?').join(',')})`,
     email,
-    item.id
+    item.id,
+    ...fields.map(row => row.field)
   )
 }
 /** Update pending journal state and report outstanding conflicts for this account. */

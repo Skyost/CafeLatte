@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
     !input
     || typeof input.itemId !== 'string'
     || !Number.isSafeInteger(input.revision)
-    || !['local', 'remote'].includes(input.choice)
+    || !['local', 'remote', 'restore'].includes(input.choice)
   ) {
     problem(400, 'Choix de résolution invalide.')
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BookOpen, ChevronDown, GitCompareArrows, Pencil, RefreshCw } from '@lucide/vue'
+import { BookOpen, ChevronDown, GitCompareArrows, Pencil, RefreshCw, RotateCcw } from '@lucide/vue'
 import type { JournalComparison } from '#shared/journal'
 import type { PlannerItem } from '#shared/planner'
 import { isJournalBusy } from '~/utils/api-response'
@@ -7,8 +7,12 @@ import { errorText, formatDate, hour } from '~/utils/planner'
 
 defineEmits<{ open: [item: PlannerItem] }>()
 const { items, journalState, conflicts, accountRequest, verifyJournal, resolveConflict, acknowledgeError } = useWorkspace()
+const { ask } = useAsk()
 const message = ref(''), failed = ref(false), working = ref(false)
 const selected = ref(''), comparison = shallowRef<JournalComparison>(), readError = ref('')
+const hasConflict = computed(() => comparison.value?.sections.some(section => section.conflict))
+const hasDraft = computed(() => comparison.value?.sections.some(section => !section.conflict))
+const feedbackItem = ref('')
 const reading = ref(false)
 const rows = computed(() => {
   const pending = journalState.value?.pendingItems || []
@@ -53,15 +57,17 @@ watch([selected, journalState], async ([id], _, onCleanup) => {
     }
   }
 })
-async function run<T>(action: () => Promise<T>, feedback: (result: T) => string) {
+async function run<T>(action: () => Promise<T>, feedback: (result: T) => string, itemId = '') {
   failed.value = false
   working.value = true
   message.value = ''
+  feedbackItem.value = ''
   try {
     message.value = feedback(await action())
   }
   catch (error) {
     acknowledgeError(error)
+    feedbackItem.value = itemId
     failed.value = !isJournalBusy(error)
     message.value = errorText(error)
   }
@@ -74,7 +80,29 @@ function keep(choice: 'local' | 'remote') {
   if (shown) {
     void run(() => resolveConflict(shown, choice), () => choice === 'remote'
       ? 'Version PRONOTE conservée dans le carnet.'
-      : 'Version Café Latte conservée dans le carnet.')
+      : 'Version Café Latte conservée dans le carnet.', shown.itemId)
+  }
+}
+
+/** Keep the reviewed revision through confirmation so the server can reject any intervening edit. */
+async function restore(item?: PlannerItem) {
+  const shown = comparison.value
+  if (!shown || working.value || reading.value) {
+    return
+  }
+  const { title, start } = item?.data || {}
+  const lesson = [title, start && formatDate(start, { dateStyle: 'long', timeStyle: 'short' })].filter(Boolean).join(' · ')
+  const sections = shown.sections.map(section => section.field === 'content' ? 'le contenu de la séance' : 'le travail à faire')
+  if (await ask({
+    title: 'Rétablir la version PRONOTE ?',
+    message: (lesson ? lesson + '\n\n' : '')
+      + 'La dernière version lue dans PRONOTE remplacera ' + sections.join(' et ') + ' dans votre carnet. '
+      + 'Vos modifications locales seront perdues, y compris les changements de documents et de liens. Rien ne sera envoyé à PRONOTE.',
+    confirm: 'Rétablir',
+    danger: true,
+    focusCancel: true
+  })) {
+    await run(() => resolveConflict(shown, 'restore'), () => 'Version PRONOTE rétablie dans le carnet.', shown.itemId)
   }
 }
 const listId = useId()
@@ -120,7 +148,15 @@ const listId = useId()
         Comparez vos modifications à la dernière version lue dans PRONOTE.
       </p>
     </header>
-    <div class="review-list">
+    <ActionFeedback
+      v-if="!feedbackItem || feedbackItem !== selected"
+      :message="message"
+      :failed="failed"
+    />
+    <div
+      v-if="rows.length"
+      class="review-list"
+    >
       <article
         v-for="row in rows"
         :key="row.id"
@@ -175,55 +211,70 @@ const listId = useId()
                 Aucune différence à comparer pour cette séance.
               </p>
               <div
-                v-else-if="comparison.sections.some(s => s.conflict)"
+                v-else
                 class="review-actions"
               >
-                <p>Choisissez la version à conserver pour les rubriques à départager.</p>
+                <template v-if="hasConflict">
+                  <p>Choisissez la version à conserver pour les rubriques à départager.</p>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    :disabled="working || reading"
+                    @click="keep('local')"
+                  >
+                    Garder Café Latte
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    :disabled="working || reading"
+                    @click="keep('remote')"
+                  >
+                    Garder PRONOTE
+                  </Button>
+                </template>
                 <Button
-                  type="button"
-                  variant="outlined"
-                  :disabled="working || reading"
-                  @click="keep('local')"
-                >
-                  Garder Café Latte
-                </Button>
-                <Button
-                  type="button"
-                  variant="outlined"
-                  :disabled="working || reading"
-                  @click="keep('remote')"
-                >
-                  Garder PRONOTE
-                </Button>
-              </div>
-              <div
-                v-else-if="row.item"
-                class="review-actions"
-              >
-                <p>Ces modifications sont enregistrées dans votre carnet.</p>
-                <Button
+                  v-else-if="row.item"
                   type="button"
                   variant="outlined"
                   @click="$emit('open', row.item)"
                 >
                   <Pencil :size="15" />Ouvrir la séance
                 </Button>
+                <Button
+                  v-if="hasDraft"
+                  type="button"
+                  variant="link"
+                  severity="danger"
+                  :disabled="working || reading"
+                  @click="restore(row.item)"
+                >
+                  <RotateCcw :size="15" />{{ hasConflict ? 'Tout rétablir depuis PRONOTE' : 'Rétablir la version PRONOTE' }}
+                </Button>
               </div>
             </template>
+            <ActionFeedback
+              v-if="feedbackItem === row.id"
+              :message="message"
+              :failed="failed"
+            />
           </template>
         </div>
       </article>
     </div>
-    <ActionFeedback
-      :message="message"
-      :failed="failed"
-    />
   </section>
 </template>
 
 <style scoped lang="scss">
 .journal-review {
   container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+
+  > header {
+    margin-block-end: 0;
+  }
 
   .review-heading, .review-actions, .text-button {
     display: flex;
@@ -338,6 +389,10 @@ const listId = useId()
 .review-body {
   padding: var(--space-4);
   border-top: 1px solid var(--line);
+
+  .review-actions:not(:last-child) {
+    margin-block-end: var(--space-4);
+  }
 }
 
 .review-actions {

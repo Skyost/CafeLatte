@@ -412,8 +412,62 @@ for (const paid of [false, true]) {
             assert.deepEqual(comparison.sections, [{
               field: 'content', conflict: false, differences: [{ label: 'Titre', local: 'Autre titre', remote: 'Titre' }]
             }])
-            db.prepare('UPDATE items SET revision=revision+1,data=? WHERE id=?').run(JSON.stringify(data), lesson.id)
+            const restore = (auth = teacher) => api('integrations/journal/resolve', 'POST', { ...comparison, choice: 'restore' }, auth)
+            assert.equal((await restore(second)).status, 404)
+            assert.equal((await restore()).status, 200)
+            assert.equal((await restore()).status, 409)
             assert.equal(await pending(), 0)
+            const saved = db.prepare('SELECT data FROM items WHERE id=?').get(lesson.id)!
+            assert.equal(JSON.parse(String(saved.data)).lessonTitle, 'Titre')
+            assert.equal(db.prepare('SELECT native_base IS NOT NULL AS tracked FROM journal_links WHERE item_id=?').get(lesson.id)!.tracked, 1)
+          }
+          finally { db.close() }
+        })
+        await t.test('rétablir les rubriques comparées conserve les préparatifs et refuse une version périmée', async () => {
+          const id = randomUUID()
+          const data = {
+            kind: 'lesson', title: 'Mathématiques', start: '2026-12-08T15:07:00Z', group: '6e 2',
+            lessonTitle: 'Concours Castor', content: 'Entraînement', homework: 'Exercice 1',
+            todos: [{ id: 'papier', text: 'Photocopier', done: false }]
+          }
+          assert.equal((await api('items/' + id, 'PUT', { ...create, data }, teacher)).status, 200)
+          const attachments = [{ label: 'Fiche', providerName: 'fiche.pdf' }]
+          const blocks = [{ id: 'bloc', title: 'Fraction partage', ops: [{ insert: 'Proportions\n', attributes: { bold: true } }], attachments }]
+          const homework = [{ id: 'devoir', text: 'Exercice 3', due: '15/12/2026', attachments }]
+          const db = new DatabaseSync(join(dir, 'db'))
+          try {
+            const track = db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,native_base,native_observed,conflict)
+              SELECT email,id,?,'Avant',?,?,?,? FROM items WHERE id=?`)
+            track.run('content', 'Proportions', '[]', JSON.stringify(blocks), 1, id)
+            track.run('homework', 'Exercice 3', JSON.stringify(homework), JSON.stringify(homework), 0, id)
+            const sync = async () => (await api('integrations/journal/sync', 'POST', {}, teacher)).json()
+            const compare = async () => (await api('integrations/journal/comparison/' + id, 'GET', undefined, teacher)).json()
+            const resolve = (version: object, choice: string) => api('integrations/journal/resolve', 'POST', { ...version, choice }, teacher)
+            const read = () => JSON.parse(String(db.prepare('SELECT data FROM items WHERE id=?').get(id)!.data))
+            assert.ok((await sync()).pendingItems.includes(id))
+            const initial = await compare()
+            assert.equal(initial.sections.length, 2)
+            db.prepare('UPDATE journal_links SET native_observed=? WHERE item_id=? AND field=?')
+              .run(JSON.stringify([{ ...blocks[0], title: 'Proportions' }]), id, 'content')
+            assert.equal((await resolve(initial, 'restore')).status, 409)
+            assert.deepEqual(read(), data)
+            // A conflict-only choice must keep the independent homework draft.
+            assert.equal((await resolve(await compare(), 'local')).status, 200)
+            assert.ok((await sync()).pendingItems.includes(id))
+            assert.equal(read().homework, data.homework)
+            const reviewed = await compare()
+            assert.equal(reviewed.sections.length, 2)
+            assert.equal((await resolve(reviewed, 'remote')).status, 409)
+            assert.equal((await resolve(reviewed, 'restore')).status, 200)
+            const saved = read()
+            assert.equal(saved.lessonTitle, 'Proportions')
+            assert.deepEqual(saved.contentOps, blocks[0].ops)
+            assert.deepEqual(saved.attachments, attachments)
+            assert.deepEqual(saved.assignments, homework)
+            assert.deepEqual(saved.todos, data.todos)
+            assert.equal(saved.start, data.start)
+            assert.ok(!(await sync()).pendingItems.includes(id))
+            assert.deepEqual((await compare()).sections, [])
           }
           finally { db.close() }
         })

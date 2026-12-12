@@ -2573,6 +2573,71 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   assert.equal(calendars, 1)
 })
 
+test('le cahier affiche le bilan avant les séances et rétablit uniquement la version confirmée', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const portal = 'https://college.example.invalid/pronote/professeur.html'
+  const items = Array.from({ length: 15 }, (_, i) => ({
+    id: 'lesson-' + i, revision: 3, deleted: false,
+    data: { kind: 'lesson', title: 'Mathématiques', group: '6e 2', schoolId: 'college', schoolPortal: portal, start: new Date(2026, 11, 8 + i, 16, 7).toISOString() }
+  }))
+  const pending = new Set(items.map(item => item.id))
+  const resolutions: unknown[] = []
+  const version = { itemId: 'lesson-0', revision: 3, remoteVersion: 'reviewed' }
+  const message = 'PRONOTE demande de renouveler la liaison de cet établissement.'
+  await page.route(new URL('/api/**', origin).href, (route) => {
+    const request = route.request(), path = new URL(request.url()).pathname
+    if (path.endsWith('/teacher') && request.method() === 'POST') {
+      assert.equal(request.postDataJSON().action, 'read')
+      return route.fulfill({ status: 409, json: { data: { code: 'teacher_login_required', portal, message } } })
+    }
+    if (path.endsWith('/journal/resolve')) {
+      resolutions.push(request.postDataJSON())
+      pending.delete(version.itemId)
+      return route.fulfill({ json: { ok: true } })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items },
+      '/api/integrations/teacher': { native: true, schools: [{ portal, label: 'Collège' }], portal },
+      '/api/integrations/pronote': { connected: true, linkedSchool: true, lastRefresh: Date.now() },
+      '/api/integrations/journal/sync': { status: 'ready', pending: pending.size, pendingItems: [...pending], conflicts: 0 },
+      '/api/integrations/journal/comparison/lesson-0': {
+        ...version, sections: [{ field: 'content', conflict: false, differences: [
+          { label: 'Titre', local: 'Concours Castor : Entraînement', remote: 'Fraction partage : Proportions et pourcentages' }
+        ] }]
+      }
+    }
+    return route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet/pronote')
+  const refresh = page.getByRole('button', { name: 'Actualiser le cahier' })
+  const lessons = page.getByRole('button', { name: /Modification locale/ })
+  await lessons.first().click()
+  const restore = page.getByRole('button', { name: 'Rétablir la version PRONOTE' })
+  await restore.waitFor()
+  await refresh.click()
+  const alert = page.getByRole('alert').filter({ hasText: message })
+  await alert.waitFor()
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: 900 })
+    const bounds = (await alert.boundingBox())!
+    assert.ok((await refresh.boundingBox())!.y < bounds.y)
+    assert.ok(bounds.y + bounds.height < (await lessons.first().boundingBox())!.y)
+    assert.ok(await restore.evaluate(el => el.getBoundingClientRect().right <= innerWidth))
+  }
+  const dialog = page.getByRole('dialog', { name: 'Rétablir la version PRONOTE ?' })
+  await restore.click()
+  await dialog.getByRole('button', { name: 'Annuler' }).click()
+  assert.deepEqual(resolutions, [])
+  await restore.click()
+  await dialog.getByRole('button', { name: 'Rétablir', exact: true }).click()
+  await page.getByText('Version PRONOTE rétablie dans le carnet.').waitFor()
+  assert.deepEqual(resolutions, [{ ...version, choice: 'restore' }])
+  assert.equal(await lessons.count(), items.length - 1)
+  assert.equal(await alert.count(), 0)
+})
+
 test('le rafraîchissement poursuit les relectures après un créneau introuvable et distingue le succès complet', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

@@ -133,8 +133,8 @@ export function syncJournalNow(verify = false, portal?: string) {
   return work
 }
 
-/** Keep one side of a difference between the notebook and the lesson journal. */
-export function resolveConflict(conflict: Pick<JournalConflict, 'itemId' | 'revision' | 'remoteVersion'>, choice: 'local' | 'remote') {
+/** Local and remote only resolve conflicts. Restore also discards pending edits shown in the comparison. */
+export function resolveConflict(conflict: Pick<JournalConflict, 'itemId' | 'revision' | 'remoteVersion'>, choice: 'local' | 'remote' | 'restore') {
   return action(async () => {
     await api('integrations/journal/resolve', 'POST', {
       itemId: conflict.itemId,
