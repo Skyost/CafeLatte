@@ -311,7 +311,7 @@ usePublicPageSeo({
     @include typography.menu-type(700);
 
     font-size: var(--text-lg);
-    color: var(--crema);
+    color: var(--roast);
   }
 
   h3 {

@@ -9,7 +9,7 @@ import { homeworkForLesson } from '~/utils/lesson-homework'
 import { dateKey, errorText, formatDate, hour } from '~/utils/planner'
 
 const props = defineProps<{ item: PlannerItem, current: boolean, today: Date }>()
-const emit = defineEmits<{ edit: [addHomework?: boolean], publish: [] }>()
+const emit = defineEmits<{ edit: [addHomework?: boolean] }>()
 const { items, setPreparationDone, acknowledgeError } = useWorkspace()
 const data = computed(() => props.item.data)
 const { issue: readIssue, refresh: retryRead } = useUpcomingJournal(() => props.item)
@@ -64,6 +64,26 @@ async function checkTodo(done: boolean, id: string) {
     <template #label>
       {{ lessonTitle }}
     </template>
+    <template #summary>
+      <span
+        v-if="lessonTitle !== timetableTitle(data)"
+        class="sr-only"
+      >{{ timetableTitle(data) }}</span>
+      <div class="lesson-meta">
+        <span>
+          <Clock :size="14" />
+          <span
+            v-if="current"
+            class="live"
+          >En cours</span>
+          <span v-else>{{ dayLabel }},</span>
+          <time :datetime="data.start">{{ timeRange }}</time>
+        </span>
+        <span v-if="data.group"><Users :size="14" />{{ data.group }}</span>
+        <span v-if="data.location"><MapPin :size="14" />{{ data.location }}</span>
+        <small v-if="timetableNotice(data)">{{ timetableNotice(data) }}</small>
+      </div>
+    </template>
     <template #action>
       <Button
         type="button"
@@ -94,23 +114,6 @@ async function checkTodo(done: boolean, id: string) {
         >
           Relire le cahier
         </Button>
-      </div>
-      <div
-        v-if="data.group || data.location || timetableNotice(data)"
-        class="lesson-meta"
-      >
-        <span>
-          <Clock :size="14" />
-          <span
-            v-if="current"
-            class="live"
-          >En cours</span>
-          <span v-else>{{ dayLabel }},</span>
-          <time :datetime="data.start">{{ timeRange }}</time>
-        </span>
-        <span v-if="data.group"><Users :size="14" />{{ data.group }}</span>
-        <span v-if="data.location"><MapPin :size="14" />{{ data.location }}</span>
-        <small v-if="timetableNotice(data)">{{ timetableNotice(data) }}</small>
       </div>
       <div v-if="data.todos?.length">
         <h4>À prévoir</h4>
@@ -214,14 +217,14 @@ async function checkTodo(done: boolean, id: string) {
 </template>
 
 <style scoped lang="scss">
-.schedule, .lesson-meta, .lesson-meta span {
+.lesson-meta, .lesson-meta span {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
 }
 
-.schedule time {
+.lesson-meta time {
   white-space: nowrap;
 }
 
@@ -246,7 +249,6 @@ async function checkTodo(done: boolean, id: string) {
 }
 
 .lesson-meta {
-  flex-direction: column;
   color: var(--muted);
   font: var(--agenda-meta);
 
@@ -318,7 +320,7 @@ async function checkTodo(done: boolean, id: string) {
   }
 }
 
-.add-homework, .publish {
+.add-homework {
   font-size: var(--text-sm);
 }
 

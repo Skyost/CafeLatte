@@ -21,7 +21,6 @@ const emit = defineEmits<{
   select: [Date | undefined]
   edit: [PlannerItem, addHomework?: boolean]
   clipboard: [PlannerItem, EventClipboardAction]
-  publish: [PlannerItem]
   prepare: [PlannerItem]
   add: [ItemData['kind'], Date?]
   notes: []
@@ -394,6 +393,7 @@ function openDay(day: Date) {
     <aside
       v-if="!editing"
       class="agenda-aside"
+      aria-label="Calendrier et pense-bête"
     >
       <MonthPicker
         ref="monthPicker"
@@ -466,7 +466,6 @@ function openDay(day: Date) {
             :current="upcoming.current"
             :today="today"
             @edit="emit('edit', upcoming.item, $event)"
-            @publish="emit('publish', upcoming.item)"
           />
           <WeekPreparation
             v-if="weekly"
@@ -710,7 +709,7 @@ function openDay(day: Date) {
         font-size: var(--text-xl);
       }
 
-      button span {
+      button abbr {
         font-size: var(--text-xs);
       }
     }

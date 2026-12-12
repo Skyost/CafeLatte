@@ -1,12 +1,13 @@
 import { type ItemData, type PlannerItem, validateItem } from '#shared/planner'
 import { sourceUuid } from '#shared/source-uuid'
 import { lessonTypeKey, visibilitySchool } from '#shared/lesson-visibility'
+import { planSeries, resumeSeries } from '~/utils/entry-series'
 import { ApiError } from '~/utils/api-response'
 import { action, api } from './api'
 import { syncAfterSave } from './journal'
 import { loadRemote } from './remote'
 import { mode, records, ticket } from './state'
-import { localCreatedKey, localKey, localRows } from './storage'
+import { notebookSession, updateLocal } from './storage'
 
 /** Write one entry against its base revision, in this browser or in the account. */
 export async function mutate(data: ItemData, id: string, base: number, deleted = false) {
@@ -16,35 +17,14 @@ export async function mutate(data: ItemData, id: string, base: number, deleted =
   }
   const generation = ticket.generation
   if (mode.value === 'local') {
-    const update = () => {
-      if (generation !== ticket.generation || !localStorage.getItem(localCreatedKey)) {
-        throw new Error('L’espace de travail a changé.')
-      }
-      const rows = localRows()
-      const index = rows.findIndex(x => x.id === id)
-      if ((rows[index]?.revision || 0) !== base) {
+    return updateLocal((rows) => {
+      if ((rows.get(id)?.revision ?? 0) !== base) {
         throw new Error('Cette fiche a changé dans un autre onglet. Actualisez votre agenda.')
       }
-      const item = {
-        id,
-        data,
-        deleted,
-        revision: base + 1
-      }
-      if (index < 0) {
-        rows.push(item)
-      }
-      else {
-        rows[index] = item
-      }
-      localStorage.setItem(localKey, JSON.stringify(rows))
-      records.value = rows
-      return item
-    }
-    if (navigator.locks) {
-      return navigator.locks.request(localKey, update)
-    }
-    return update()
+      const item = { id, data, deleted, revision: base + 1 }
+      rows.set(id, item)
+      return { changed: true, result: item }
+    })
   }
   if (mode.value !== 'account') {
     throw new Error('Ouvrez un espace pour enregistrer une fiche.')
@@ -86,17 +66,28 @@ export function save(data: ItemData, id: string, base?: number) {
   })
 }
 
-/** Save several new or changed entries, then exchange with PRONOTE once for the whole set. */
-export function saveMany(entries: { id: string, data: ItemData }[]) {
+/** Create one series. The same draft and occurrence always target the same record on retry. */
+export function saveSeries(id: string, data: ItemData, repeats: ItemData[]) {
   return action(async () => {
-    const stored: PlannerItem[] = []
-    for (const { id, data } of entries) {
-      stored.push(await mutate(data, id, revisionOf(id)))
+    const { local, check } = notebookSession()
+    const entries = await planSeries(id, data, repeats)
+    check()
+    if (local) {
+      return updateLocal((rows) => {
+        for (const entry of entries) {
+          if (rows.has(entry.id)) {
+            throw Error('Cette série a déjà été enregistrée dans ce carnet.')
+          }
+          rows.set(entry.id, { ...entry, revision: 1, deleted: false })
+        }
+        return { changed: true, result: rows.get(id)! }
+      })
     }
-    if (mode.value === 'account' && entries.some(({ data }) => data.kind === 'lesson')) {
+    const first = await resumeSeries(entries, records.value, mutate, check)
+    if (data.kind === 'lesson') {
       syncAfterSave('Séances enregistrées.')
     }
-    return stored
+    return first
   })
 }
 

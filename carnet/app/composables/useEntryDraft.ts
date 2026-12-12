@@ -7,6 +7,8 @@ export function entryDraftPrefix(account: string) {
 export interface EntryDraftSnapshot {
   /** Stable ID of the edited item, including one allocated to an unsaved entry. */
   id: string
+  /** Last persisted version seen by this editor, also carried across a journal refresh. */
+  stored: string | null
   /** Edited fields with their original baseline and draft values, used to detect overlapping edits. */
   changes: Record<string, { before: unknown, after: unknown }>
 }
@@ -28,6 +30,8 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
   let pending: Changes = {}
   let id = itemId || crypto.randomUUID()
   let finished = false
+  let version: string | null = null
+  const changedElsewhere = ref(false)
   function apply(changes: Changes) {
     for (const [field, change] of Object.entries(changes)) {
       if (Object.hasOwn(form, field)) {
@@ -36,7 +40,8 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
     }
   }
   try {
-    const stored = transferred ?? JSON.parse(localStorage.getItem(key) ?? 'null')
+    version = transferred ? transferred.stored : localStorage.getItem(key)
+    const stored = transferred ?? JSON.parse(version ?? 'null')
     if (stored && typeof stored.id === 'string' && (!itemId || stored.id === itemId) && stored.changes) {
       id = stored.id
       pending = stored.changes
@@ -58,24 +63,30 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
     restored.value = false
   }
   const dirty = computed(() => conflicting.value || Object.keys(changes.value).length > 0)
-  function clearStored() {
-    const previous = localStorage.getItem(key)
-    if (previous && JSON.parse(previous).id === id) {
-      localStorage.removeItem(key)
+  // Two tabs may edit the same item ID. A tab may only replace the exact draft it last read or wrote.
+  function write(next: string | null) {
+    const current = localStorage.getItem(key)
+    changedElsewhere.value = current !== version && current !== next
+    if (changedElsewhere.value) {
+      return false
     }
+    if (current !== next) {
+      if (next === null) {
+        localStorage.removeItem(key)
+      }
+      else {
+        localStorage.setItem(key, next)
+      }
+    }
+    version = next
+    return true
   }
   function flush() {
     if (finished || conflicting.value || !isCurrent()) {
       return
     }
     try {
-      if (dirty.value) {
-        localStorage.setItem(key, JSON.stringify({ id, changes: changes.value }))
-      }
-      else {
-        clearStored()
-      }
-      unavailable.value = false
+      unavailable.value = !write(dirty.value ? JSON.stringify({ id, changes: changes.value }) : null)
     }
     catch { unavailable.value = true }
   }
@@ -91,9 +102,9 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
   function finish() {
     finished = true
     try {
-      clearStored()
+      return write(null)
     }
-    catch { unavailable.value = true }
+    catch { return false }
   }
   const { ask } = useAsk()
   async function guard() {
@@ -119,7 +130,7 @@ export function useEntryDraft<T extends Record<string, unknown>>(key: string, fo
   onBeforeRouteUpdate(guard)
   onBeforeRouteLeave(guard)
   function snapshot(): EntryDraftSnapshot {
-    return { id, changes: JSON.parse(JSON.stringify(conflicting.value ? pending : changes.value)) }
+    return { id, stored: version, changes: JSON.parse(JSON.stringify(conflicting.value ? pending : changes.value)) }
   }
-  return { id, restored, unavailable, conflicting, dirty, resolve, finish, guard, snapshot, resetBaseline }
+  return { id, restored, unavailable, changedElsewhere, conflicting, dirty, resolve, finish, guard, snapshot, resetBaseline }
 }

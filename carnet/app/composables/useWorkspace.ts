@@ -1,6 +1,6 @@
 import { action, acknowledgeError, api } from './workspace/api'
 import { connectFeed, disconnectFeed, refreshFeed } from './workspace/feed'
-import { linkCourse, remove, save, saveMany, setLessonTypeHidden, setPreparationDone, undoRemove } from './workspace/items'
+import { linkCourse, remove, save, saveSeries, setLessonTypeHidden, setPreparationDone, undoRemove } from './workspace/items'
 import { previewLesson, readLesson, resolveConflict, syncJournalNow } from './workspace/journal'
 import { loadRemote } from './workspace/remote'
 import { checkConnection, eraseNotebook, init, loadLocal, logout, refresh, requestCode, restoreSession, verifyCode } from './workspace/session'
@@ -84,7 +84,7 @@ export function useWorkspace() {
     linkCourse,
     setPreparationDone,
     setLessonTypeHidden,
-    saveMany,
+    saveSeries,
     remove,
     undoRemove,
     exportNotebook,

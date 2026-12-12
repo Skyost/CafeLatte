@@ -2,7 +2,7 @@
 import { Repeat } from '@lucide/vue'
 import type { ItemData } from '#shared/planner'
 import { holidayAt } from '#shared/school-holidays'
-import { defaultRepeatEnd, repeatedEntries } from '~/utils/repeat'
+import { repeatedEntries } from '~/utils/repeat'
 import { formatDate } from '~/utils/planner'
 
 const props = defineProps<{
@@ -14,14 +14,12 @@ const props = defineProps<{
   start: string
   /** Local end of the first occurrence, as typed in the form. */
   end: string
-  /** Day the entry was opened on, which sets the default end of the repetition. */
-  day: Date
 }>()
-// Weeks between two repeated occurrences. 0 creates a single entry.
-const every = ref(0)
-const until = ref(defaultRepeatEnd(props.day))
+// Keep the settings together in the parent draft, including when a draft is restored.
+const every = defineModel<number>('every', { required: true })
+const until = defineModel<string>('until', { required: true })
+const avoidHolidays = defineModel<boolean>('avoidHolidays', { required: true })
 const { zone, zones, holidays, status } = useSchoolHolidays()
-const avoidHolidays = ref(true)
 const base = computed(() => every.value && props.start && props.end
   ? { kind: props.kind, title: props.title, start: props.start, end: props.end }
   : undefined)
@@ -38,6 +36,7 @@ const repeats = computed(() => base.value && avoidHolidays.value && clashes.valu
 defineExpose({
   /** Occurrences to create after the first one. */
   repeats,
+  loading: computed(() => every.value > 0 && avoidHolidays.value && status.value === 'loading'),
   /** Whether a repetition is asked for but its end leaves no other occurrence. */
   incomplete: computed(() => every.value > 0 && !repeats.value.length)
 })

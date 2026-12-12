@@ -17,7 +17,7 @@ type WidgetType = BoardWidget['type']
 type Widget = BoardWidget
 type Background = NonNullable<BoardLayout['background']>
 const emit = defineEmits<{ openLesson: [PlannerItem] }>()
-const { items, save, remove, acknowledgeError } = useWorkspace()
+const { items, save, remove, acknowledgeError, mode: notebookMode } = useWorkspace()
 const { ask } = useAsk()
 const { deleted } = useNotice()
 const screens = computed(() => items.value.filter(i => i.data.kind === 'board' && !i.deleted))
@@ -96,8 +96,25 @@ watch(screens, (list) => {
     load(current ?? list[0])
   }
 })
+function canLeave() {
+  // Closing the notebook already asked before logout. Its redirect has no mounted confirmation dialog.
+  if (notebookMode.value === 'signed-out') {
+    return true
+  }
+  return !busy.value && (!dirty.value || ask({ title: 'Abandonner les modifications ?', message: 'Les changements apportés à cet écran ne sont pas enregistrés.', confirm: 'Abandonner', danger: true, focusCancel: true }))
+}
+defineExpose({ canLeave })
+onBeforeRouteUpdate((to, from) => to.path === from.path || canLeave())
+onBeforeRouteLeave(canLeave)
+function beforeUnload(event: BeforeUnloadEvent) {
+  if (dirty.value) {
+    event.preventDefault()
+  }
+}
+onMounted(() => window.addEventListener('beforeunload', beforeUnload))
+onUnmounted(() => window.removeEventListener('beforeunload', beforeUnload))
 async function switchTo(id: string) {
-  if (dirty.value && !await ask({ title: 'Abandonner les modifications ?', message: 'Les changements apportés à cet écran ne sont pas enregistrés.', confirm: 'Abandonner', danger: true })) {
+  if (!await canLeave()) {
     return
   }
   load(screens.value.find(i => i.id === id))

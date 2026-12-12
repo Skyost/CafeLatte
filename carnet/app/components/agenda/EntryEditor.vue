@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
-import { documentFor } from '#shared/lesson-document'
+import { entryFields, entryData, isScheduled } from '~/utils/entry-form'
 import { archiveFiles } from '#shared/notebook-archive'
 import { copiedEvent } from '~/utils/event-clipboard'
 import type { EventClipboardAction } from '~/utils/event-content'
 import { clearDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
 import { hasPronoteTimetable, timetableNotice } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
-import { assignmentsOf, homeworkText } from '#shared/assignments'
 import { CalendarClock, Check, Copy, NotebookPen, Plus, Send, Trash2, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, errorText, formatDate, hour, kindNames, localInput } from '~/utils/planner'
-import { copyOfEntry } from '~/utils/repeat'
+import { copyOfEntry, defaultRepeatEnd } from '~/utils/repeat'
 import LatteDialog from '~/components/ui/LatteDialog.vue'
 
 const props = defineProps<{
@@ -33,7 +32,7 @@ const props = defineProps<{
   inline?: boolean
 }>()
 const emit = defineEmits<{ review: [resume?: 'save' | 'publish'], close: [], saved: [string], exchange: [string], deleted: [string], duplicate: [ItemData] }>()
-const { save, saveMany, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
+const { save, saveSeries, remove, items, mode, email, accountRequest, setLessonTypeHidden, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const { sendOnSave } = useJournalEditing()
 const original = computed<Partial<ItemData>>(() => {
@@ -51,34 +50,7 @@ const classes = computed(() => [...new Set(items.value.flatMap(({ data }) =>
 ))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })))
 const classList = useId()
 
-/** Initialize the editable fields from a detached snapshot, both on opening and on a clean refresh. */
-function entryFields(data: Partial<ItemData>) {
-  const kind = data.kind ?? props.initialKind
-  const scheduled = ['lesson', 'meeting', 'council'].includes(kind)
-  const initialStart = new Date(props.day)
-  initialStart.setHours(8, 0, 0, 0)
-  return {
-    kind,
-    title: data.title ?? '',
-    group: data.group ?? '',
-    location: data.location ?? '',
-    start: data.start ? localInput(data.start) : scheduled ? localInput(initialStart) : '',
-    end: data.end ? localInput(data.end) : scheduled ? localInput(new Date(initialStart.getTime() + 3600000)) : '',
-    courseId: data.courseId ?? '',
-    primaryId: data.contentId,
-    primaryCategory: data.plannedCategory,
-    lessonTitle: data.lessonTitle ?? '',
-    content: data.content ?? '',
-    contentOps: documentFor(data),
-    attachments: data.attachments ?? [],
-    todos: data.todos ?? [],
-    hidden: data.hidden === true,
-    publicationDate: data.publicationDate ?? '',
-    reminder: data.reminderMinutes ?? undefined,
-    assignments: assignmentsOf(data).map(row => ({ ...row, attachments: row.attachments || [] }))
-  }
-}
-const fields = reactive(entryFields(original.value))
+const fields = reactive(entryFields(original.value, props.initialKind, props.day))
 const libraryCourses = computed(() => items.value.filter(row => row.data.kind === 'course'))
 const selectedCourse = computed(() => libraryCourses.value.find(row => row.id === fields.courseId)?.data)
 const {
@@ -117,9 +89,10 @@ function trackTransfer(started: boolean) {
   activeTransfers.value += started ? 1 : -1
 }
 const todoInput = ref('')
-const scheduled = computed(() => ['lesson', 'meeting', 'council'].includes(kind.value))
+const scheduled = computed(() => isScheduled(kind.value))
 const canRepeat = computed(() => !props.item && scheduled.value)
-const repeatFields = useTemplateRef<{ repeats: ItemData[], incomplete: boolean }>('repeatFields')
+const repetition = ref({ every: 0, until: defaultRepeatEnd(props.day), avoidHolidays: true })
+const repeatFields = useTemplateRef<{ repeats: ItemData[], incomplete: boolean, loading: boolean }>('repeatFields')
 // Occurrences created after the first one, once the repetition is valid.
 const repeats = computed<ItemData[]>(() => repeatFields.value?.repeats ?? [])
 const working = ref(false)
@@ -130,7 +103,7 @@ const creationSlot = (props.initialKind === 'note' || props.initialKind === 'tas
 const draftKey = entryDraftPrefix(owner) + (props.item?.id || creationSlot)
 const draft = useEntryDraft(draftKey, reactive({
   courseId: toRef(fields, 'courseId'), kind, title, group, location, start, end, reminder, content, contentOps, lessonTitle,
-  primaryId, primaryCategory, attachments, todos, todoInput, hidden, publicationDate, ...blocks.draftFields,
+  primaryId, primaryCategory, attachments, todos, todoInput, hidden, publicationDate, repetition, ...blocks.draftFields,
   // Focusing a new, empty homework row is not an edit to the saved lesson.
   assignments: computed({
     get: () => assignments.value.filter(row => row.id || row.text.trim() || row.due || row.attachments.length),
@@ -140,7 +113,7 @@ const draft = useEntryDraft(draftKey, reactive({
 // The parent only supplies a newer item in place while this form has no pending edits.
 watch(() => props.item, () => {
   const data = original.value
-  Object.assign(fields, entryFields(data))
+  Object.assign(fields, entryFields(data, props.initialKind, props.day))
   blocks.reload(data)
   draft.resetBaseline()
 })
@@ -186,8 +159,7 @@ onMounted(async () => {
   }
 })
 function finishDraft() {
-  draft.finish()
-  if (filePrefix) {
+  if (draft.finish() && filePrefix) {
     void clearDraftFiles(filePrefix).catch(() => {})
   }
 }
@@ -273,6 +245,10 @@ async function persist(deleting = false, exchange = false): Promise<boolean> {
     message.value = 'La fin doit suivre le début.'
     return false
   }
+  if (!deleting && repeatFields.value?.loading) {
+    message.value = 'La lecture du calendrier des vacances est en cours.'
+    return false
+  }
   if (!deleting && repeatFields.value?.incomplete) {
     message.value = 'Choisissez une date de fin de répétition après le premier cours.'
     return false
@@ -286,49 +262,7 @@ async function persist(deleting = false, exchange = false): Promise<boolean> {
       await remove(props.item.id, props.item.revision)
     }
     else {
-      const data: ItemData = {
-        ...original.value,
-        kind: kind.value,
-        title: linkedTimetable.value ? original.value.title ?? '' : title.value.trim()
-      }
-      if (scheduled.value || kind.value === 'task') {
-        if (!linkedTimetable.value) {
-          data.start = start.value ? new Date(start.value).toISOString() : undefined
-          data.end = scheduled.value ? new Date(end.value).toISOString() : undefined
-        }
-        data.reminderMinutes = data.start ? reminder.value : undefined
-      }
-      if (scheduled.value) {
-        if (!linkedTimetable.value) {
-          data.group = group.value.trim()
-          data.location = location.value.trim()
-        }
-        data.todos = todos.value
-      }
-      if (kind.value === 'lesson') {
-        data.hidden = hidden.value
-        data.courseId = fields.courseId || undefined
-      }
-      else {
-        data.content = content.value.trim()
-      }
-      if (kind.value === 'lesson' && !readOnlyJournal.value) {
-        data.contentId = primaryId.value
-        data.plannedCategory = primaryCategory.value
-        data.content = content.value
-        data.contentOps = contentOps.value
-        data.categoryDrafts = Object.fromEntries(categoryDrafts)
-        data.lessonTitle = lessonTitle.value.trim()
-        data.attachments = attachments.value
-        if (original.value.additionalContents || extraBlocks.value.length) {
-          data.additionalContents = extraBlocks.value.map(b => b.block)
-        }
-        data.assignments = assignments.value
-          .map(row => ({ ...row, text: row.text.trim() }))
-          .filter(row => row.text || row.attachments.length)
-        data.homework = homeworkText(data.assignments)
-        data.publicationDate = publicationDate.value || undefined
-      }
+      const data = entryData(original.value, fields, Object.fromEntries(categoryDrafts), extraBlocks.value.map(b => b.block))
       if (filePrefix) {
         const check = () => {
           if (owner !== email.value || mode.value !== 'account') {
@@ -339,7 +273,7 @@ async function persist(deleting = false, exchange = false): Promise<boolean> {
         check()
       }
       const stored = repeats.value.length
-        ? (await saveMany([{ id: draft.id, data }, ...repeats.value.map(entry => ({ id: crypto.randomUUID(), data: { ...entry, group: data.group, location: data.location, reminderMinutes: data.reminderMinutes } }))]))[0]!
+        ? await saveSeries(draft.id, data, repeats.value)
         : await save(data, draft.id, props.item?.revision ?? 0)
       if (exchange) {
         finishDraft()
@@ -464,7 +398,8 @@ const inlineSchedule = computed(() => {
         v-else-if="draft.unavailable.value && draft.dirty.value"
         severity="error"
       >
-        Le navigateur ne peut pas conserver le brouillon. Gardez cette fiche ouverte jusqu’à son enregistrement.
+        {{ draft.changedElsewhere.value ? 'Le brouillon a changé dans un autre onglet.' : 'Le navigateur ne peut pas conserver le brouillon.' }}
+        Gardez cette fiche ouverte jusqu’à son enregistrement.
       </LatteMessage>
       <LatteMessage
         v-else-if="draft.restored.value"
@@ -591,11 +526,13 @@ const inlineSchedule = computed(() => {
           <RepeatFields
             v-if="canRepeat"
             ref="repeatFields"
+            v-model:every="repetition.every"
+            v-model:until="repetition.until"
+            v-model:avoid-holidays="repetition.avoidHolidays"
             :kind="kind"
             :title="title"
             :start="start"
             :end="end"
-            :day="day"
           />
         </fieldset>
       </template>
@@ -800,7 +737,7 @@ const inlineSchedule = computed(() => {
           <Button
             type="submit"
             :value="sendsOnSave ? 'publish' : undefined"
-            :disabled="working || fileBusy || draft.conflicting.value"
+            :disabled="working || fileBusy || draft.conflicting.value || repeatFields?.loading"
           >
             <component
               :is="sendsOnSave ? Send : Check"
@@ -813,7 +750,7 @@ const inlineSchedule = computed(() => {
             type="submit"
             value="publish"
             variant="outlined"
-            :disabled="working || fileBusy || draft.conflicting.value"
+            :disabled="working || fileBusy || draft.conflicting.value || repeatFields?.loading"
           >
             <Send
               :size="16"

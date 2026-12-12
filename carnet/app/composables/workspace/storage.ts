@@ -1,7 +1,7 @@
 import { type PlannerItem, validateItem } from '#shared/planner'
 import { entryDraftPrefix } from '~/composables/useEntryDraft'
 import { clearDraftFiles, clearLocalDocuments } from '~/utils/lesson-files'
-import { hasLocalNotebook, mode, ticket } from './state'
+import { hasLocalNotebook, mode, records, ticket } from './state'
 
 export const localKey = 'cafe-latte.local.v1'
 export const localCreatedKey = 'cafe-latte.local.created'
@@ -53,4 +53,34 @@ export function notebookSession() {
   }
   check()
   return { local, check }
+}
+
+/** Read the latest local notebook under the shared lock and commit a whole edit in one write.
+ * Throwing during validation or a quota failure leaves both the stored and displayed notebook intact.
+ */
+export function updateLocal<T>(edit: (rows: Map<string, PlannerItem>) => { changed: boolean, result: T }) {
+  const { local, check } = notebookSession()
+  function update() {
+    check()
+    if (!local) {
+      throw Error('Le carnet ouvert a changé.')
+    }
+    const rows = new Map(localRows().map(row => [row.id, row]))
+    const { changed, result } = edit(rows)
+    const next = [...rows.values()]
+    if (changed) {
+      try {
+        localStorage.setItem(localKey, JSON.stringify(next))
+      }
+      catch (error) {
+        if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+          throw new Error('Espace de stockage insuffisant. Le carnet local n’a pas été modifié.', { cause: error })
+        }
+        throw error
+      }
+    }
+    records.value = next
+    return result
+  }
+  return navigator.locks ? navigator.locks.request(localKey, update) : update()
 }

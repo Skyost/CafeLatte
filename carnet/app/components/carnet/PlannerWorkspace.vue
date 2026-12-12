@@ -34,6 +34,7 @@ const agenda = useTemplateRef('agenda')
 // New entries start on the date shown by the agenda, including its automatic weekend selection.
 const day = computed(() => selectedDay.value ?? agenda.value?.day ?? today.value)
 const courseLibrary = useTemplateRef('courseLibrary')
+const board = useTemplateRef('board')
 const savedLinks = ref<{ add: () => void }>()
 const { signIn } = useCarnetLinks()
 const route = useRoute()
@@ -111,6 +112,7 @@ const editorProps = (open: NonNullable<typeof editor.value>) => ({
 })
 // Each opening gets a fresh editor, including when a copy replaces the entry being viewed.
 const entryForm = useTemplateRef('entryForm')
+useEditorFocus(() => !!editor.value && !inlineEditing.value)
 const editorRun = ref(0)
 watch(editor, () => editorRun.value++)
 // The reading dialog only appears once a lesson takes a while to come back from PRONOTE.
@@ -193,7 +195,9 @@ async function reveal(item: PlannerItem) {
     // Changing section closes any editor, so open this one once the new section is shown.
     await nextTick()
   }
-  await edit(item)
+  if (section.value === target) {
+    await edit(item)
+  }
 }
 function duplicate(data: ItemData) {
   editor.value = { kind: data.kind, day: data.start ? new Date(data.start) : day.value, template: data }
@@ -390,17 +394,6 @@ async function clipboardCommand(item: PlannerItem, action: EventClipboardAction)
   }
   catch (error) { reportIssue(error) }
 }
-/** Recover any unsaved edits before publishing the stored lesson from the agenda. */
-function publishFromAgenda(item: PlannerItem) {
-  if (mode.value !== 'account' || !item.data.schoolId || journalIsReadOnly(item.data.journalAccess)) {
-    return
-  }
-  if (localStorage.getItem(entryDraftPrefix(email.value) + item.id)) {
-    void edit(item)
-    return
-  }
-  journalItemId.value = item.id
-}
 /** Send in the background, once per lesson at a time. A lesson saved again during its send is sent again after it. */
 function queueSend(id: string) {
   if (!sending.value.slice(1).includes(id)) {
@@ -467,6 +460,9 @@ async function reload() {
   }
 }
 async function leave() {
+  if (board.value && !await board.value.canLeave()) {
+    return
+  }
   try {
     await logout()
   }
@@ -639,7 +635,6 @@ useHead({
         @select="selectedDay = $event"
         @edit="edit"
         @clipboard="clipboardCommand"
-        @publish="publishFromAgenda"
         @prepare="prepare"
         @add="add"
         @notes="go('notes')"
@@ -688,6 +683,7 @@ useHead({
       />
       <ClassBoard
         v-else-if="section === 'board'"
+        ref="board"
         @open-lesson="edit"
       />
       <SavedLinks

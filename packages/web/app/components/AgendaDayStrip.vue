@@ -14,12 +14,13 @@ const props = defineProps<{
   occupied: (date: Date) => boolean
 }>()
 defineEmits<{ select: [Date] }>()
-const full = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full' })
+const weekday = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' })
+const month = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
 const short = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' })
 const days = computed(() => props.dates.map((date) => {
   const holiday = props.holidayFor?.(date) ?? {}
   const note = agendaHolidayLabel(holiday)
-  return { date, ...holiday, label: [full.format(date), note].filter(Boolean).join(' — '), note }
+  return { date, ...holiday, label: [month.format(date), note].filter(Boolean).join(' — '), note }
 }))
 </script>
 
@@ -33,14 +34,15 @@ const days = computed(() => props.dates.map((date) => {
       v-for="{ date, vacation, publicHoliday, label, note } in days"
       :key="date.getTime()"
       type="button"
-      :aria-label="label"
       :title="note || undefined"
       :aria-pressed="date.toDateString() === selected.toDateString()"
       :class="{ vacation, festive: publicHoliday, selected: date.toDateString() === selected.toDateString(), current: date.toDateString() === today?.toDateString() }"
       @click="$emit('select', date)"
     >
-      <span>{{ short.format(date).replace('.', '') }}</span>
+      <span class="weekday">{{ weekday.format(date) }}</span>
+      <abbr :title="weekday.format(date)">{{ short.format(date).replace('.', '') }}</abbr>
       <strong>{{ date.getDate() }}</strong>
+      <span class="sr-only">{{ label }}</span>
       <i :class="{ occupied: occupied(date) }" />
     </button>
   </div>
@@ -48,6 +50,7 @@ const days = computed(() => props.dates.map((date) => {
 
 <style scoped lang="scss">
 .week-strip {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-1);
@@ -83,10 +86,28 @@ const days = computed(() => props.dates.map((date) => {
     border-color: var(--roast);
   }
 
-  button span {
+  button .weekday, button abbr {
     text-transform: capitalize;
     font-size: var(--text-sm);
     color: var(--roast);
+  }
+
+  abbr {
+    text-decoration: none;
+  }
+
+  .weekday {
+    display: none;
+  }
+
+  @container (width >= 40rem) {
+    abbr {
+      display: none;
+    }
+
+    .weekday {
+      display: inline;
+    }
   }
 
   button strong {
@@ -118,7 +139,7 @@ const days = computed(() => props.dates.map((date) => {
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
   }
 
-  button.selected span {
+  button.selected .weekday, button.selected abbr {
     color: var(--foam);
   }
 

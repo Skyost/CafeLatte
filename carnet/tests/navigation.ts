@@ -1774,6 +1774,7 @@ test('les volets latéraux sont indépendants et Cette semaine inclut la séance
   const task = panel.getByRole('checkbox', { name: /Sortir les compas/ })
   assert.equal(await task.count(), 0)
   await panel.getByRole('button', { name: 'Cette semaine' }).click()
+  await task.waitFor()
   assert.equal(await task.count(), 1)
   await lessonToggle.press('Space')
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
@@ -2330,6 +2331,7 @@ test('Prochaine séance lit le cahier PRONOTE avant la première ouverture et su
   await page.clock.fastForward(10_000)
   assert.deepEqual(reads, ['premier'])
   await page.getByRole('link', { name: 'Agenda', exact: true }).click()
+  await page.getByRole('button', { name: 'Abandonner', exact: true }).click()
   await choose(page, 'Classe', '4e B')
   await card.getByText('PRONOTE momentanément indisponible.').waitFor()
   await card.getByRole('button', { name: 'Relire le cahier' }).click()
@@ -3127,4 +3129,213 @@ test('supprimer le compte en ligne conserve le carnet local de ce navigateur', a
     localStorage.getItem('cafe-latte.local.created'),
     localStorage.getItem('cafe-latte.draft.v1:prof%40example.invalid:test')
   ]), ['1', null])
+})
+
+test('fermer une seconde fiche intacte ne supprime pas le brouillon de l’autre onglet', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const context = await browser.newContext()
+  const a = await context.newPage()
+  const b = await context.newPage()
+  await a.goto(origin + '/connexion?carnet=local')
+  await a.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  await a.waitForURL(origin + '/carnet')
+  await a.evaluate(() => {
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify([{
+      id: 'test', revision: 1, deleted: false, data: { kind: 'lesson', title: 'Maths', start: new Date().toISOString() }
+    }]))
+  })
+  const open = (page: Page) => page.locator('[data-lesson-id="test"]').first().click()
+  const close = (page: Page) => page.getByRole('dialog').getByRole('button', { name: 'Fermer', exact: true }).click()
+  for (const page of [a, b]) {
+    await page.goto(origin + '/carnet')
+    await open(page)
+  }
+  await a.getByLabel('Titre de la séance').fill('Triangles')
+  await close(a)
+  await a.getByRole('button', { name: 'Quitter', exact: true }).click()
+  await close(b)
+  await b.getByRole('dialog').waitFor({ state: 'hidden' })
+  await open(a)
+  assert.equal(await a.getByLabel('Titre de la séance').inputValue(), 'Triangles')
+
+  await open(b)
+  await a.getByLabel('Titre de la séance').fill('Angles')
+  await b.getByLabel('Titre de la séance').fill('Fractions')
+  await b.getByText(/autre onglet/).waitFor()
+  await b.getByRole('button', { name: 'Abandonner le brouillon' }).click()
+  await b.getByRole('button', { name: 'Abandonner', exact: true }).click()
+  await open(b)
+  assert.equal(await b.getByLabel('Titre de la séance').inputValue(), 'Angles')
+})
+
+test('la disposition de classe est protégée en quittant la rubrique ou le carnet', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.goto(origin + '/connexion?carnet=local')
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  await page.getByRole('link', { name: 'Écran de classe', exact: true }).click()
+  const title = page.getByLabel('Nom de l’écran')
+  await title.fill('Mes consignes')
+  for (const action of [
+    page.getByRole('link', { name: 'Agenda', exact: true }),
+    page.getByRole('button', { name: 'Fermer le carnet local' })
+  ]) {
+    await action.click()
+    await page.getByRole('button', { name: 'Annuler', exact: true }).click({ timeout: 4000 })
+    assert.equal(await title.inputValue(), 'Mes consignes')
+  }
+  await page.getByRole('link', { name: 'Agenda', exact: true }).click()
+  await page.getByRole('button', { name: 'Abandonner', exact: true }).click()
+  await page.waitForURL(origin + '/carnet')
+  await page.getByRole('link', { name: 'Écran de classe', exact: true }).click()
+  await title.fill('Mes nouvelles consignes')
+  await page.getByRole('button', { name: 'Fermer le carnet local' }).click()
+  await page.getByRole('button', { name: 'Abandonner', exact: true }).click()
+  await page.getByRole('button', { name: 'Retrouver mon carnet local' }).waitFor({ timeout: 10000 })
+})
+
+test('une nouvelle séance reprend sa fréquence et sa fin de répétition avec le brouillon', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.goto(origin + '/connexion?carnet=local')
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  const add = page.getByRole('button', { name: 'Ajouter', exact: true }).first()
+  await add.click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Matière ou intitulé du cours').fill('Sciences')
+  await choose(dialog, 'Répétition', 'Chaque semaine')
+  await dialog.getByLabel('Jusqu’au').fill('2031-02-13')
+  await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
+  await page.getByRole('button', { name: 'Quitter', exact: true }).click()
+  await add.click()
+  assert.equal(await chosen(dialog, 'Répétition'), 'Chaque semaine')
+  assert.equal(await dialog.getByLabel('Jusqu’au').inputValue(), '2031-02-13')
+})
+
+test('une série interrompue reprend après rechargement sans dupliquer les cours déjà créés', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const items = new Map<string, { id: string, revision: number, data: { start: string }, deleted: boolean }>()
+  let writes = 0
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const req = route.request(), path = new URL(req.url()).pathname
+    if (path.startsWith('/api/items/') && req.method() === 'PUT') {
+      const id = path.split('/').pop()!, { data, baseRevision, deleted } = req.postDataJSON()
+      assert.equal(baseRevision, 0)
+      const item = { id, data, deleted, revision: 1 }
+      const previous = items.get(id)
+      if (previous) {
+        assert.deepEqual(previous, item)
+      }
+      items.set(id, item)
+      if (++writes === 3) {
+        // The server committed the third occurrence but the response never reached the notebook.
+        return route.abort()
+      }
+      return route.fulfill({ json: { item } })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'test@example.invalid' },
+      '/api/items': { items: [...items.values()] },
+      '/api/integrations/teacher': { schools: [] },
+      '/api/integrations/pronote': { connected: false },
+      '/api/instance': { emailLogin: true, offer: { mode: 'free', available: true } }
+    }
+    return route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet')
+  const add = page.getByRole('button', { name: 'Ajouter', exact: true }).first()
+  await add.click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Matière ou intitulé du cours').fill('Sciences')
+  await choose(dialog, 'Répétition', 'Chaque semaine')
+  const end = new Date(await dialog.getByLabel('Début').inputValue())
+  end.setDate(end.getDate() + 22)
+  await dialog.getByLabel('Jusqu’au').fill(end.toISOString().slice(0, 10))
+  const confirm = dialog.getByRole('button', { name: 'Ajouter 4 cours' })
+  const failure = page.waitForEvent('requestfailed', request => request.method() === 'PUT')
+  await confirm.click()
+  await failure
+  assert.equal(items.size, 3)
+  await page.reload()
+  await add.click()
+  await confirm.click()
+  await dialog.waitFor({ state: 'hidden' })
+  assert.equal(items.size, 4)
+  assert.equal(new Set([...items.values()].map(item => item.data.start)).size, 4)
+})
+
+test('Échap rend le focus au cours et la grille distingue les classes d’une même matière', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  await page.addInitScript(() => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify(['5e A', '6e B'].map((group, i) => ({
+      id: 'cours' + i, revision: 1, deleted: false, data: {
+        kind: 'lesson', title: 'Mathématiques', group, start: new Date(new Date().setHours(i + 8, 0)).toISOString()
+      }
+    }))))
+  })
+  await page.goto(origin + '/carnet')
+  const first = page.locator('[data-lesson-id="cours0"]')
+  await first.press('Enter')
+  await page.getByRole('dialog').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  assert.equal(await first.evaluate(el => document.activeElement === el), true)
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-lesson-id')), 'cours1')
+  await page.getByRole('button', { name: 'Semaine', exact: true }).click()
+  const week = page.getByRole('region', { name: 'Emploi du temps hebdomadaire' })
+  await week.getByText('Mathématiques', { exact: true }).first().waitFor()
+  await week.getByRole('button', { name: /Mathématiques 5e A/ }).waitFor()
+})
+
+test('un import iCal local écrit le lot une seule fois ou laisse le carnet intact', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.clock.setFixedTime(new Date('2026-09-10T10:00:00Z'))
+  await page.addInitScript(() => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    const write = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'cafe-latte.local.v1') {
+        if (sessionStorage.getItem('fail')) {
+          throw new DOMException('Stockage saturé', 'QuotaExceededError')
+        }
+        sessionStorage.setItem('writes', String(Number(sessionStorage.getItem('writes')) + 1))
+      }
+      write.call(this, key, value)
+    }
+  })
+  await page.goto(origin + '/carnet/pronote')
+  await page.getByText('Importer un calendrier iCal').click()
+  const upload = (location: string) => page.getByLabel('Fichier iCal').setInputFiles({
+    name: 'cours.ics',
+    mimeType: 'text/calendar',
+    buffer: Buffer.from(['BEGIN:VCALENDAR', 'VERSION:2.0',
+      ...Array.from({ length: 10 }, (_, index) => [
+        'BEGIN:VEVENT', 'UID:cours-' + index, 'SUMMARY:Mathématiques', 'LOCATION:' + location,
+        'DTSTART:2026091' + index + 'T080000Z', 'DTEND:2026091' + index + 'T085500Z', 'END:VEVENT'
+      ]).flat(), 'END:VCALENDAR', ''].join('\r\n'))
+  })
+  const snapshot = () => page.evaluate(() => [localStorage.getItem('cafe-latte.local.v1'), sessionStorage.getItem('writes')])
+  await upload('A')
+  await page.getByText('10 événement(s) importé(s) ou actualisé(s).').waitFor()
+  const original = await snapshot()
+  assert.equal(original[1], '1')
+  assert.equal(JSON.parse(original[0]!).length, 10)
+  await upload('A')
+  await page.getByText('0 événement(s) importé(s) ou actualisé(s).', { exact: true }).waitFor()
+  assert.deepEqual(await snapshot(), original)
+  await page.evaluate(() => sessionStorage.setItem('fail', '1'))
+  await upload('B')
+  await page.getByText(/Stockage saturé|espace de stockage|stockage du navigateur/i).waitFor()
+  assert.deepEqual(await snapshot(), original)
 })

@@ -70,6 +70,13 @@ function layout(day: Date) {
   return slots
 }
 const days = computed(() => props.dates.map(date => ({ date, holiday: props.holidayFor(date), slots: layout(date) })))
+// When the entire week has one subject, lead with the class to distinguish adjacent lessons.
+const sharedSubject = computed(() => {
+  const lessons = days.value.flatMap(day => day.slots.filter(slot => slot.item.data.kind === 'lesson'))
+  return lessons.length > 1 && lessons.every(slot => slot.title === lessons[0]!.title && slot.item.data.group)
+    ? lessons[0]!.title
+    : undefined
+})
 const first = computed(() =>
   Math.floor(Math.min(8 * 60, ...days.value.flatMap(d => d.slots.map(s => s.start))) / 60)
 )
@@ -87,6 +94,12 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     tabindex="0"
     aria-label="Emploi du temps hebdomadaire"
   >
+    <div
+      v-if="sharedSubject"
+      class="week-subject"
+    >
+      {{ sharedSubject }}
+    </div>
     <div
       class="week-table"
       :class="{
@@ -159,10 +172,13 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
               v-if="timetableNotice(s.item.data)"
               class="period-status"
             >{{ timetableNotice(s.item.data) }}</span>
-            <strong>{{ s.title }}</strong><small>{{ hour(s.item.data.start!)
+            <strong v-if="sharedSubject && s.item.data.kind === 'lesson'"><span class="sr-only">{{ s.title }} </span>{{ s.item.data.group }}</strong>
+            <strong v-else>{{ s.title }}</strong>
+            <small>{{ hour(s.item.data.start!)
             }}<template v-if="s.item.data.end"> – {{ hour(s.item.data.end) }}</template></small>
             <span v-if="s.item.hiddenByRule || s.item.data.hidden">Cours masqué</span>
-            <span>{{ [s.item.data.group, s.item.data.location].filter(Boolean).join(' · ') }}</span>
+            <span v-if="sharedSubject && s.item.data.kind === 'lesson'">{{ s.item.data.location }}</span>
+            <span v-else>{{ [s.item.data.group, s.item.data.location].filter(Boolean).join(' · ') }}</span>
             <span
               v-if="hasLessonContent(s.item.data)"
               class="sr-only"
@@ -179,6 +195,15 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
   overflow-x: auto;
   border-end-start-radius: inherit;
   border-end-end-radius: inherit;
+}
+
+.week-subject {
+  position: sticky;
+  inset-inline-start: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
 }
 
 .week-table {

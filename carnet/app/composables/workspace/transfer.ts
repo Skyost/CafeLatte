@@ -1,11 +1,10 @@
 import { archiveFiles, type NotebookArchive } from '#shared/notebook-archive'
-import type { PlannerItem } from '#shared/planner'
+import { type PlannerItem, validateItem } from '#shared/planner'
 import { addLessonFile, readLessonFile } from '~/utils/lesson-files'
 import { action, api } from './api'
-import { mutate } from './items'
 import { loadRemote } from './remote'
-import { mode, records, ticket } from './state'
-import { localKey, localRows, notebookSession } from './storage'
+import { mode } from './state'
+import { localRows, notebookSession, updateLocal } from './storage'
 
 /** Gather every entry and attachment of the open notebook into an archive. */
 export async function exportNotebook() {
@@ -44,9 +43,7 @@ export async function restoreNotebook(archive: NotebookArchive) {
   }
   check()
   if (local) {
-    const merge = () => {
-      check()
-      const current = new Map(localRows().map(item => [item.id, item]))
+    return updateLocal((current) => {
       let restored = 0
       for (const { id, data } of missing) {
         const old = current.get(id)
@@ -60,12 +57,8 @@ export async function restoreNotebook(archive: NotebookArchive) {
         current.set(id, { id, revision: (old?.revision ?? 0) + 1, deleted: false, data })
         restored++
       }
-      const result = [...current.values()]
-      localStorage.setItem(localKey, JSON.stringify(result))
-      records.value = result
-      return { restored, erased }
-    }
-    return navigator.locks ? navigator.locks.request(localKey, merge) : merge()
+      return { changed: restored > 0, result: { restored, erased } }
+    })
   }
   let restored = 0, size = 0
   let batch: NotebookArchive['items'] = []
@@ -103,35 +96,41 @@ export async function restoreNotebook(archive: NotebookArchive) {
 /** Merge the lessons of an iCalendar file into the open notebook, and count the changed ones. */
 export function importCalendar(file: File) {
   return action(async () => {
-    const generation = ticket.generation
+    const { local, check } = notebookSession()
     const { readCalendar, matchCalendar, mergeLesson, calendarLimit } = await import('#shared/calendar')
     if (file.size > calendarLimit) {
       throw new Error('Ce calendrier dépasse 1,5 Mo.')
     }
-    if (mode.value === 'account') {
-      const { changed } = await api<{ changed: number }>('items/import', 'POST', { calendar: await file.text() })
-      if (generation === ticket.generation) {
-        await loadRemote()
-      }
+    const calendar = await file.text()
+    check()
+    if (!local) {
+      const { changed } = await api<{ changed: number }>('items/import', 'POST', { calendar })
+      check()
+      await loadRemote()
       return changed
     }
-    const lessons = matchCalendar(await readCalendar(await file.text()), records.value)
-    let changed = 0
-    for (const lesson of lessons) {
-      if (generation !== ticket.generation) {
-        throw new Error('L’espace de travail a changé.')
+    const incoming = await readCalendar(calendar)
+    check()
+    return updateLocal((rows) => {
+      const lessons = matchCalendar(incoming, [...rows.values()])
+      let changed = 0
+      for (const lesson of lessons) {
+        const old = rows.get(lesson.id)
+        if (old?.deleted || (!old && lesson.data.sourceCalendarKind === 'excluded')) {
+          continue
+        }
+        const data = mergeLesson(old?.data, lesson.data)
+        if (JSON.stringify(data) === JSON.stringify(old?.data)) {
+          continue
+        }
+        const issue = validateItem(data)
+        if (issue) {
+          throw new Error(issue)
+        }
+        rows.set(lesson.id, { id: lesson.id, revision: (old?.revision ?? 0) + 1, data, deleted: false })
+        changed++
       }
-      const old = records.value.find(x => x.id === lesson.id)
-      if (old?.deleted || (!old && lesson.data.sourceCalendarKind === 'excluded')) {
-        continue
-      }
-      const data = mergeLesson(old?.data, lesson.data)
-      if (JSON.stringify(data) === JSON.stringify(old?.data)) {
-        continue
-      }
-      await mutate(data, lesson.id, old?.revision || 0)
-      changed++
-    }
-    return changed
+      return { changed: changed > 0, result: changed }
+    })
   })
 }
