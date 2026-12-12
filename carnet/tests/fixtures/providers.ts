@@ -29,7 +29,7 @@ function teacherPortal(url: URL, body: unknown) {
         device = input.uuidAppliMobile
       }
       accepted = input.identifiant === 'prof' && device === input.uuidAppliMobile
-        && input.loginTokenSAV === (generation ? 'device-' + generation : '')
+        && (input.loginTokenSAV === '' || input.loginTokenSAV === 'device-' + generation)
       return reply({ login: input.identifiant, challenge: 'fixture' })
     }
     case 'Authentification': {

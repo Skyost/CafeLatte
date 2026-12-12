@@ -254,5 +254,7 @@ CREATE INDEX teacher_challenge_expiry ON teacher_challenges(expires);
 CREATE TRIGGER forget_session_challenge AFTER DELETE ON sessions BEGIN
   DELETE FROM teacher_challenges WHERE owner=OLD.digest;
 END;
+` },
+  { name: '0022_teacher_renewal.sql', sql: `ALTER TABLE teacher_links ADD COLUMN device_rejected INTEGER NOT NULL DEFAULT 0;
 ` }
 ] as const

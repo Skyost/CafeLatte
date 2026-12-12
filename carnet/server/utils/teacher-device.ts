@@ -187,7 +187,7 @@ export async function rotateTeacherToken(
     }
     const sealed = await seal(event, 'prof-device', key, JSON.stringify({ ...credentials, refresh }))
     const stored = await db.rows(
-      'UPDATE teacher_links SET device=? WHERE email=? AND portal=? AND device=? RETURNING identity',
+      'UPDATE teacher_links SET device=?,device_rejected=0 WHERE email=? AND portal=? AND device=? RETURNING identity',
       sealed, email, portal, current
     )
     if (!stored.length) {
@@ -261,6 +261,11 @@ async function resumeTeacherDevice(event: H3Event, db: Database, email: string, 
         throw error
       }
       if (error instanceof sdk.BadCredentialsError) {
+        // A late refusal must never flag credentials already replaced by another sign-in.
+        await db.run(
+          'UPDATE teacher_links SET device_rejected=1 WHERE email=? AND portal=? AND device=? AND device_rejected=0',
+          email, portal, current
+        )
         reconnect(portal, 'PRONOTE a refusé la connexion enregistrée. Reliez à nouveau cet établissement avec un QR ou vos identifiants PRONOTE.')
       }
       problem(502, 'La session de lecture PRONOTE est temporairement indisponible.')

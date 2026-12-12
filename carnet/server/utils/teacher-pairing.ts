@@ -215,7 +215,7 @@ async function authenticateTeacher(
     sealed
   )
   const update = await db.rows(
-    'UPDATE OR IGNORE teacher_links SET native_id=?,device=?,label=? WHERE email=? AND portal=? AND identity=? AND native_id IS ? RETURNING identity',
+    'UPDATE OR IGNORE teacher_links SET native_id=?,device=?,device_rejected=0,label=? WHERE email=? AND portal=? AND identity=? AND native_id IS ? RETURNING identity',
     nativeId,
     sealed,
     session.user.name,

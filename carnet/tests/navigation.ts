@@ -2291,6 +2291,52 @@ test('une copie vide désactive Coller même si le navigateur ne donne pas accè
   assert.equal(await paste.isEnabled(), true)
 })
 
+test('Prochaine séance propose de renouveler uniquement la liaison refusée par PRONOTE', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ timezoneId: 'Europe/Paris', viewport: { width: 390, height: 844 } })
+  await page.clock.setFixedTime(new Date('2026-12-03T08:30:00+01:00'))
+  const portal = 'https://college.example.invalid/pronote/professeur.html'
+  const other = 'https://lycee.example.invalid/pronote/professeur.html'
+  const message = 'PRONOTE a refusé la connexion enregistrée.'
+  let reads = 0
+  await page.route(new URL('/api/**', origin).href, (route) => {
+    const request = route.request(), path = new URL(request.url()).pathname
+    if (path.endsWith('/teacher') && request.method() === 'POST' && request.postDataJSON().action === 'read') {
+      reads++
+      return route.fulfill({ status: 409, json: { data: { code: 'teacher_login_required', portal, message } } })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' },
+      '/api/items': { items: [{ id: 'lesson', revision: 1, deleted: false, data: {
+        kind: 'lesson', title: 'Mathématiques', schoolId: 'college', schoolPortal: portal, start: '2026-12-03T09:00:00+01:00'
+      } }] },
+      '/api/integrations/teacher': { native: true, portal: other, schools: [
+        { portal: other, label: 'Lycée' }, { portal, label: 'Collège', renewalRequired: true }
+      ] },
+      '/api/integrations/pronote': { connected: true, lastRefresh: Date.now() },
+      '/api/integrations/journal/sync': { conflicts: 0 }
+    }
+    return route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet')
+  const card = page.getByRole('region', { name: 'Prochaine séance' })
+  await card.getByRole('button', { name: 'Prochaine séance' }).click()
+  await card.getByText(message).waitFor()
+  assert.equal(await card.getByRole('button', { name: 'Relire le cahier' }).count(), 0)
+  await card.getByRole('link', { name: 'Renouveler la connexion' }).click()
+  await page.getByRole('button', { name: 'QR code', exact: true }).waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('etablissement'), portal)
+  await page.goto(origin + '/carnet/pronote')
+  await page.getByRole('status').filter({ hasText: message }).waitFor()
+  await page.getByRole('button', { name: 'QR code', exact: true }).waitFor()
+  assert.match(await chosen(page, 'Établissement'), /college\.example\.invalid/)
+  await choose(page, 'Établissement', new URL(other).host)
+  await page.getByText('Compte professeur lié', { exact: true }).waitFor()
+  assert.equal(await page.getByText(message).count(), 0)
+  assert.equal(reads, 1)
+})
+
 test('Prochaine séance lit le cahier PRONOTE avant la première ouverture et suit le filtre de classe', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
@@ -2303,6 +2349,8 @@ test('Prochaine séance lit le cahier PRONOTE avant la première ouverture et su
     data: { kind: 'lesson', title: 'Mathématiques', schoolId: 'college', group, start: '2026-12-03T' + hour + ':00:00+01:00' }
   }))
   const reads: string[] = []
+  let finishRetry!: () => void
+  const retry = new Promise<void>(resolve => (finishRetry = resolve))
   await page.route(new URL('/api/**', origin).href, async (route) => {
     const req = route.request(), path = new URL(req.url()).pathname
     let body: unknown = {}
@@ -2326,6 +2374,9 @@ test('Prochaine séance lit le cahier PRONOTE avant la première ouverture et su
         reads.push(itemId)
         if (itemId === 'suivant' && firstAttempt) {
           return route.fulfill({ status: 503, json: { data: { message: 'PRONOTE momentanément indisponible.' } } })
+        }
+        if (itemId === 'suivant') {
+          await retry
         }
         body = { fields: {}, item: { ...lesson, revision: 2, data: { ...lesson.data,
           lessonTitle: itemId === 'premier' ? 'Les fractions' : 'Les triangles',
@@ -2356,7 +2407,11 @@ test('Prochaine séance lit le cahier PRONOTE avant la première ouverture et su
   await choose(page, 'Classe', '4e B')
   await card.getByText('PRONOTE momentanément indisponible.').waitFor()
   await card.getByRole('button', { name: 'Relire le cahier' }).click()
+  await card.getByRole('button', { name: 'Lecture en cours…', disabled: true }).waitFor()
+  assert.equal(await card.getByText('PRONOTE momentanément indisponible.').isVisible(), true)
+  finishRetry()
   await card.getByText('Les triangles', { exact: true }).first().waitFor()
+  await card.getByText('PRONOTE momentanément indisponible.').waitFor({ state: 'hidden' })
   assert.deepEqual(reads, ['premier', 'suivant', 'suivant'])
 })
 

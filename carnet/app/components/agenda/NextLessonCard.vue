@@ -12,7 +12,8 @@ const props = defineProps<{ item: PlannerItem, current: boolean, today: Date }>(
 const emit = defineEmits<{ edit: [addHomework?: boolean] }>()
 const { items, setPreparationDone, acknowledgeError } = useWorkspace()
 const data = computed(() => props.item.data)
-const { issue: readIssue, refresh: retryRead } = useUpcomingJournal(() => props.item)
+const { issue: readIssue, reading, refresh: retryRead } = useUpcomingJournal(() => props.item)
+const reconnectPortal = computed(() => teacherReconnectPortal(readIssue.value))
 const lessonTitle = computed(() => data.value.lessonTitle?.trim() || timetableTitle(data.value))
 const dayLabel = computed(() => dateKey(data.value.start!) === dateKey(props.today)
   ? 'Aujourd’hui'
@@ -109,19 +110,23 @@ async function checkTodo(done: boolean, id: string) {
       </Button>
     </template>
     <div class="lesson-body">
-      <div
-        v-if="readIssue"
-        role="status"
-      >
-        <p>{{ readIssue }}</p>
+      <ActionFeedback :message="readIssue ? errorText(readIssue) : ''">
+        <TeacherReconnect
+          v-if="reconnectPortal"
+          :portal="reconnectPortal"
+          inline
+        />
         <Button
+          v-else
           type="button"
           variant="link"
+          :disabled="reading"
+          :aria-busy="reading"
           @click="retryRead"
         >
-          Relire le cahier
+          {{ reading ? 'Lecture en cours…' : 'Relire le cahier' }}
         </Button>
-      </div>
+      </ActionFeedback>
       <div v-if="data.todos?.length">
         <h4>À prévoir</h4>
         <AgendaPreparationTask

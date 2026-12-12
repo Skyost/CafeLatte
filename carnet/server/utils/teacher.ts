@@ -15,6 +15,8 @@ interface TeacherLink {
   identity: string
   native_id: string | null
   device: string | null
+  /** Only a refusal of the current saved device requires a new pairing. */
+  device_rejected: number
   url: string | null
   portal: string
   label: string
@@ -34,7 +36,7 @@ function school(event: H3Event, raw: unknown) {
 }
 function schoolsFor(db: Database, email: string) {
   return db.rows<TeacherLink>(
-    'SELECT portal,identity,label,native_id,url,device FROM teacher_links WHERE email=? ORDER BY portal',
+    'SELECT portal,identity,label,native_id,url,device,device_rejected FROM teacher_links WHERE email=? ORDER BY portal',
     email
   )
 }
@@ -55,10 +57,10 @@ export async function teacherStatus(event: H3Event, email: string) {
   const schools = await schoolsFor(db, email)
   const prompts = await pendingTeacherPins(event, db)
   return {
-    schools: await Promise.all(schools.map(async ({ portal, label, device }) => {
+    schools: await Promise.all(schools.map(async ({ portal, label, device, device_rejected }) => {
       const prompt = prompts.find(row => row.portal === portal)
       const challenge = prompt && device && prompt.device_version === await digest(device) ? prompt.id : undefined
-      return { portal, label, challenge }
+      return { portal, label, challenge, renewalRequired: !challenge && Boolean(device_rejected) }
     })),
     // The previous web client iterates windows when opening the connection settings.
     windows: [],

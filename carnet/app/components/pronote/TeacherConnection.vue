@@ -14,6 +14,7 @@ type State = {
     portal: string
     label: string
     challenge?: string
+    renewalRequired?: boolean
   }[]
   portal: string
 }
@@ -36,6 +37,13 @@ function hostOf(portal: string) {
 }
 const selected = ref(''), reconnect = ref(false)
 const selectedSchool = computed(() => state.value?.schools.find(s => s.portal === selected.value))
+const schoolOptions = computed(() => [
+  ...(state.value?.schools ?? []).map(s => ({
+    label: hostOf(s.portal) + (s.renewalRequired ? ' — à renouveler' : ''),
+    value: s.portal
+  })),
+  { label: 'Ajouter un établissement…', value: '' }
+])
 const methods = [
   { value: 'qr' as const, label: 'QR code', icon: QrCode },
   { value: 'password' as const, label: 'Identifiant PRONOTE', icon: KeyRound }
@@ -64,10 +72,11 @@ function restartPairing() {
   clearSecrets()
   message.value = ''
 }
-function resumePin() {
+/** Offer the required step for this school without attempting another provider login. */
+function resumeConnection() {
   const school = selectedSchool.value
+  reconnect.value = Boolean(school?.challenge || school?.renewalRequired)
   if (school?.challenge) {
-    reconnect.value = true
     challenge.value = school.challenge
     challengePortal.value = school.portal
   }
@@ -78,21 +87,21 @@ function toggleReconnect() {
 }
 function pick(value: string) {
   clearSecrets()
-  reconnect.value = false
   selected.value = value
   portal.value = value
-  resumePin()
+  resumeConnection()
   confirmUnlink.value = false
   message.value = ''
 }
 async function status(prefer = selected.value) {
   state.value = await accountRequest<State>('integrations/teacher')
   schoolCalendar.value = state.value.schools.length > 0
-  selected.value = state.value.schools.some(s => s.portal === prefer)
-    ? prefer
-    : state.value.portal
+  const { schools } = state.value
+  selected.value = schools.find(s => s.portal === prefer)?.portal
+    ?? schools.find(s => s.challenge || s.renewalRequired)?.portal
+    ?? state.value.portal
   portal.value = selected.value
-  resumePin()
+  resumeConnection()
 }
 async function action(kind: 'pair' | 'calendar' | 'unlink') {
   busy.value = true
@@ -188,12 +197,18 @@ onMounted(() => {
         v-if="state.schools.length"
         :model-value="selected"
         label="Établissement"
-        :options="[...state.schools.map(s => ({ label: hostOf(s.portal), value: s.portal })), { label: 'Ajouter un établissement…', value: '' }]"
+        :options="schoolOptions"
         :disabled="busy"
         @update:model-value="pick"
       />
+      <LatteMessage
+        v-if="selectedSchool?.renewalRequired && !challenge"
+        severity="info"
+      >
+        <span><strong>{{ selectedSchool.label }}</strong><br>PRONOTE a refusé la connexion enregistrée. Renouvelez-la pour accéder au cahier de textes.</span>
+      </LatteMessage>
       <div
-        v-if="selectedSchool"
+        v-else-if="selectedSchool"
         class="teacher-identity"
       >
         <CircleUserRound

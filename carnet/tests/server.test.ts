@@ -676,22 +676,24 @@ for (const paid of [false, true]) {
           assert.equal(rejected.status, 409)
           assert.match((await rejected.json()).data.message, /identifiants/)
           assert.equal((await pair('prof')).status, 200)
-          const reader = new DatabaseSync(join(dir, 'db'), { readOnly: true })
+          const deviceDb = new DatabaseSync(join(dir, 'db'))
           try {
-            const link = () => reader.prepare('SELECT identity,device FROM teacher_links WHERE portal=?').get(portal)!
+            const link = () => deviceDb.prepare('SELECT identity,device FROM teacher_links WHERE portal=?').get(portal)!
+            const status = async (auth = teacher) => (await (await api(route, 'GET', undefined, auth)).json()).schools[0]
             const { identity, device } = link()
             const warm = () => run('warm', { schoolId: identity })
             assert.equal((await warm()).status, 200)
             assert.equal(link().device, device)
             const refresh = await api('integrations/pronote/refresh', 'POST', { portal, force: true }, teacher)
             assert.equal(refresh.status, 502)
+            assert.equal((await status()).renewalRequired, false)
             assert.notEqual(link().device, device)
             const prompt = await warm()
             assert.equal(prompt.status, 409)
             assert.match((await prompt.json()).data.message, /PIN/)
-            const status = async (auth = teacher) => (await (await api(route, 'GET', undefined, auth)).json()).schools[0]
             const { challenge } = await status()
             assert.ok(challenge)
+            assert.equal((await status()).renewalRequired, false)
             assert.equal((await warm()).status, 409)
             assert.equal((await status()).challenge, challenge)
             const confirm = (auth = teacher) => run('devicePin', { portal, pin: '1234', challenge }, auth)
@@ -709,9 +711,20 @@ for (const paid of [false, true]) {
             assert.equal((await confirm()).status, 409)
             assert.equal((await warm()).status, 200)
             assert.equal(link().identity, identity)
+            // Simulate an obsolete token. Only a confirmed sign-in clears the refusal.
+            deviceDb.prepare('UPDATE teacher_links SET device=? WHERE portal=?').run(device!, portal)
+            const refused = await warm()
+            assert.equal(refused.status, 409)
+            assert.equal((await refused.json()).data.code, 'teacher_login_required')
+            assert.equal((await status(phone)).renewalRequired, true)
+            assert.equal((await pair('inconnu')).status, 409)
+            assert.equal((await status()).renewalRequired, true)
+            assert.equal((await pair('prof')).status, 200)
+            assert.equal((await status(phone)).renewalRequired, false)
+            assert.equal(link().identity, identity)
           }
           finally {
-            reader.close()
+            deviceDb.close()
             await run('unlink', { portal })
           }
         })
