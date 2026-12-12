@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends AgendaEntry">
-import { BookOpen, CalendarDays, Check, ChevronRight, MapPin } from '@lucide/vue'
+import { BookOpen, CalendarDays, Check, ChevronRight } from '@lucide/vue'
 import { kindNames, type AgendaEntry } from '@cafe-latte/web/notebook'
 import { h } from 'vue'
 
@@ -78,9 +78,7 @@ const services = computed(() => {
             class="source-flag"
           >{{ entry.notice }}</span>
           <small v-if="entry.school || entry.group || entry.location">
-            <span v-if="entry.school">{{ entry.school }}</span>
-            <span v-if="entry.group">{{ entry.group }}</span>
-            <span v-if="entry.location"><MapPin :size="13" />{{ entry.location }}</span>
+            <LatteMetadata :items="{ school: entry.school, group: entry.group, location: entry.location }" />
           </small>
           <span v-if="entry.hidden">Cours masqué</span>
           <strong v-if="entry.lessonTitle">{{ entry.lessonTitle }}</strong>
@@ -196,15 +194,10 @@ button.timeline-row:hover {
   font-size: var(--text-body);
 }
 
-.kind,
-.event-body small,
-.event-body small span {
+.kind {
   display: flex;
   gap: var(--space-1);
   align-items: center;
-}
-
-.kind {
   color: var(--roast);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
@@ -226,11 +219,6 @@ button.timeline-row:hover {
   background: var(--foam);
   color: var(--roast);
   font-weight: var(--weight-semibold);
-}
-
-.event-body small {
-  gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
 .row-arrow {

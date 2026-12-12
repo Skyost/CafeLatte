@@ -45,8 +45,8 @@ const preparations = computed(() => {
     if (!days.has(day)) {
       return []
     }
-    const context = [data.group || data.title, hour(data.start)].join(' · ')
-    return data.todos.map(todo => ({ itemId: id, todo, time, day, context }))
+    const context = { group: data.group, time: hour(data.start) }
+    return data.todos.map(todo => ({ itemId: id, todo, time, day, context, title: data.title }))
   }).sort((a, b) => a.time - b.time)
 })
 const completed = computed(() => preparations.value.filter(row => row.todo.done).length)
@@ -131,10 +131,13 @@ async function check(row: typeof preparations.value[number], done: boolean, inpu
           >
             <AgendaPreparationTask
               :todo="row.todo"
-              :context="row.context"
               :busy="saving.has(row.itemId)"
               :save="(done, input) => check(row, done, input)"
-            />
+            >
+              <LatteMetadata :items="row.context">
+                <span v-if="!row.context.group">{{ row.title }}</span>
+              </LatteMetadata>
+            </AgendaPreparationTask>
           </li>
         </ul>
       </div>

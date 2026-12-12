@@ -2,7 +2,7 @@
 import { Archive, BookOpen, CalendarPlus, ChevronRight, FileText, ListTree, Plus, Upload } from '@lucide/vue'
 import { orderedCourses } from '#shared/course-library'
 import type { PlannerItem } from '#shared/planner'
-import { errorText, formatDate } from '~/utils/planner'
+import { errorText } from '~/utils/planner'
 import { openDocumentTab } from '~/utils/document-tab'
 import { fold } from '~/utils/search'
 
@@ -20,7 +20,10 @@ const selected = computed(() => courses.value.filter(i => !filter.value || i.dat
 const label = computed(() => levels.value.find(i => i.id === filter.value)?.data.title || 'Tous les niveaux')
 const chapters = computed(() => new Map(items.value.filter(i => i.data.kind === 'courseChapter').map(i => [i.id, i.data.title])))
 function courseDetails(row: PlannerItem) {
-  return [levels.value.find(l => l.id === row.data.levelId)?.data.title, chapters.value.get(row.data.chapterId || '')].filter(Boolean).join(' · ')
+  return {
+    level: levels.value.find(l => l.id === row.data.levelId)?.data.title,
+    chapter: chapters.value.get(row.data.chapterId || '')
+  }
 }
 const lessons = computed(() => items.value.filter(i => i.data.kind === 'lesson' && fold([i.data.title, i.data.lessonTitle, i.data.start?.slice(0, 10), i.data.group].join(' ')).includes(fold(query.value)))
   .sort((a, b) => b.data.start!.localeCompare(a.data.start!)))
@@ -201,7 +204,12 @@ function pdf() {
           class="course-symbol"
           aria-hidden="true"
         ><BookOpen :size="19" /></i>
-        <span><strong>{{ row.data.title }}</strong><small v-if="courseDetails(row)">{{ courseDetails(row) }}</small></span>
+        <span>
+          <strong>{{ row.data.title }}</strong>
+          <small v-if="row.data.levelId || row.data.chapterId">
+            <LatteMetadata :items="courseDetails(row)" />
+          </small>
+        </span>
         <ChevronRight
           :size="17"
           aria-hidden="true"
@@ -259,7 +267,8 @@ function pdf() {
         :disabled="busy || courses.some(c => c.id === row.data.courseId)"
         @click="importOne(row)"
       >
-        <CalendarPlus :size="20" /><span><strong>{{ row.data.lessonTitle || row.data.title }}</strong><small>{{ formatDate(row.data.start!, { dateStyle: 'medium', timeStyle: 'short' }) }} · {{ row.data.group || row.data.title }}</small></span>
+        <CalendarPlus :size="20" />
+        <CourseSessionLabel :data="row.data" />
         <small v-if="courses.some(c => c.id === row.data.courseId)">Déjà reliée</small><Plus
           v-else
           :size="16"
@@ -330,9 +339,10 @@ function pdf() {
     color: var(--crema);
   }
 
-  span {
+  > span {
     display: grid;
     flex: 1;
+    min-width: 0;
     gap: var(--space-1);
     overflow-wrap: anywhere;
   }

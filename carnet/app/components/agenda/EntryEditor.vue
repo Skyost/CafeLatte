@@ -5,7 +5,7 @@ import { archiveFiles } from '#shared/notebook-archive'
 import { copiedEvent } from '~/utils/event-clipboard'
 import type { EventClipboardAction } from '~/utils/event-content'
 import { clearDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
-import { hasPronoteTimetable, timetableNotice } from '#shared/planner'
+import { hasPronoteTimetable, timetableNotice, timetableTitle } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import { CalendarClock, Check, Copy, NotebookPen, Plus, Send, Trash2, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
@@ -320,10 +320,13 @@ const dialogTitle = computed(() => props.item
 const inlineSchedule = computed(() => {
   const from = original.value.start
   if (!from) {
-    return ''
+    return undefined
   }
   const day = formatDate(from, { weekday: 'long', day: 'numeric', month: 'long' })
-  return day.charAt(0).toUpperCase() + day.slice(1) + ' · ' + hour(from) + (original.value.end ? ' – ' + hour(original.value.end) : '')
+  return {
+    date: day.charAt(0).toUpperCase() + day.slice(1),
+    time: hour(from) + (original.value.end ? ' – ' + hour(original.value.end) : '')
+  }
 })
 </script>
 
@@ -342,16 +345,22 @@ const inlineSchedule = computed(() => {
         v-if="item && kind === 'lesson'"
         class="inline-kicker"
       >
-        {{ [item.data.group, item.data.location].filter(Boolean).join(' · ') || kindNames.lesson }}
+        <LatteMetadata
+          v-if="group || location"
+          :items="{ group, location }"
+        />
+        <template v-else>
+          {{ kindNames.lesson }}
+        </template>
       </p>
       <h2 id="inline-entry-title">
-        {{ item ? title || dialogTitle : dialogTitle }}
+        {{ item && title ? timetableTitle(fields) : dialogTitle }}
       </h2>
       <p
         v-if="item && inlineSchedule"
         class="inline-when"
       >
-        {{ inlineSchedule }}
+        <LatteMetadata :items="inlineSchedule" />
       </p>
     </header>
     <form

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { CalendarDays } from '@lucide/vue'
 import type { PlannerItem } from '#shared/planner'
-import { errorText, formatDate } from '~/utils/planner'
+import { errorText } from '~/utils/planner'
 import { fold } from '~/utils/search'
 
 const props = defineProps<{ courseId: string }>()
@@ -66,9 +66,10 @@ async function toggle(row: PlannerItem, checked: boolean) {
           :disabled="busy || (!!row.data.courseId && row.data.courseId !== courseId)"
           @update:model-value="toggle(row, $event)"
         />
-        <span>{{ row.data.lessonTitle || row.data.title }}
-          <small>{{ [formatDate(row.data.start!, { dateStyle: 'medium', timeStyle: 'short' }), row.data.group, row.data.courseId && row.data.courseId !== courseId ? 'Autre fiche associée' : ''].filter(Boolean).join(' · ') }}</small>
-        </span>
+        <CourseSessionLabel
+          :data="row.data"
+          :other-course="!!row.data.courseId && row.data.courseId !== courseId"
+        />
       </label>
       <Button
         v-if="choices.length > limit"
@@ -121,11 +122,5 @@ async function toggle(row: PlannerItem, checked: boolean) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-
-  small {
-    display: block;
-    font-weight: var(--weight-regular);
-    color: var(--muted);
-  }
 }
 </style>

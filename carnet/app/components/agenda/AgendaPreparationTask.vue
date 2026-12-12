@@ -3,7 +3,6 @@ import type { ItemData } from '#shared/planner'
 
 defineProps<{
   todo: NonNullable<ItemData['todos']>[number]
-  context?: string
   busy: boolean
   save: (done: boolean, input: HTMLInputElement) => Promise<void>
 }>()
@@ -18,7 +17,7 @@ defineProps<{
     />
     <span>
       <span :class="{ struck: todo.done }">{{ todo.text }}</span>
-      <small v-if="context">{{ context }}</small>
+      <small v-if="$slots.default"><slot /></small>
     </span>
   </label>
 </template>
@@ -48,7 +47,7 @@ defineProps<{
 
   small {
     display: block;
-    margin-block-start: .1rem;
+    margin-block-start: var(--space-1);
     font: var(--agenda-meta);
   }
 }

@@ -191,9 +191,9 @@ onMounted(publish)
     @update:visible="!busy && emit('close')"
   >
     <p v-if="item">
-      <strong>{{ timetableTitle(item.data) }}</strong><template v-if="item.data.group">
-        · {{ item.data.group }}
-      </template>
+      <LatteMetadata :items="{ group: item.data.group }">
+        <strong>{{ timetableTitle(item.data) }}</strong>
+      </LatteMetadata>
     </p>
     <p
       v-if="busy"

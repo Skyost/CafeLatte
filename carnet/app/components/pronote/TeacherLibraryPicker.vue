@@ -294,8 +294,12 @@ onMounted(refresh)
                   :is="link ? Link2 : FileText"
                   :size="19"
                 />
-                <span><strong>{{ row.attachment.label }}</strong>
-                  <small v-if="row.date || row.attachment.url">{{ [row.date && dateLabel.format(new Date(row.date)), row.attachment.url].filter(Boolean).join(' · ') }}</small>
+                <span>
+                  <strong>{{ row.attachment.label }}</strong>
+                  <small v-if="row.attachment.url">{{ row.attachment.url }}</small>
+                  <small v-if="row.date">
+                    <LatteMetadata :items="{ date: dateLabel.format(new Date(row.date)) }" />
+                  </small>
                 </span>
                 <Check
                   v-if="attached(row.attachment) || chosen.has(row.attachment.libraryId)"
@@ -430,9 +434,11 @@ ul {
     flex: none;
   }
 
-  span {
+  .pick-resource > span {
     display: grid;
     flex: 1;
+    gap: var(--space-1);
+    min-width: 0;
     overflow-wrap: anywhere;
   }
 }

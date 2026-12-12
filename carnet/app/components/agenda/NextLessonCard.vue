@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BookOpen, ClipboardList, Clock, MapPin, Paperclip, Pencil, Plus, Users } from '@lucide/vue'
+import { BookOpen, ClipboardList, Clock, Paperclip, Pencil, Plus } from '@lucide/vue'
 import { assignmentsOf } from '#shared/assignments'
 import { assignmentDue, blocksOf } from '#shared/journal-blocks'
 import { documentText } from '#shared/lesson-document'
@@ -70,17 +70,24 @@ async function checkTodo(done: boolean, id: string) {
         class="sr-only"
       >{{ timetableTitle(data) }}</span>
       <div class="lesson-meta">
-        <span>
-          <Clock :size="14" />
+        <span class="lesson-time">
           <span
             v-if="current"
             class="live"
           >En cours</span>
-          <span v-else>{{ dayLabel }},</span>
+          <span
+            v-else
+            class="lesson-day"
+          ><Clock
+            :size="14"
+            aria-hidden="true"
+          />{{ dayLabel }},</span>
           <time :datetime="data.start">{{ timeRange }}</time>
         </span>
-        <span v-if="data.group"><Users :size="14" />{{ data.group }}</span>
-        <span v-if="data.location"><MapPin :size="14" />{{ data.location }}</span>
+        <LatteMetadata
+          v-if="data.group || data.location"
+          :items="{ group: data.group, location: data.location }"
+        />
         <small v-if="timetableNotice(data)">{{ timetableNotice(data) }}</small>
       </div>
     </template>
@@ -217,21 +224,26 @@ async function checkTodo(done: boolean, id: string) {
 </template>
 
 <style scoped lang="scss">
-.lesson-meta, .lesson-meta span {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
+.lesson-meta {
+  display: grid;
+  gap: var(--space-1);
 }
 
-.lesson-meta time {
-  white-space: nowrap;
+.lesson-time, .lesson-day, .live {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.lesson-time {
+  flex-wrap: wrap;
+
+  time {
+    white-space: nowrap;
+  }
 }
 
 .live {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
   color: var(--roast);
 
   &::before {
@@ -246,15 +258,6 @@ async function checkTodo(done: boolean, id: string) {
 .lesson-body {
   display: grid;
   gap: var(--space-4);
-}
-
-.lesson-meta {
-  color: var(--muted);
-  font: var(--agenda-meta);
-
-  span {
-    align-items: center;
-  }
 }
 
 .lesson-block + .lesson-block {

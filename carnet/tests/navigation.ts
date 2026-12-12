@@ -2498,7 +2498,7 @@ test('la fenêtre de publication compare les versions puis actualise le cahier d
   await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer et envoyer vers PRONOTE', exact: true }).click()
   const modal = page.getByRole('dialog', { name: 'Envoyer vers PRONOTE' })
   await modal.getByRole('table').waitFor()
-  assert.match(await modal.innerText(), /Mathématiques\s*· 5e 1/)
+  assert.match(await modal.innerText(), /Mathématiques\s+5e 1/)
   assert.equal(await modal.getByRole('columnheader', { name: 'PRONOTE' }).count(), 1)
   assert.ok(await modal.locator('mark').count() > 0)
   assert.ok(!calls.includes('write'))
@@ -2621,7 +2621,9 @@ test('le cahier affiche le bilan avant les séances et rétablit uniquement la v
   const lessons = page.getByRole('button', { name: /Modification locale/ })
   await lessons.first().click()
   assert.equal(await lessons.first().getByText('Mathématiques', { exact: true }).count(), 1)
-  assert.equal(await lessons.first().getByText(/^6e 2 · /).count(), 1)
+  assert.equal(await lessons.first().getByText('6e 2', { exact: true }).count(), 1)
+  assert.equal(await lessons.first().getByText('16:07', { exact: true }).count(), 1)
+  assert.equal(await lessons.first().locator('.lesson-name svg[aria-hidden="true"]').count(), 2)
   const restore = page.getByRole('button', { name: 'Rétablir la version PRONOTE' })
   await restore.waitFor()
   await refresh.click()
@@ -2640,7 +2642,7 @@ test('le cahier affiche le bilan avant les séances et rétablit uniquement la v
   }
   const dialog = page.getByRole('dialog', { name: 'Rétablir la version PRONOTE ?' })
   await restore.click()
-  assert.match(await dialog.innerText(), /Mathématiques · 6e 2 · /)
+  assert.match(await dialog.innerText(), /Mathématiques \(6e 2\)\n8 décembre 2026/)
   await dialog.getByRole('button', { name: 'Annuler' }).click()
   assert.deepEqual(resolutions, [])
   await restore.click()
@@ -3433,6 +3435,35 @@ test('Échap rend le focus au cours et la grille distingue les classes d’une m
   const week = page.getByRole('region', { name: 'Emploi du temps hebdomadaire' })
   await week.getByText('Mathématiques', { exact: true }).first().waitFor()
   await week.getByRole('button', { name: /Mathématiques 5e A/ }).waitFor()
+})
+
+test('la classe et la salle restent lisibles sur un créneau de 53 minutes en semaine', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ timezoneId: 'Europe/Paris' })
+  await page.clock.setFixedTime(new Date('2026-12-08T08:00:00+01:00'))
+  await page.addInitScript(() => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.agenda.hide-empty-weekends', 'true')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify([{
+      id: 'maths', revision: 1, deleted: false, data: {
+        kind: 'lesson', title: 'Mathématiques - 5e 1', group: '5e 1', location: 'Salle 204',
+        start: '2026-12-08T14:06:00+01:00', end: '2026-12-08T14:59:00+01:00'
+      }
+    }]))
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: 'Semaine', exact: true }).click()
+  const period = page.getByRole('button', { name: /Mathématiques 14:06 – 14:59 5e 1 Salle 204/ })
+  await period.waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1680, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    const room = period.getByText('Salle 204', { exact: true })
+    assert.ok(await room.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight))
+    const bounds = (await period.boundingBox())!, label = (await room.boundingBox())!
+    assert.ok(label.y + label.height <= bounds.y + bounds.height)
+  }
 })
 
 test('un import iCal local écrit le lot une seule fois ou laisse le carnet intact', async (t) => {

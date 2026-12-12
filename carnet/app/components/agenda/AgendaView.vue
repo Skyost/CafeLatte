@@ -535,7 +535,7 @@ function openDay(day: Date) {
 
   // Keep the side column whenever the visible teaching days fit alongside it.
   &.weekly {
-    --week-day-width: 5.65rem;
+    --week-day-width: 6rem;
 
     display: flex;
     flex-wrap: wrap;

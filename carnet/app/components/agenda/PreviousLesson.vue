@@ -27,7 +27,10 @@ const work = computed(() => assignmentsOf(props.lesson.data))
           v-for="(task, index) in work"
           :key="index"
         >
-          {{ task.text }}<small v-if="task.due"> · {{ assignmentDue(task.due) }}</small>
+          {{ task.text }}
+          <small v-if="task.due">
+            <LatteMetadata :items="{ date: assignmentDue(task.due) }" />
+          </small>
         </li>
       </ul>
     </template>

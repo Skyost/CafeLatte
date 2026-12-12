@@ -8,12 +8,11 @@ import { hour } from '~/utils/planner'
 const props = defineProps<{ lesson?: { item: PlannerItem, current: boolean }, projected?: boolean }>()
 const emit = defineEmits<{ open: [PlannerItem] }>()
 const data = computed(() => props.lesson?.item.data)
-const when = computed(() => {
+const timeRange = computed(() => {
   if (!data.value?.start) {
     return ''
   }
-  const time = hour(data.value.start) + (data.value.end ? ' – ' + hour(data.value.end) : '')
-  return [props.lesson!.current ? 'En cours' : 'Ensuite', time, data.value.group].filter(Boolean).join(' · ')
+  return hour(data.value.start) + (data.value.end ? ' – ' + hour(data.value.end) : '')
 })
 const heading = computed(() => data.value?.lessonTitle?.trim())
 const subject = computed(() => data.value ? timetableTitle(data.value) : '')
@@ -32,7 +31,12 @@ const homework = computed(() => data.value ? assignmentsOf(data.value).map(row =
     v-else
     class="lesson"
   >
-    <span class="when">{{ when }}</span>
+    <LatteMetadata
+      class="when"
+      :items="{ time: timeRange, group: data.group }"
+    >
+      <span>{{ lesson?.current ? 'En cours' : 'Ensuite' }}</span>
+    </LatteMetadata>
     <strong>{{ heading || subject }}</strong>
     <span
       v-if="heading && subject"
@@ -106,6 +110,7 @@ const homework = computed(() => data.value ? assignmentsOf(data.value).map(row =
 }
 
 .when {
+  justify-content: center;
   font-size: var(--module-caption);
   color: var(--module-label);
 }

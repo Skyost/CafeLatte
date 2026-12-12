@@ -97,10 +97,9 @@ async function restore(item?: PlannerItem) {
   }
   const start = item?.data.start
   const lesson = [
-    item && timetableTitle(item.data),
-    item?.data.group,
+    item && timetableTitle(item.data) + (item.data.group ? ' (' + item.data.group + ')' : ''),
     start && formatDate(start, { dateStyle: 'long', timeStyle: 'short' })
-  ].filter(Boolean).join(' · ')
+  ].filter(Boolean).join('\n')
   const sections = shown.sections.map(section => section.field === 'content' ? 'le contenu de la séance' : 'le travail à faire')
   if (await ask({
     title: 'Rétablir la version PRONOTE ?',
@@ -189,7 +188,9 @@ const listId = useId()
           </time>
           <span class="lesson-name">
             <strong>{{ row.item ? timetableTitle(row.item.data) : 'Séance' }}</strong>
-            <small>{{ [row.item?.data.group, row.item?.data.start && hour(row.item.data.start)].filter(Boolean).join(' · ') }}</small>
+            <small v-if="row.item?.data.group || row.item?.data.start">
+              <LatteMetadata :items="{ group: row.item.data.group, time: row.item.data.start && hour(row.item.data.start) }" />
+            </small>
           </span>
           <span
             class="review-state"
@@ -376,7 +377,7 @@ const listId = useId()
 .lesson-name {
   display: grid;
   flex: 1;
-  gap: .15rem;
+  gap: var(--space-1);
   min-width: 0;
   overflow-wrap: anywhere;
 

@@ -163,7 +163,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
               left: (s.lane * 100) / s.count + '%',
               width: 100 / s.count + '%',
             }"
-            :title="[s.item.hiddenByRule || s.item.data.hidden ? 'Cours masqué' : '', timetableNotice(s.item.data), s.title, s.item.data.group, s.item.data.location, hasLessonContent(s.item.data) ? 'Contenu saisi' : ''].filter(Boolean).join(' · ')"
+            :title="[s.item.hiddenByRule || s.item.data.hidden ? 'Cours masqué' : '', timetableNotice(s.item.data), s.title, s.item.data.group, s.item.data.location, hasLessonContent(s.item.data) ? 'Contenu saisi' : ''].filter(Boolean).join('\n')"
             @click="$emit('edit', s.item)"
             @pointerenter="$emit('prepare', s.item)"
             @focus="$emit('prepare', s.item)"
@@ -177,8 +177,13 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
             <small>{{ hour(s.item.data.start!)
             }}<template v-if="s.item.data.end"> – {{ hour(s.item.data.end) }}</template></small>
             <span v-if="s.item.hiddenByRule || s.item.data.hidden">Cours masqué</span>
-            <span v-if="sharedSubject && s.item.data.kind === 'lesson'">{{ s.item.data.location }}</span>
-            <span v-else>{{ [s.item.data.group, s.item.data.location].filter(Boolean).join(' · ') }}</span>
+            <span class="period-details">
+              <span
+                v-if="s.item.data.group && !(sharedSubject && s.item.data.kind === 'lesson')"
+                class="period-group"
+              >{{ s.item.data.group }}</span>
+              <span v-if="s.item.data.location">{{ s.item.data.location }}</span>
+            </span>
             <span
               v-if="hasLessonContent(s.item.data)"
               class="sr-only"
@@ -330,6 +335,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
   }
 
   .period {
+    container-type: size;
     position: absolute;
     display: flex;
     align-items: flex-start;
@@ -373,6 +379,44 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
 
     .period-status {
       font-weight: var(--weight-bold);
+    }
+
+    // Share the height left after three lines of text without crowding shorter slots.
+    strong:first-child + small,
+    strong:first-child + small + .period-details {
+      margin-block-start: clamp(0px, (100cqh - 2.75rem) / 2, var(--space-1));
+    }
+
+    .period-details {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-1) var(--space-2);
+      max-inline-size: 100%;
+
+      span {
+        max-inline-size: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .period-group {
+        flex: none;
+        font-weight: var(--weight-semibold);
+      }
+    }
+
+    // Keep room for the name in narrow columns. A tall slot can take another line.
+    @container (height >= 4rem) {
+      .period-details {
+        flex-wrap: wrap;
+      }
+    }
+
+    @container (width < 7rem) and (height < 4rem) {
+      .period-details {
+        column-gap: var(--space-1);
+      }
     }
 
     // A folded corner, like the dog-ear of a page already written on. It takes no room from the text.
