@@ -1,0 +1,38 @@
+{
+  "name": "@cafe-latte/pawnote",
+  "version": "1.6.4-cafe-latte.1",
+  "private": true,
+  "description": "Fork de Pawnote LTS avec prise en charge de l’espace professeur de PRONOTE.",
+  "author": "Papillon Team <contact@papillon.bzh> (https://papillon.bzh)",
+  "contributors": [
+    "LiterateInk",
+    "BlocksHub",
+    "Café Latte"
+  ],
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./journal": "./src/teacher/journal.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@literate.ink/utilities": "1.0.0-10641118381.1",
+    "node-forge": "^1.3.1",
+    "pako": "^2.1.0"
+  },
+  "devDependencies": {
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "@types/node": "catalog:",
+    "@types/node-forge": "^1.3.11",
+    "@types/pako": "^2.0.3",
+    "@typescript-eslint/parser": "^8.73.0",
+    "eslint": "^10.15.0",
+    "typescript": "catalog:"
+  }
+}

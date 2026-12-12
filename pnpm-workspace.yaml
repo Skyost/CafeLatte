@@ -17,8 +17,6 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
-patchedDependencies:
-  '@blockshub/pawnote-lts@1.6.4': patches/@blockshub__pawnote-lts@1.6.4.patch
 overrides:
   # The archive tool used by Nitro still asks for minimatch 10, affected by a denial-of-service advisory.
   'readdir-glob>minimatch': ^11.0.9

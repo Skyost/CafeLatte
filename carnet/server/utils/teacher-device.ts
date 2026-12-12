@@ -1,13 +1,11 @@
 import type { LibraryEdit } from '../../shared/document-library'
-import { editLibraryResource, libraryResources, libraryRows } from '../pronote/document-library'
+import { editLibraryResource, libraryResources } from '../pronote/document-library'
 import { draftSection, publicationDate, publishesOtherDrafts, publishSection, readSection, sectionChange } from '../pronote/journal-parts'
 import { assignmentDate } from '../../shared/journal-blocks'
 import {
-  changeDeviceCategory,
   deviceJournalPage,
   type DeviceJournalPage,
   hasPriorJournal,
-  journalSlot,
   schoolCategories
 } from '../pronote/device-journal'
 import type { ItemData, PlannerItem } from '../../shared/planner'
@@ -24,7 +22,7 @@ import { validCategoryBlocks } from '../../shared/lesson-categories'
 import { webUrl } from '../../shared/lesson-document'
 import { type H3Event, isError } from 'h3'
 import { Temporal } from '@js-temporal/polyfill'
-import type { RefreshInformation, SessionHandle, TimetableClassLesson } from '@blockshub/pawnote-lts'
+import type { RefreshInformation, SessionHandle, TimetableClassLesson } from '@cafe-latte/pawnote'
 import type { Database } from './platform-types'
 import { createSessionCache } from './session-cache'
 import { type ObservedSection, repeatsLastRead, sameTeachingClass, timetableCandidates } from '../pronote/weekly-planning'
@@ -79,7 +77,7 @@ export function propagateRateLimit(error: unknown, sdk: Pawnote) {
  * appropriate login before requesting teacher data.
  */
 export async function pronoteClient(portal: string) {
-  const sdk = await import('../pronote/pawnote')
+  const sdk = await import('@cafe-latte/pawnote')
   const session = sdk.createSessionHandle(async (req) => {
     if (req.url.origin !== new URL(portal).origin) {
       throw Error('Adresse PRONOTE inattendue.')
@@ -111,7 +109,7 @@ export async function pronoteClient(portal: string) {
  */
 export const deviceStorageOwner = (email: string, portal: string) => JSON.stringify([email, portal])
 
-type Pawnote = typeof import('../pronote/pawnote')
+type Pawnote = typeof import('@cafe-latte/pawnote')
 // Each lesson read used to sign in to PRONOTE again. Reuse a signed-in session briefly.
 const sessions = createSessionCache<{ sdk: Pawnote, session: SessionHandle }>({
   idle: 4 * 60_000,
@@ -331,7 +329,7 @@ async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle
   const wall = Temporal.Instant.from(source.start!).toZonedDateTimeISO(instanceConfig(event).calendar.timezone)
   const localDate = new Date(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute)
   const week = sdk.translateToWeekNumber(localDate, session.instance.firstMonday)
-  const table = await sdk.timetableFromWeek(session, week, preview)
+  const table = await sdk.teacherTimetableFromWeek(session, week, preview)
   const atTime = table.classes.filter((c): c is TimetableClassLesson => c.is === 'lesson' && c.startDate.getTime() === localDate.getTime())
   const courses = timetableCandidates(atTime, source.start!, source.sourceId, source.group, source.title)
   const course = courses[0]
@@ -347,7 +345,7 @@ async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle
   const exact = source.sourceId === JSON.stringify([course.id, source.start])
   const sameClass = sameTeachingClass(course, source.title, source.group || '')
   const initialSlot = table.blankSlots.has(course.id) && !course.canceled && sameClass && !hasPriorJournal(data)
-    ? journalSlot(course, session.instance)
+    ? sdk.journalSlot(course, session.instance)
     : undefined
   return { course, week, planningClass: table.planningClasses.get(course.id), identified: exact || sameClass, initialSlot }
 }
@@ -550,7 +548,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
         problem(409, 'Choisissez un autre type proposé par cet établissement.')
       }
       const readPage = () => read().then(data => deviceJournalPage(data, course.id))
-      const confirmed = await changeDeviceCategory(page, index, category, readPage, edit => sdk.saveTeacherLessonJournal(session, course, week, edit))
+      const confirmed = await sdk.changeTeacherCategory(page, index, category, readPage, edit => sdk.saveTeacherLessonJournal(session, course, week, edit))
       const savedBlocks = confirmed && nativeJournal({
         listeCahiersDeTexte: {
           V: [confirmed.journal]
@@ -619,7 +617,8 @@ export async function teacherDocumentLibrary(event: H3Event, db: Database, email
     const { course, week, initialSlot } = await deviceCourse(event, sdk, session, data)
     async function read() {
       const raw = await sdk.teacherLessonJournal(session, course, week)
-      const rows = libraryRows(raw), journal = deviceJournalPage(raw, course.id, true, initialSlot)
+      const journal = deviceJournalPage(raw, course.id, true, initialSlot)
+      const rows = journal?.library
       if (!rows || !journal) {
         problem(409, 'PRONOTE ne propose pas de bibliothèque pour cette séance.')
       }
@@ -647,7 +646,13 @@ export async function teacherDeviceResource(event: H3Event, db: Database, email:
   data: ItemData, name: string, libraryId?: string) {
   const { sdk, files } = await withTeacherSession(event, db, email, school, async (sdk, session) => {
     const { course, week, initialSlot } = await deviceCourse(event, sdk, session, data)
-    return { sdk, files: await sdk.teacherLessonAttachments(session, course, week, libraryId, initialSlot) }
+    if (!libraryId) {
+      return { sdk, files: await sdk.teacherLessonAttachments(session, course, week) }
+    }
+    // The library entry must pass the same checks as the catalogue shown to the teacher.
+    const rows = await sdk.teacherLibraryRows(session, course, week, initialSlot) || []
+    const known = libraryResources(rows).some(resource => resource.attachment.libraryId === libraryId)
+    return { sdk, files: known ? rows.filter(row => row.N === libraryId).map(row => sdk.decodeAttachment(row, session)) : [] }
   })
   const matches = libraryId ? files : files.filter(file => file.name === name)
   const file = matches[0]

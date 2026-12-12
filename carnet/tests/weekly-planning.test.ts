@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { planningCourses, planningJournal, planningResources, RecentReads, repeatsLastRead, timetableCandidates } from '../server/pronote/weekly-planning.ts'
+import { createSessionHandle, teacherPlanningJournal, type TimetableClassLesson } from '@cafe-latte/pawnote'
+import { repeatsLastRead, timetableCandidates } from '../server/pronote/weekly-planning.ts'
 import { nativeJournal } from '../shared/teacher-journal.ts'
 import { deviceJournalPage } from '../server/pronote/device-journal.ts'
-import { teacherPlanningJournal } from '../server/pronote/pawnote.ts'
-import { RateLimitedError, RequestFN, ServerSideError, type SessionHandle, type TimetableClassLesson } from '@blockshub/pawnote-lts'
 
 const group = { N: 'class', G: 1, L: '6 A' }
 const course = { id: 'course', startDate: new Date(2026, 11, 7, 9), groupNames: [group.L], subject: { id: 'math', name: 'Maths' } }
@@ -26,77 +25,22 @@ test('simultaneous lessons prefer the original occurrence and keep genuinely amb
   assert.deepEqual(timetableCandidates([], start, undefined, '6 A', 'Maths'), [])
 })
 
-test('a session without planning authorization does not contact the planning service', async () => {
-  const session = { user: { authorizations: { tabs: [28] } } } as unknown as SessionHandle
-  assert.equal(await teacherPlanningJournal(session, group, course as TimetableClassLesson, 15), undefined)
-})
-
-test('a permitted session shares one weekly result between lessons and stops after a provider refusal', async (t) => {
-  const session = () => ({ instance: { version: [2026, 1, 0] }, user: { authorizations: { tabs: [28, 244] } } }) as unknown as SessionHandle
-  const read = (owner: SessionHandle, id: string) => teacherPlanningJournal(owner, group, { ...course, id } as TimetableClassLesson, 15)
-  let failure: Error | undefined
-  const calls: string[] = []
-  t.mock.method(RequestFN.prototype, 'send', async function (this: { name: string }) {
-    calls.push(this.name)
-    if (failure) {
-      throw failure
-    }
-    const result = this.name === 'CDTPlanning' ? { listeCours: { V: [slot, { ...slot, N: 'second' }] } } : { listeMatieres: { V: [service] } }
-    return { data: { data: result } }
+test('a weekly teacher read preserves assignments and category labels in the notebook', async () => {
+  const session = createSessionHandle(async (request) => {
+    const data = JSON.parse(String(request.content)).id === 'CDTPlanning'
+      ? { listeCours: { V: [slot] } }
+      : { listeMatieres: { V: [service] } }
+    return { status: 200, headers: new Headers(), content: JSON.stringify({ dataSec: { data } }) }
   })
-  const allowed = session()
-  assert.equal((await read(allowed, course.id))?.cached, false)
-  assert.equal((await read(allowed, 'second'))?.cached, true)
-  assert.deepEqual(calls, ['ListeMatieresPublicsCDTPlanning', 'CDTPlanning'])
-  // Some servers answer an unauthorized request with a generic error rather than an access denial.
-  const refused = session()
-  failure = new ServerSideError('Vos droits sont insuffisants pour effectuer cette opération.')
-  assert.equal(await read(refused, course.id), undefined)
-  assert.equal(await read(refused, course.id), undefined)
-  assert.equal(calls.length, 3)
-  // A rate limit concerns every request of the session, so it reaches the caller.
-  failure = new RateLimitedError()
-  await assert.rejects(read(session(), course.id), RateLimitedError)
-})
-
-test('only an unambiguous teacher-owned service supplies the resources', () => {
-  const services = (entries: unknown[]) => planningResources({ listeMatieres: { V: entries } }, course.subject)
-  assert.deepEqual(services([{ ...service, estUneMatiereDuProf: false }, service]), service.listeRessources.V)
-  assert.equal(services([{ ...service, estUneMatiereDuProf: false }]), undefined)
-  assert.equal(services([service, service]), undefined)
-})
-
-test('planning rows must identify the exact occurrence and supply complete sections', () => {
-  const read = (...slots: unknown[]) => planningJournal(planningCourses({ listeCours: { V: slots } }), course, 15)
-  const parsed = deviceJournalPage(read(slot), course.id)
-  assert.deepEqual(parsed?.assignments, [{ text: 'Fractions', due: '10/12/2026' }])
-  assert.equal(parsed?.contents[0]?.N, 'block')
-  assert.equal(nativeJournal(read(slot), course.id).categories?.[0]?.name, 'TP')
-  for (const change of [{ N: 'other' }, { date: { V: '07/12/2026 10:00:00' } }, { numeroSemaine: 16 },
-    { annulation: 'Annulé' }, { avecEdition: false }, { cdt: { V: { ...journal, ListeTravailAFaire: undefined } } },
-    { cdt: { V: { ...journal, listeContenus: { V: [{ ...block, ListePieceJointe: { V: [{ N: 'file' }] } }] } } } }]) {
-    assert.equal(read({ ...slot, ...change }), undefined)
-  }
-  assert.equal(read(slot, slot), undefined)
-  assert.equal(read({ ...slot, cdt: 'illisible' }), undefined)
-})
-
-test('a blank planning slot defers to the detailed teacher page', () => {
-  const empty = planningJournal(planningCourses({ listeCours: { V: [{ ...slot, cdt: undefined }] } }), course, 15)
-  assert.equal(empty, undefined)
-  assert.equal(planningJournal(planningCourses({ listeCours: { V: [{ ...slot, cdt: undefined, annulation: 'Annulé' }] } }), course, 15), undefined)
-})
-
-test('weekly reads expire and discard old selections', (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: 100 })
-  const cache = new RecentReads<number>()
-  for (let i = 0; i < 9; i++) {
-    cache.put(String(i), i)
-  }
-  assert.equal(cache.get('0'), undefined)
-  assert.equal(cache.get('1'), 1)
-  t.mock.timers.tick(120_000)
-  assert.equal(cache.get('1'), undefined)
+  Object.assign(session, {
+    information: { url: 'https://test.invalid/pronote', id: 123, order: 2, accountKind: 8,
+      aesKey: 'a'.repeat(16), aesIV: 'b'.repeat(16), skipCompression: true, skipEncryption: true },
+    instance: { version: [2026, 1, 0] },
+    user: { authorizations: { tabs: [28, 244] } }
+  })
+  const page = (await teacherPlanningJournal(session, group, course as TimetableClassLesson, 15))?.journal
+  assert.deepEqual(deviceJournalPage(page, course.id)?.assignments, [{ text: 'Fractions', due: '10/12/2026' }])
+  assert.equal(nativeJournal(page, course.id).categories?.[0]?.name, 'TP')
 })
 
 test('a shared week is used only when it repeats the last observation of the lesson', () => {

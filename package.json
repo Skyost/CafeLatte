@@ -28,7 +28,7 @@
     "test:navigation": "pnpm --dir carnet test:navigation",
     "typecheck": "pnpm -r --if-present run typecheck && tsc -p tsconfig.json",
     "lint": "pnpm run lint:eslint && pnpm run lint:stylelint",
-    "lint:eslint": "pnpm --dir carnet exec nuxt prepare && pnpm --dir vitrine exec nuxt prepare && eslint .",
+    "lint:eslint": "pnpm --dir carnet exec nuxt prepare && pnpm --dir vitrine exec nuxt prepare && eslint . && pnpm --filter @cafe-latte/pawnote lint",
     "lint:stylelint": "stylelint \"{carnet/app,vitrine/app,packages/web/app}/**/*.{vue,scss,css}\""
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-import type { RefreshInformation, SessionHandle } from '@blockshub/pawnote-lts'
+import type { RefreshInformation, SessionHandle } from '@cafe-latte/pawnote'
 import { Temporal } from '@js-temporal/polyfill'
 import type { H3Event } from 'h3'
 import { database } from '#platform'
@@ -156,7 +156,7 @@ async function authenticateTeacher(
     if (e && typeof e === 'object' && 'statusCode' in e) {
       throw e
     }
-    const sdk = await import('../pronote/pawnote')
+    const sdk = await import('@cafe-latte/pawnote')
     propagateRateLimit(e, sdk)
     if (e instanceof sdk.BadCredentialsError) {
       problem(409, qr
@@ -189,7 +189,7 @@ async function authenticateTeacher(
     deviceStorageOwner(email, portal),
     JSON.stringify({ deviceUUID, refresh } satisfies DeviceCredentials)
   )
-  const sdk = await import('../pronote/pawnote')
+  const sdk = await import('@cafe-latte/pawnote')
   const feed = await sdk.teacherCalendarURL(session).catch(() => null)
   if (prior && prior.native_id !== nativeId) {
     const stored: DeviceCredentials | undefined = prior.device
@@ -242,7 +242,7 @@ export async function importDeviceTimetable(
   },
   session: SessionHandle
 ) {
-  const { timetableFromWeek, translateToWeekNumber } = await import('../pronote/pawnote')
+  const { teacherTimetableFromWeek, translateToWeekNumber } = await import('@cafe-latte/pawnote')
   const zone = instanceConfig(event).calendar.timezone
   const today = Temporal.Now.plainDateISO(zone),
     monday = today.subtract({ days: today.dayOfWeek - 1 })
@@ -267,7 +267,7 @@ export async function importDeviceTimetable(
     if (number + offset < 1 || number + offset > 53) {
       continue
     }
-    const table = await timetableFromWeek(session, number + offset)
+    const table = await teacherTimetableFromWeek(session, number + offset)
     for (const c of table.classes) {
       if (c.is !== 'lesson') {
         continue

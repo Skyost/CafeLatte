@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { planningCourses, planningJournal, planningResources, RecentReads } from "../src/teacher/planning.ts";
+import { RequestFN } from "../src/core/request-function.ts";
+import { decodeTeacherJournal, RateLimitedError, ServerSideError, type SessionHandle, teacherPlanningJournal, type TimetableClassLesson } from "@cafe-latte/pawnote";
+
+const group = { N: "class", G: 1, L: "6 A" };
+const course = { id: "course", startDate: new Date(2026, 11, 7, 9), groupNames: [group.L], subject: { id: "math", name: "Maths" } };
+const service = { estUneMatiereDuProf: true, N: "math", L: "Maths", listeRessources: { V: [{ N: "teacher" }, { N: "math" }] } };
+const block = { N: "block", descriptif: { V: "Fractions" }, categorie: { V: { L: "TP" } }, ListePieceJointe: { V: [] } };
+const assignment = { ...block, N: "work", cours: { V: { N: "course" } }, PourLe: { V: "10/12/2026" } };
+const journal = { N: "journal", cours: { V: { N: "0" } }, verrouille: false, listeContenus: { V: [block] }, ListeTravailAFaire: { V: [assignment] } };
+const slot = { N: course.id, numeroSemaine: 15, date: { V: "07/12/2026 09:00:00" }, avecEdition: true, cdt: { V: journal } };
+
+test("a session without planning authorization does not contact the planning service", async () => {
+  const session = { user: { authorizations: { tabs: [28] } } } as unknown as SessionHandle;
+  assert.equal(await teacherPlanningJournal(session, group, course as TimetableClassLesson, 15), undefined);
+});
+
+test("a permitted session shares one weekly result between lessons and stops after a provider refusal", async (t) => {
+  const session = () => ({ instance: { version: [2026, 1, 0] }, user: { authorizations: { tabs: [28, 244] } } }) as unknown as SessionHandle;
+  const read = (owner: SessionHandle, id: string) => teacherPlanningJournal(owner, group, { ...course, id } as TimetableClassLesson, 15);
+  let failure: Error | undefined;
+  const calls: string[] = [];
+  t.mock.method(RequestFN.prototype, "send", async function (this: { name: string }) {
+    calls.push(this.name);
+    if (failure) {
+      throw failure;
+    }
+    const result = this.name === "CDTPlanning" ? { listeCours: { V: [slot, { ...slot, N: "second" }] } } : { listeMatieres: { V: [service] } };
+    return { data: { data: result } };
+  });
+  const allowed = session();
+  assert.equal((await read(allowed, course.id))?.cached, false);
+  assert.equal((await read(allowed, "second"))?.cached, true);
+  assert.deepEqual(calls, ["ListeMatieresPublicsCDTPlanning", "CDTPlanning"]);
+  // Some servers answer an unauthorized request with a generic error rather than an access denial.
+  const refused = session();
+  failure = new ServerSideError("Vos droits sont insuffisants pour effectuer cette opération.");
+  assert.equal(await read(refused, course.id), undefined);
+  assert.equal(await read(refused, course.id), undefined);
+  assert.equal(calls.length, 3);
+  // A rate limit concerns every request of the session, so it reaches the caller.
+  failure = new RateLimitedError();
+  await assert.rejects(read(session(), course.id), RateLimitedError);
+});
+
+test("only an unambiguous teacher-owned service supplies the resources", () => {
+  const services = (entries: unknown[]) => planningResources({ listeMatieres: { V: entries } }, course.subject);
+  assert.deepEqual(services([{ ...service, estUneMatiereDuProf: false }, service]), service.listeRessources.V);
+  assert.equal(services([{ ...service, estUneMatiereDuProf: false }]), undefined);
+  assert.equal(services([service, service]), undefined);
+});
+
+test("planning rows must identify the exact occurrence and supply complete sections", () => {
+  const read = (...slots: unknown[]) => planningJournal(planningCourses({ listeCours: { V: slots } }), course, 15);
+  const parsed = decodeTeacherJournal(read(slot), course.id);
+  assert.deepEqual(parsed?.assignments, [{ html: "Fractions", due: "10/12/2026" }]);
+  assert.equal(parsed?.contents[0]?.N, "block");
+  for (const change of [{ N: "other" }, { date: { V: "07/12/2026 10:00:00" } }, { numeroSemaine: 16 },
+    { annulation: "Annulé" }, { avecEdition: false }, { cdt: { V: { ...journal, ListeTravailAFaire: undefined } } },
+    { cdt: { V: { ...journal, listeContenus: { V: [{ ...block, ListePieceJointe: { V: [{ N: "file" }] } }] } } } }]) {
+    assert.equal(read({ ...slot, ...change }), undefined);
+  }
+  assert.equal(read(slot, slot), undefined);
+  assert.equal(read({ ...slot, cdt: "illisible" }), undefined);
+});
+
+test("a blank planning slot defers to the detailed teacher page", () => {
+  const empty = planningJournal(planningCourses({ listeCours: { V: [{ ...slot, cdt: undefined }] } }), course, 15);
+  assert.equal(empty, undefined);
+  assert.equal(planningJournal(planningCourses({ listeCours: { V: [{ ...slot, cdt: undefined, annulation: "Annulé" }] } }), course, 15), undefined);
+});
+
+test("weekly reads expire and discard old selections", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 100 });
+  const cache = new RecentReads<number>();
+  for (let i = 0; i < 9; i++) {
+    cache.put(String(i), i);
+  }
+  assert.equal(cache.get("0"), undefined);
+  assert.equal(cache.get("1"), 1);
+  t.mock.timers.tick(120_000);
+  assert.equal(cache.get("1"), undefined);
+});

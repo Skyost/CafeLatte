@@ -295,7 +295,7 @@ const groups: {
         id: 'licence',
         q: 'Sous quelle licence est publié Café Latte ?',
         a: [
-          'Le code est publié sous licence MIT : vous pouvez l’utiliser, le modifier et le redistribuer librement. Le connecteur PRONOTE s’appuie sur Pawnote LTS, sous licence GPL, dont les conditions s’appliquent aussi aux distributions qui l’embarquent.'
+          'Le code de Café Latte est publié sous licence MIT. Le dépôt inclut aussi notre version de Pawnote LTS, le client PRONOTE du carnet, sous licence GPL version 3 ou ultérieure. Ses conditions s’appliquent aussi aux distributions du carnet qui l’embarquent.'
         ]
       }
     ]
