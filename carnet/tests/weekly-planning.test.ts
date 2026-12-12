@@ -81,10 +81,9 @@ test('planning rows must identify the exact occurrence and supply complete secti
   assert.equal(read({ ...slot, cdt: 'illisible' }), undefined)
 })
 
-test('a lesson without a journal reads like an empty detailed page', () => {
+test('a blank planning slot defers to the detailed teacher page', () => {
   const empty = planningJournal(planningCourses({ listeCours: { V: [{ ...slot, cdt: undefined }] } }), course, 15)
-  assert.equal(nativeJournal(empty, course.id).missing, true)
-  assert.equal(deviceJournalPage(empty, course.id), undefined)
+  assert.equal(empty, undefined)
   assert.equal(planningJournal(planningCourses({ listeCours: { V: [{ ...slot, cdt: undefined, annulation: 'Annulé' }] } }), course, 15), undefined)
 })
 

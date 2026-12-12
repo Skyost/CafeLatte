@@ -850,7 +850,7 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
   journalAccess = 'unavailable'
   await page.goto(origin + '/carnet')
   await page.getByRole('button', { name: /Mathématiques/ }).click()
-  await page.getByText(/PRONOTE n’a renvoyé aucun cahier/).waitFor()
+  await page.getByText(/Impossible de vérifier le cahier de cette séance/).waitFor()
   assert.equal(await draft.inputValue(), 'Préparation conservée')
   await draft.fill('Préparation de la séance de 14 h 29')
   assert.equal(await draft.inputValue(), 'Préparation de la séance de 14 h 29')

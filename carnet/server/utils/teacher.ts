@@ -227,9 +227,9 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
         if (input.edit !== undefined && !validLibraryEdit(input.edit)) {
           problem(400, 'Modification de bibliothèque invalide.')
         }
-        return teacherDocumentLibrary(event, db, email, link, source, input.edit)
+        return teacherDocumentLibrary(event, db, email, link, item.data, input.edit)
       }
-      return teacherDeviceResource(event, db, email, link, source.start, source.group || '', input.name, source.sourceId, input.libraryId)
+      return teacherDeviceResource(event, db, email, link, item.data, input.name, input.libraryId)
     }
     if (input.action === 'read') {
       const result = await readPublishedLesson(event, db, email, item.id, link, input.preferCalendar === true || !link.device, input.nativeOnly === true)

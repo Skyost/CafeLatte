@@ -1,6 +1,10 @@
 import { libraryRows } from './document-library.ts'
 import { documentText, readFragment } from '../../shared/lesson-document.ts'
 import { validCategoryName } from '../../shared/lesson-categories.ts'
+import { journalDateTime } from './weekly-planning.ts'
+import type { TimetableClassLesson } from '@blockshub/pawnote-lts'
+import type { ItemData } from '../../shared/planner.ts'
+import { calendarJournal } from '../../shared/pronote-calendar.ts'
 
 type Row = Record<string, unknown>
 const row = (v: unknown): Row | undefined =>
@@ -26,11 +30,42 @@ function blockText(block: Row) {
   }
   return documentText(readFragment(html).ops)
 }
-/** Decode the requested course's journal, optionally allowing a locked page for reading. */
-export function deviceJournalPage(data: unknown, course: string, includeLocked = false) {
+/** A timetable occurrence eligible for a first entry, after checking the school's timetable flags. */
+export type JournalSlot = Pick<TimetableClassLesson, 'id' | 'startDate' | 'endDate' | 'groupNames'>
+
+/** A previously observed journal must never be treated as a first entry when a read omits it. */
+export function hasPriorJournal(data: ItemData) {
+  if (data.nativeJournalRead || data.journalAccess === 'locked' || data.journalPublication
+    || data.lessonCategories?.length || data.contentId || data.additionalContents?.some(block => block.id)
+    || data.assignments?.some(work => work.id)) {
+    return true
+  }
+  const source = data.sourceSnapshot as ItemData | undefined
+  const imported = calendarJournal(String(source?.sourceDescription || ''))
+  return Boolean(imported?.blocks || imported?.assignments.length)
+}
+
+/**
+ * Before the first save, the teacher page identifies the lesson by its times and class
+ * but returns no journal row. An empty list alone cannot identify a writable occurrence.
+ */
+export function isBlankJournal(data: unknown, slot: JournalSlot) {
+  const page = row(data)
+  const groups = list(page?.listeClasses)
+  return list(page?.listeCahiersDeTexte)?.length === 0 && page?.verrouille !== true
+    && unwrap(page?.DateCoursDeb) === journalDateTime(slot.startDate)
+    && unwrap(page?.DateCoursFin) === journalDateTime(slot.endDate)
+    && slot.groupNames.length === 1 && !!slot.groupNames[0] && groups?.length === 1 && groups[0]?.L === slot.groupNames[0]
+}
+
+/** Decode one journal. Only an independently verified slot can supply a first-entry page. */
+export function deviceJournalPage(data: unknown, course: string, includeLocked = false, slot?: JournalSlot) {
   const page = row(data)
   const candidates = list(page?.listeCahiersDeTexte)?.filter(j => row(unwrap(j.cours))?.N === course)
-  const journal = candidates?.length === 1 ? candidates[0] : undefined
+  const initial = slot?.id === course && isBlankJournal(data, slot)
+  const journal: Row | undefined = initial
+    ? { cours: { V: { N: course } }, verrouille: false, listeContenus: { V: [] }, ListeTravailAFaire: { V: [] } }
+    : candidates?.length === 1 ? candidates[0] : undefined
   if (!journal || (journal.verrouille !== false && !(includeLocked && journal.verrouille === true))) {
     return
   }
@@ -59,6 +94,7 @@ export function deviceJournalPage(data: unknown, course: string, includeLocked =
   const library = libraryRows(data)
   return {
     journal,
+    initial,
     ...(library && { library }),
     contents,
     work,

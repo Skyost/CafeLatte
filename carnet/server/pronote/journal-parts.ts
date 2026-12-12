@@ -399,11 +399,13 @@ export function publicationMatches(
   const newRows = field === 'content' ? page.contents : page.work
   const untouched = field === 'content' ? before.work : before.contents
   const afterUntouched = field === 'content' ? page.work : page.contents
+  // PRONOTE can supply empty defaults on creation. Existing private fields must survive exactly.
+  const metadataChanged = before.initial
+    ? Boolean(page.journal.commentairePrive || page.journal.noteProchaineSeance || rows(page.journal.listeElementsProgrammeCDT).length)
+    : ['commentairePrive', 'noteProchaineSeance', 'listeElementsProgrammeCDT'].some(key => !same(before.journal[key], page.journal[key]))
   if (
     (before.journal.N && before.journal.N !== page.journal.N)
-    || ['commentairePrive', 'noteProchaineSeance', 'listeElementsProgrammeCDT'].some(
-      key => !same(before.journal[key], page.journal[key])
-    )
+    || metadataChanged
     || !sameSection(other, remote[other], previous[other])
     || untouched.some((row) => {
       const saved = afterUntouched.find(b => b.N === row.N)
@@ -540,10 +542,9 @@ export async function publishSection(options: {
     throw Error('L’envoi de ce cahier nécessite une confirmation.')
   }
   const plan = sectionChange(page, field, desired, options.categories ?? new Map())
-  const visible = alreadyVisible(page, today)
   const sameDate = publishedOn === assignmentDate(page.publication)
   if (!plan.edits.length) {
-    if ((visible && sameDate) || draftSection(page) !== field) {
+    if (sameDate || draftSection(page) !== field) {
       throw Error('Aucune modification à envoyer.')
     }
     if (!sameSection(field, desired, readSection(page)[field])) {
@@ -554,7 +555,7 @@ export async function publishSection(options: {
     f.row.IDFichier = await options.upload(f.fileId, f.name)
   }
   const fresh = await options.read()
-  if (!fresh || !same([fresh.journal, fresh.nextDue], [page.journal, page.nextDue]) || !(await options.current())) {
+  if (!fresh || fresh.initial !== page.initial || !same([fresh.journal, fresh.nextDue], [page.journal, page.nextDue]) || !(await options.current())) {
     return { status: 'changed' as const }
   }
   const references = desired.flatMap(part => part.attachments || []).filter(file => file.libraryId)
@@ -580,6 +581,7 @@ export async function publishSection(options: {
   const after = await options.read()
   if (
     !after
+    || (page.initial && (after.initial || !after.journal.N || after.journal.N === '0'))
     || assignmentDate(after.publication) !== publishedOn
     || !publicationMatches(field, desired, after, page)
   ) {

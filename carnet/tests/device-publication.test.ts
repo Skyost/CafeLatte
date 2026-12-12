@@ -8,7 +8,7 @@ import {
   teacherJournalCategories,
   teacherLessonJournal
 } from '../server/pronote/pawnote.ts'
-import { changeDeviceCategory, deviceJournalPage, schoolCategories } from '../server/pronote/device-journal.ts'
+import { changeDeviceCategory, deviceJournalPage, hasPriorJournal, schoolCategories } from '../server/pronote/device-journal.ts'
 import {
   draftSection,
   publicationDate,
@@ -236,6 +236,12 @@ test('une date de visibilité choisie programme la publication ou déplace celle
   assert.equal(publicationDate(page, '2026-11-23'), '2026-11-23')
   assert.equal(publicationDate(page, '2026-12-01'), '2026-11-30')
   assert.equal(publicationDate(page, '2026-11-23', '2026-12-02'), '2026-12-02')
+  // Reopening a confirmed future publication must not resend the same sections.
+  await assert.rejects(() => publishSection({
+    page, field: 'content', desired: readSection(page).content, today: '2026-11-23', publishOn: '2026-11-30', whole: false,
+    current: async () => true, read: async () => page, upload: async () => assert.fail('aucun fichier à envoyer'),
+    save: async () => assert.fail('la date est déjà enregistrée')
+  }), /Aucune modification/)
   // A visible journal moves to the chosen date without rewriting its contents.
   const visible = read(fixture([original]))
   let writes = 0
@@ -256,6 +262,71 @@ test('une date de visibilité choisie programme la publication ou déplace celle
   assert.ok(publishesOtherDrafts(scheduled, 'content', '2026-11-23', '2026-11-25'))
   assert.ok(publishesOtherDrafts(read(fixture([original], [homework], { datePublication: undefined })), 'content', '2026-11-23', '2026-11-30'))
   assert.equal(publishesOtherDrafts(read(fixture([original], [homework])), 'content', '2026-11-25', '2026-11-20'), false)
+})
+
+const firstSlot = { id: course.id, startDate: new Date(2026, 11, 16, 8, 20), endDate: new Date(2026, 11, 16, 9, 13), groupNames: ['5 1'] }
+const firstPage = {
+  listeCahiersDeTexte: typed([]), voirTousLeCDTetCharge: true, listeClasses: typed([{ L: '5 1' }]),
+  DateCoursDeb: typed('16/12/2026 08:20:00', 7), DateCoursFin: typed('16/12/2026 09:13:00', 7),
+  DateTravailAFaire: typed('18/12/2026', 7), ListeDocumentsJoints: typed([{ N: 'document', L: 'Fiche.pdf', G: 1 }])
+}
+
+test('première saisie sur un créneau identifié, avec contrôle du contenu et de la date après création', async () => {
+  const before = deviceJournalPage(firstPage, course.id, false, firstSlot)!
+  assert.ok(before.initial)
+  assert.equal(before.nextDue, '18/12/2026')
+  assert.equal(before.library?.length, 1)
+  const desired = [{ title: 'Angles', ops: plainDocument('Tracer.'), attachments: [] }]
+  let page = before
+  const result = await publish(before, desired, 'content', '16/12/2026', async () => page, async (change) => {
+    assert.equal(change.E, 1)
+    assert.equal(change.N, -1)
+    assert.deepEqual(change.DatePublication, typed('16/12/2026 0:0:0', 7))
+    const [block] = change.Contenus as Record<string, unknown>[]
+    assert.equal(block!.E, 1)
+    page = read(fixture([{ N: 'nouveau', L: block!.L, descriptif: block!.Descriptif }], [], {
+      datePublication: change.DatePublication, commentairePrive: '', listeElementsProgrammeCDT: typed([])
+    }))
+  })
+  assert.equal(result.status, 'confirmed')
+  const concurrent = await publish(before, desired, 'content', '16/12/2026', async () => page, async () => assert.fail('un autre cahier est apparu'))
+  assert.equal(concurrent.status, 'changed')
+  const absent = await publish(before, desired, 'content', '16/12/2026', async () => before, async () => {})
+  assert.equal(absent.status, 'unconfirmed')
+})
+
+test('un premier devoir sans contenu reprend la prochaine échéance du créneau', async () => {
+  const before = deviceJournalPage(firstPage, course.id, false, firstSlot)!
+  let page = before
+  const result = await publish(before, [{ text: 'Lire le chapitre' }], 'homework', '16/12/2026', async () => page, async (change) => {
+    assert.equal(change.E, 1)
+    assert.equal(change.Contenus, undefined)
+    const [work] = change.ListeTravauxAFaire as Record<string, unknown>[]
+    assert.deepEqual(work!.Date, typed('18/12/2026 0:0:0', 7))
+    page = read(fixture([], [{ ...homework, descriptif: work!.Descriptif, PourLe: work!.Date }], {
+      datePublication: change.DatePublication, commentairePrive: undefined
+    }))
+  })
+  assert.equal(result.status, 'confirmed')
+})
+
+test('une liste vide ne suffit pas pour autoriser la première saisie', () => {
+  assert.equal(deviceJournalPage(firstPage, course.id), undefined)
+  assert.equal(deviceJournalPage(firstPage, 'autre', false, firstSlot), undefined)
+  for (const change of [
+    { DateCoursDeb: undefined }, { DateCoursFin: typed('16/12/2026 09:15:00') }, { listeClasses: typed([{ L: '5 2' }]) },
+    { listeClasses: typed([{ L: '5 1' }, { L: '5 2' }]) }, { verrouille: true }, { listeCahiersDeTexte: undefined },
+    { listeCahiersDeTexte: typed([{ ...fixture([]), cours: typed({ N: 'autre' }) }]) },
+    { listeCahiersDeTexte: typed([{ ...fixture([]), verrouille: true }]) }
+  ]) {
+    assert.equal(deviceJournalPage({ ...firstPage, ...change }, course.id, false, firstSlot), undefined)
+  }
+  const draft = { kind: 'lesson', title: 'Mathématiques', content: 'Brouillon' } as const
+  assert.equal(hasPriorJournal(draft), false)
+  assert.equal(hasPriorJournal({ ...draft, journalAccess: 'locked' }), true)
+  assert.equal(hasPriorJournal({ ...draft, nativeJournalRead: true }), true)
+  assert.equal(hasPriorJournal({ ...draft, contentId: 'existant' }), true)
+  assert.equal(hasPriorJournal({ ...draft, sourceSnapshot: { sourceDescription: '<strong>Fractions</strong><p>Comparer.</p>' } }), true)
 })
 
 test('un créneau verrouillé ou ambigu, les contenus multiples et les devoirs ciblés restent protégés', () => {

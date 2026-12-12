@@ -207,7 +207,7 @@ onMounted(publish)
         La saisie du cahier est verrouillée dans PRONOTE pour ce créneau. Votre préparation reste dans Café Latte.
       </p>
       <p v-else-if="reply.journalMissing">
-        PRONOTE n’a renvoyé aucun cahier pour cette séance. Votre préparation reste dans Café Latte.
+        Envoi interrompu. Impossible de vérifier le cahier de cette séance dans PRONOTE. Votre préparation reste dans Café Latte.
       </p>
       <LatteMessage
         v-else-if="reply.connectPortal"

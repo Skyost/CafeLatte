@@ -1,11 +1,12 @@
 import type { LibraryEdit } from '../../shared/document-library'
 import { editLibraryResource, libraryResources, libraryRows } from '../pronote/document-library'
-import { alreadyVisible, draftSection, publicationDate, publishesOtherDrafts, publishSection, readSection, sectionChange } from '../pronote/journal-parts'
+import { draftSection, publicationDate, publishesOtherDrafts, publishSection, readSection, sectionChange } from '../pronote/journal-parts'
 import { assignmentDate } from '../../shared/journal-blocks'
 import {
   changeDeviceCategory,
   deviceJournalPage,
   type DeviceJournalPage,
+  hasPriorJournal,
   schoolCategories
 } from '../pronote/device-journal'
 import type { ItemData, PlannerItem } from '../../shared/planner'
@@ -324,7 +325,8 @@ export async function refreshTeacherDevice(event: H3Event, db: Database, email: 
 }
 
 // PRONOTE timetable dates use the school's wall clock in the SDK's local timezone.
-async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle, source: Pick<ItemData, 'start' | 'sourceId' | 'group'> & { title?: string }, preview = false) {
+async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle, data: ItemData, preview = false) {
+  const source = (data.sourceSnapshot as ItemData | undefined) ?? data
   const wall = Temporal.Instant.from(source.start!).toZonedDateTimeISO(instanceConfig(event).calendar.timezone)
   const localDate = new Date(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute)
   const week = sdk.translateToWeekNumber(localDate, session.instance.firstMonday)
@@ -341,7 +343,18 @@ async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle
       }
     })
   }
-  return { course, week, planningClass: table.planningClasses.get(course.id) }
+  const exact = source.sourceId === JSON.stringify([course.id, source.start])
+  const sameClass = sameTeachingClass(course, source.title, source.group || '')
+  const initialSlot = table.blankSlots.has(course.id) && !course.canceled && sameClass && !hasPriorJournal(data)
+    ? course
+    : undefined
+  return { course, week, planningClass: table.planningClasses.get(course.id), identified: exact || sameClass, initialSlot }
+}
+
+/** A first entry has no remote baseline. Never import an inferred empty section over a draft. */
+function initialSection(data: ItemData, field: JournalField) {
+  const parts = localParts(data, field)
+  return parts.length ? { state: 'write', value: nativeSummary(field, parts) } : { state: 'equal' }
 }
 
 /**
@@ -367,35 +380,33 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
   }
   return withTeacherSession(event, db, email, school, async (sdk, session) => {
     const preview = input.action === 'read' && input.preview === true
-    const { course, week, planningClass } = await deviceCourse(event, sdk, session, source, preview)
+    const { course, week, planningClass, identified, initialSlot } = await deviceCourse(event, sdk, session, item.data, preview)
     if (course.is !== 'lesson' || course.canceled) {
       return
     }
-    const exact = source.sourceId === JSON.stringify([course.id, source.start])
-    const sameClass = sameTeachingClass(course, source.title, source.group || '')
-    if (!exact && !sameClass && input.action !== 'read') {
+    if (!identified && input.action !== 'read') {
       return
     }
     const read = () => sdk.teacherLessonJournal(session, course, week)
-    const planned = preview && (exact || sameClass) ? await sdk.teacherPlanningJournal(session, planningClass, course, week) : undefined
+    const planned = preview && identified ? await sdk.teacherPlanningJournal(session, planningClass, course, week) : undefined
     const plannedNative = planned && nativeJournal(planned.journal, course.id)
     const plannedPage = planned && deviceJournalPage(planned.journal, course.id)
     // The planning view can omit homework origins or attachment details. Fall back for incomplete journals.
-    const complete = !!plannedNative?.missing || (!!plannedPage?.assignments && !!plannedNative?.categories)
+    const complete = !!plannedPage?.assignments && !!plannedNative?.categories
     const usePlanning = complete && (!planned!.cached || repeatsLastRead(
       await db.rows<ObservedSection>('SELECT field,native_observed FROM journal_links WHERE email=? AND item_id=?', email, item.id),
       plannedPage && readSection(plannedPage), item.data.lessonCategories, plannedNative!.categories))
     const raw = usePlanning ? planned!.journal : await read()
-    const native = nativeJournal(raw, course.id)
-    // A time match alone cannot establish a lock or identify another lesson's content.
-    if (!exact && !sameClass && !native.missing) {
-      return
-    }
-    const page = exact || sameClass ? deviceJournalPage(raw, course.id, input.action === 'read') : undefined
+    const page = identified ? deviceJournalPage(raw, course.id, input.action === 'read', initialSlot) : undefined
     if (!page) {
+      const native = nativeJournal(raw, course.id)
+      // A time match alone cannot establish a lock or identify another lesson's content.
+      if (!identified && !native.missing) {
+        return
+      }
       if (input.action !== 'read') {
         if (native.missing) {
-          problem(409, 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Relisez-la avant de réessayer.')
+          problem(409, 'Impossible de vérifier le cahier de cette séance dans PRONOTE. Rouvrez la séance avant de réessayer.')
         }
         return
       }
@@ -407,7 +418,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
         provider: 'device',
         journalAccess: access,
         journalMissing: native.missing,
-        categories: exact || sameClass ? native.categories : undefined,
+        categories: identified ? native.categories : undefined,
         categoryState: categoryReadState(native, access, !!item.data.content, false, !!item.data.lessonCategories?.length),
         fields: {
           content: {
@@ -423,7 +434,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       }
     }
     const snapshotKey = (page: DeviceJournalPage, local: PlannerItem) => digest(JSON.stringify([
-      school.identity, item.id, source.start, page.journal, page.nextDue, local.revision
+      school.identity, item.id, source.start, page.initial, page.journal, page.nextDue, local.revision
     ])).then(hash => 'device:' + hash)
 
     const today = Temporal.Now.plainDateISO(instanceConfig(event).calendar.timezone).toString()
@@ -442,7 +453,9 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
           fields[field] = { state: 'unavailable' }
           continue
         }
-        const status = await observeNativeParts(db, email, item.id, field, remote)
+        const status = page.initial
+          ? initialSection(item.data, field)
+          : await observeNativeParts(db, email, item.id, field, remote)
         fields[field] = status
         if (!usePlanning && status.state === 'write') {
           if (journalIsReadOnly(metadata.access)) {
@@ -470,14 +483,13 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       else {
         delete data.journalPublication
       }
-      if (JSON.stringify(data) !== JSON.stringify(latest.data)) {
+      if (!page.initial && JSON.stringify(data) !== JSON.stringify(latest.data)) {
         latest = await storeItem(db, email, item.id, latest.revision, false, data)
       }
       const summary = (field: JournalField) => nativeSummary(field, localParts(latest.data, field))
-      // The text can already match a draft or a scheduled journal. An explicit write still has to make it visible,
-      // or move it to the visibility date chosen in the notebook.
+      // Matching text needs a write only if the requested visibility date differs, including an unpublished draft.
       const moved = publicationDate(page, today, publishOn) !== assignmentDate(page.publication)
-      if (!usePlanning && (!alreadyVisible(page, today) || moved) && journalFields.every(field => ['equal', 'pulled'].includes(fields[field]!.state))) {
+      if (!usePlanning && moved && journalFields.every(field => ['equal', 'pulled'].includes(fields[field]!.state))) {
         const field = draftSection(page)
         if (field) {
           fields[field] = { state: 'write', value: summary(field), whole: publishesOtherDrafts(page, field, today, publishOn) }
@@ -577,7 +589,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       publishOn,
       whole: input.publishWholeJournal === true,
       current: async () => (await journalItem(db, email, item.id)).revision === latest.revision,
-      read: () => read().then(r => deviceJournalPage(r, course.id)),
+      read: () => read().then(r => deviceJournalPage(r, course.id, false, page.initial ? initialSlot : undefined)),
       save: (change, files) => sdk.saveTeacherLessonJournal(session, course, week, change, files),
       upload: async (id, name) => {
         const bytes = await loadLessonFile(event, db, email, id)
@@ -601,16 +613,16 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
 }
 
 /** Read the catalogue supplied for this teacher, school and lesson. */
-export async function teacherDocumentLibrary(event: H3Event, db: Database, email: string, school: DeviceSchool, source: ItemData, edit?: LibraryEdit) {
+export async function teacherDocumentLibrary(event: H3Event, db: Database, email: string, school: DeviceSchool, data: ItemData, edit?: LibraryEdit) {
   return withTeacherSession(event, db, email, school, async (sdk, session) => {
-    const { course, week } = await deviceCourse(event, sdk, session, source)
+    const { course, week, initialSlot } = await deviceCourse(event, sdk, session, data)
     async function read() {
       const raw = await sdk.teacherLessonJournal(session, course, week)
-      const rows = libraryRows(raw), journal = deviceJournalPage(raw, course.id, true)
+      const rows = libraryRows(raw), journal = deviceJournalPage(raw, course.id, true, initialSlot)
       if (!rows || !journal) {
         problem(409, 'PRONOTE ne propose pas de bibliothèque pour cette séance.')
       }
-      return { rows, journal, writable: journal.journal.verrouille === false }
+      return { rows, journal, writable: !journal.initial && journal.journal.verrouille === false }
     }
     const first = await read()
     const { page, confirmation } = edit
@@ -631,10 +643,10 @@ export async function teacherDocumentLibrary(event: H3Event, db: Database, email
 
 /** Resolve and retrieve an attachment in the context of its linked lesson. */
 export async function teacherDeviceResource(event: H3Event, db: Database, email: string, school: DeviceSchool,
-  start: string, group: string, name: string, sourceId?: string, libraryId?: string) {
+  data: ItemData, name: string, libraryId?: string) {
   const { sdk, files } = await withTeacherSession(event, db, email, school, async (sdk, session) => {
-    const { course, week } = await deviceCourse(event, sdk, session, { start, group, sourceId })
-    return { sdk, files: await sdk.teacherLessonAttachments(session, course, week, libraryId) }
+    const { course, week, initialSlot } = await deviceCourse(event, sdk, session, data)
+    return { sdk, files: await sdk.teacherLessonAttachments(session, course, week, libraryId, initialSlot) }
   })
   const matches = libraryId ? files : files.filter(file => file.name === name)
   const file = matches[0]

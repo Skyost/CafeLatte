@@ -109,11 +109,15 @@ export function planningCourses(response: unknown) {
   })
 }
 
+/** PRONOTE encodes school wall times in the SDK's local timezone. */
+export function journalDateTime(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+
 /** Adapt one unambiguous planning occurrence to the journal reader. Never use this projection to write. */
 export function planningJournal(courses: ReturnType<typeof planningCourses>, course: { id: string, startDate: Date }, week: number) {
-  const d = course.startDate
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const date = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  const date = journalDateTime(course.startDate)
   const matches = courses?.filter(c => c.N === course.id && c.numeroSemaine === week && valueOf(c.date) === date)
   if (matches?.length !== 1) {
     return
@@ -122,10 +126,7 @@ export function planningJournal(courses: ReturnType<typeof planningCourses>, cou
   if (slot.annulation || slot.avecEdition !== true) {
     return
   }
-  // A lesson without any journal reads as an empty list in the detailed page, which marks it missing.
-  if (slot.cdt == null) {
-    return { listeCahiersDeTexte: { V: [] }, voirTousLeCDTetCharge: true }
-  }
+  // Only a detailed read can establish that a first entry is possible for a blank slot.
   const journal = object(valueOf(slot.cdt))
   if (journal?.verrouille !== false || journal.estCDTVide === true) {
     return

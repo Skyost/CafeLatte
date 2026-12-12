@@ -312,7 +312,7 @@ async function openEntry(item: PlannerItem, addHomework = false, clipboardAction
     const stored = items.value.find(i => i.id === item.id) ?? item
     const readOnly = journalIsReadOnly(result.journalAccess ?? stored.data.journalAccess)
     if (!readOnly && result.journalMissing) {
-      notice = 'PRONOTE n’a renvoyé aucun cahier pour cette séance. Vous pouvez enregistrer votre préparation dans Café Latte.'
+      notice = 'Impossible de vérifier le cahier de cette séance dans PRONOTE. Vous pouvez enregistrer votre préparation dans Café Latte.'
     }
     else if (!readOnly && result.categoryState === 'stale') {
       notice = 'Type relevé lors de la dernière lecture de PRONOTE.'

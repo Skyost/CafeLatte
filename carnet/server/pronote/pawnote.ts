@@ -1,5 +1,6 @@
 import { planningCourses, planningJournal, planningResources, type PlanningClass, RecentReads } from './weekly-planning.ts'
 import { libraryResources, libraryRows } from './document-library.ts'
+import { isBlankJournal, type JournalSlot } from './device-journal.ts'
 import {
   RateLimitedError,
   SuspendedIPError,
@@ -67,6 +68,11 @@ async function fetchTimetable(session: SessionHandle, week: number) {
   const data = await requestPage<{
     ListeCours?: {
       N: string
+      utilisable?: boolean
+      utilisableCDT?: boolean
+      AvecCdT?: boolean
+      cahierDeTextes?: unknown
+      estAnnule?: boolean
       ListeContenus?: {
         V: {
           N?: string
@@ -101,7 +107,12 @@ async function fetchTimetable(session: SessionHandle, week: number) {
     }
   )
   const classes = new Map<string, PlanningClass>()
+  const blankSlots = new Set<string>()
   for (const course of data.ListeCours || []) {
+    // PRONOTE omits the usability flags for ordinary, unrestricted lessons.
+    if (!course.estAnnule && course.utilisable !== false && course.utilisableCDT !== false && !course.AvecCdT && !course.cahierDeTextes) {
+      blankSlots.add(course.N)
+    }
     const labels = course.ListeContenus?.V
     if (labels && !labels.some(e => e.G === 2)) {
       const whole = labels.filter(e => e.G === 1)
@@ -113,7 +124,7 @@ async function fetchTimetable(session: SessionHandle, week: number) {
       }
     }
   }
-  return { ...decodeTimetable(data, session), planningClasses: classes }
+  return { ...decodeTimetable(data, session), planningClasses: classes, blankSlots }
 }
 
 const timetables = new WeakMap<SessionHandle, RecentReads<Awaited<ReturnType<typeof fetchTimetable>>>>()
@@ -263,11 +274,11 @@ export async function saveTeacherLibraryResource(session: SessionHandle, course:
 }
 
 /** Read the attachments available for the selected course and week. */
-export async function teacherLessonAttachments(session: SessionHandle, course: Course, week: number, libraryId?: string) {
+export async function teacherLessonAttachments(session: SessionHandle, course: Course, week: number, libraryId?: string, slot?: JournalSlot) {
   const page = await teacherLessonJournal(session, course, week)
   const matches = page.listeCahiersDeTexte?.V?.filter(j => j.cours?.V?.N === course.id)
   if (libraryId) {
-    if (matches?.length !== 1) {
+    if (matches?.length !== 1 && !(slot?.id === course.id && isBlankJournal(page, slot))) {
       return []
     }
     const rows = libraryRows(page) || []
