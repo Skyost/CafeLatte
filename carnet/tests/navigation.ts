@@ -3269,6 +3269,42 @@ test('une série interrompue reprend après rechargement sans dupliquer les cour
   assert.equal(new Set([...items.values()].map(item => item.data.start)).size, 4)
 })
 
+test('le carnet local se rouvre et charge l’éditeur pour la première fois sans réseau', async (t) => {
+  const worker = await fetch(origin + '/carnet-offline.js')
+  if (!worker.ok || !worker.headers.get('content-type')?.includes('javascript')) {
+    if (process.env.CAFELATTE_TEST_OFFLINE) {
+      assert.fail('Le service worker est absent de la compilation.')
+    }
+    return t.skip('Le hors-ligne nécessite une compilation de production.')
+  }
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await page.goto(origin + '/connexion?carnet=local')
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  await page.getByText('Disponible hors ligne', { exact: true }).waitFor()
+  await context.setOffline(true)
+  await page.close()
+  const offline = await context.newPage()
+  await offline.goto(origin + '/carnet')
+  await offline.getByRole('button', { name: 'Ajouter', exact: true }).first().click()
+  const dialog = offline.getByRole('dialog')
+  await dialog.getByLabel('Matière ou intitulé du cours').fill('Sciences')
+  await dialog.locator('.ql-editor').first().fill('Le cycle de l’eau')
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  await offline.reload()
+  await offline.locator('[data-lesson-id]').first().click()
+  assert.equal(await dialog.locator('.ql-editor').first().textContent(), 'Le cycle de l’eau')
+  const paths = await offline.evaluate(async () => {
+    const cacheNames = await caches.keys()
+    return (await Promise.all(cacheNames.map(async key => (await (await caches.open(key)).keys()).map(r => new URL(r.url).pathname)))).flat()
+  })
+  assert.ok(paths.includes('/carnet'))
+  assert.ok(paths.every(path => path === '/carnet' || path.startsWith('/_nuxt/') || path.startsWith('/brand/')))
+})
+
 test('Échap rend le focus au cours et la grille distingue les classes d’une même matière', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

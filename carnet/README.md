@@ -10,6 +10,12 @@ Depuis la racine du dépôt, `pnpm dev` ouvre le serveur sur le port 3000. Le ca
 
 Dans l’agenda, l’icône PDF exporte la sélection affichée. La vue **Jour** détaille le contenu et les devoirs en portrait. La vue **Semaine** présente les créneaux en paysage. Si vous fermez une fiche en cours de saisie, rouvrez-la pour reprendre le brouillon. Pour un nouvel événement, revenez au même jour.
 
+## Rouvrir le carnet local sans connexion
+
+Sur une instance compilée, en HTTPS ou sur localhost, ouvrez le carnet local en ligne. Attendez la mention **Disponible hors ligne** sous **Carnet local**. Vous pourrez ensuite rouvrir `/carnet` dans ce profil de navigateur, saisir vos cours avec l’éditeur et les enregistrer sans connexion. Si le navigateur efface les fichiers de l’application, ouvrez de nouveau le carnet en ligne. Effacer toutes les données du site supprime aussi vos fiches. Gardez une sauvegarde à part.
+
+Le service worker conserve la page d’ouverture anonyme et les ressources publiques de la version installée. Les réponses de l’API, les fichiers de compte et les échanges PRONOTE restent hors du cache. Les calendriers distants et la synchronisation nécessitent une connexion. Le serveur de développement n’installe pas le service worker.
+
 ## Relier PRONOTE et envoyer une séance
 
 1. Dans **Carnet → Pronote**, importez le QR d’ajout de compte mobile de votre Espace Professeurs, puis saisissez son code temporaire. Si vous passez par un ENT, le volet **Où trouver mon QR code ?** permet d’ouvrir votre portail et explique comment obtenir le QR. Les identifiants PRONOTE directs sont aussi acceptés lorsque l’établissement les propose.

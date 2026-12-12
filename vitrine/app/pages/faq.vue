@@ -56,7 +56,15 @@ const groups: {
         q: 'Où sont conservées les données du carnet local ?',
         a: [
           'Dans le stockage de ce navigateur, sur cet appareil. Les autres personnes qui utilisent le même profil de navigateur peuvent ouvrir le carnet local. Effacer les données du navigateur efface aussi son contenu.',
-          'Un compte synchronisé possède un carnet distinct : passer de l’un à l’autre ne transfère pas les fiches.'
+          'Un compte synchronisé possède un carnet distinct. Passer de l’un à l’autre ne transfère pas les fiches.'
+        ]
+      },
+      {
+        id: 'hors-ligne-web',
+        q: 'Puis-je rouvrir le carnet local sans connexion ?',
+        a: [
+          'Oui. Lors de la première ouverture en ligne, attendez la mention « Disponible hors ligne » sous « Carnet local ». Vous pourrez ensuite rouvrir le carnet et préparer vos séances dans le même navigateur, même sans réseau.',
+          'La synchronisation du compte et les échanges avec PRONOTE nécessitent une connexion. Si le navigateur supprime les fichiers de l’application, ouvrez à nouveau le carnet en ligne.'
         ]
       },
       {

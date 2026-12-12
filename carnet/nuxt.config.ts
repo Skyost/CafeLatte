@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { httpOrigin } from '@cafe-latte/web/origin'
+import { buildOfflineWorker } from './scripts/offline'
 import loadConfig from './cafe-latte.config'
 
 const config = loadConfig()
@@ -32,6 +33,7 @@ export default defineNuxtConfig({
     // With robots.txt, this header keeps the private application out of search results.
     '/**': { headers: { 'X-Robots-Tag': 'noindex, nofollow' } },
     '/': { redirect: '/carnet' },
+    '/carnet-offline.js': { headers: { 'Cache-Control': 'no-cache' } },
     '/connexion': { ssr: false },
     '/inscription': { ssr: false },
     '/carnet': { ssr: false },
@@ -67,6 +69,9 @@ export default defineNuxtConfig({
         'pdfmake/build/pdfmake.min', 'pdfmake/build/vfs_fonts', 'quill'
       ]
     }
+  },
+  hooks: {
+    'nitro:build:public-assets': nitro => buildOfflineWorker(nitro.options.output.publicDir)
   },
   // The isolated dev workspace serves the original sources and their TypeScript project.
   typesDir: fileURLToPath(new URL('./.nuxt', import.meta.url))

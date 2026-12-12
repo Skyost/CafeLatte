@@ -5,6 +5,7 @@ import { sectionPaths } from '~/utils/planner'
 const menu = defineModel<boolean>('menu', { required: true })
 const emit = defineEmits<{ leave: [], search: [] }>()
 const { mode, email } = useWorkspace()
+const availability = useOfflineNotebook(mode)
 const shortcut = import.meta.client && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
 function search() {
   menu.value = false
@@ -15,6 +16,7 @@ function search() {
 <template>
   <aside
     class="sidebar"
+    aria-label="Navigation du carnet"
     :class="{ expanded: menu }"
   >
     <div class="side-top">
@@ -61,7 +63,10 @@ function search() {
           class="account-name"
           :to="sectionPaths.account"
           @click="menu = false"
-        ><b>{{ mode === 'account' ? 'Mon compte' : 'Carnet local' }}</b><small :title="email">{{ mode === 'account' ? email : 'Sur cet appareil' }}</small></NuxtLink><button
+        ><b>{{ mode === 'account' ? 'Mon compte' : 'Carnet local' }}</b><small
+          :class="{ availability: mode === 'local' }"
+          :title="email"
+        >{{ mode === 'account' ? email : availability }}</small></NuxtLink><button
           class="side-icon"
           :aria-label="mode === 'account' ? 'Se déconnecter' : 'Fermer le carnet local'"
           :title="mode === 'account' ? 'Se déconnecter' : 'Fermer le carnet local'"
@@ -171,6 +176,11 @@ function search() {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .availability {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .account-name:hover {
