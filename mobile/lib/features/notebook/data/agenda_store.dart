@@ -21,10 +21,13 @@ class AgendaStore {
     db.execute(
       'CREATE TABLE IF NOT EXISTS lesson_files(scope TEXT NOT NULL,id TEXT NOT NULL,bytes BLOB NOT NULL,sent INTEGER NOT NULL,PRIMARY KEY(scope,id))',
     );
+    db.execute('''CREATE TABLE IF NOT EXISTS annual_copies (
+      scope TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(scope,id))''');
     db.execute('''CREATE TABLE IF NOT EXISTS entries (
       scope TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, revision INTEGER NOT NULL,
       deleted INTEGER NOT NULL, dirty INTEGER NOT NULL, generation INTEGER NOT NULL,
       conflict TEXT, PRIMARY KEY(scope, id))''');
+    db.execute('CREATE INDEX IF NOT EXISTS pending_entries ON entries(scope, id) WHERE dirty=1');
   }
 
   /// SQLite connection owning the cached items and their synchronization cursors.
@@ -40,7 +43,7 @@ class AgendaStore {
   void eraseNotebook(String scope) {
     db.execute('BEGIN IMMEDIATE');
     try {
-      for (final table in ['entries', 'lesson_files', 'sync_positions']) {
+      for (final table in ['entries', 'lesson_files', 'sync_positions', 'annual_copies']) {
         db.execute('DELETE FROM $table WHERE scope=?', [scope]);
       }
       db.execute('DELETE FROM preferences WHERE key IN (?,?,?)', ['account.id.$scope', 'calendar.types.$scope', 'calendar.warning.$scope']);
@@ -135,6 +138,42 @@ class AgendaStore {
   /// Read the current account's cached entries, including tombstones.
   List<Entry> list(String scope) => db.select('SELECT * FROM entries WHERE scope = ? ORDER BY id', [scope]).map(Entry.fromRow).toList();
 
+  /// Decode only the rows eligible for upload, including pending deletions.
+  List<Entry> uploads(String scope) => db
+      .select(
+        'SELECT * FROM entries WHERE scope=? AND dirty=1 AND conflict IS NULL ORDER BY id',
+        [scope],
+      )
+      .map(Entry.fromRow)
+      .toList();
+
+  /// Count pending visible changes, including conflicts, without decoding the notebook.
+  int pendingCount(String scope) =>
+      db.select(
+            r"SELECT COUNT(*) AS pending FROM entries WHERE scope=? AND dirty=1 AND json_extract(body, '$.sourceCalendarKind') IS NOT 'excluded'",
+            [scope],
+          ).single['pending']
+          as int;
+
+  /// Check for recoverable edits without loading their contents on the home screen.
+  bool hasAnnualCopies(String scope) => db.select('SELECT 1 FROM annual_copies WHERE scope=? LIMIT 1', [scope]).isNotEmpty;
+
+  /// Return offline edits set aside by the annual reset, separate from the upload queue.
+  List<Entry> annualCopies(String scope) => db
+      .select(
+        '''SELECT id, body, 0 AS revision, 0 AS deleted,
+      0 AS dirty, 0 AS generation, NULL AS conflict FROM annual_copies WHERE scope=? ORDER BY id''',
+        [scope],
+      )
+      .map(Entry.fromRow)
+      .toList();
+
+  /// Discard just the copy that was reviewed, never a newer version or the server tombstone.
+  void discardAnnualCopy(String scope, Entry copy) => db.execute(
+    'DELETE FROM annual_copies WHERE scope=? AND id=? AND body=?',
+    [scope, copy.id, jsonEncode(copy.data)],
+  );
+
   /// Look up a single item within its account scope.
   Entry? get(String scope, String id) {
     final ResultSet rows = db.select('SELECT * FROM entries WHERE scope = ? AND id = ?', [
@@ -162,6 +201,20 @@ class AgendaStore {
       body=excluded.body, deleted=excluded.deleted, dirty=1, generation=generation+1''',
       [scope, id, jsonEncode(body), if (deleted) 1 else 0],
     );
+  }
+
+  /// Commit new occurrences together so that retrying a failed series cannot duplicate its first lessons.
+  void createSeries(String scope, Map<String, Json> entries) {
+    db.execute('BEGIN IMMEDIATE');
+    try {
+      for (final MapEntry(:key, :value) in entries.entries) {
+        edit(scope, key, value, expectedGeneration: null);
+      }
+      db.execute('COMMIT');
+    } catch (_) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
   }
 
   void _replace(String scope, Json remote) {
@@ -229,6 +282,10 @@ class AgendaStore {
     final int revision = remote['revision'] as int;
     if (revision <= entry.revision) {
       return;
+    }
+    if (entry.dirty && !entry.deleted && _isAnnualDeletion(remote)) {
+      // Save before replacing the row, including when a PUT returns the reset directly.
+      db.execute('INSERT OR REPLACE INTO annual_copies(scope,id,body) SELECT scope,id,body FROM entries WHERE scope=? AND id=?', [scope, entry.id]);
     }
     if (!entry.dirty || _isAnnualDeletion(remote)) {
       _replace(scope, remote);

@@ -106,7 +106,7 @@ class Workspace extends ChangeNotifier {
   }
 
   /// Number of local changes awaiting acknowledgment.
-  int get pending => entries.where((e) => e.dirty).length;
+  int get pending => session == null ? 0 : store.pendingCount(session!.scope);
 
   /// Open SQLite, restore the device session and resume reminders and synchronization.
   Future<void> initialize() async {
@@ -267,8 +267,8 @@ class Workspace extends ChangeNotifier {
     return result;
   }
 
-  /// Validate and queue a notebook change against the version seen by the editor.
-  void save(String id, Json data, {Entry? before, bool deleted = false}) {
+  /// Check the payload limits shared by single changes and series.
+  void _validateEntry(Json data) {
     if ((data['title'] as String).length > 300) {
       throw FormatException(translations.notebook.titleTooLong);
     }
@@ -286,6 +286,18 @@ class Workspace extends ChangeNotifier {
     if (json.length > 65000 || utf8.encode(json).length > 95000) {
       throw FormatException(translations.notebook.entryTooLarge);
     }
+  }
+
+  /// Queue all occurrences together and refresh the device agenda just once.
+  void createSeries(Map<String, Json> occurrences) {
+    occurrences.values.forEach(_validateEntry);
+    store.createSeries(session!.scope, occurrences);
+    _afterEdit();
+  }
+
+  /// Validate and queue a notebook change against the version seen by the editor.
+  void save(String id, Json data, {Entry? before, bool deleted = false}) {
+    _validateEntry(data);
     store.edit(
       session!.scope,
       id,
@@ -318,6 +330,17 @@ class Workspace extends ChangeNotifier {
       throw FormatException(translations.notebook.itemUnavailable);
     }
     save(id, entry.data, before: entry);
+  }
+
+  /// Whether this notebook has offline edits from before the annual reset.
+  bool get hasAnnualCopies => session != null && store.hasAnnualCopies(session!.scope);
+
+  /// Delete one reviewed local copy without scheduling an upload.
+  void discardAnnualCopy(Entry copy, Session active) {
+    if (active == session) {
+      store.discardAnnualCopy(active.scope, copy);
+      notifyListeners();
+    }
   }
 
   /// Snapshot the current device notebook, fetching uncached account files on demand.

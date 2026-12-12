@@ -189,10 +189,7 @@ class AgendaApi {
     final String scope = session.scope;
     await pull(store, session);
     final List<String> rejected = [];
-    for (final Entry entry in store.list(scope)) {
-      if (!entry.dirty || entry.conflict != null) {
-        continue;
-      }
+    for (final Entry entry in store.uploads(scope)) {
       try {
         final List<dynamic> documents = [
           ...?entry.data['attachments'] as List?,

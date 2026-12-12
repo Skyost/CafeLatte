@@ -165,7 +165,8 @@ class _NoticeBanner extends ConsumerWidget {
     final String? notice = ref.watch(workspaceProvider.select((w) => w.notice));
     final JournalStatus journal = ref.watch(journalStatusProvider);
     final String? reminderWarning = ref.watch(reminderSchedulerProvider.select((r) => r.warning));
-    if (notes == 0 && notice == null && reminderWarning == null && journal.notice == null && journal.conflicts.isEmpty) {
+    final bool recoverable = ref.watch(workspaceProvider.select((w) => w.hasAnnualCopies));
+    if (!recoverable && notes == 0 && notice == null && reminderWarning == null && journal.notice == null && journal.conflicts.isEmpty) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -173,6 +174,12 @@ class _NoticeBanner extends ConsumerWidget {
       child: FTileGroup(
         children: [
           if (journal.conflicts.isNotEmpty) const JournalConflictLink(),
+          if (recoverable)
+            NavigationTile(
+              icon: FLucideIcons.archive,
+              title: translations.backup.annualCopies,
+              onPress: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SynchronisationPage())),
+            ),
           if (notes > 0 || notice != null || journal.notice != null)
             NavigationTile(
               icon: FLucideIcons.refreshCw,
@@ -331,7 +338,10 @@ class _NotesAndTasks extends StatelessWidget {
 /// The scrolling body of the home page: the links list, or the content of the other tabs.
 class _HomeBody extends StatelessWidget {
   /// Creates the body.
-  const _HomeBody({required this.showLinks, required this.bookmarks, required this.children});
+  const _HomeBody({required this.showLinks, required this.bookmarks, required this.agenda, required this.children});
+
+  /// The agenda has a header action, so it needs no room for a floating button.
+  final bool agenda;
 
   /// Whether the links tab is shown.
   final bool showLinks;
@@ -349,7 +359,7 @@ class _HomeBody extends StatelessWidget {
           child: BookmarkList(key: bookmarks),
         )
       : ListView(
-          padding: const EdgeInsets.fromLTRB(0, LatteSpace.xs, 0, 96),
+          padding: EdgeInsets.fromLTRB(0, LatteSpace.xs, 0, agenda ? LatteSpace.md : 96),
           children: children,
         );
 }

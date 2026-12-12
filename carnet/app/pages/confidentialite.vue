@@ -117,6 +117,9 @@ usePublicPageSeo({
             Chaque 30 août, le serveur efface les anciennes séances, réunions, conseils et tâches datées,
             ainsi que les fichiers devenus inutilisés. La bibliothèque « Mes séances », ses documents et les autres
             ressources permanentes restent disponibles. Vous pouvez sauvegarder votre carnet depuis « Mon compte ».
+            Si une fiche effacée comporte des modifications en attente sur un téléphone, le compagnon en conserve
+            une copie locale dans « Synchronisation ». Vous pouvez y copier le texte, exporter la fiche ou supprimer
+            la copie. Le compagnon ne la renvoie pas au serveur.
           </p>
           <p>
             Un fichier joint qui n’est plus utilisé par une fiche est effacé lors d’un nettoyage<span v-if="durations">, au plus tôt {{ durationLabel(durations.unusedFileHours, 'hour') }} après son dernier envoi</span>. L’application mobile garde une copie du carnet

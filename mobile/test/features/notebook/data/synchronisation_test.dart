@@ -31,6 +31,64 @@ void main() {
   const id = '20b23377-68e4-4bfa-98a9-832890106739';
   setUp(() => store = AgendaStore(db: sqlite3.openInMemory()));
   tearDown(() => store.db.close());
+  test('le nettoyage annuel isole uniquement la saisie en attente sans nouvel envoi', () async {
+    final Json lesson = {'kind': 'lesson', 'title': 'Angles', 'content': 'À conserver'};
+    store.receive(scope, remote(id, 1, 'Avant'));
+    store.receive(scope, remote('clean', 1, 'Avant'));
+    store.edit(scope, id, lesson, expectedGeneration: 1);
+    final Json page = {
+      'items': [
+        for (final key in [id, 'clean'])
+          {
+            ...remote(key, 2, 'Effacée', removed: true),
+            'data': {...data('Effacée'), 'annualReset': true},
+          },
+      ],
+    };
+    final AgendaApi api = AgendaApi(
+      client: MockClient((request) async {
+        check(request.method).equals('GET');
+        return http.Response.bytes(utf8.encode(jsonEncode(page)), 200);
+      }),
+    );
+    await api.sync(store, session);
+    await api.sync(store, session);
+    check(store.get(scope, id)!.deleted).isTrue;
+    check(store.get(scope, id)!.dirty).isFalse;
+    check(store.annualCopies('autre')).isEmpty;
+    final AgendaStore reopened = AgendaStore(db: store.db);
+    final Entry copy = reopened.annualCopies(scope).single;
+    check(copy.data).deepEquals(lesson);
+    check(reopened.hasAnnualCopies(scope)).isTrue;
+    reopened.discardAnnualCopy(scope, copy);
+    check(reopened.hasAnnualCopies(scope)).isFalse;
+    check(store.get(scope, id)!.deleted).isTrue;
+  });
+  test('un effacement reçu pendant un envoi conserve la dernière saisie jusqu’à l’effacement du compte', () {
+    store.edit(scope, id, data('Envoi'), expectedGeneration: null);
+    final Entry sent = store.get(scope, id)!;
+    store.edit(scope, id, data('Dernière saisie'), expectedGeneration: sent.generation);
+    store.acknowledge(scope, sent, {
+      ...remote(id, 2, 'Effacée', removed: true),
+      'data': {...data('Effacée'), 'annualReset': true},
+    });
+    check(store.annualCopies(scope).single.title).equals('Dernière saisie');
+    store.eraseNotebook(scope);
+    check(store.annualCopies(scope)).isEmpty;
+  });
+  test('une série est atomique si un identifiant est déjà pris', () {
+    store.receive(scope, remote('taken', 1, 'Autre fiche'));
+    check(() => store.createSeries(scope, {'first': data('Essai'), 'taken': data('Doublon')})).throws<StateError>();
+    check(store.get(scope, 'first')).isNull;
+    check(store.get(scope, 'taken')!.title).equals('Autre fiche');
+    store.createSeries(scope, {'first': data('Premier'), 'second': data('Suivant')});
+    check(store.pendingCount(scope)).equals(2);
+    check(store.uploads(scope).length).equals(2);
+    store.receive(scope, remote('second', 1, 'Conflit'));
+    check(store.pendingCount(scope)).equals(2);
+    check(store.uploads(scope).single.id).equals('first');
+    check(store.pendingCount('autre')).equals(0);
+  });
   test('un conflit conserve les deux versions et une suppression distante', () {
     store.receive(scope, remote(id, 1, 'Avant'));
     store.edit(

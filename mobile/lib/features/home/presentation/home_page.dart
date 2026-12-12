@@ -458,6 +458,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           range: Segmented<String>(
             expand: true,
             wrapLabels: true,
+            fitLabels: true,
             minimumChoiceWidth: 78,
             label: translations.common.agendaView,
             values: {
@@ -604,11 +605,21 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
         ),
     ];
 
+    final Widget contentView = _HomeBody(showLinks: tab == 3, bookmarks: bookmarks, agenda: tab == 0, children: content);
+    final Widget body = w.syncing
+        ? Column(
+            children: [
+              const FProgress(),
+              Expanded(child: contentView),
+            ],
+          )
+        : contentView;
     return FScaffold(
       header: FHeader(
         style: headerStyle,
         title: Text(tabs[tab]),
         suffixes: [
+          if (tab == 0) _HeaderAction(icon: FLucideIcons.plus, label: translations.home.add, onPress: () => edit(null, day)),
           _HeaderAction(icon: FLucideIcons.search, label: translations.common.search, onPress: search),
           _HeaderAction(
             icon: FLucideIcons.settings,
@@ -634,6 +645,8 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
       ),
       child: tab == 4
           ? const CourseLibraryView()
+          : tab == 0
+          ? body
           : NotebookTabBody(
               addLabel: switch (tab) {
                 2 => translations.common.newBoard,
@@ -642,16 +655,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
               },
               addIcon: tab == 3 ? FLucideIcons.link2 : FLucideIcons.plus,
               onAdd: () => tab == 3 ? bookmarks.currentState?.change() : edit(null, day),
-              child: w.syncing
-                  ? Column(
-                      children: [
-                        const FProgress(),
-                        Expanded(
-                          child: _HomeBody(showLinks: tab == 3, bookmarks: bookmarks, children: content),
-                        ),
-                      ],
-                    )
-                  : _HomeBody(showLinks: tab == 3, bookmarks: bookmarks, children: content),
+              child: body,
             ),
     );
   }

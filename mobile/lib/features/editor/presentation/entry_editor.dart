@@ -343,18 +343,26 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
           base = current;
         }
       }
-      w.save(id, toSave, before: base);
-      // Following occurrences share the schedule. Content stays with the first one.
-      for (final next in following) {
-        w.save(const Uuid().v4(), {
-          'kind': kind,
-          'title': data['title'],
-          'start': next.toUtc().toIso8601String(),
-          'end': next.add(end.difference(start)).toUtc().toIso8601String(),
-          'group': data['group'],
-          'location': data['location'],
-          'reminderMinutes': ?data['reminderMinutes'],
-          if (kind == 'lesson') 'hidden': false,
+      if (!mounted || w.session != notebookAtOpen) {
+        return;
+      }
+      if (following.isEmpty || base != null) {
+        w.save(id, toSave, before: base);
+      } else {
+        // Following occurrences share the schedule. Content stays with the first one.
+        w.createSeries({
+          id: toSave,
+          for (final next in following)
+            const Uuid().v4(): {
+              'kind': kind,
+              'title': data['title'],
+              'start': next.toUtc().toIso8601String(),
+              'end': next.add(end.difference(start)).toUtc().toIso8601String(),
+              'group': data['group'],
+              'location': data['location'],
+              'reminderMinutes': ?data['reminderMinutes'],
+              if (kind == 'lesson') 'hidden': false,
+            },
         });
       }
       if (mounted) {

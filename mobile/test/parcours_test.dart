@@ -194,6 +194,72 @@ void main() {
       check(reminderTarget(payload)).isNull;
     }
   });
+  testWidgets('le téléphone permet de récupérer le texte et de supprimer seulement la copie annuelle', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final LocalWorkspace workspace = LocalWorkspace();
+    addTearDown(workspace.store.db.close);
+    final String scope = workspace.session!.scope;
+    workspace.store
+      ..edit(scope, 'lesson', {
+        'kind': 'lesson',
+        'title': 'Mathématiques',
+        'lessonTitle': 'Triangles',
+        'content': 'Tracer une hauteur.',
+        'homework': 'Exercice 2',
+      }, expectedGeneration: null)
+      ..receive(scope, {
+        'id': 'lesson',
+        'revision': 2,
+        'deleted': true,
+        'data': {'kind': 'note', 'title': 'Fiche effacée', 'annualReset': true},
+      });
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = call.arguments['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => workspace)], child: const LatteApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Modifications à récupérer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copier le texte'));
+    await tester.pumpAndSettle();
+    check(copied).equals('Mathématiques\nTriangles\nTracer une hauteur.\nExercice 2');
+    await tester.tap(find.text('Supprimer la copie'));
+    await tester.pumpAndSettle();
+    check(workspace.hasAnnualCopies).isTrue;
+    await tester.tap(find.text('Supprimer la copie').last);
+    await tester.pumpAndSettle();
+    check(workspace.hasAnnualCopies).isFalse;
+    check(workspace.store.get(scope, 'lesson')!.deleted).isTrue;
+  });
+  testWidgets('à 320 pixels les vues restent sur une ligne et la création libère la grille', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final LocalWorkspace workspace = LocalWorkspace();
+    addTearDown(workspace.store.db.close);
+    await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => workspace)], child: const LatteApp()));
+    await tester.pumpAndSettle();
+    final double height = tester.getSize(find.text('Jour')).height;
+    for (final choice in ['Semaine', 'Historique']) {
+      check(tester.getSize(find.text(choice)).height).equals(height);
+    }
+    await tester.tap(find.text('Semaine'));
+    await tester.pumpAndSettle();
+    final Finder add = find.bySemanticsLabel('Ajouter').first;
+    check(tester.getBottomLeft(add).dy).isLessThan(tester.getTopLeft(find.byType(WeekAgenda)).dy);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    check(find.text('Répétition')).findsOne();
+  });
   testWidgets('les options de l’agenda restent accessibles sur un écran étroit avec le texte doublé', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 640);
@@ -274,7 +340,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ajouter'));
+    await tester.tap(find.bySemanticsLabel('Ajouter').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cours').first);
     await tester.pumpAndSettle();
@@ -313,7 +379,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ajouter'));
+      await tester.tap(find.bySemanticsLabel('Ajouter').first);
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(FTextFormField, 'Titre'),
@@ -915,7 +981,7 @@ void main() {
       await tester.pumpAndSettle();
       check(find.text('La journée est libre')).findsOne();
       // The agenda adds lessons and events only.
-      await tester.tap(find.text('Ajouter'));
+      await tester.tap(find.bySemanticsLabel('Ajouter').first);
       await tester.pumpAndSettle();
       check(find.text('Événement')).findsOne();
       check(find.text('Note')).findsNothing();

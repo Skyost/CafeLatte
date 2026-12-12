@@ -1,15 +1,20 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
+import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/journal/domain/journal_status.dart';
 import 'package:cafe_latte/features/journal/presentation/journal_conflicts.dart';
+import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/sign_in/presentation/login_page.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
@@ -32,8 +37,9 @@ class SynchronisationPage extends ConsumerWidget {
       data['group'],
       data['url'],
       data['location'],
-      data['content'],
-      data['homework'],
+      data['lessonTitle'],
+      lessonBody(data),
+      for (final assignment in courseAssignments(data)) assignment.text,
       if (data['todos'] is List)
         for (final t in data['todos'] as List<dynamic>) '${t['done'] == true ? '✓' : '□'} ${t['text']}',
       if (data['layout'] != null) data['layout'].toString(),
@@ -97,6 +103,10 @@ class SynchronisationPage extends ConsumerWidget {
           ),
           const SizedBox(height: LatteSpace.lg),
         ],
+        for (final copy in w.store.annualCopies(s.scope)) ...[
+          _AnnualCopyPanel(copy: copy, text: describe(copy.data, false), workspace: w, session: s),
+          const SizedBox(height: LatteSpace.lg),
+        ],
         if (!s.local)
           for (final notice in [w.notice, journal.notice].nonNulls)
             Padding(
@@ -149,4 +159,84 @@ class SynchronisationPage extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Recover a pending edit without ever changing the deleted agenda entry.
+class _AnnualCopyPanel extends StatelessWidget {
+  /// Display the reviewed version with actions bound to the open account.
+  const _AnnualCopyPanel({required this.copy, required this.text, required this.workspace, required this.session});
+
+  /// Offline version of the expired entry.
+  final Entry copy;
+
+  /// Plain text available even when a remote attachment is unavailable.
+  final String text;
+
+  /// Owner of the local cache.
+  final Workspace workspace;
+
+  /// Session at the time the copy was displayed.
+  final Session session;
+
+  /// Export a portable archive, including the files available to this notebook.
+  Future<void> _export(BuildContext context) async {
+    try {
+      final Uint8List bytes = await runWithProgress(
+        context,
+        label: translations.backup.preparingBackup,
+        task: () => workspace.exportNotebook([copy]),
+      );
+      if (context.mounted && workspace.session == session) {
+        await FilePicker.saveFile(fileName: 'cafe-latte-${copy.id}.json', bytes: bytes, mimeType: 'application/json');
+      }
+    } catch (error) {
+      if (context.mounted) {
+        feedback(context, message(error));
+      }
+    }
+  }
+
+  /// Copy all text blocks and assignments to another application.
+  Future<void> _copyText(BuildContext context) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (context.mounted) {
+        feedback(context, translations.backup.textCopied);
+      }
+    } catch (error) {
+      if (context.mounted) {
+        feedback(context, message(error));
+      }
+    }
+  }
+
+  /// Ask before erasing the last local version.
+  Future<void> _discard(BuildContext context) async {
+    if (await confirmAction(context, title: translations.backup.discardCopyTitle, text: copy.title, confirm: translations.backup.discardCopy)) {
+      workspace.discardAnnualCopy(copy, session);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PaperPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CardTitle(text: translations.backup.annualCopies, icon: FLucideIcons.archive),
+        const SizedBox(height: LatteSpace.md),
+        Text(translations.backup.annualCopyHint),
+        const SizedBox(height: LatteSpace.md),
+        VersionPanel(title: translations.account.onThisPhone, children: [Text(text)]),
+        const SizedBox(height: LatteSpace.md),
+        FButton(onPress: () => _copyText(context), child: Text(translations.backup.copyText)),
+        const SizedBox(height: LatteSpace.sm),
+        FButton(variant: FButtonVariant.outline, onPress: () => _export(context), child: Text(translations.backup.save)),
+        FButton(
+          variant: FButtonVariant.ghost,
+          onPress: () => _discard(context),
+          child: Flexible(child: Text(translations.backup.discardCopy)),
+        ),
+      ],
+    ),
+  );
 }

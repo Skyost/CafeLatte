@@ -56,6 +56,26 @@ void main() {
     check(archive.restore(db, 'autre')).equals(0);
     check(db.get('autre', next.id)!.deleted).isTrue;
   });
+  test('une copie du nettoyage annuel reste exportable hors ligne avec ses pièces jointes', () async {
+    final AgendaStore db = AgendaStore(db: sqlite3.openInMemory());
+    addTearDown(db.db.close);
+    final NotebookArchive source = NotebookArchive.read(fixture);
+    source.restore(db, 'école');
+    final String id = source.items.first['id'] as String;
+    db.receive('école', {
+      'id': id,
+      'revision': 2,
+      'deleted': true,
+      'data': {'kind': 'note', 'title': 'Fiche effacée', 'annualReset': true},
+    });
+    final Uint8List bytes = await NotebookArchive.export(db.annualCopies('école'), (file) async => db.fileBytes('école', file)!);
+    final NotebookArchive recovered = NotebookArchive.read(bytes);
+    check(recovered.items.single['id']).equals(id);
+    check(recovered.files.keys.single).equals(source.files.keys.single);
+    check(recovered.restore(db, 'école')).equals(0);
+    check(recovered.restore(db, 'local')).equals(1);
+    check(db.get('local', id)!.title).equals(db.annualCopies('école').single.title);
+  });
   for (final fromUpload in [false, true]) {
     test('une suppression en attente conserve l’effacement annuel reçu par ${fromUpload ? 'accusé de réception' : 'synchronisation'}', () {
       final db = AgendaStore(db: sqlite3.openInMemory());
@@ -83,6 +103,7 @@ void main() {
       final Entry after = db.get('compte', id)!;
       check(after.deleted).isTrue;
       check(after.dirty).isFalse;
+      check(db.annualCopies('compte')).isEmpty;
       check(after.data).deepEquals(cleared['data'] as Json);
       check(db.fileBytes('compte', archive.files.keys.single)).isNull;
     });

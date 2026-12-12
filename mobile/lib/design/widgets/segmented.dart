@@ -13,6 +13,7 @@ class Segmented<T> extends StatelessWidget {
     this.label,
     this.icons = const {},
     this.expand = false,
+    this.fitLabels = false,
     this.wrapLabels = false,
     this.minimumChoiceWidth,
   });
@@ -35,6 +36,9 @@ class Segmented<T> extends StatelessWidget {
   /// Shares the whole width between the choices instead of fitting their labels.
   final bool expand;
 
+  /// Distribute the spare width after giving each label room for its whole word.
+  final bool fitLabels;
+
   /// Uses narrower insets and lets long choices wrap when space is limited.
   final bool wrapLabels;
 
@@ -43,7 +47,7 @@ class Segmented<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double horizontalPadding = icons.isNotEmpty ? 4 : (wrapLabels ? 8 : 14);
+    final double horizontalPadding = icons.isNotEmpty || fitLabels ? 4 : (wrapLabels ? 8 : 14);
     final List<Widget> choices = [
       for (final MapEntry(:key, value: text) in values.entries)
         FTappable(
@@ -75,7 +79,7 @@ class Segmented<T> extends StatelessWidget {
         ),
     ];
     // Shared width gives equal choices; otherwise each choice keeps its label's width, so icons do not force a wrap.
-    final Widget row = expand || icons.isEmpty
+    final Widget row = !fitLabels && (expand || icons.isEmpty)
         ? Row(
             mainAxisSize: expand ? .max : .min,
             children: [
@@ -84,7 +88,7 @@ class Segmented<T> extends StatelessWidget {
             ],
           )
         : Table(
-            defaultColumnWidth: const IntrinsicColumnWidth(),
+            defaultColumnWidth: fitLabels ? const IntrinsicColumnWidth(flex: 1) : const IntrinsicColumnWidth(),
             defaultVerticalAlignment: .intrinsicHeight,
             children: [TableRow(children: choices)],
           );

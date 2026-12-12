@@ -84,7 +84,7 @@ function restore() {
       class="backup-preview"
     >
       <strong>{{ pending.items.length }} fiche{{ pending.items.length > 1 ? 's' : '' }} · {{ Object.keys(pending.files).length }} fichier{{ Object.keys(pending.files).length > 1 ? 's' : '' }}</strong>
-      <p>Les fiches manquantes ou supprimées seront restaurées. Les fiches présentes garderont leur contenu actuel.</p>
+      <p>Les fiches manquantes ou supprimées seront restaurées, sauf celles effacées par le nettoyage annuel de ce carnet. Les fiches présentes garderont leur contenu actuel.</p>
       <div class="actions">
         <Button
           type="button"
