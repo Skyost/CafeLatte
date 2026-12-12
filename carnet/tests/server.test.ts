@@ -414,7 +414,10 @@ for (const paid of [false, true]) {
             }])
             const restore = (auth = teacher) => api('integrations/journal/resolve', 'POST', { ...comparison, choice: 'restore' }, auth)
             assert.equal((await restore(second)).status, 404)
+            // A timetable import is about to finish. Restoration waits without replaying the edit.
+            db.prepare('INSERT INTO journal_runs VALUES(?,?,?)').run('enseignant@example.invalid', 'calendar', Date.now() + 300)
             assert.equal((await restore()).status, 200)
+            assert.equal(db.prepare('SELECT 1 FROM journal_runs WHERE email=?').get('enseignant@example.invalid'), undefined)
             assert.equal((await restore()).status, 409)
             assert.equal(await pending(), 0)
             const saved = db.prepare('SELECT data FROM items WHERE id=?').get(lesson.id)!
@@ -458,7 +461,17 @@ for (const paid of [false, true]) {
             const reviewed = await compare()
             assert.equal(reviewed.sections.length, 2)
             assert.equal((await resolve(reviewed, 'remote')).status, 409)
-            assert.equal((await resolve(reviewed, 'restore')).status, 200)
+            // A calendar refresh changed the lesson while the user was waiting for the lock.
+            db.prepare('INSERT INTO journal_runs VALUES(?,?,?)').run('enseignant@example.invalid', 'calendar', Date.now() + 60_000)
+            const waiting = resolve(reviewed, 'restore')
+            await delay(50)
+            db.prepare('UPDATE items SET revision=revision+1 WHERE id=?').run(id)
+            db.prepare('DELETE FROM journal_runs WHERE nonce=?').run('calendar')
+            const stale = await waiting
+            assert.equal(stale.status, 409)
+            assert.match((await stale.json()).data.message, /séance a changé/)
+            assert.deepEqual(read(), data)
+            assert.equal((await resolve(await compare(), 'restore')).status, 200)
             const saved = read()
             assert.equal(saved.lessonTitle, 'Proportions')
             assert.deepEqual(saved.contentOps, blocks[0].ops)
@@ -639,6 +652,18 @@ for (const paid of [false, true]) {
         const calendar = await (await run('read', { itemId: lesson.id })).json()
         assert.equal(calendar.provider, 'calendar')
         assert.equal(calendar.connectPortal, portal)
+        await t.test('l’actualisation explicite du cahier attend un import plus long qu’un aperçu', async () => {
+          const db = new DatabaseSync(join(dir, 'db'))
+          try {
+            db.prepare('INSERT INTO journal_runs VALUES(?,?,?)').run('enseignant@example.invalid', 'calendar', Date.now() + 3400)
+            const result = await run('read', { itemId: lesson.id, nativeOnly: true })
+            // This fixture only has an iCal link. The teacher check must run after the import.
+            assert.equal(result.status, 409)
+            assert.equal((await result.json()).data.code, 'teacher_login_required')
+            assert.equal(db.prepare('SELECT 1 FROM journal_runs WHERE email=?').get('enseignant@example.invalid'), undefined)
+          }
+          finally { db.close() }
+        })
         const edit = await run('categorySet', { itemId: lesson.id })
         assert.equal(edit.status, 409)
         assert.equal((await edit.json()).data.code, 'teacher_login_required')

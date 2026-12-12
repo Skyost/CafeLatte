@@ -21,36 +21,6 @@ interface Link {
   assignments?: string | null
   conflict: number
 }
-/** Serialize journal work for an account and release the lock when the callback finishes. */
-export async function journalLock<T>(db: Database, email: string, work: () => Promise<T>, waitMs = 0) {
-  const nonce = crypto.randomUUID(), deadline = Date.now() + waitMs
-  for (;;) {
-    const now = Date.now()
-    const lock = await db.rows(
-      'INSERT INTO journal_runs VALUES(?,?,?) ON CONFLICT(email) DO UPDATE SET nonce=excluded.nonce,expires=excluded.expires WHERE expires<=? RETURNING nonce',
-      email, nonce, now + 120000, now
-    )
-    if (lock.length) {
-      break
-    }
-    if (now >= deadline) {
-      throw createError({
-        statusCode: 409,
-        data: {
-          code: 'journal_busy',
-          message: 'Une synchronisation est en cours. Réessayez dans un instant.'
-        }
-      })
-    }
-    await new Promise(resolve => setTimeout(resolve, 300))
-  }
-  try {
-    return await work()
-  }
-  finally {
-    await db.run('DELETE FROM journal_runs WHERE email=? AND nonce=?', email, nonce)
-  }
-}
 /** Read an active lesson belonging to the account before a journal operation. */
 export async function journalItem(db: Database, email: string, id: string) {
   const [row] = await db.rows<{ revision: number, data: string }>(

@@ -17,6 +17,6 @@ export default defineEventHandler(async (event) => {
   ) {
     problem(400, 'Choix de résolution invalide.')
   }
-  await journalLock(db, email, () => resolveJournal(db, email, input))
+  await journalLock(event, db, email, () => resolveJournal(db, email, input), 'interactive')
   return { ok: true }
 })

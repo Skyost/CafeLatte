@@ -57,7 +57,7 @@ export async function refreshNextCalendar(event: H3Event, db: Database, interval
   if (!claimed.length) {
     return { processed: 0 }
   }
-  return journalLock(db, email, async () => {
+  return journalLock(event, db, email, async () => {
     const source = (await calendarsFor(db, email)).find(s => (s.portal || '') === scope)
     if (!source || source.last_refresh > cutoff || !(await subscription(event, email)).active) {
       return { processed: 0 }

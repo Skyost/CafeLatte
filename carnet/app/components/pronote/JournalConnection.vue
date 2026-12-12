@@ -13,6 +13,12 @@ const selected = ref(''), comparison = shallowRef<JournalComparison>(), readErro
 const hasConflict = computed(() => comparison.value?.sections.some(section => section.conflict))
 const hasDraft = computed(() => comparison.value?.sections.some(section => !section.conflict))
 const feedbackItem = ref('')
+const progress = computed(() => {
+  if (!working.value) {
+    return ''
+  }
+  return feedbackItem.value ? 'Mise à jour de la séance…' : 'Actualisation du cahier…'
+})
 const reading = ref(false)
 const rows = computed(() => {
   const pending = journalState.value?.pendingItems || []
@@ -61,13 +67,12 @@ async function run<T>(action: () => Promise<T>, feedback: (result: T) => string,
   failed.value = false
   working.value = true
   message.value = ''
-  feedbackItem.value = ''
+  feedbackItem.value = itemId
   try {
     message.value = feedback(await action())
   }
   catch (error) {
     acknowledgeError(error)
-    feedbackItem.value = itemId
     failed.value = !isJournalBusy(error)
     message.value = errorText(error)
   }
@@ -136,6 +141,7 @@ const listId = useId()
           type="button"
           variant="link"
           :disabled="working"
+          :aria-busy="working && !feedbackItem"
           @click="run(verifyJournal, notice => notice || (rows.length ? 'Les différences à examiner figurent ci-dessous.' : 'Votre cahier est à jour avec PRONOTE.'))"
         >
           <RefreshCw :size="15" />Actualiser le cahier
@@ -151,6 +157,7 @@ const listId = useId()
     <ActionFeedback
       v-if="!feedbackItem || feedbackItem !== selected"
       :message="message"
+      :progress="progress"
       :failed="failed"
     />
     <div
@@ -256,6 +263,7 @@ const listId = useId()
             <ActionFeedback
               v-if="feedbackItem === row.id"
               :message="message"
+              :progress="progress"
               :failed="failed"
             />
           </template>

@@ -9,7 +9,8 @@ export default defineEventHandler(async (event) => {
   const email = await currentEmail(event),
     db = await database(event)
   await requireSubscription(event, email)
-  return journalLock(db, email, async () => {
+  const force = event.context.input?.force === true
+  return journalLock(event, db, email, async () => {
     const portal = event.context.input?.portal
     const feeds = await calendarsFor(db, email)
     const selected = feeds.filter(f => !portal || f.portal === portal)
@@ -17,7 +18,7 @@ export default defineEventHandler(async (event) => {
       problem(404, 'Aucun calendrier pour cet établissement.')
     }
     const due = selected.filter(
-      f => event.context.input?.force === true || Date.now() - f.last_refresh >= 60000
+      f => force || Date.now() - f.last_refresh >= 60000
     )
     if (due.length) {
       await limit(event, 'refresh-feed:' + email, 10, 600000)
@@ -42,5 +43,5 @@ export default defineEventHandler(async (event) => {
       )
     }
     return { changed }
-  })
+  }, force ? 'interactive' : 'none')
 })

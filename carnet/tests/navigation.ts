@@ -2586,14 +2586,19 @@ test('le cahier affiche le bilan avant les séances et rétablit uniquement la v
   const resolutions: unknown[] = []
   const version = { itemId: 'lesson-0', revision: 3, remoteVersion: 'reviewed' }
   const message = 'PRONOTE demande de renouveler la liaison de cet établissement.'
-  await page.route(new URL('/api/**', origin).href, (route) => {
+  let releaseRead!: () => void, releaseRestore!: () => void
+  const reading = new Promise<void>(resolve => (releaseRead = resolve))
+  const restoring = new Promise<void>(resolve => (releaseRestore = resolve))
+  await page.route(new URL('/api/**', origin).href, async (route) => {
     const request = route.request(), path = new URL(request.url()).pathname
     if (path.endsWith('/teacher') && request.method() === 'POST') {
       assert.equal(request.postDataJSON().action, 'read')
+      await reading
       return route.fulfill({ status: 409, json: { data: { code: 'teacher_login_required', portal, message } } })
     }
     if (path.endsWith('/journal/resolve')) {
       resolutions.push(request.postDataJSON())
+      await restoring
       pending.delete(version.itemId)
       return route.fulfill({ json: { ok: true } })
     }
@@ -2617,6 +2622,10 @@ test('le cahier affiche le bilan avant les séances et rétablit uniquement la v
   const restore = page.getByRole('button', { name: 'Rétablir la version PRONOTE' })
   await restore.waitFor()
   await refresh.click()
+  await page.getByRole('status').filter({ hasText: 'Actualisation du cahier…' }).waitFor()
+  assert.equal(await refresh.getAttribute('aria-busy'), 'true')
+  assert.equal(await restore.isDisabled(), true)
+  releaseRead()
   const alert = page.getByRole('alert').filter({ hasText: message })
   await alert.waitFor()
   for (const width of [1440, 360]) {
@@ -2632,6 +2641,10 @@ test('le cahier affiche le bilan avant les séances et rétablit uniquement la v
   assert.deepEqual(resolutions, [])
   await restore.click()
   await dialog.getByRole('button', { name: 'Rétablir', exact: true }).click()
+  await page.getByRole('status').filter({ hasText: 'Mise à jour de la séance…' }).waitFor()
+  assert.equal(await refresh.isDisabled(), true)
+  assert.equal(await restore.isDisabled(), true)
+  releaseRestore()
   await page.getByText('Version PRONOTE rétablie dans le carnet.').waitFor()
   assert.deepEqual(resolutions, [{ ...version, choice: 'restore' }])
   assert.equal(await lessons.count(), items.length - 1)

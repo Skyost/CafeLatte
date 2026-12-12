@@ -193,7 +193,10 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
     }
     return { ready: Boolean(link?.device) }
   }
-  return journalLock(db, email, async () => {
+  // Explicit journal checks may overlap an automatic timetable import. Keep previews short.
+  const interactive = deviceActions.includes(input.action) || ['resource', 'library'].includes(input.action)
+    || (input.action === 'read' && input.nativeOnly === true)
+  return journalLock(event, db, email, async () => {
     if (deviceActions.includes(input.action)) {
       return pairDevice(event, email, input)
     }
@@ -241,7 +244,7 @@ export async function teacherAction(event: H3Event, email: string, input: Teache
       requireDevice(link.portal)
     }
     problem(409, 'Cette séance ne permet pas cette modification. Relisez le cahier ou ouvrez votre Espace Professeurs.')
-  }, deviceActions.includes(input.action) || ['resource', 'library'].includes(input.action) ? 15000 : input.action === 'read' ? 3000 : 0)
+  }, interactive ? 'interactive' : input.action === 'read' ? 'preview' : 'none')
 }
 async function pairDevice(event: H3Event, email: string, input: TeacherInput) {
   let qr

@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   await requireSubscription(event, email)
   await limit(event, 'connect-feed:' + email, 12, 600_000)
   const db = await database(event)
-  return journalLock(db, email, async () => {
+  return journalLock(event, db, email, async () => {
     if ((await db.rows('SELECT email FROM teacher_links WHERE email=?', email)).length) {
       problem(409, 'Ce calendrier appartient au compte professeur lié. Gérez sa liaison dans la rubrique Pronote.')
     }
