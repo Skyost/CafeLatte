@@ -8,6 +8,8 @@ import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
+import 'package:cafe_latte/features/editor/presentation/lesson_color_sheet.dart';
+import 'package:cafe_latte/features/editor/presentation/lesson_format_bar.dart';
 import 'package:cafe_latte/features/notebook/data/lesson_parts.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
@@ -52,63 +54,18 @@ class LessonBodyEditor extends StatelessWidget {
   final q.QuillController controller;
   @override
   Widget build(BuildContext context) {
-    final List<(IconData, String, q.Attribute<Object?>)> formats = [
-      (FLucideIcons.bold, translations.editor.bold, q.Attribute.bold),
-      (FLucideIcons.italic, translations.editor.italic, q.Attribute.italic),
-      (FLucideIcons.underline, translations.editor.underline, q.Attribute.underline),
-      (FLucideIcons.strikethrough, translations.editor.strike, q.Attribute.strikeThrough),
-      (FLucideIcons.superscript, translations.editor.superscript, q.Attribute.superscript),
-      (FLucideIcons.subscript, translations.editor.subscript, q.Attribute.subscript),
-      (FLucideIcons.heading2, translations.editor.heading, q.Attribute.h2),
-      (FLucideIcons.list, translations.editor.bulletList, q.Attribute.ul),
-      (FLucideIcons.listOrdered, translations.editor.numberedList, q.Attribute.ol),
-    ];
-    // One bordered field: the formatting bar sits on top of the text, as in the web editor.
-    return DecoratedBox(
+    final LattePalette palette = context.palette;
+    return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: context.palette.page,
-        border: Border.all(color: context.palette.line),
+        color: palette.page,
+        border: Border.all(color: palette.controlBorder),
         borderRadius: BorderRadius.circular(LatteRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!controller.readOnly)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: context.palette.line)),
-              ),
-              child: ListenableBuilder(
-                listenable: controller,
-                builder: (context, _) => SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.all(LatteSpace.xs),
-                  child: Row(
-                    children: [
-                      for (final (icon, name, attr) in formats)
-                        Builder(
-                          builder: (context) {
-                            final bool active = controller.getSelectionStyle().attributes[attr.key]?.value == attr.value;
-                            return FTooltip(
-                              tipBuilder: (context, _) => Text(name),
-                              child: FButton.icon(
-                                variant: active ? FButtonVariant.secondary : FButtonVariant.ghost,
-                                size: FButtonSizeVariant.sm,
-                                semanticsLabel: name,
-                                selected: active,
-                                onPress: () => controller.formatSelection(
-                                  active ? q.Attribute.clone(attr, null) : attr,
-                                ),
-                                child: Icon(icon),
-                              ),
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          if (!controller.readOnly) LessonFormatBar(controller: controller),
           Material(
             type: MaterialType.transparency,
             child: q.QuillEditor.basic(
@@ -119,6 +76,7 @@ class LessonBodyEditor extends StatelessWidget {
                 scrollable: false,
                 enableInteractiveSelection: true,
                 placeholder: translations.editor.lessonPlaceholder,
+                customStyleBuilder: (attribute) => lessonPaintStyle(palette, attribute),
               ),
             ),
           ),
