@@ -1,5 +1,11 @@
 # Versions du carnet
 
+## [0.2.1](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.2.0...carnet-v0.2.1) (2026-12-14)
+
+### Corrections
+
+* **pronote:** Prise en compte des contenus supprimés dans PRONOTE et préservation des brouillons locaux. ([21bb1e8](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/21bb1e8cff3fb60c563558d89fe3c288a51a5e73))
+
 ## [0.2.0](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.1.1...carnet-v0.2.0) (2026-12-14)
 
 ### Nouveautés
