@@ -2,35 +2,97 @@
 
 Le **carnet** est la seule application à héberger pour utiliser Café Latte avec vos propres comptes. Il sert l’agenda dans le navigateur, envoie les codes de connexion et synchronise les appareils. La synchronisation est gratuite par défaut. Le compagnon mobile peut rejoindre votre instance en HTTPS, ou en HTTP sur un réseau de confiance. [Connecter le compagnon](../mobile/README.md#connecter-un-carnet)
 
-[Installation](#installer-le-carnet) · [Première connexion](#vérifier-la-première-connexion) · [Mise à jour](#sauvegarder-et-mettre-à-jour) · [Options](#adapter-linstance) · [Cloudflare Workers](#déployer-sur-cloudflare-workers-avec-d1)
+[Choisir une méthode](#choisir-une-méthode) · [Archive Node](#installer-avec-larchive-node) · [Docker Compose](#installer-avec-docker-compose) · [Sources](#installer-depuis-les-sources) · [Cloudflare Workers](#déployer-sur-cloudflare-workers) · [Configuration](#configurer-linstance) · [Options](#options-avancées)
 
-## Installer le carnet
+## Choisir une méthode
 
-Prévoyez un nom de domaine pointant vers votre serveur, un reverse proxy HTTPS et une messagerie capable d’envoyer les codes de connexion. Sur un serveur personnel, l’archive Node permet de démarrer sans installer Git, pnpm ou les outils de compilation. Pour Docker Compose, Workers, une vitrine associée ou des horaires de tâches personnalisés, [partez des sources](#depuis-les-sources).
+Dans tous les cas, prévoyez :
 
-### Installer en une commande
+- un nom de domaine qui pointe vers votre serveur, et un certificat HTTPS ;
+- un service capable d’envoyer les codes de connexion par e-mail (relais SMTP, Resend, Cloudflare ou SimpleMailer).
 
-Utilisez Linux avec `curl`, `tar` et une version de [Node.js prise en charge](../package.json), par exemple Node 24 à partir de la version 24.15. Placez-vous dans un répertoire privé accessible en écriture au compte qui fera tourner le service. Remplacez l’adresse d’exemple par celle de votre carnet et exécutez la commande sans privilèges administrateur.
+| Méthode | Il faut installer | Emplacement des données | Limites |
+| --- | --- | --- | --- |
+| [Archive Node](#installer-avec-larchive-node) (recommandée) | Linux, `curl`, `tar` et Node.js | `cafe-latte/.env` et `cafe-latte/.data/` | Horaires des tâches non modifiables. Pas de vitrine associée. |
+| [Docker Compose](#installer-avec-docker-compose) | Git et Docker | `carnet/.env` et le volume Docker `carnet` | Recompilation à chaque mise à jour. |
+| [Sources avec Node](#installer-depuis-les-sources) | Git, Node.js et pnpm | `carnet/.env` et le dossier de `CAFELATTE_SQLITE_PATH` | Recompilation à chaque mise à jour. |
+| [Cloudflare Workers](#déployer-sur-cloudflare-workers) | Git, Node.js, pnpm et un compte Cloudflare | Base D1 et bucket R2 | Configuration Wrangler à écrire. |
+
+Les versions de Node.js et de pnpm prises en charge sont indiquées dans le [package.json](../package.json) : par exemple, Node 24.15 ou plus récent dans la branche 24.
+
+Les données sont **une base SQLite** et **un dossier `files`** placé à côté d’elle, qui contient les documents déposés par les enseignants. Sauvegardez-les avec le fichier `.env`. Le secret `CAFELATTE_SECRET` protège notamment les jetons PRONOTE et les liens de calendrier. Sans lui, une sauvegarde est inutilisable.
+
+## Installer avec l’archive Node
+
+Cette méthode ne demande ni Git, ni pnpm, ni outils de compilation. Le script d’installation se charge aussi des mises à jour.
+
+### Installer
+
+Placez-vous dans un répertoire privé, appartenant au compte système qui fera tourner le service, par exemple `/home/carnet`. Sans privilèges administrateur, lancez la commande suivante avec l’adresse de votre carnet :
 
 ```sh
 curl -fsSL https://forge.apps.education.fr/hdelaunay/cafe-latte/-/raw/main/carnet/setup.mts | node --input-type=module-typescript - https://carnet.exemple.fr
 ```
 
-Le script cherche la dernière version stable du carnet, vérifie l’empreinte SHA-256 de l’archive puis crée le dossier `cafe-latte/` avec sa base SQLite et son fichier `.env`. Le secret et l’adresse du carnet y sont déjà renseignés. Le script refuse d’écraser un dossier existant. Vous pouvez préciser un autre dossier après l’adresse et choisir une version avec `--version X.Y.Z`.
+Le script télécharge la dernière version stable, vérifie l’empreinte SHA-256 de l’archive, puis crée le dossier `cafe-latte/`. Ce dossier contient le serveur, une base SQLite vide dans `.data/` et un fichier `.env` où le secret et l’adresse du carnet sont déjà renseignés. Le script ne remplace jamais un dossier existant. Vous pouvez indiquer un autre nom de dossier après l’adresse, et choisir une version avec `--version X.Y.Z`.
 
-Attendez le message **Carnet v… installé**. Passez à la [configuration de la messagerie](#configurer-la-messagerie) puis au [démarrage de l’archive](#archive-node).
+Attendez le message **Carnet v… installé**, puis, dans `cafe-latte/.env`, [configurez la messagerie et l’exploitant](#configurer-linstance).
 
-### Vérifier le script avant de l’exécuter
+#### Vérifier le script avant de l’exécuter
 
-La commande rapide exécute directement le script de la branche `main`. Pour examiner le script d’une version précise, téléchargez `setup.mts` depuis les [versions de La Forge](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/releases). Comparez le résultat de `sha256sum setup.mts` à l’empreinte des notes de version, puis lancez le fichier avec le numéro choisi.
+La commande ci-dessus exécute directement le script de la branche `main`. Pour examiner d’abord le script d’une version précise, téléchargez `setup.mts` depuis les [versions de La Forge](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/releases). Comparez le résultat de `sha256sum setup.mts` à l’empreinte indiquée dans les notes de version, puis lancez le fichier avec le numéro de cette version :
 
 ```sh
 node setup.mts https://carnet.exemple.fr --version 0.1.0
 ```
 
-### Depuis les sources
+### Démarrer
 
-Récupérez le dépôt et préparez la configuration depuis sa racine. Pour retrouver les sources d’une version publiée, vous pouvez ajouter `--branch carnet-vX.Y.Z` à `git clone` en remplaçant `X.Y.Z` par son numéro.
+Pour un premier essai :
+
+```sh
+cd cafe-latte
+node --env-file=.env server/index.mjs
+```
+
+Le carnet écoute sur `127.0.0.1:3000`. Le fichier `.env` créé par le script règle déjà `CAFELATTE_TRUSTED_PROXIES=1` pour le reverse proxy local. Pour un fonctionnement durable, créez un service systemd, par exemple `/etc/systemd/system/cafe-latte.service` :
+
+```ini
+[Unit]
+Description=Café Latte (carnet)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=carnet
+WorkingDirectory=/home/carnet/cafe-latte
+ExecStart=/usr/bin/node --env-file=.env server/index.mjs
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Activez-le avec `sudo systemctl enable --now cafe-latte`. `WorkingDirectory` doit être le dossier de l’installation : c’est là que le serveur trouve `.env` et `.data/`. Il reste à [configurer le reverse proxy](#configurer-le-reverse-proxy).
+
+### Sauvegarder et mettre à jour
+
+1. Arrêtez le service, puis copiez `cafe-latte/.env` et tout le dossier `cafe-latte/.data/` sur un autre support. Vérifiez qu’il reste assez de place pour une seconde copie de l’installation.
+2. Depuis le dossier qui contient `cafe-latte/`, lancez la mise à jour. Si vous aviez choisi un autre nom de dossier, ajoutez-le après `--upgrade`. Avec un [script téléchargé et vérifié](#vérifier-le-script-avant-de-lexécuter), lancez plutôt `node setup.mts --upgrade`.
+
+   ```sh
+   curl -fsSL https://forge.apps.education.fr/hdelaunay/cafe-latte/-/raw/main/carnet/setup.mts | node --input-type=module-typescript - --upgrade
+   ```
+
+3. Comparez le nouveau `.env.example` avec votre `.env`, ajoutez les nouvelles variables utiles, puis redémarrez le service. Vérifiez la connexion, une fiche et une pièce jointe.
+
+Le script applique les migrations et vérifie la base sur une copie avant de remplacer l’installation. Une installation déjà à jour reste intacte, et un retour à une version antérieure est refusé. Seuls `.env` et `.data/` sont repris dans la nouvelle installation : gardez vos autres fichiers en dehors de `cafe-latte/`. N’utilisez pas de lien symbolique dans `.data/`, et ne changez pas le chemin de la base, sinon la mise à jour automatique est refusée.
+
+L’ancienne installation reste à côté, dans `cafe-latte.backup-v…`, avec ses secrets. En cas de problème, arrêtez le service, mettez le dossier `cafe-latte` de côté, renommez la sauvegarde en `cafe-latte`, puis redémarrez. Les saisies faites depuis la mise à jour restent dans le dossier mis de côté. Supprimez les anciennes copies selon votre politique de conservation.
+
+## Installer avec Docker Compose
+
+### Installer
 
 ```sh
 git clone https://forge.apps.education.fr/hdelaunay/cafe-latte.git
@@ -40,11 +102,137 @@ chmod 600 carnet/.env
 openssl rand -hex 32
 ```
 
-Collez la valeur générée dans `CAFELATTE_SECRET` dans `carnet/.env`.
+Copiez la valeur générée dans `CAFELATTE_SECRET` dans `carnet/.env`, puis [configurez la messagerie et l’exploitant](#configurer-linstance). Pour installer une version publiée plutôt que la branche principale, ajoutez `--branch carnet-vX.Y.Z` à `git clone`.
 
-## Configurer la messagerie
+### Démarrer
 
-Ouvrez **`cafe-latte/.env` pour l’archive** ou **`carnet/.env` depuis les sources**. Adaptez les lignes existantes aux coordonnées de votre instance. Voici un exemple avec un relais SMTP. [Autres services de messagerie](#choisir-un-service-de-messagerie)
+```sh
+docker compose --env-file carnet/.env up -d --build
+docker compose --env-file carnet/.env logs -f cafe-latte
+```
+
+Le service redémarre automatiquement et écoute sur `127.0.0.1:3000`. Compose règle `CAFELATTE_TRUSTED_PROXIES=1` pour le reverse proxy local. La base se trouve dans `/app/data/cafe-latte.sqlite`, et les documents dans `/app/data/files`, sur le volume nommé `carnet`. [Configuration Compose](../compose.yaml)
+
+Il reste à [configurer le reverse proxy](#configurer-le-reverse-proxy).
+
+### Sauvegarder et mettre à jour
+
+Arrêtez le service avec `docker compose stop`, puis copiez tout le contenu du volume `carnet` avec `carnet/.env`. Pour la mise à jour, récupérez les nouvelles sources (`git pull` ou nouvelle étiquette), puis relancez `docker compose --env-file carnet/.env up -d --build`. Les migrations s’appliquent au démarrage.
+
+## Installer depuis les sources
+
+### Installer
+
+Récupérez le dépôt et préparez la configuration [comme pour Docker Compose](#installer-avec-docker-compose). Ensuite, dans `carnet/.env`, indiquez un emplacement persistant pour la base, accessible en écriture au compte qui fera tourner le service :
+
+```dotenv
+CAFELATTE_SQLITE_PATH=/srv/cafe-latte/data/carnet.sqlite
+CAFELATTE_TRUSTED_PROXIES=1
+```
+
+`CAFELATTE_TRUSTED_PROXIES` indique le nombre de reverse proxys placés devant le carnet. Ce nombre lui permet d’utiliser l’adresse du visiteur transmise dans `X-Forwarded-For`, pour limiter les demandes de code par visiteur plutôt que pour tout le proxy. [Configurez ensuite la messagerie et l’exploitant](#configurer-linstance), puis compilez :
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build:carnet
+```
+
+### Démarrer
+
+Pour un premier essai, lancez `HOST=127.0.0.1 PORT=3000 pnpm start` depuis la racine du dépôt. Le serveur charge `carnet/.env` et crée la base au premier démarrage. Pour un fonctionnement durable, reprenez le [service systemd de l’archive](#démarrer) en modifiant ces lignes :
+
+```ini
+WorkingDirectory=/srv/cafe-latte/carnet
+Environment=HOST=127.0.0.1 PORT=3000
+ExecStart=/usr/bin/node --env-file=.env .output/server/index.mjs
+```
+
+Il reste à [configurer le reverse proxy](#configurer-le-reverse-proxy).
+
+### Sauvegarder et mettre à jour
+
+Sauvegardez `carnet/.env`, la base et le dossier `files` placé à côté d’elle. Avec la commande `.backup` de l’outil `sqlite3`, la copie de la base reste cohérente même pendant que le carnet fonctionne. Depuis un répertoire de sauvegarde privé :
+
+```sh
+sqlite3 /srv/cafe-latte/data/carnet.sqlite ".backup 'carnet-sauvegarde.sqlite'"
+cp -a /srv/cafe-latte/data/files ./files
+```
+
+Copiez le dossier après la base. Si un document est déposé entre les deux copies, il est simplement ignoré à la restauration, car aucune fiche de la base ne le cite.
+
+Pour mettre à jour, faites une sauvegarde, récupérez les nouvelles sources, relancez `pnpm install --frozen-lockfile` et `pnpm build:carnet`, puis redémarrez le service.
+
+## Configurer le reverse proxy
+
+Le carnet écoute seulement en local, sur `127.0.0.1:3000`. Un reverse proxy HTTPS le rend accessible depuis votre domaine. Avec [Caddy](https://caddyserver.com) sur la même machine, ce bloc suffit, et le certificat est obtenu automatiquement :
+
+```caddyfile
+carnet.exemple.fr {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+Avec un autre proxy (nginx, Apache…), transmettez l’en-tête `X-Forwarded-For` et gardez `CAFELATTE_TRUSTED_PROXIES` égal au nombre de proxys traversés.
+
+## Déployer sur Cloudflare Workers
+
+Sur Workers, le carnet stocke sa base dans D1 et les documents dans un bucket R2 privé.
+
+1. Récupérez le dépôt et préparez `carnet/.env` [comme pour Docker Compose](#installer-avec-docker-compose). Ce fichier sert à la compilation.
+2. Créez la base D1 et le bucket R2 :
+
+   ```sh
+   pnpm install --frozen-lockfile
+   pnpm exec wrangler d1 create cafe-latte
+   pnpm exec wrangler r2 bucket create cafe-latte-fichiers
+   ```
+
+3. À la racine du dépôt, créez un `wrangler.jsonc`. Les noms de liaison `ASSETS`, `DATABASE`, `FILES` et `EMAIL` sont imposés. Le déclencheur cron doit reprendre `cleanupCron` (en UTC). Si vous avez réglé `calendar.refreshCron`, ajoutez aussi son expression.
+
+   ```jsonc
+   {
+     "name": "cafe-latte",
+     "main": "carnet/.output/server/index.mjs",
+     "compatibility_date": "2026-12-01",
+     "compatibility_flags": ["nodejs_compat"],
+     "assets": { "directory": "carnet/.output/public", "binding": "ASSETS" },
+     "d1_databases": [{
+       "binding": "DATABASE",
+       "database_name": "cafe-latte",
+       "database_id": "<identifiant affiché par wrangler d1 create>",
+       "migrations_dir": "carnet/migrations"
+     }],
+     "r2_buckets": [{ "binding": "FILES", "bucket_name": "cafe-latte-fichiers" }],
+     // Uniquement avec CAFELATTE_MAIL_DRIVER=cloudflare.
+     "send_email": [{ "name": "EMAIL" }],
+     "triggers": { "crons": ["0 * * * *"] },
+     "vars": {
+       "CAFELATTE_PUBLIC_ORIGIN": "https://carnet.exemple.fr",
+       "CAFELATTE_MAIL_DRIVER": "cloudflare",
+       "CAFELATTE_MAIL_FROM": "carnet@exemple.fr"
+     }
+   }
+   ```
+
+4. Enregistrez le secret et les clés privées un par un, par exemple `pnpm exec wrangler secret put CAFELATTE_SECRET`. Les paramètres publics vont dans `vars`.
+5. Compilez, appliquez les migrations, puis déployez :
+
+   ```sh
+   NITRO_PRESET=cloudflare-module pnpm build:carnet
+   pnpm db:prepare
+   pnpm exec wrangler d1 migrations apply DATABASE --remote
+   pnpm exec wrangler deploy
+   ```
+
+Sans la liaison `FILES`, les dépôts de documents sont refusés. Pour envoyer les e-mails en SMTP depuis Workers, utilisez une adresse `smtps://`, avec TLS dès la connexion. Pour mettre à jour, récupérez les nouvelles sources, puis reprenez l’étape 5. Pour les sauvegardes, D1 garde un historique restaurable (Time Travel). Vous pouvez aussi exporter la base avec `wrangler d1 export`. Le dépôt propose également un [essai entièrement local avec D1](README.md#développer-et-tester).
+
+## Configurer l’instance
+
+Le fichier `.env` correspond à `cafe-latte/.env` pour l’archive et à `carnet/.env` pour les autres méthodes. Sur Workers, il s’agit des `vars` et des secrets du Worker. Après chaque modification, redémarrez le service, ou relancez `docker compose --env-file carnet/.env up -d`, ou redéployez le Worker.
+
+### Messagerie et exploitant
+
+Ces réglages sont obligatoires. Voici un exemple avec un relais SMTP :
 
 ```dotenv
 CAFELATTE_PUBLIC_ORIGIN=https://carnet.exemple.fr
@@ -55,185 +243,90 @@ CAFELATTE_INSTANCE_OPERATOR=Nom de l’exploitant
 CAFELATTE_INSTANCE_CONTACT=contact@exemple.fr
 ```
 
-Gardez une copie privée du secret avec vos sauvegardes. Il protège notamment les jetons PRONOTE et les liens de calendrier. Laissez `CAFELATTE_SITE_ORIGIN` vide pour un carnet autonome. La navigation et le pied de page proposeront **À propos**.
+L’exploitant et son contact apparaissent dans les conditions d’utilisation et sur la page de confidentialité. Autres transports possibles :
+
+| `CAFELATTE_MAIL_DRIVER` | Paramètres |
+| --- | --- |
+| `smtp` | `CAFELATTE_MAIL_FROM` et `CAFELATTE_SMTP_URL`. Encodez les caractères réservés de l’identifiant et du mot de passe dans l’URL. |
+| `resend` | `CAFELATTE_MAIL_FROM` et `CAFELATTE_RESEND_API_KEY`. |
+| `cloudflare` | `CAFELATTE_MAIL_FROM` sur un domaine d’envoi activé, et une liaison `send_email` nommée `EMAIL` (Workers uniquement). |
+| `simplemailer-free` ou `simplemailer-template` | `CAFELATTE_SIMPLEMAILER_URL` (répertoire de `send.php`) et `CAFELATTE_SIMPLEMAILER_API_KEY`. Le relais gère l’expéditeur. |
+| `auto` (par défaut) | Resend si sa clé est présente, sinon la liaison Cloudflare si elle existe, sinon SMTP. |
+
+Avec SimpleMailer en mode modèle, exportez le message français avec `node carnet/scripts/export-mail-template.ts > code-connexion.fr.json`, puis utilisez ce JSON pour `template.locales.fr` dans le `config.php` du relais. Le message reçoit les paramètres `code` et `minutes`.
+
+### Vérifier la première connexion
+
+1. Ouvrez `/inscription` sur le domaine du carnet, demandez un code à votre adresse et vérifiez que vous le recevez.
+2. Connectez-vous et créez une fiche. Connectez-vous ensuite à **la même instance avec la même adresse** depuis un autre navigateur ou depuis le compagnon mobile, et vérifiez que la fiche apparaît.
+3. Relisez `/conditions` et `/confidentialite`, qui reprennent l’exploitant, son contact, les prestataires et les durées de conservation configurés.
+
+Si l’inscription est indisponible, ouvrez `/api/instance` et regardez la valeur `emailLogin`. Si elle vaut `false`, vérifiez le secret (au moins 32 caractères) et la configuration de la messagerie. Si elle vaut `true`, le carnet est prêt à envoyer des codes, mais seule la réception d’un code confirme que l’envoi fonctionne vraiment.
 
 ### Réserver le carnet à certaines adresses
 
-Par défaut, toute personne qui reçoit un code à son adresse peut ouvrir un compte. Pour réserver le carnet à vous-même ou à vos collègues, ajoutez les adresses complètes dans `.env`, séparées par des virgules.
+Par défaut, toute personne qui reçoit un code à son adresse peut ouvrir un compte. Pour réserver le carnet à vous-même ou à vos collègues, listez les adresses complètes, séparées par des virgules :
 
 ```dotenv
 CAFELATTE_ALLOWED_EMAILS=prof@exemple.fr,collegue@exemple.fr
 ```
 
-Les majuscules et les espaces autour des adresses sont ignorés. Chaque alias doit figurer dans la liste. Une liste vide rouvre l’accès à toutes les adresses. Si vous utilisez la configuration TypeScript, le champ équivalent est `access.allowedEmails`, un tableau de chaînes.
-
-Après une modification du fichier d’environnement, redémarrez le service Node ou relancez `docker compose --env-file carnet/.env up -d`. Sur Workers, appliquez la variable au Worker. Une adresse retirée cesse de recevoir des codes et perd son accès au serveur dès la prochaine requête, y compris avec une session web ou mobile déjà ouverte. Ses fiches et les copies déjà présentes sur ses appareils sont conservées.
+Les majuscules et les espaces autour des adresses sont ignorés. Si une personne utilise plusieurs alias, chacun doit figurer dans la liste. Une liste vide ouvre à nouveau le carnet à toutes les adresses. Une adresse retirée de la liste ne reçoit plus de codes et perd son accès dès sa requête suivante, même si une session web ou mobile est déjà ouverte. Ses fiches et les copies déjà présentes sur ses appareils sont conservées.
 
 ### Protéger la demande de code
 
-La protection est facultative. Pour l’activer sur le web et le compagnon, créez un widget **Managed** pour le nom d’hôte du carnet dans [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile). Il fonctionne également sur un serveur hébergé ailleurs.
+Cette protection est facultative. Créez un widget **Managed** pour le nom d’hôte du carnet dans [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile). Turnstile fonctionne même si le carnet est hébergé ailleurs que chez Cloudflare. Renseignez ensuite `CAFELATTE_TURNSTILE_SITE_KEY` et la clé secrète `CAFELATTE_TURNSTILE_SECRET_KEY`. Le web et le compagnon mobile utilisent tous les deux la configuration de l’instance. Laissez les deux valeurs vides pour désactiver la protection.
 
-Renseignez `CAFELATTE_TURNSTILE_SITE_KEY` et le secret `CAFELATTE_TURNSTILE_SECRET_KEY` sur le serveur, puis redémarrez ou redéployez le carnet. Utilisez son adresse publique dans `CAFELATTE_PUBLIC_ORIGIN`. Les champs TypeScript équivalents sont `turnstile.siteKey` et `turnstile.secretKey`. Laissez les deux vides pour désactiver la protection. Le compagnon utilise la configuration de l’instance choisie.
+## Options avancées
 
+Le [modèle d’environnement](.env.example) liste toutes les variables. Si vous compilez le carnet vous-même, vous pouvez aussi fixer les réglages dans la [configuration TypeScript](cafe-latte.config.ts). Une valeur explicite dans ce fichier l’emporte sur la variable d’environnement correspondante. Sinon, le carnet applique sa valeur par défaut. Gardez les secrets dans l’environnement du serveur. Les champs, leurs unités et leurs valeurs par défaut sont décrits dans [server/config.ts](server/config.ts).
 
-## Démarrer le serveur
+### Tâches planifiées
 
-### Archive Node
+Les horaires des tâches sont fixés **à la compilation**. Avec les sources ou Workers, réglez-les dans `carnet/.env` avant `pnpm build:carnet`. Avec Compose, réglez-les dans `cafe-latte.config.ts`, car `carnet/.env` n’est pas lu pendant la construction de l’image. Avec l’archive, ces horaires ne sont pas modifiables.
 
-```sh
-cd cafe-latte
-node --env-file=.env server/index.mjs
-```
+- **Nettoyage** (`db:cleanup`, `CAFELATTE_CLEANUP_CRON`, toutes les heures par défaut) : supprime les codes, sessions, compteurs de demandes et vérifications de PIN expirés. Supprime aussi les fichiers inutilisés après `CAFELATTE_UNUSED_FILE_HOURS` heures. Avec Node, la tâche tourne tant que le processus fonctionne.
+- **Actualisation des emplois du temps** (`calendar:refresh`, `CAFELATTE_CALENDAR_REFRESH_CRON`, désactivée par défaut) : actualise les calendriers même quand le carnet est fermé. Avec `*/5 * * * *`, chaque passage traite jusqu’à 24 calendriers arrivés à échéance, trois à la fois, et s’interrompt si PRONOTE limite les connexions. `CAFELATTE_CALENDAR_REFRESH_MINUTES` fixe le délai entre deux actualisations d’un même calendrier (60 minutes par défaut).
 
-Le carnet écoute sur `127.0.0.1:3000` derrière un proxy local. Faites pointer votre domaine vers ce port, par exemple avec la configuration Caddy ci-dessous. Si vous utilisez un gestionnaire de services, définissez le dossier de l’installation comme répertoire de travail. C’est là que le serveur retrouve `.env`, la base et les documents dans `.data/`.
-
-### Docker Compose
-
-```sh
-docker compose --env-file carnet/.env up -d --build
-docker compose --env-file carnet/.env logs -f cafe-latte
-```
-
-Le service écoute sur `127.0.0.1:3000`. Faites pointer votre reverse proxy HTTPS vers cette adresse. Compose règle `CAFELATTE_TRUSTED_PROXIES=1` pour ce proxy local. Le volume nommé `carnet` conserve la base dans `/app/data/cafe-latte.sqlite` entre deux reconstructions. Par exemple, avec Caddy sur la même machine, le bloc suivant suffit à relier le domaine au carnet. [Configuration Compose](../compose.yaml)
-
-```caddyfile
-carnet.exemple.fr {
-    reverse_proxy 127.0.0.1:3000
-}
-```
-
-### Node et SQLite depuis les sources
-
-Utilisez les versions de Node et de pnpm indiquées dans le [package.json](../package.json). Donnez au compte système qui lance le carnet un répertoire persistant en écriture. Dans `carnet/.env`, réglez par exemple `CAFELATTE_SQLITE_PATH=/srv/cafe-latte/data/carnet.sqlite`.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm build:carnet
-HOST=127.0.0.1 PORT=3000 pnpm start
-```
-
-Le serveur charge `carnet/.env` au démarrage et applique le schéma à la première ouverture de la base. Faites tourner la commande de démarrage sous votre gestionnaire de services et dirigez le reverse proxy HTTPS vers le port 3000. Réglez `CAFELATTE_TRUSTED_PROXIES` sur le nombre de proxys de confiance (généralement `1`). Le carnet utilisera l’adresse du visiteur transmise dans `X-Forwarded-For` pour limiter les demandes de code par visiteur plutôt que pour tout le proxy.
-
-### Vérifier la première connexion
-
-1. Ouvrez `/inscription` sur le domaine du carnet. Demandez un code à votre adresse et vérifiez sa réception.
-2. Connectez-vous et créez une fiche. Depuis un autre navigateur ou le compagnon mobile, connectez-vous à **la même instance avec la même adresse** et vérifiez que la fiche apparaît.
-3. Vérifiez `/conditions` et `/confidentialite`. Ces pages reprennent l’exploitant, son contact, les prestataires et les durées configurés sur le carnet.
-
-Si l’inscription est indisponible, ouvrez `/api/instance` et regardez `emailLogin`. La valeur `false` invite à vérifier le secret (au moins 32 caractères) et la configuration de la messagerie. La valeur `true` indique que le carnet est prêt à demander un envoi. Seule la réception du code confirme le bon fonctionnement de la chaîne.
-
-## Sauvegarder et mettre à jour
-
-### Installation par archive
-
-1. **Arrêtez le service** et sauvegardez `cafe-latte/.env` et toute l’arborescence `cafe-latte/.data/` sur un autre support. Prévoyez assez de place pour une seconde copie de l’installation.
-2. Depuis le dossier parent de `cafe-latte/`, lancez la mise à jour. Si vous aviez choisi un autre nom de dossier, ajoutez-le après `--upgrade`. Avec un [script téléchargé et vérifié](#vérifier-le-script-avant-de-lexécuter), utilisez `node setup.mts --upgrade`.
-
-   ```sh
-   curl -fsSL https://forge.apps.education.fr/hdelaunay/cafe-latte/-/raw/main/carnet/setup.mts | node --input-type=module-typescript - --upgrade
-   ```
-
-3. Comparez le nouveau `.env.example` avec votre `.env`, puis redémarrez le service. Vérifiez la connexion, une fiche et une pièce jointe.
-
-Le script copie uniquement `.env` et `.data/` dans la nouvelle installation. Gardez donc les fichiers personnalisés en dehors du dossier installé et conservez le chemin SQLite par défaut. Les migrations et la vérification SQLite s’effectuent sur la copie avant le remplacement. Une installation déjà à jour reste intacte. L’option `--version X.Y.Z` permet de viser une version précise.
-
-Le dossier voisin `cafe-latte.backup-v…` contient l’ancienne installation complète, avec ses secrets. En cas de problème, arrêtez le service, déplacez le dossier actuel de côté, puis redonnez le nom `cafe-latte` à la sauvegarde avant de redémarrer. Les données saisies depuis la mise à jour resteront dans le dossier écarté. Supprimez les anciennes copies selon votre politique de conservation.
-
-### Installation depuis les sources
-
-Sauvegardez **la base, le dossier `files` et la configuration**, y compris `CAFELATTE_SECRET`. Le dossier `files`, placé à côté de la base, contient les documents déposés par les enseignants. Avec SQLite, la commande `.backup` permet une copie cohérente pendant que le carnet fonctionne. Sur le serveur Node, placez-vous dans un répertoire de sauvegarde privé puis lancez la commande suivante avec l’outil `sqlite3`. Adaptez le chemin si votre base se trouve ailleurs.
-
-```sh
-sqlite3 /srv/cafe-latte/data/carnet.sqlite ".backup 'carnet-sauvegarde.sqlite'"
-cp -a /srv/cafe-latte/data/files ./files
-```
-
-Copiez le dossier après la base. Un document déposé entre les deux copies est simplement ignoré à la restauration, puisqu’aucune fiche de la base ne le cite.
-
-Avec Compose, vous pouvez arrêter temporairement le service, sauvegarder tout le contenu du volume `carnet`, puis redémarrer le service. Vérifiez votre copie en la restaurant sur une instance de test avec le même secret. Pour transférer seulement les fiches d’un enseignant, le carnet propose un [export depuis Mon compte](README.md#emporter-son-carnet).
-
-Avant une mise à jour, faites une sauvegarde. Après avoir récupéré les nouvelles sources, relancez la commande Compose avec `--build` ou, sur Node, réinstallez les dépendances, recompilez le carnet et redémarrez le service.
-
-## Adapter l’instance
-
-Le [modèle d’environnement](.env.example) répertorie les variables. Vous pouvez aussi fixer les paramètres dans [la configuration TypeScript de l’instance](cafe-latte.config.ts) avant de compiler. Chaque valeur explicite y a priorité sur sa variable d’environnement, puis le carnet applique ses valeurs par défaut. Conservez les secrets dans l’environnement du serveur. Les champs, leurs unités et les valeurs par défaut sont documentés dans [server/config.ts](server/config.ts).
-
-### Choisir un service de messagerie
-
-| Transport (`CAFELATTE_MAIL_DRIVER`) | Paramètres |
-| --- | --- |
-| `smtp` | `CAFELATTE_MAIL_FROM` et `CAFELATTE_SMTP_URL`. Encodez les caractères réservés de l’identifiant et du mot de passe dans l’URL. Sur Workers, utilisez `smtps://` avec TLS dès la connexion. |
-| `resend` | `CAFELATTE_MAIL_FROM` et `CAFELATTE_RESEND_API_KEY`. |
-| `cloudflare` | `CAFELATTE_MAIL_FROM` sur un domaine d’envoi activé et une liaison `send_email` nommée `EMAIL`. |
-| `simplemailer-free` ou `simplemailer-template` | `CAFELATTE_SIMPLEMAILER_URL` (répertoire de `send.php`) et `CAFELATTE_SIMPLEMAILER_API_KEY`. Le relais gère l’expéditeur. |
-
-En mode `auto`, le serveur de production choisit Resend si sa clé est présente, puis la liaison Cloudflare si disponible, puis SMTP. Avec SimpleMailer en mode modèle, exportez le message français avec `node carnet/scripts/export-mail-template.ts > code-connexion.fr.json`. Utilisez ce JSON pour `template.locales.fr` dans le `config.php` du relais. Il reçoit les paramètres `code` et `minutes`.
-
-### Régler les durées et la confidentialité
-
-La tâche Nitro `db:cleanup` s’exécute au début de chaque heure par défaut. Elle supprime les codes, sessions, compteurs de demandes et vérifications de PIN expirés. Elle retire aussi les fichiers sans référence active après le délai `unusedFileHours`. Gardez le processus Node en fonctionnement. Pour modifier l’horaire, réglez `cleanupCron` avant la compilation.
-
-Pour documenter votre instance, indiquez l’hébergeur, le service de messagerie, les prestataires, leurs lieux de traitement et les durées réelles de conservation des journaux, des sauvegardes et des justificatifs de facturation. Les champs `privacy.providers` et `privacy.infrastructureRetention` alimentent la page **Confidentialité**. Si vous activez Sentry avec `CAFELATTE_SENTRY_DSN`, précisez aussi le prestataire et la durée de conservation des rapports. Le [réglage du mobile](../mobile/README.md#rapports-derreur-sentry) est indépendant.
-
-Pour préparer le registre de votre instance, distinguez les adresses e-mail et sessions, les fiches pédagogiques et leurs fichiers, les liaisons PRONOTE et, le cas échéant, les données d’abonnement. Relevez pour chacun les destinataires, les durées et la procédure d’effacement, sauvegardes comprises. Pour une instance partagée avec un établissement, convenez avec lui des accès autorisés, notamment pour la liaison PRONOTE. [Modèle de registre de la CNIL](https://www.cnil.fr/fr/RGPD-le-registre-des-activites-de-traitement) · [Conditions d’Index Éducation](https://www.index-education.com/fr/conditions-generales-de-vente.php)
-
-### Relier un établissement
-
-Les enseignants peuvent utiliser le carnet avec les portails déjà pris en charge. Pour un domaine PRONOTE supplémentaire, renseignez `CAFELATTE_PRONOTE_HOSTS`. Pour ajouter un ENT, `CAFELATTE_PRONOTE_ENT_PORTALS` accepte un objet JSON associant le nom du portail à son adresse HTTPS. [Catalogue des ENT](shared/ent-portals.ts) · [Parcours professeur](README.md#relier-pronote-et-publier-une-séance)
-
-Pour actualiser les emplois du temps lorsque le carnet est fermé, le plus simple est de régler `CAFELATTE_CALENDAR_REFRESH_CRON`, par exemple `*/5 * * * *`, avant la compilation. La tâche Nitro `calendar:refresh` traite alors à chaque passage jusqu’à 24 calendriers arrivés à échéance, trois à la fois, et s’arrête si PRONOTE limite les connexions. Vous pouvez aussi utiliser un planificateur externe. Configurez alors un secret dédié `CAFELATTE_CALENDAR_CRON_SECRET` d’au moins 32 caractères et faites exécuter cette commande chaque minute avec les deux variables disponibles dans son environnement.
+Avec l’archive, ou si vous préférez un planificateur externe, créez un secret dédié `CAFELATTE_CALENDAR_CRON_SECRET` d’au moins 32 caractères. Faites ensuite exécuter cette commande chaque minute, avec les deux variables dans son environnement :
 
 ```sh
 curl --fail --silent --show-error -X POST "$CAFELATTE_PUBLIC_ORIGIN/api/maintenance/calendar" \
   -H "Authorization: Bearer $CAFELATTE_CALENDAR_CRON_SECRET" -H 'Content-Type: application/json' -d '{}'
 ```
 
-Chaque appel traite un lot de calendriers en attente. `CAFELATTE_CALENDAR_REFRESH_MINUTES` fixe le délai entre deux actualisations d’un même calendrier (60 minutes par défaut).
+### Passage à la rentrée
+
+Chaque année, le nettoyage efface les séances, réunions, conseils et tâches datées terminés avant le 30 août à 0 h, dans le fuseau horaire de l’agenda (`CAFELATTE_CALENDAR_TIMEZONE`). Sont conservés : les fichiers encore utilisés dans « Mes séances », les niveaux, les chapitres, les notes, les liens et les écrans. Du 1er juin au 29 août, le carnet invite les enseignants à sauvegarder leurs données. Pour garder tout l’historique, réglez `CAFELATTE_ANNUAL_RESET=false`.
+
+### Relier un établissement
+
+Les enseignants peuvent utiliser le carnet avec les portails déjà pris en charge. Pour ajouter un domaine PRONOTE, renseignez `CAFELATTE_PRONOTE_HOSTS`. Pour ajouter un ENT, renseignez `CAFELATTE_PRONOTE_ENT_PORTALS` avec un objet JSON qui associe le nom du portail à son adresse HTTPS. `CAFELATTE_PRONOTE_DEFAULT_PORTAL` présélectionne un portail dans le formulaire de connexion. [Catalogue des ENT](shared/ent-portals.ts) · [Parcours professeur](README.md#relier-pronote-et-publier-une-séance)
+
+### Confidentialité et registre
+
+Pour renseigner la page **Confidentialité**, indiquez dans `CAFELATTE_INSTANCE_PRIVACY_PROVIDERS` votre hébergeur, votre service de messagerie et vos autres prestataires, avec leurs lieux de traitement. Indiquez dans `CAFELATTE_INSTANCE_PRIVACY_RETENTION` les durées réelles de conservation des journaux, des sauvegardes et, le cas échéant, des justificatifs de facturation. Si vous activez Sentry avec `CAFELATTE_SENTRY_DSN`, ajoutez ce prestataire et la durée de conservation des rapports. Le [réglage Sentry du mobile](../mobile/README.md#rapports-derreur-sentry) est indépendant.
+
+Pour tenir le registre de votre instance, distinguez quatre catégories de données : les adresses e-mail et les sessions, les fiches pédagogiques et leurs fichiers, les liaisons PRONOTE, et les données d’abonnement s’il y en a. Pour chacune, notez les destinataires, les durées de conservation et la procédure d’effacement, sauvegardes comprises. Si l’instance est partagée avec un établissement, convenez avec lui des accès autorisés, notamment pour la liaison PRONOTE. Pour transférer les fiches d’un enseignant vers une autre instance, le carnet propose un [export depuis Mon compte](README.md#emporter-son-carnet). [Modèle de registre de la CNIL](https://www.cnil.fr/fr/RGPD-le-registre-des-activites-de-traitement) · [Conditions d’Index Éducation](https://www.index-education.com/fr/conditions-generales-de-vente.php)
 
 ### Proposer un abonnement
 
-Gardez `CAFELATTE_BILLING_MODE=free` pour une instance gratuite. Pour proposer un abonnement, utilisez un projet RevenueCat propre à votre instance.
+Gardez `CAFELATTE_BILLING_MODE=free` pour une instance gratuite. Pour proposer un abonnement, utilisez un projet RevenueCat dédié à votre instance.
 
 1. Créez une configuration **RevenueCat Billing** pour le web et connectez votre compte Stripe. Créez le produit récurrent, un droit d’accès et une offre courante. Associez le produit au droit et au package mensuel (`$rc_monthly`). [Configuration des paiements web](https://www.revenuecat.com/docs/web/overview)
-2. Passez `CAFELATTE_BILLING_MODE` à `revenuecat`. Renseignez `CAFELATTE_REVENUECAT_PROJECT_ID`, la clé web publique (`CAFELATTE_REVENUECAT_WEB_KEY`), le droit (`CAFELATTE_REVENUECAT_ENTITLEMENT`, par défaut `carnet`) et la clé serveur v2 (`CAFELATTE_REVENUECAT_SECRET_KEY`) autorisée à lire les abonnements (`customer_information:subscriptions:read`).
+2. Passez `CAFELATTE_BILLING_MODE` à `revenuecat`. Renseignez `CAFELATTE_REVENUECAT_PROJECT_ID` et la clé web publique (`CAFELATTE_REVENUECAT_WEB_KEY`). Renseignez aussi le droit d’accès (`CAFELATTE_REVENUECAT_ENTITLEMENT`, `carnet` par défaut) et la clé serveur v2 (`CAFELATTE_REVENUECAT_SECRET_KEY`), avec la permission de lire les abonnements (`customer_information:subscriptions:read`).
 3. Sur une instance de test, réglez `CAFELATTE_REVENUECAT_ENVIRONMENT=sandbox` avec une clé web de test. Vérifiez l’achat, la synchronisation sur un autre appareil, puis la résiliation et l’expiration. En production, utilisez la clé web de production et l’environnement `production`. [Abonnements sur le mobile](../mobile/README.md#abonnements)
 
-Pour proposer aussi un paiement annuel, créez un second produit renouvelé tous les ans, associez-le au même droit et ajoutez-le au package annuel (`$rc_annual`) de l’offre courante. Renseignez ensuite `CAFELATTE_BILLING_ANNUAL_PRICE` avec le montant annuel complet et sa devise (par exemple `24 €`). La vitrine et le carnet proposent alors les deux périodicités. Laissez ce champ vide pour proposer uniquement le paiement mensuel sur le web.
+Pour proposer aussi un paiement annuel, créez un second produit renouvelé chaque année, associez-le au même droit d’accès et ajoutez-le au package annuel (`$rc_annual`) de l’offre courante. Renseignez ensuite `CAFELATTE_BILLING_ANNUAL_PRICE` avec le montant annuel complet et sa devise, par exemple `24 €`. Laissez ce champ vide pour ne proposer que le paiement mensuel sur le web.
 
-#### Offrir la synchronisation à certains comptes
-
-Pour utiliser votre propre instance payante gratuitement ou inviter des collègues, renseignez les adresses complètes dans `.env`, puis appliquez la configuration comme pour la [liste des adresses autorisées](#réserver-le-carnet-à-certaines-adresses).
+Pour offrir la synchronisation à certains comptes, par exemple le vôtre ou ceux de collègues, listez leurs adresses complètes :
 
 ```dotenv
 CAFELATTE_BILLING_EXEMPT_EMAILS=prof@exemple.fr,collegue@exemple.fr
 ```
 
-Le champ TypeScript équivalent est `billing.exemptEmails`. La liste est privée et vide par défaut. Si vous restreignez aussi les connexions avec `CAFELATTE_ALLOWED_EMAILS`, le compte doit figurer dans les deux listes.
-
-Après vérification de son adresse par code, le compte peut synchroniser ses fiches. La rubrique **Abonnement** affiche « Accès offert par cette instance » sur le web et le mobile. Retirer une adresse rétablit la vérification habituelle de son abonnement. Si la personne avait déjà souscrit, elle peut résilier le renouvellement auprès de la boutique d’origine.
+Si vous limitez aussi les connexions avec `CAFELATTE_ALLOWED_EMAILS`, chaque compte doit figurer dans les deux listes. Une fois l’adresse vérifiée par un code, la rubrique **Abonnement** affiche « Accès offert par cette instance ». Si vous retirez une adresse, la vérification habituelle de l’abonnement s’applique de nouveau. Une personne qui avait déjà souscrit peut résilier le renouvellement auprès de la boutique où elle a payé.
 
 ### Ajouter une vitrine
 
-Si vous souhaitez présenter votre instance, publiez la vitrine statique et renseignez son adresse dans `CAFELATTE_SITE_ORIGIN` avant de recompiler le carnet. Les liens de navigation mèneront aux fonctionnalités, aux tarifs et à la FAQ. [Configurer et publier la vitrine](../vitrine/README.md)
-
-## Déployer sur Cloudflare Workers avec D1
-
-Sur Workers, utilisez D1 pour le stockage du carnet. Installez les dépendances du dépôt puis préparez le Worker et les migrations depuis la racine.
-
-```sh
-NITRO_PRESET=cloudflare-module pnpm build:carnet
-pnpm db:prepare
-```
-
-Créez la base D1 de votre instance. Dans votre manifeste Wrangler, renseignez le nom du Worker, sa date de compatibilité et l’identifiant de votre base. Indiquez le point d’entrée `carnet/.output/server/index.mjs`, les assets `carnet/.output/public` (liaison `ASSETS`), le drapeau `nodejs_compat` et la liaison D1 `DATABASE` avec `migrations_dir` pointant vers `carnet/migrations`. Ces chemins sont relatifs à un manifeste placé à la racine. Créez un bucket R2 privé et liez-le sous le nom `FILES` : il reçoit les documents déposés par les enseignants. Sans cette liaison, les dépôts de fichiers sont refusés. Ajoutez un déclencheur cron identique à `cleanupCron` (en UTC), et un second identique à `calendar.refreshCron` si vous l’avez réglé.
-
-Définissez les paramètres publics dans `vars` et enregistrez le secret du carnet et les clés privées avec `pnpm exec wrangler secret put NOM`. Avec le manifeste de votre instance, appliquez `pnpm exec wrangler d1 migrations apply DATABASE --remote` avant `pnpm exec wrangler deploy`, puis vérifiez la première connexion. Le dépôt fournit aussi un [essai entièrement local avec D1](README.md#développer-et-tester).
-
-### Passage à la rentrée
-
-Chaque année, le nettoyage efface les séances, réunions, conseils et tâches datées
-qui ont pris fin avant le 30 août à 0 h dans le fuseau horaire de l’agenda. Les fichiers encore utilisés
-dans « Mes séances » sont conservés, ainsi que les niveaux, chapitres, notes, liens et écrans.
-Du 1er juin au 29 août inclus, le carnet invite les enseignants à sauvegarder leurs données.
-La première exécution programme la prochaine rentrée. Pour conserver tout l’historique,
-réglez `annualReset: false` dans `cafe-latte.config.ts` ou `CAFELATTE_ANNUAL_RESET=false`.
+Pour présenter votre instance, publiez la vitrine statique et renseignez son adresse dans `CAFELATTE_SITE_ORIGIN` avant de compiler le carnet. Les menus mèneront alors aux fonctionnalités, aux tarifs et à la FAQ. Laissez cette variable vide pour un carnet autonome, qui affiche **À propos** à la place. [Configurer et publier la vitrine](../vitrine/README.md)
