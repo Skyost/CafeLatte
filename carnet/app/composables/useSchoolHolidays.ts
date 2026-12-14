@@ -33,11 +33,11 @@ export function useHolidayZone() {
 }
 
 /** Load the selected zone's holidays when a calendar or a recurrence editor needs them. */
-export function useSchoolHolidays() {
+export function useSchoolHolidays(loadDates: MaybeRef<boolean> = true) {
   const zone = useHolidayZone()
   const holidays = shallowRef<SchoolHoliday[]>([])
   const status = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
-  watch(zone, async (value, _, onCleanup) => {
+  watch(() => unref(loadDates) ? zone.value : '', async (value, _, onCleanup) => {
     let current = true
     onCleanup(() => {
       current = false

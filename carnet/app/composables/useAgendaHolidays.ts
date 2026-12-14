@@ -6,9 +6,12 @@ import { dateKey } from '~/utils/planner'
 const preference = 'cafe-latte.public-holiday-territory'
 type Selection = HolidayTerritory | 'auto' | 'off'
 
-/** Calendar annotations shared by the daily sheet, weekly grid and month picker. */
-export function useAgendaHolidays() {
-  const school = useSchoolHolidays()
+/**
+ * Calendar annotations shared by the daily sheet, weekly grid and month picker.
+ * The account form can display saved preferences before it needs the dates.
+ */
+export function useAgendaHolidays(loadDates: MaybeRef<boolean> = true) {
+  const school = useSchoolHolidays(loadDates)
   const selection = ref<Selection>('auto')
   const initialized = ref(false)
   onMounted(() => {
@@ -21,7 +24,7 @@ export function useAgendaHolidays() {
   watch(selection, value => localStorage.setItem(preference, value))
   const automaticTerritory = computed(() => territoryForZone(school.zone.value))
   const territory = computed(() => {
-    if (!initialized.value) {
+    if (!initialized.value || !unref(loadDates)) {
       return 'off'
     }
     return selection.value === 'auto' ? automaticTerritory.value : selection.value

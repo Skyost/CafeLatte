@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
-import { ArrowRight, BookOpen, CalendarDays, Check, ChevronRight, Copy, HardDrive, LogOut, School, Smartphone } from '@lucide/vue'
+import { ArrowRight, BookOpen, Check, Copy, HardDrive, LogOut, School, Smartphone } from '@lucide/vue'
 
 defineProps<{
   schools?: {
@@ -15,8 +15,6 @@ const { carnetVersion, siteOrigin } = useAppConfig()
 const { data: instance } = usePublicInstance()
 const online = computed(() => mode.value === 'account')
 const range = useAgendaRange()
-const zone = useHolidayZone()
-const calendarOpen = ref(false)
 const theme = useTheme()
 const themes = [
   { label: 'Automatique', value: 'auto' },
@@ -80,32 +78,11 @@ async function copyOrigin() {
           />
         </div>
         <div class="preference">
-          <button
-            type="button"
-            class="calendar-setting"
-            aria-haspopup="dialog"
-            :aria-expanded="calendarOpen"
-            @click="calendarOpen = true"
-          >
-            <span class="calendar-icon"><CalendarDays
-              :size="19"
-              aria-hidden="true"
-            /></span>
-            <span>
-              <strong>Calendrier scolaire</strong>
-              <small>{{ zone || 'Choisir ma zone de vacances' }}</small>
-            </span>
-            <ChevronRight
-              :size="17"
-              aria-hidden="true"
-            />
-          </button>
-          <LatteDialog
-            v-model:visible="calendarOpen"
-            title="Calendrier scolaire"
-          >
-            <SchoolCalendarFields v-if="calendarOpen" />
-          </LatteDialog>
+          <div>
+            <h3>Calendrier scolaire</h3>
+            <p>Par défaut, les jours fériés suivent la zone scolaire.</p>
+          </div>
+          <SchoolCalendarFields />
         </div>
         <div class="preference">
           <div>
@@ -374,47 +351,6 @@ async function copyOrigin() {
   & + & {
     padding-top: var(--space-4);
     border-top: 1px solid var(--line);
-  }
-}
-
-.calendar-setting {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--page);
-  color: var(--espresso);
-  text-align: start;
-
-  &:hover {
-    background: var(--panel-tint);
-    border-color: var(--control-border);
-  }
-
-  strong, small {
-    display: block;
-  }
-
-  strong {
-    font-size: var(--text-control);
-  }
-
-  small {
-    margin-top: .15rem;
-    color: var(--muted);
-  }
-
-  .calendar-icon {
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: var(--radius-md);
-    background: var(--vacation-surface);
-    color: var(--vacation-mark);
   }
 }
 
