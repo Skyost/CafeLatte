@@ -1,5 +1,22 @@
 # Versions du carnet
 
+## [0.2.0](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.1.1...carnet-v0.2.0) (2026-12-14)
+
+### Nouveautés
+
+* **carnet:** Édition enrichie des séances avec ProseMirror et synchronisation des styles avec PRONOTE. ([50e492e](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/50e492e7b65708d645a7d2dbb2295f8550dcf8a7))
+* **carnet:** Prise en charge des indices et des exposants sur le web et sur mobile. ([2e57c70](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/2e57c70a7a0456308b136832c2c825c2cfa8f00b))
+* **compte:** Affichage de la version du carnet dans « Mon compte ». ([45d8ffb](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/45d8ffb0a2acbb391411b5e1bb7310f71337d422))
+* **compte:** Disposition en lignes et harmonisation des boutons de « Mon compte ». ([2853b5e](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/2853b5e9e92693db3c8843426b7fd4ac8d8b2a3a))
+* **compte:** Intégration des réglages du calendrier scolaire dans « Sur cet appareil ». ([f38e51d](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/f38e51d5435d115a0444cbc6b9b6c2693275baa8))
+* **ecran:** Mise en forme du contenu et volets de travail dans « Prochaine séance » sur le web et sur mobile. ([a0bdf9f](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/a0bdf9f6eba1009983d5fcf8ae4a3a0d3239a250))
+
+### Corrections
+
+* **agenda:** Alignement des options sous l’emploi du temps et la carte de saisie du cahier. ([7a44309](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/7a44309da5df1662156b68c5ba9652e88affeb00))
+* **agenda:** Regroupement de la corbeille et des boutons d’enregistrement en mode saisie du cahier. ([ab797ee](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/ab797ee68b2f19344ddba6980464ba0c729c7bec))
+* **pronote:** Préservation de la mise en forme et des liens lors des corrections de texte. ([ee7f63e](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/ee7f63e46a34c6c6c4c2dbd4233e228bfeba72cd))
+
 ## [0.1.1](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.1.0...carnet-v0.1.1) (2026-12-14)
 
 ### Nouveautés
