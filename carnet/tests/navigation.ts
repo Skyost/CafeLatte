@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { chromium, type Locator, type Page } from 'playwright-core'
+import manifest from '../package.json' with { type: 'json' }
 import { lessonCategoryKey } from '../shared/lesson-categories.ts'
 
 const origin = process.env.CAFELATTE_TEST_ORIGIN || 'http://localhost:3000'
@@ -692,6 +693,7 @@ for (const width of [1280, 390]) {
     await page.getByRole('heading', { level: 1, name: 'Mon compte' }).waitFor()
     await page.reload()
     await page.getByRole('heading', { level: 1, name: 'Mon compte' }).waitFor()
+    await page.getByText('Version ' + manifest.version, { exact: true }).waitFor()
     await page.goForward()
     await page.getByRole('heading', { level: 1, name: 'Agenda' }).waitFor()
   })
@@ -1693,6 +1695,7 @@ test('la première carte du compte annonce le résultat de la vérification du p
   const card = page.getByRole('region', { name: 'Abonnement' })
   const verify = card.getByRole('button', { name: 'Vérifier le paiement' })
   await verify.waitFor()
+  await page.getByText('Version ' + manifest.version, { exact: true }).waitFor()
   assert.equal(await page.locator('.account-card h2').first().innerText(), 'Abonnement')
   await verify.click()
   try {

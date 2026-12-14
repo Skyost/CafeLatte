@@ -11,7 +11,7 @@ defineProps<{
 defineEmits<{ leave: [] }>()
 const { mode, email, busy } = useWorkspace()
 const { signIn } = useCarnetLinks()
-const { siteOrigin } = useAppConfig()
+const { carnetVersion, siteOrigin } = useAppConfig()
 const { data: instance } = usePublicInstance()
 const online = computed(() => mode.value === 'account')
 const range = useAgendaRange()
@@ -45,7 +45,10 @@ async function copyOrigin() {
     <section class="account-identity">
       <span class="account-emblem"><BookOpen :size="28" /></span>
       <div class="identity-text">
-        <h2>{{ online ? 'Carnet synchronisé' : 'Carnet local' }}</h2>
+        <div class="identity-heading">
+          <h2>{{ online ? 'Carnet synchronisé' : 'Carnet local' }}</h2>
+          <small>Version {{ carnetVersion }}</small>
+        </div>
         <p>{{ online ? email : 'Enregistré dans ce navigateur, sur cet appareil.' }}</p>
       </div>
       <button
@@ -244,9 +247,28 @@ async function copyOrigin() {
     min-width: 0;
   }
 
-  h2 {
+  .identity-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-3);
     margin-bottom: var(--space-1);
-    font-size: clamp(1.5rem, 3vw, 2rem);
+
+    h2 {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+    }
+
+    small {
+      // Centre the badge on the lowercase letters and keep the same gap when it wraps.
+      margin-block-start: var(--space-1);
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-sm);
+      background: var(--chrome-raised);
+      color: var(--on-chrome-muted);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      line-height: 1.2;
+    }
   }
 
   p {
