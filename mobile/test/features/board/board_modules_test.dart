@@ -5,15 +5,18 @@ import 'dart:math';
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/widgets/latte_frame.dart';
 import 'package:cafe_latte/features/board/domain/board_modules.dart';
+import 'package:cafe_latte/features/board/domain/lesson_homework.dart';
 import 'package:cafe_latte/features/board/presentation/board_analog_clock.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
 import 'package:cafe_latte/features/editor/presentation/entry_editor.dart';
 import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/lesson_parts.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:checks/checks.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_quill/flutter_quill.dart' as q;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
@@ -86,6 +89,112 @@ void main() {
     check(lessonOfDay(entries, now)?.entry.id).equals('en cours');
     check(lessonOfDay(entries, DateTime(2026, 11, 30, 12))?.current).equals(false);
     check(lessonOfDay(entries, DateTime(2026, 11, 30, 16))).isNull;
+  });
+
+  test('le travail attendu recoupe les échéances et le calendrier sans mélanger les classes', () {
+    final Entry lesson = entry('actuelle', {
+      'kind': 'lesson',
+      'start': '2027-01-04T10:00:00',
+      'group': '4D',
+      'schoolId': 'college',
+      'teacherSubject': 'maths',
+      'sourceDescription':
+          '<strong>Donné le 18/12 :</strong><div>Réviser les carrés.</div>Carrés.pdf\nAccompagnants : ne pas projeter\n'
+          '<strong>Donné le 17/12 :</strong><p>Apporter l’équerre.</p>\n<strong>Pour le 06/01 :</strong><p>Nouveau devoir.</p>',
+    });
+    Entry previous(String id, [Json changes = const {}]) => entry(id, {
+      'kind': 'lesson',
+      'start': '2026-12-18T10:00:00',
+      'group': '4d',
+      'schoolId': 'college',
+      'teacherSubject': 'maths',
+      'assignments': [
+        {
+          'text': 'Réviser les carrés.',
+          'due': '04/01',
+          'attachments': [
+            {'label': 'Carrés.pdf'},
+          ],
+        },
+        {'text': 'Tracer un triangle.', 'due': '2027-01-04'},
+        {'text': 'Exercice 2.', 'due': '05/01/2027'},
+      ],
+      ...changes,
+    });
+    final List<Assignment> expected = homeworkForLesson(lesson, [
+      previous('origine'),
+      previous('autre classe', {'group': '5D'}),
+      previous('autre école', {'schoolId': 'lycée'}),
+      previous('autre matière', {'teacherSubject': 'français'}),
+      previous('annulée', {'sourceStatus': 'cancelled'}),
+    ]);
+    check(expected.map((task) => task.text).toList()).deepEquals(['Réviser les carrés.', 'Apporter l’équerre.', 'Tracer un triangle.']);
+    check(expected.first.attachments.single.label).equals('Carrés.pdf');
+  });
+
+  testWidgets('la projection conserve la mise en forme et les deux volets de travail sont indépendants', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final LocalTestWorkspace workspace = LocalTestWorkspace();
+    final String scope = workspace.session!.scope;
+    final DateTime start = DateTime.now().subtract(const Duration(minutes: 5));
+    workspace.store
+      ..edit(scope, 'lesson', {
+        'kind': 'lesson',
+        'title': 'Triangles',
+        'lessonTitle': 'Construction au compas',
+        'start': start.toIso8601String(),
+        'content': 'Tracer une hauteur.',
+        'contentOps': [
+          {
+            'insert': 'Tracer',
+            'attributes': {'bold': true},
+          },
+          {'insert': ' une '},
+          {
+            'insert': 'hauteur',
+            'attributes': {'underline': true},
+          },
+          {'insert': '.\n'},
+        ],
+        'sourceDescription': '<strong>Donné le 01/12 :</strong><p>Apporter le compas.</p>',
+        'assignments': [
+          {'text': 'Exercice 2', 'due': '2026-12-16'},
+        ],
+      }, expectedGeneration: null)
+      ..edit(scope, 'board', {
+        'kind': 'board',
+        'title': 'Géométrie',
+        'layout': {
+          'columns': 1,
+          'widgets': [
+            {'id': 'next', 'type': 'lesson'},
+          ],
+        },
+      }, expectedGeneration: null);
+    await pumpLocalApp(tester, workspace);
+    await tester.tap(find.text('Écran'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Géométrie'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Projeter'));
+    await tester.pumpAndSettle();
+    final q.QuillController controller = tester.widget<q.QuillEditor>(find.byType(q.QuillEditor)).controller;
+    check(controller.readOnly).isTrue;
+    check(controller.document.toDelta().first.attributes?['bold']).equals(true);
+    check(controller.document.toDelta().toList()[2].attributes?['underline']).equals(true);
+    check(find.text('Apporter le compas.').hitTestable().evaluate()).isEmpty;
+    check(find.text('Exercice 2').hitTestable().evaluate()).isEmpty;
+    await tester.tap(find.text('Travail pour cette séance'));
+    await tester.pumpAndSettle();
+    check(find.text('Apporter le compas.').hitTestable().evaluate()).isNotEmpty;
+    check(find.text('Exercice 2').hitTestable().evaluate()).isEmpty;
+    await tester.tap(find.text('Travail à faire'));
+    await tester.pumpAndSettle();
+    check(find.text('Exercice 2').hitTestable().evaluate()).isNotEmpty;
+    check(find.text('Pour le mercredi 16 décembre').hitTestable().evaluate()).isNotEmpty;
+    check(find.text('Apporter le compas.').hitTestable().evaluate()).isNotEmpty;
   });
 
   testWidgets('ouvrir la prochaine séance depuis la projection affiche sa fiche du carnet', (tester) async {

@@ -1,15 +1,17 @@
 import 'dart:async';
 
 import 'package:cafe_latte/features/board/domain/board_modules.dart';
+import 'package:cafe_latte/features/board/domain/lesson_homework.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
+import 'package:cafe_latte/features/notebook/data/lesson_parts.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
 
-/// The timetable entry shown by a lesson module and whether it is already in progress.
-typedef BoardLessonSelection = ({Entry entry, bool current});
+/// The timetable entry shown by a lesson module and work due at this occurrence.
+typedef BoardLessonSelection = ({Entry entry, bool current, List<Assignment> expected});
 
 /// Both board views share one journal read while displaying the same lesson.
 final FutureProviderFamily<void, (Session, String)> _journal = FutureProvider.autoDispose.family<void, (Session, String)>((ref, selection) async {
@@ -20,7 +22,8 @@ final FutureProviderFamily<void, (Session, String)> _journal = FutureProvider.au
 final Provider<BoardLessonSelection?> boardLessonProvider = Provider.autoDispose<BoardLessonSelection?>((ref) {
   final Workspace workspace = ref.watch(workspaceProvider);
   final DateTime now = clock.now();
-  final BoardLessonSelection? lesson = lessonOfDay(workspace.entries, now);
+  final List<Entry> entries = workspace.entries;
+  final ({Entry entry, bool current})? lesson = lessonOfDay(entries, now);
   final Entry? entry = lesson?.entry;
   final Session? session = workspace.session;
   if (entry != null && !entry.dirty && entry.conflict == null && entry.data['schoolId'] is String && session != null && !session.local) {
@@ -36,5 +39,5 @@ final Provider<BoardLessonSelection?> boardLessonProvider = Provider.autoDispose
   }
   final timer = Timer(boundary.difference(now), ref.invalidateSelf);
   ref.onDispose(timer.cancel);
-  return lesson;
+  return lesson == null ? null : (entry: lesson.entry, current: lesson.current, expected: homeworkForLesson(lesson.entry, entries));
 });

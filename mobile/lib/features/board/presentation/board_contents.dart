@@ -1,10 +1,7 @@
-import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/features/board/domain/board_modules.dart';
-import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
-import 'package:forui/forui.dart';
 import 'package:intl/intl.dart';
 import 'package:qr/qr.dart';
 
@@ -66,101 +63,6 @@ class BoardCountdown extends StatelessWidget {
         Text(text.day, style: TextStyle(color: LattePalette.light.vacationMark)),
       ],
     );
-  }
-}
-
-/// The lesson in progress or the next one, with its content and homework.
-class BoardLesson extends StatelessWidget {
-  /// Creates the summary of [lesson], or an empty state when the day is over.
-  const BoardLesson({super.key, required this.lesson});
-
-  /// Lesson found in the notebook for the current time.
-  final ({Entry entry, bool current})? lesson;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color label = LattePalette.light.crema;
-    if (lesson case final lesson?) {
-      final Json data = lesson.entry.data;
-      final String lessonTitle = (data['lessonTitle'] as String? ?? '').trim();
-      final DateTime? end = DateTime.tryParse(data['end'] as String? ?? '')?.toLocal();
-      final DateFormat time = DateFormat('HH:mm', 'fr_FR');
-      final String when = [
-        if (lesson.current) translations.board.lessonNow else translations.board.lessonNext,
-        [time.format(lesson.entry.start!), if (end != null) time.format(end)].join(' – '),
-        if (data['group'] case final String group when group.isNotEmpty) group,
-      ].join(' · ');
-      final String content = (data['content'] as String? ?? '').trim();
-      final List<String> homework = _homework(data);
-      return Column(
-        spacing: 4,
-        children: [
-          Text(
-            when,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: label),
-          ),
-          Text(
-            lessonTitle.isEmpty ? lesson.entry.timetableTitle : lessonTitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: LatteTextSize.headline, fontWeight: LatteWeight.bold, color: LattePalette.light.ink),
-          ),
-          if (lessonTitle.isNotEmpty) Text(lesson.entry.timetableTitle, style: TextStyle(color: label)),
-          if (content.isNotEmpty)
-            Text(
-              content,
-              textAlign: TextAlign.center,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: LattePalette.light.ink),
-            ),
-          if (homework.isNotEmpty)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(top: LatteSpace.xs),
-              padding: const EdgeInsets.symmetric(horizontal: LatteSpace.md, vertical: LatteSpace.sm),
-              decoration: BoxDecoration(
-                color: LattePalette.light.page.withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(LatteRadius.sm),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
-                children: [
-                  Text(
-                    translations.common.homework,
-                    style: TextStyle(fontWeight: LatteWeight.semibold, color: label),
-                  ),
-                  for (final String row in homework) Text('• $row', style: TextStyle(color: LattePalette.light.ink)),
-                ],
-              ),
-            ),
-          FButton(
-            variant: FButtonVariant.outline,
-            size: FButtonSizeVariant.sm,
-            mainAxisSize: MainAxisSize.min,
-            prefix: const Icon(FLucideIcons.folderOpen),
-            onPress: () => Navigator.pop(context, lesson.entry),
-            child: Text(translations.common.open),
-          ),
-        ],
-      );
-    }
-    return Text(
-      translations.board.noLesson,
-      textAlign: TextAlign.center,
-      style: TextStyle(color: label),
-    );
-  }
-
-  /// Homework rows, from the structured list or the plain-text field of older clients.
-  static List<String> _homework(Json data) {
-    final List<String> rows = [
-      for (final row in (data['assignments'] as List? ?? []).whereType<Map<dynamic, dynamic>>())
-        if ((row['text'] as String? ?? '').trim() case final String text when text.isNotEmpty) text,
-    ];
-    final String plain = (data['homework'] as String? ?? '').trim();
-    return rows.isEmpty && plain.isNotEmpty ? [plain] : rows;
   }
 }
 

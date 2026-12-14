@@ -155,7 +155,7 @@ function setDuration(unit: 'minutes' | 'seconds', value: string) {
       v-if="widget.type === 'lesson'"
       class="module-hint"
     >
-      Affiche la séance en cours, ou la suivante de la journée, avec son contenu et le travail à faire.
+      Affiche la séance en cours ou la suivante de la journée. Dépliez le travail attendu ou celui à faire pour plus tard.
     </p>
     <template v-if="widget.type === 'qr'">
       <LatteSelect

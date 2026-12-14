@@ -2507,7 +2507,9 @@ test('Prochaine séance suit la vue, montre le travail attendu et ouvre le nouve
       { title: 'Triangles', start: '2026-12-03T14:00:00+01:00', end: '2026-12-03T15:00:00+01:00',
         sourceDescription: '<strong>Donné le 01/12 :</strong><div>Apporter le compas.</div>',
         todos: [{ id: 'fiches', text: 'Sortir les fiches', done: false }],
-        lessonTitle: 'Construction au compas', content: 'Construire deux triangles.', attachments: [{ label: 'Construction', url: 'https://example.org/figure' }] },
+        lessonTitle: 'Construction au compas', content: 'Construire deux triangles.',
+        contentOps: [{ insert: 'Construire', attributes: { bold: true } }, { insert: ' deux ' }, { insert: 'triangles', attributes: { underline: true } }, { insert: '.\n' }],
+        attachments: [{ label: 'Construction', url: 'https://example.org/figure' }] },
       { title: 'Proportionnalité', start: '2026-12-04T08:00:00+01:00' }
     ].map((data, i) => ({ id: 'test-' + i, deleted: false, revision: 1, data: { kind: 'lesson', group: '5e 1', ...data } }))))
   })
@@ -2555,6 +2557,21 @@ test('Prochaine séance suit la vue, montre le travail attendu et ouvre le nouve
     if (!await scope.count()) {
       await page.getByRole('button', { name: 'Projeter', exact: true }).click()
     }
+    const lesson = scope.locator('.module-lesson')
+    assert.equal(await lesson.locator('.content strong').innerText(), 'Construire')
+    assert.equal(await lesson.locator('.content u').innerText(), 'triangles')
+    assert.equal(await lesson.getByText('Sortir les fiches').count(), 0)
+    const expected = lesson.locator('summary', { hasText: 'Travail pour cette séance' })
+    const given = lesson.locator('summary', { hasText: 'Travail à faire' })
+    assert.equal(await lesson.locator('details[open]').count(), 0)
+    await expected.press('Enter')
+    await lesson.getByText('Apporter le compas.').waitFor()
+    assert.equal(await lesson.getByText('Exercices 3 et 4').isVisible(), false)
+    await given.press('Space')
+    await lesson.getByText('Exercices 3 et 4').waitFor()
+    assert.equal(await lesson.locator('details[open]').count(), 2)
+    await expected.click()
+    await given.click()
     await scope.getByRole('button', { name: 'Ouvrir', exact: true }).click()
     assert.equal(await dialog.getByLabel('Matière ou intitulé du cours').inputValue(), 'Triangles')
     await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()

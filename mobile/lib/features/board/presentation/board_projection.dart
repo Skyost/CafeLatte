@@ -5,19 +5,18 @@ import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/features/board/domain/board_layout.dart';
-import 'package:cafe_latte/features/board/domain/board_lesson_provider.dart';
 import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/board/presentation/board_activities.dart';
 import 'package:cafe_latte/features/board/presentation/board_analog_clock.dart';
 import 'package:cafe_latte/features/board/presentation/board_background.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/board/presentation/board_contents.dart';
+import 'package:cafe_latte/features/board/presentation/board_lesson.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
 import 'package:cafe_latte/features/board/presentation/board_timer_dial.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:intl/intl.dart';
 
@@ -188,7 +187,7 @@ class _BoardProjectionState extends State<BoardProjection> {
 }
 
 /// One projected module with a tinted surface shared with the editor.
-class _ProjectedModule extends ConsumerWidget {
+class _ProjectedModule extends StatelessWidget {
   /// Creates the card of [module].
   const _ProjectedModule({
     required this.module,
@@ -230,8 +229,7 @@ class _ProjectedModule extends ConsumerWidget {
   final ValueChanged<Json> onChange;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final BoardLessonSelection? lesson = module.type == 'lesson' ? ref.watch(boardLessonProvider) : null;
+  Widget build(BuildContext context) {
     final bool timer = module.type == 'timer' || module.type == 'stopwatch';
     final Color text = LattePalette.light.ink;
     final Widget card = Container(
@@ -242,86 +240,93 @@ class _ProjectedModule extends ConsumerWidget {
         border: Border.all(color: const Color(0x22ffffff)),
       ),
       child: LayoutBuilder(
-        builder: (context, box) => FittedBox(
-          fit: BoxFit.scaleDown,
-          child: SizedBox(
-            width: box.maxWidth.clamp(220.0, double.infinity),
-            child: Column(
-              children: [
-                if (showModuleTitles) ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        moduleIcons[module.type] ?? FLucideIcons.layoutGrid,
-                        size: 16,
-                        color: chalkAccent,
-                      ),
-                      const SizedBox(width: LatteSpace.sm),
-                      Flexible(
-                        child: Text(
-                          moduleNames[module.type] ?? translations.board.module,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: LattePalette.light.muted),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: LatteSpace.md),
-                ],
-                if (module.type == 'clock') ...[
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      clockTime(module),
-                      style: display.copyWith(fontSize: LatteTextSize.boardClock, color: text, fontFeatures: const [FontFeature.tabularFigures()]),
-                    ),
-                  ),
-                  Text(
-                    DateFormat('EEEE d MMMM', 'fr_FR').format(clock.now()),
-                    style: TextStyle(color: text),
-                  ),
-                ],
-                if (module.type == 'analog') BoardAnalogClock(now: clock.now(), seconds: module.showSeconds, diameter: math.min(box.maxWidth, box.hasBoundedHeight ? box.maxHeight * .74 : 180)),
-                if (['voice', 'draw', 'steps', 'groups'].contains(module.type)) BoardActivity(module: module, onChange: onChange),
-                if (module.type == 'countdown') BoardCountdown(module: module, now: clock.now()),
-                if (module.type == 'lesson') BoardLesson(lesson: lesson),
-                if (module.type == 'qr') BoardQr(module: module),
-                if (module.type == 'instruction')
-                  Text(
-                    (module['text'] ?? '') as String,
-                    textAlign: TextAlign.center,
-                    style: display.copyWith(fontSize: LatteTextSize.headline, color: text),
-                  ),
-                if (timer)
-                  _TimerConsole(
-                    horizontal: box.maxWidth >= 280 || (box.hasBoundedHeight && box.maxWidth >= 150 && box.maxWidth >= box.maxHeight * 1.8),
-                    display: module.type == 'timer'
-                        ? BoardTimerDial(seconds: seconds, onAdjust: onAdjust)
-                        : Text(
-                            formatTimer(seconds),
-                            style: display.copyWith(fontSize: LatteTextSize.boardClock, color: text),
-                          ),
-                    actions: Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
+        builder: (context, box) {
+          final Widget content = FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: box.maxWidth.clamp(220.0, double.infinity),
+              child: Column(
+                children: [
+                  if (showModuleTitles) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        FButton(
-                          size: FButtonSizeVariant.sm,
-                          mainAxisSize: MainAxisSize.min,
-                          onPress: seconds == 0 && module.type == 'timer' ? null : onToggle,
-                          prefix: Icon(running ? FLucideIcons.pause : FLucideIcons.play),
-                          child: Text(running ? translations.board.pause : translations.board.start),
+                        Icon(
+                          moduleIcons[module.type] ?? FLucideIcons.layoutGrid,
+                          size: 16,
+                          color: chalkAccent,
                         ),
-                        IconAction(icon: FLucideIcons.rotateCcw, label: translations.common.reset, onPress: onReset),
+                        const SizedBox(width: LatteSpace.sm),
+                        Flexible(
+                          child: Text(
+                            moduleNames[module.type] ?? translations.board.module,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: LattePalette.light.muted),
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-              ],
+                    const SizedBox(height: LatteSpace.md),
+                  ],
+                  if (module.type == 'clock') ...[
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        clockTime(module),
+                        style: display.copyWith(fontSize: LatteTextSize.boardClock, color: text, fontFeatures: const [FontFeature.tabularFigures()]),
+                      ),
+                    ),
+                    Text(
+                      DateFormat('EEEE d MMMM', 'fr_FR').format(clock.now()),
+                      style: TextStyle(color: text),
+                    ),
+                  ],
+                  if (module.type == 'analog') BoardAnalogClock(now: clock.now(), seconds: module.showSeconds, diameter: math.min(box.maxWidth, box.hasBoundedHeight ? box.maxHeight * .74 : 180)),
+                  if (['voice', 'draw', 'steps', 'groups'].contains(module.type)) BoardActivity(module: module, onChange: onChange),
+                  if (module.type == 'countdown') BoardCountdown(module: module, now: clock.now()),
+                  if (module.type == 'lesson') const BoardLesson(),
+                  if (module.type == 'qr') BoardQr(module: module),
+                  if (module.type == 'instruction')
+                    Text(
+                      (module['text'] ?? '') as String,
+                      textAlign: TextAlign.center,
+                      style: display.copyWith(fontSize: LatteTextSize.headline, color: text),
+                    ),
+                  if (timer)
+                    _TimerConsole(
+                      horizontal: box.maxWidth >= 280 || (box.hasBoundedHeight && box.maxWidth >= 150 && box.maxWidth >= box.maxHeight * 1.8),
+                      display: module.type == 'timer'
+                          ? BoardTimerDial(seconds: seconds, onAdjust: onAdjust)
+                          : Text(
+                              formatTimer(seconds),
+                              style: display.copyWith(fontSize: LatteTextSize.boardClock, color: text),
+                            ),
+                      actions: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        children: [
+                          FButton(
+                            size: FButtonSizeVariant.sm,
+                            mainAxisSize: MainAxisSize.min,
+                            onPress: seconds == 0 && module.type == 'timer' ? null : onToggle,
+                            prefix: Icon(running ? FLucideIcons.pause : FLucideIcons.play),
+                            child: Text(running ? translations.board.pause : translations.board.start),
+                          ),
+                          IconAction(icon: FLucideIcons.rotateCcw, label: translations.common.reset, onPress: onReset),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+          // Keep the text legible when homework expands in a fixed-height free layout.
+          if (module.type == 'lesson' && box.hasBoundedHeight) {
+            return Center(child: SingleChildScrollView(primary: false, child: content));
+          }
+          return content;
+        },
       ),
     );
     return showModuleTitles
