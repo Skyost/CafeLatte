@@ -63,19 +63,17 @@ async function releaseNotes({ version, changelog, repo, 'dry-run': dryRun }: Not
 
 ## Installer le carnet en une commande
 
-Sur un serveur Linux avec Node.js, curl et tar, remplacez l’adresse d’exemple par celle de votre carnet. La commande crée le dossier \`cafe-latte/\` avec sa base SQLite et son secret.
+Sur un serveur Linux avec Node.js, curl et tar, remplacez l’adresse d’exemple par celle de votre carnet. La commande crée le dossier \`cafe-latte/\` avec sa base SQLite et son secret. Ajoutez \`--service\` pour que le carnet démarre automatiquement en service systemd. Le [guide d’auto-hébergement](${source}/AUTO-HEBERGEMENT.md) détaille la configuration, le démarrage et les sauvegardes.
 
 \`\`\`sh
 ${installer} https://carnet.exemple.fr --version ${version}
 \`\`\`
 
-Pour mettre à jour une installation par archive, arrêtez le service et sauvegardez vos données. Depuis le dossier parent, lancez la commande suivante puis redémarrez le service.
+Pour mettre à jour une installation par archive, sauvegardez vos données puis lancez la commande suivante depuis le dossier parent. Si le carnet a été installé avec \`--service\`, le script l’arrête et le relance lui-même. Sinon, arrêtez-le avant et redémarrez-le après.
 
 \`\`\`sh
 ${installer} --upgrade --version ${version}
 \`\`\`
-
-[Configuration, sauvegardes et démarrage](${source}/AUTO-HEBERGEMENT.md)
 
 ## SHA-256
 

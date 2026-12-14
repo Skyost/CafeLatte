@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import { parseEnv } from 'node:util'
-import { archive, forge, packageName, projectId, setup, tagPrefix } from '../setup.mts'
+import { archive, forge, packageName, projectId, serviceUnit, setup, tagPrefix, type System } from '../setup.mts'
 import { revisions } from '../server/database/schema.ts'
 
 test('la commande d’installation peut lire le script sur l’entrée standard de Node', () => {
@@ -73,12 +73,25 @@ test('la mise à jour vérifie la publication et migre une copie du carnet avant
     return new Response(damaged ? 'incomplet' : new Uint8Array(bytes))
   })
 
-  const install = () => setup(['https://carnet.example.org/', target, '--version', '0.1.9'])
-  const upgrade = () => setup(['--upgrade', target])
+  const calls: string[] = []
+  const os: System = {
+    unitDirectory: join(root, 'units'),
+    run(command, args) {
+      calls.push([command, ...args].join(' '))
+      return ''
+    }
+  }
+  const install = () => setup(['https://carnet.example.org/', target, '--version', '0.1.9', '--service'], os)
+  const upgrade = () => setup(['--upgrade', target], os)
   await install()
+  assert.equal(readFileSync(join(root, 'units/carnet.service'), 'utf8'), serviceUnit(target))
+  assert.deepEqual(calls, ['systemctl --user show-environment', 'systemctl --user daemon-reload',
+    'systemctl --user enable --now carnet.service', 'loginctl enable-linger'])
+  calls.length = 0
   await assert.rejects(install, /existe déjà/)
   await upgrade()
   assert.equal(downloads, 1)
+  assert.deepEqual(calls, [])
   const env = readFileSync(join(target, '.env'), 'utf8')
   const settings = parseEnv(env)
   assert.equal(settings.CAFELATTE_PUBLIC_ORIGIN, 'https://carnet.example.org')
@@ -105,10 +118,14 @@ test('la mise à jour vérifie la publication et migre une copie du carnet avant
   damaged = false
   await assert.rejects(upgrade, /ne correspond pas/)
   bytes = pack(version, [...revisions, { name: 'failure', sql: 'DELETE FROM items; INVALID SQL' }])
+  calls.length = 0
   await assert.rejects(upgrade, /syntax error/)
-  assert.deepEqual(readdirSync(root).sort(), ['archive', 'carnet'])
+  assert.deepEqual(calls, ['systemctl --user stop carnet.service', 'systemctl --user start carnet.service'])
+  assert.deepEqual(readdirSync(root).sort(), ['archive', 'carnet', 'units'])
   bytes = pack(version, revisions)
+  calls.length = 0
   await upgrade()
+  assert.deepEqual(calls, ['systemctl --user stop carnet.service', 'systemctl --user start carnet.service'])
   const backup = readdirSync(root).find(name => name.startsWith('carnet.backup-v0.1.9-'))
   assert.ok(backup)
   for (const dir of [target, join(root, backup)]) {

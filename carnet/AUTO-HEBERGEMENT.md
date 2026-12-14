@@ -1,6 +1,6 @@
 # Auto-héberger le carnet
 
-Le **carnet** est la seule application à héberger pour utiliser Café Latte avec vos propres comptes. Il sert l’agenda dans le navigateur, envoie les codes de connexion et synchronise les appareils. La synchronisation est gratuite par défaut. Le compagnon mobile peut rejoindre votre instance en HTTPS, ou en HTTP sur un réseau de confiance. [Connecter le compagnon](../mobile/README.md#connecter-un-carnet)
+Le **carnet** est la seule application à héberger pour utiliser Café Latte avec vos propres comptes. Il sert l’agenda dans le navigateur, envoie les codes de connexion et synchronise les appareils. La synchronisation est gratuite par défaut. Le [compagnon mobile peut rejoindre votre instance](../mobile/README.md#connecter-un-carnet) en HTTPS, ou en HTTP sur un réseau de confiance.
 
 [Choisir une méthode](#choisir-une-méthode) · [Archive Node](#installer-avec-larchive-node) · [Docker Compose](#installer-avec-docker-compose) · [Sources](#installer-depuis-les-sources) · [Cloudflare Workers](#déployer-sur-cloudflare-workers) · [Configuration](#configurer-linstance) · [Options](#options-avancées)
 
@@ -36,6 +36,8 @@ curl -fsSL https://forge.apps.education.fr/hdelaunay/cafe-latte/-/raw/main/carne
 
 Le script télécharge la dernière version stable, vérifie l’empreinte SHA-256 de l’archive, puis crée le dossier `cafe-latte/`. Ce dossier contient le serveur, une base SQLite vide dans `.data/` et un fichier `.env` où le secret et l’adresse du carnet sont déjà renseignés. Le script ne remplace jamais un dossier existant. Vous pouvez indiquer un autre nom de dossier après l’adresse, et choisir une version avec `--version X.Y.Z`.
 
+Ajoutez `--service` à la fin de la commande pour que le carnet [démarre automatiquement](#démarrer) en service systemd.
+
 Attendez le message **Carnet v… installé**, puis, dans `cafe-latte/.env`, [configurez la messagerie et l’exploitant](#configurer-linstance).
 
 #### Vérifier le script avant de l’exécuter
@@ -48,47 +50,51 @@ node setup.mts https://carnet.exemple.fr --version 0.1.0
 
 ### Démarrer
 
-Pour un premier essai :
+#### Avec l’option `--service`
+
+Le script crée un service systemd à votre nom, `cafe-latte.service` dans `~/.config/systemd/user/`, puis le démarre. Il ne demande pas de droits administrateur. Le carnet redémarre alors en cas d’erreur et à chaque démarrage du serveur. Après une modification de `.env`, et notamment après avoir configuré la messagerie, relancez-le :
+
+```sh
+systemctl --user restart cafe-latte
+systemctl --user status cafe-latte
+journalctl --user -u cafe-latte -f
+```
+
+Sans session ouverte, systemd arrête normalement les services d’un compte. Le script autorise donc votre compte à garder ses services actifs avec `loginctl enable-linger`. Si votre système réserve ce réglage aux administrateurs, le script affiche la commande à faire lancer avec `sudo`.
+
+Pour ajouter le service à une installation existante, lancez la [mise à jour](#sauvegarder-et-mettre-à-jour) avec `--upgrade --service`, même si le carnet est déjà à jour.
+
+#### Sans service
+
+Lancez le serveur depuis le dossier de l’installation, qui contient `.env` et `.data/` :
 
 ```sh
 cd cafe-latte
 node --env-file=.env server/index.mjs
 ```
 
-Le carnet écoute sur `127.0.0.1:3000`. Le fichier `.env` créé par le script règle déjà `CAFELATTE_TRUSTED_PROXIES=1` pour le reverse proxy local. Pour un fonctionnement durable, créez un service systemd, par exemple `/etc/systemd/system/cafe-latte.service` :
+Pour le faire tourner durablement, vous pouvez aussi écrire votre propre service, sur le modèle de celui [des sources](#démarrer-2).
 
-```ini
-[Unit]
-Description=Café Latte (carnet)
-After=network-online.target
-Wants=network-online.target
+#### Dans les deux cas
 
-[Service]
-User=carnet
-WorkingDirectory=/home/carnet/cafe-latte
-ExecStart=/usr/bin/node --env-file=.env server/index.mjs
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Activez-le avec `sudo systemctl enable --now cafe-latte`. `WorkingDirectory` doit être le dossier de l’installation : c’est là que le serveur trouve `.env` et `.data/`. Il reste à [configurer le reverse proxy](#configurer-le-reverse-proxy).
+Le carnet écoute sur `127.0.0.1:3000`. Le fichier `.env` créé par le script règle déjà `CAFELATTE_TRUSTED_PROXIES=1` pour le reverse proxy local. Il reste à [configurer le reverse proxy](#configurer-le-reverse-proxy).
 
 ### Sauvegarder et mettre à jour
 
-1. Arrêtez le service, puis copiez `cafe-latte/.env` et tout le dossier `cafe-latte/.data/` sur un autre support. Vérifiez qu’il reste assez de place pour une seconde copie de l’installation.
+1. Copiez `cafe-latte/.env` et tout le dossier `cafe-latte/.data/` sur un autre support, carnet arrêté. Vérifiez qu’il reste assez de place pour une seconde copie de l’installation.
 2. Depuis le dossier qui contient `cafe-latte/`, lancez la mise à jour. Si vous aviez choisi un autre nom de dossier, ajoutez-le après `--upgrade`. Avec un [script téléchargé et vérifié](#vérifier-le-script-avant-de-lexécuter), lancez plutôt `node setup.mts --upgrade`.
 
    ```sh
    curl -fsSL https://forge.apps.education.fr/hdelaunay/cafe-latte/-/raw/main/carnet/setup.mts | node --input-type=module-typescript - --upgrade
    ```
 
-3. Comparez le nouveau `.env.example` avec votre `.env`, ajoutez les nouvelles variables utiles, puis redémarrez le service. Vérifiez la connexion, une fiche et une pièce jointe.
+3. Comparez le nouveau `.env.example` avec votre `.env`, ajoutez les nouvelles variables utiles, puis redémarrez le carnet. Vérifiez la connexion, une fiche et une pièce jointe.
+
+Si vous avez installé le service avec `--service`, le script l’arrête avant de copier les données et le relance ensuite, même en cas d’échec. Sinon, arrêtez le carnet avant la mise à jour.
 
 Le script applique les migrations et vérifie la base sur une copie avant de remplacer l’installation. Une installation déjà à jour reste intacte, et un retour à une version antérieure est refusé. Seuls `.env` et `.data/` sont repris dans la nouvelle installation : gardez vos autres fichiers en dehors de `cafe-latte/`. N’utilisez pas de lien symbolique dans `.data/`, et ne changez pas le chemin de la base, sinon la mise à jour automatique est refusée.
 
-L’ancienne installation reste à côté, dans `cafe-latte.backup-v…`, avec ses secrets. En cas de problème, arrêtez le service, mettez le dossier `cafe-latte` de côté, renommez la sauvegarde en `cafe-latte`, puis redémarrez. Les saisies faites depuis la mise à jour restent dans le dossier mis de côté. Supprimez les anciennes copies selon votre politique de conservation.
+L’ancienne installation reste à côté, dans `cafe-latte.backup-v…`, avec ses secrets. En cas de problème, arrêtez le carnet, mettez le dossier `cafe-latte` de côté, renommez la sauvegarde en `cafe-latte`, puis redémarrez. Les saisies faites depuis la mise à jour restent dans le dossier mis de côté. Supprimez les anciennes copies selon votre politique de conservation.
 
 ## Installer avec Docker Compose
 
@@ -111,7 +117,7 @@ docker compose --env-file carnet/.env up -d --build
 docker compose --env-file carnet/.env logs -f cafe-latte
 ```
 
-Le service redémarre automatiquement et écoute sur `127.0.0.1:3000`. Compose règle `CAFELATTE_TRUSTED_PROXIES=1` pour le reverse proxy local. La base se trouve dans `/app/data/cafe-latte.sqlite`, et les documents dans `/app/data/files`, sur le volume nommé `carnet`. [Configuration Compose](../compose.yaml)
+Le service redémarre automatiquement et écoute sur `127.0.0.1:3000`. Compose règle `CAFELATTE_TRUSTED_PROXIES=1` pour le reverse proxy local. La base se trouve dans `/app/data/cafe-latte.sqlite`, et les documents dans `/app/data/files`, sur le volume nommé `carnet` déclaré dans [`compose.yaml`](../compose.yaml).
 
 Il reste à [configurer le reverse proxy](#configurer-le-reverse-proxy).
 
@@ -139,13 +145,26 @@ pnpm build:carnet
 
 ### Démarrer
 
-Pour un premier essai, lancez `HOST=127.0.0.1 PORT=3000 pnpm start` depuis la racine du dépôt. Le serveur charge `carnet/.env` et crée la base au premier démarrage. Pour un fonctionnement durable, reprenez le [service systemd de l’archive](#démarrer) en modifiant ces lignes :
+Pour un premier essai, lancez `HOST=127.0.0.1 PORT=3000 pnpm start` depuis la racine du dépôt. Le serveur charge `carnet/.env` et crée la base au premier démarrage. Pour un fonctionnement durable, créez un service systemd, par exemple `/etc/systemd/system/cafe-latte.service`, en adaptant le compte et les chemins :
 
 ```ini
+[Unit]
+Description=Café Latte (carnet)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=carnet
 WorkingDirectory=/srv/cafe-latte/carnet
 Environment=HOST=127.0.0.1 PORT=3000
 ExecStart=/usr/bin/node --env-file=.env .output/server/index.mjs
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
 ```
+
+Activez-le avec `sudo systemctl enable --now cafe-latte`.
 
 Il reste à [configurer le reverse proxy](#configurer-le-reverse-proxy).
 
@@ -224,7 +243,7 @@ Sur Workers, le carnet stocke sa base dans D1 et les documents dans un bucket R2
    pnpm exec wrangler deploy
    ```
 
-Sans la liaison `FILES`, les dépôts de documents sont refusés. Pour envoyer les e-mails en SMTP depuis Workers, utilisez une adresse `smtps://`, avec TLS dès la connexion. Pour mettre à jour, récupérez les nouvelles sources, puis reprenez l’étape 5. Pour les sauvegardes, D1 garde un historique restaurable (Time Travel). Vous pouvez aussi exporter la base avec `wrangler d1 export`. Le dépôt propose également un [essai entièrement local avec D1](README.md#développer-et-tester).
+Sans la liaison `FILES`, les dépôts de documents sont refusés. Pour envoyer les e-mails en SMTP depuis Workers, utilisez une adresse `smtps://`, avec TLS dès la connexion. Pour mettre à jour, récupérez les nouvelles sources, puis reprenez l’étape 5. Pour les sauvegardes, D1 garde un historique restaurable (Time Travel). Vous pouvez aussi exporter la base avec `wrangler d1 export`. Avant de déployer, vous pouvez [essayer le carnet avec D1 en local](README.md#développer-et-tester).
 
 ## Configurer l’instance
 
@@ -301,21 +320,21 @@ Chaque année, le nettoyage efface les séances, réunions, conseils et tâches 
 
 ### Relier un établissement
 
-Les enseignants peuvent utiliser le carnet avec les portails déjà pris en charge. Pour ajouter un domaine PRONOTE, renseignez `CAFELATTE_PRONOTE_HOSTS`. Pour ajouter un ENT, renseignez `CAFELATTE_PRONOTE_ENT_PORTALS` avec un objet JSON qui associe le nom du portail à son adresse HTTPS. `CAFELATTE_PRONOTE_DEFAULT_PORTAL` présélectionne un portail dans le formulaire de connexion. [Catalogue des ENT](shared/ent-portals.ts) · [Parcours professeur](README.md#relier-pronote-et-publier-une-séance)
+Les enseignants peuvent utiliser le carnet avec les portails déjà pris en charge. Pour ajouter un domaine PRONOTE, renseignez `CAFELATTE_PRONOTE_HOSTS`. Pour ajouter un ENT, renseignez `CAFELATTE_PRONOTE_ENT_PORTALS` avec un objet JSON qui associe le nom du portail à son adresse HTTPS. `CAFELATTE_PRONOTE_DEFAULT_PORTAL` présélectionne un portail dans le formulaire de connexion. Les portails déjà connus figurent dans le [catalogue des ENT](shared/ent-portals.ts), et le [parcours professeur](README.md#relier-pronote-et-publier-une-séance) décrit la liaison côté enseignant.
 
 ### Confidentialité et registre
 
-Pour renseigner la page **Confidentialité**, indiquez dans `CAFELATTE_INSTANCE_PRIVACY_PROVIDERS` votre hébergeur, votre service de messagerie et vos autres prestataires, avec leurs lieux de traitement. Indiquez dans `CAFELATTE_INSTANCE_PRIVACY_RETENTION` les durées réelles de conservation des journaux, des sauvegardes et, le cas échéant, des justificatifs de facturation. Si vous activez Sentry avec `CAFELATTE_SENTRY_DSN`, ajoutez ce prestataire et la durée de conservation des rapports. Le [réglage Sentry du mobile](../mobile/README.md#rapports-derreur-sentry) est indépendant.
+Pour renseigner la page **Confidentialité**, indiquez dans `CAFELATTE_INSTANCE_PRIVACY_PROVIDERS` votre hébergeur, votre service de messagerie et vos autres prestataires, avec leurs lieux de traitement. Indiquez dans `CAFELATTE_INSTANCE_PRIVACY_RETENTION` les durées réelles de conservation des journaux, des sauvegardes et, le cas échéant, des justificatifs de facturation. Si vous activez Sentry avec `CAFELATTE_SENTRY_DSN`, ajoutez ce prestataire et la durée de conservation des rapports. Le compagnon mobile a son [propre réglage Sentry](../mobile/README.md#rapports-derreur-sentry).
 
-Pour tenir le registre de votre instance, distinguez quatre catégories de données : les adresses e-mail et les sessions, les fiches pédagogiques et leurs fichiers, les liaisons PRONOTE, et les données d’abonnement s’il y en a. Pour chacune, notez les destinataires, les durées de conservation et la procédure d’effacement, sauvegardes comprises. Si l’instance est partagée avec un établissement, convenez avec lui des accès autorisés, notamment pour la liaison PRONOTE. Pour transférer les fiches d’un enseignant vers une autre instance, le carnet propose un [export depuis Mon compte](README.md#emporter-son-carnet). [Modèle de registre de la CNIL](https://www.cnil.fr/fr/RGPD-le-registre-des-activites-de-traitement) · [Conditions d’Index Éducation](https://www.index-education.com/fr/conditions-generales-de-vente.php)
+Pour tenir le [registre des traitements](https://www.cnil.fr/fr/RGPD-le-registre-des-activites-de-traitement) de votre instance (la CNIL en propose un modèle), distinguez quatre catégories de données : les adresses e-mail et les sessions, les fiches pédagogiques et leurs fichiers, les liaisons PRONOTE, et les données d’abonnement s’il y en a. Pour chacune, notez les destinataires, les durées de conservation et la procédure d’effacement, sauvegardes comprises. Si l’instance est partagée avec un établissement, convenez avec lui des accès autorisés, notamment pour la liaison PRONOTE, dans le respect des [conditions d’Index Éducation](https://www.index-education.com/fr/conditions-generales-de-vente.php). Pour transférer les fiches d’un enseignant vers une autre instance, le carnet propose un [export depuis Mon compte](README.md#emporter-son-carnet).
 
 ### Proposer un abonnement
 
 Gardez `CAFELATTE_BILLING_MODE=free` pour une instance gratuite. Pour proposer un abonnement, utilisez un projet RevenueCat dédié à votre instance.
 
-1. Créez une configuration **RevenueCat Billing** pour le web et connectez votre compte Stripe. Créez le produit récurrent, un droit d’accès et une offre courante. Associez le produit au droit et au package mensuel (`$rc_monthly`). [Configuration des paiements web](https://www.revenuecat.com/docs/web/overview)
+1. Créez une configuration [**RevenueCat Billing**](https://www.revenuecat.com/docs/web/overview) pour le web et connectez votre compte Stripe. Créez le produit récurrent, un droit d’accès et une offre courante. Associez le produit au droit et au package mensuel (`$rc_monthly`).
 2. Passez `CAFELATTE_BILLING_MODE` à `revenuecat`. Renseignez `CAFELATTE_REVENUECAT_PROJECT_ID` et la clé web publique (`CAFELATTE_REVENUECAT_WEB_KEY`). Renseignez aussi le droit d’accès (`CAFELATTE_REVENUECAT_ENTITLEMENT`, `carnet` par défaut) et la clé serveur v2 (`CAFELATTE_REVENUECAT_SECRET_KEY`), avec la permission de lire les abonnements (`customer_information:subscriptions:read`).
-3. Sur une instance de test, réglez `CAFELATTE_REVENUECAT_ENVIRONMENT=sandbox` avec une clé web de test. Vérifiez l’achat, la synchronisation sur un autre appareil, puis la résiliation et l’expiration. En production, utilisez la clé web de production et l’environnement `production`. [Abonnements sur le mobile](../mobile/README.md#abonnements)
+3. Sur une instance de test, réglez `CAFELATTE_REVENUECAT_ENVIRONMENT=sandbox` avec une clé web de test. Vérifiez l’achat, la synchronisation sur un autre appareil, puis la résiliation et l’expiration. En production, utilisez la clé web de production et l’environnement `production`. Le compagnon mobile s’appuie sur la même offre, avec ses [propres produits de boutique](../mobile/README.md#abonnements).
 
 Pour proposer aussi un paiement annuel, créez un second produit renouvelé chaque année, associez-le au même droit d’accès et ajoutez-le au package annuel (`$rc_annual`) de l’offre courante. Renseignez ensuite `CAFELATTE_BILLING_ANNUAL_PRICE` avec le montant annuel complet et sa devise, par exemple `24 €`. Laissez ce champ vide pour ne proposer que le paiement mensuel sur le web.
 
@@ -329,4 +348,4 @@ Si vous limitez aussi les connexions avec `CAFELATTE_ALLOWED_EMAILS`, chaque com
 
 ### Ajouter une vitrine
 
-Pour présenter votre instance, publiez la vitrine statique et renseignez son adresse dans `CAFELATTE_SITE_ORIGIN` avant de compiler le carnet. Les menus mèneront alors aux fonctionnalités, aux tarifs et à la FAQ. Laissez cette variable vide pour un carnet autonome, qui affiche **À propos** à la place. [Configurer et publier la vitrine](../vitrine/README.md)
+Pour présenter votre instance, [publiez la vitrine statique](../vitrine/README.md) et renseignez son adresse dans `CAFELATTE_SITE_ORIGIN` avant de compiler le carnet. Les menus mèneront alors aux fonctionnalités, aux tarifs et à la FAQ. Laissez cette variable vide pour un carnet autonome, qui affiche **À propos** à la place.

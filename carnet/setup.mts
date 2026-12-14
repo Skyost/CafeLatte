@@ -2,7 +2,8 @@
 import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { chmodSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { homedir, userInfo } from 'node:os'
+import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs, parseEnv } from 'node:util'
 
@@ -14,7 +15,20 @@ export const archive = packageName + '.tar.gz'
 const api = forge + '/api/v4/projects/' + projectId
 export const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 const database = '.data/cafe-latte.sqlite'
-const usage = 'node setup.mts <https://carnet.exemple.fr | --upgrade> [dossier] [--version X.Y.Z]'
+const usage = 'node setup.mts <https://carnet.exemple.fr | --upgrade> [dossier] [--version X.Y.Z] [--service]'
+
+/** Commands and paths of the user's systemd manager, replaced in tests. */
+export interface System {
+  run(command: string, args: string[]): string
+  unitDirectory: string
+}
+
+const system: System = {
+  run: (command, args) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }),
+  get unitDirectory() {
+    return join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'systemd/user')
+  }
+}
 
 interface Release {
   tag_name: string
@@ -119,11 +133,57 @@ function initialize(directory: string, origin: string) {
     { flag: 'wx', mode: 0o600 })
 }
 
+/** A user unit needs no administrator rights. One unit per installation directory. */
+export function serviceName(directory: string) {
+  return basename(directory).replace(/[^\w.-]/g, '-') + '.service'
+}
+
+export function serviceUnit(directory: string, node = process.execPath) {
+  return `[Unit]
+Description=Café Latte (carnet)
+After=network-online.target
+
+[Service]
+WorkingDirectory=${directory}
+ExecStart="${node}" --env-file=.env server/index.mjs
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+`
+}
+
+/** Only manage a unit that this script wrote for this directory. */
+function managedService(directory: string, os: System) {
+  const file = join(os.unitDirectory, serviceName(directory))
+  return stat(file)?.isFile() && readFileSync(file, 'utf8').includes(`\nWorkingDirectory=${directory}\n`)
+}
+
+function systemctl(os: System, ...args: string[]) {
+  os.run('systemctl', ['--user', ...args])
+}
+
+/** Without lingering, the user's services stop at logout. Some systems require an administrator to allow it. */
+function installService(directory: string, os: System) {
+  const name = serviceName(directory)
+  mkdirSync(os.unitDirectory, { recursive: true })
+  writeFileSync(join(os.unitDirectory, name), serviceUnit(directory))
+  systemctl(os, 'daemon-reload')
+  systemctl(os, 'enable', '--now', name)
+  try {
+    os.run('loginctl', ['enable-linger'])
+  }
+  catch {
+    console.warn('Le service s’arrêtera à la déconnexion. Pour le garder actif, un administrateur peut lancer : sudo loginctl enable-linger ' + userInfo().username)
+  }
+  console.log(`Service ${name} démarré. Suivi : systemctl --user status ${name} · Journal : journalctl --user -u ${name} -f`)
+}
+
 /** Only switch directories once the new code can open and migrate a private copy of the old data. */
-export async function setup(args: string[]) {
+export async function setup(args: string[], os = system) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
-    options: { upgrade: { type: 'boolean' }, version: { type: 'string' }, help: { type: 'boolean' } }
+    options: { upgrade: { type: 'boolean' }, version: { type: 'string' }, service: { type: 'boolean' }, help: { type: 'boolean' } }
   })
   if (values.help) {
     console.log(usage)
@@ -145,10 +205,23 @@ export async function setup(args: string[]) {
     throw new Error(`${target} existe déjà. Pour mettre à jour le carnet, utilisez --upgrade.`)
   }
 
+  const managed = current !== undefined && managedService(target, os)
+  if (values.service && !managed) {
+    try {
+      systemctl(os, 'show-environment')
+    }
+    catch {
+      throw new Error('systemd est indisponible pour ce compte. Relancez sans --service et démarrez le carnet à la main.')
+    }
+  }
+
   const release = await findRelease(values.version)
   const version = release.tag_name.slice(tagPrefix.length)
   if (current === version) {
     console.log(`Le carnet est déjà à jour (v${version}).`)
+    if (values.service && !managed) {
+      installService(target, os)
+    }
     return
   }
   if (current && current.localeCompare(version, 'en', { numeric: true }) > 0) {
@@ -156,12 +229,18 @@ export async function setup(args: string[]) {
   }
   const bytes = await verifiedArchive(release, version)
   const stage = mkdtempSync(join(dirname(target), '.cafe-latte-'))
+  let stopped = false
   try {
     execFileSync('tar', ['-xzf', '-', '-C', stage, '--no-same-owner'], { input: bytes })
     if (installedVersion(stage) !== version || stat(join(stage, '.env')) || stat(join(stage, '.data'))) {
       throw new Error('Le contenu de l’archive ne correspond pas à la version demandée.')
     }
     if (current) {
+      if (managed) {
+        // Copy a database that no process writes to. The service restarts in finally, on either directory.
+        systemctl(os, 'stop', serviceName(target))
+        stopped = true
+      }
       cpSync(join(target, '.env'), join(stage, '.env'))
       chmodSync(join(stage, '.env'), 0o600)
       cpSync(join(target, '.data'), join(stage, '.data'), {
@@ -207,8 +286,25 @@ export async function setup(args: string[]) {
   }
   finally {
     rmSync(stage, { recursive: true, force: true })
+    if (stopped) {
+      try {
+        systemctl(os, 'start', serviceName(target))
+      }
+      catch {
+        console.error(`Le service n’a pas redémarré. Consultez journalctl --user -u ${serviceName(target)}`)
+      }
+    }
   }
-  console.log(`Carnet v${version} installé dans ${target}. Depuis ce dossier, lancez node --env-file=.env server/index.mjs`)
+  console.log(`Carnet v${version} installé dans ${target}.`)
+  if (values.service && !managed) {
+    installService(target, os)
+  }
+  else if (managed) {
+    console.log(`Service ${serviceName(target)} redémarré.`)
+  }
+  else {
+    console.log('Depuis ce dossier, lancez node --env-file=.env server/index.mjs')
+  }
 }
 
 if (import.meta.main) {
