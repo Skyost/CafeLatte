@@ -35,6 +35,8 @@ export interface ItemData {
   location?: string
   /** Last permission reported for this lesson by the provider. */
   journalAccess?: 'editable' | 'unavailable' | 'locked'
+  /** A changed calendar export needs a detailed read of the native content blocks. */
+  journalRefreshNeeded?: boolean
   /** Content types last read for individual PRONOTE blocks. */
   lessonCategories?: LessonCategory[]
   /** Types available for selection at the linked school. */
@@ -85,6 +87,8 @@ export interface ItemData {
   layout?: BoardLayout
   /** Occurrence identity from the imported timetable. */
   sourceId?: string
+  /** Documents supplied by the calendar outside its journal description. */
+  sourceAttachments?: LessonAttachment[]
   /** Whether the provider currently lists, cancels or omits this occurrence. */
   sourceStatus?: string
   /** Timetable notice displayed by the school, independently of cancellation. */

@@ -425,6 +425,36 @@ test('les fichiers placés après le texte enrichi migrent dans les documents de
   assert.deepEqual(inText.attachments, [])
 })
 
+test('le calendrier remplace ensemble le titre, le texte et les documents sans compléter un brouillon avec des pièces étrangères', () => {
+  const source = {
+    kind: 'lesson' as const, title: 'Maths',
+    sourceDescription: '<strong>Solides :</strong><div>Interrogation</div>'
+  }
+  const first = mergeLesson(undefined, source)
+  const gap = mergeLesson(first, { ...source, sourceDescription: '' }, true)
+  const update = {
+    ...source, sourceDescription: '<strong>Construction :</strong><div>Tracer la figure.</div>Modèle.pdf\n<strong>Pour le 18/12 :</strong><div>Finir</div>'
+  }
+  const refreshed = mergeLesson(gap, update, true)
+  assert.equal(refreshed.lessonTitle, 'Construction')
+  assert.equal(refreshed.content, 'Tracer la figure.')
+  assert.deepEqual(refreshed.attachments, [{ label: 'Modèle.pdf', providerName: 'Modèle.pdf' }])
+  for (const draft of [
+    { ...gap, lessonTitle: 'Mon titre' },
+    { ...gap, content: 'Mon activité' },
+    { ...gap, contentOps: [{ insert: 'Interrogation', attributes: { bold: true as const } }, { insert: '\n' }] },
+    { ...gap, attachments: [{ label: 'Préparation', url: 'https://example.org/prepa' }] }
+  ]) {
+    const merged = mergeLesson(draft, update, true)
+    assert.equal(merged.lessonTitle, draft.lessonTitle)
+    assert.equal(merged.content, draft.content)
+    assert.deepEqual(merged.contentOps, draft.contentOps)
+    assert.deepEqual(merged.attachments, draft.attachments)
+    assert.equal(merged.homework, 'Finir')
+    assert.deepEqual(mergeLesson(merged, update, true), merged)
+  }
+})
+
 test('le calendrier actualise un bloc identifié et conserve les blocs et pièces du cahier natif', () => {
   const source = {
     kind: 'lesson' as const,

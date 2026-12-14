@@ -20,6 +20,7 @@ import {
 } from '../server/pronote/journal-parts.ts'
 import { reconcileNativeParts } from '../server/utils/journal-observation.ts'
 import { journalDifferences } from '../server/pronote/journal-differences.ts'
+import { mergeLesson } from '../shared/calendar.ts'
 import { documentHtml, documentText, plainDocument, readFragment } from '../shared/lesson-document.ts'
 import { lessonCategoryKey } from '../shared/lesson-categories.ts'
 import type { JournalBlock } from '../shared/journal-blocks.ts'
@@ -67,6 +68,110 @@ test('la comparaison distingue une mise en forme et deux liens portant le même 
   assert.deepEqual(rows.map(row => row.label), ['Mise en forme', 'Document 1 · Destination'])
   assert.deepEqual(rows[1], { label: 'Document 1 · Destination', local: 'https://exemple.fr/b', remote: 'https://exemple.fr/a' })
   assert.deepEqual(journalDifferences('homework', [{ text: 'Lire', due: '2026-12-08' }], [{ text: 'Lire', due: '08/12/2026' }]), [])
+})
+
+test('un export intermédiaire sans cahier ne transforme pas un ancien import en brouillon', () => {
+  const source = {
+    kind: 'lesson' as const, title: 'Mathématiques',
+    sourceDescription: '<strong>Solides : Interrogation :</strong><div>Ancienne consigne</div>Solides.pdf'
+  }
+  const first = mergeLesson(undefined, source)
+  const gap = { ...source, sourceDescription: 'Classes : 4D', location: 'Salle 2' }
+  const missing = mergeLesson(first, gap, true)
+  assert.equal(missing.location, gap.location)
+  assert.equal(missing.sourceDescription, gap.sourceDescription)
+  assert.deepEqual(missing.attachments, first.attachments)
+  assert.deepEqual(mergeLesson(missing, gap, true), missing)
+  assert.ok(hasPriorJournal(missing))
+
+  const next = {
+    ...source, sourceDescription: '<strong>Construction :</strong><div>Tracer la figure.</div><a href="fiche">Modèle</a>'
+  }
+  const updated = mergeLesson(missing, next, true)
+  assert.deepEqual(updated, mergeLesson(first, next, true))
+  assert.equal(updated.lessonTitle, 'Construction')
+  assert.equal(updated.content, 'Tracer la figure.')
+  assert.deepEqual(updated.attachments, [{ label: 'Modèle', providerName: 'Modèle' }])
+
+  const remote = [{
+    id: 'nouveau', title: 'Construction', ops: plainDocument('Tracer la figure.'),
+    attachments: [{ label: 'Modèle', libraryId: 'ref', url: 'https://example.org/figure' }]
+  }]
+  for (const local of [missing, updated]) {
+    const observed = reconcileNativeParts(local, 'content', remote)
+    assert.equal(observed.state, 'equal')
+    assert.equal(observed.data.lessonTitle, 'Construction')
+    assert.equal(observed.data.content, 'Tracer la figure.')
+    assert.deepEqual(observed.data.attachments, remote[0]!.attachments)
+  }
+})
+
+test('après une lecture native, un changement de support attend la relecture du bloc entier', () => {
+  const source = {
+    kind: 'lesson' as const, title: 'Mathématiques',
+    sourceDescription: '<strong>Exercice :</strong><p>Construire.</p>Plan.pdf',
+    sourceAttachments: [{ label: 'Plan.pdf', url: 'https://example.org/plan' }]
+  }
+  const first = mergeLesson(undefined, source)
+  const initial = [{
+    id: 'initial', title: 'Exercice', ops: plainDocument('Construire.'),
+    attachments: [{ label: 'Plan.pdf', libraryId: 'ref', url: 'https://example.org/plan' }]
+  }]
+  const read = reconcileNativeParts(first, 'content', initial)
+  assert.equal(read.state, 'equal')
+  assert.deepEqual(read.data.attachments, initial[0]!.attachments)
+  const data = { ...read.data, nativeJournalRead: true, fromFeed: true, schoolId: 'college' }
+  const link = { base: 'Construire.', native_base: JSON.stringify(read.common) }
+  const next = {
+    ...source, sourceDescription: '<strong>Correction :</strong><p>Vérifier.</p>Corrigé.pdf', sourceAttachments: []
+  }
+  const changed = mergeLesson(data, next, true)
+  assert.equal(changed.journalRefreshNeeded, true)
+  assert.equal(changed.lessonTitle, data.lessonTitle)
+  assert.equal(changed.content, data.content)
+  assert.deepEqual(changed.attachments, data.attachments)
+  assert.deepEqual(mergeLesson(changed, next, true), changed)
+  assert.equal(mergeLesson(data, { ...source, location: 'Salle 2' }, true).journalRefreshNeeded, undefined)
+  const remote = [{
+    id: 'autre', title: 'Correction', ops: plainDocument('Vérifier.'),
+    attachments: [{ label: 'Corrigé.pdf', libraryId: 'corrige', url: 'https://example.org/corrige' }]
+  }]
+  const result = reconcileNativeParts(changed, 'content', remote, link)
+  assert.equal(result.state, 'pulled')
+  assert.equal(result.data.journalRefreshNeeded, undefined)
+  assert.equal(result.data.lessonTitle, 'Correction')
+  assert.equal(result.data.content, 'Vérifier.')
+  assert.deepEqual(result.data.attachments, remote[0]!.attachments)
+  assert.deepEqual(mergeLesson(result.data, next, true), result.data)
+
+  const draft = { ...data, lessonTitle: 'Mon brouillon' }
+  const conflict = reconcileNativeParts(mergeLesson(draft, next, true), 'content', remote, link)
+  assert.equal(conflict.state, 'conflict')
+  assert.equal(conflict.data.lessonTitle, draft.lessonTitle)
+  assert.deepEqual(conflict.data.attachments, draft.attachments)
+  assert.equal(conflict.data.journalRefreshNeeded, undefined)
+})
+
+test('un texte reçu avant sa pièce jointe reste un changement PRONOTE et non une édition locale', () => {
+  const source = { kind: 'lesson' as const, title: 'Maths', sourceDescription: '<strong>Solides :</strong><p>Évaluation.</p>' }
+  const initial = [{ id: 'initial', title: 'Solides', ops: plainDocument('Évaluation.'), attachments: [] }]
+  const read = reconcileNativeParts(mergeLesson(undefined, source), 'content', initial)
+  const data = { ...read.data, nativeJournalRead: true, schoolId: 'college', fromFeed: true }
+  const text = { ...source, sourceDescription: '<strong>Construction :</strong><p>Tracer.</p>' }
+  const intermediate = mergeLesson(data, text, true)
+  assert.equal(intermediate.journalRefreshNeeded, true)
+  assert.equal(intermediate.lessonTitle, 'Solides')
+  const update = mergeLesson(intermediate, { ...text, sourceDescription: text.sourceDescription + 'Modèle.pdf' }, true)
+  const remote = [{
+    id: 'nouveau', title: 'Construction', ops: plainDocument('Tracer.'),
+    attachments: [{ label: 'Modèle.pdf', providerName: 'Modèle.pdf', libraryId: 'modele' }]
+  }]
+  const result = reconcileNativeParts(update, 'content', remote, { base: 'Évaluation.', native_base: JSON.stringify(read.common) })
+  assert.equal(result.state, 'pulled')
+  assert.equal(result.data.lessonTitle, 'Construction')
+  assert.equal(result.data.content, 'Tracer.')
+  assert.deepEqual(result.data.attachments, remote[0]!.attachments)
+  assert.equal(result.data.journalRefreshNeeded, undefined)
 })
 
 test('la relecture du cahier corrige les sauts doublés entre paragraphes sans publier', () => {

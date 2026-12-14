@@ -33,12 +33,13 @@ export default defineEventHandler(async (event) => {
     annuallyCleared = row?.deleted === 1 && original?.annualReset === true
     delete body.data.schoolId
     delete body.data.schoolPortal
+    delete body.data.journalRefreshNeeded
     delete body.data.annualReset
     if (original && hasPronoteTimetable(original)) {
       const protectedKeys: string[] = [
         ...timetableFields, 'kind', 'schoolId', 'schoolPortal', 'teacherSubject', 'fromFeed',
         'sourceId', 'nativeJournalRead', 'sourceSnapshot', 'sourceStatus', 'sourceStatusLabel', 'sourceCalendarKind', 'journalAccess',
-        'journalPublication'
+        'journalPublication', 'journalRefreshNeeded'
       ]
       if (journalIsReadOnly(original.journalAccess)) {
         protectedKeys.push(

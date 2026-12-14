@@ -4,7 +4,7 @@ import { validCategoryName } from '../../shared/lesson-categories.ts'
 import { journalDateTime } from './weekly-planning.ts'
 import type { InstanceParameters, TimetableClassLesson } from '@blockshub/pawnote-lts'
 import type { ItemData } from '../../shared/planner.ts'
-import { calendarJournal } from '../../shared/pronote-calendar.ts'
+import { importedCalendarJournal } from '../../shared/pronote-calendar.ts'
 
 type Row = Record<string, unknown>
 const row = (v: unknown): Row | undefined =>
@@ -73,8 +73,7 @@ export function hasPriorJournal(data: ItemData) {
     || data.assignments?.some(work => work.id)) {
     return true
   }
-  const source = data.sourceSnapshot as ItemData | undefined
-  const imported = calendarJournal(String(source?.sourceDescription || ''))
+  const imported = importedCalendarJournal(data)
   return Boolean(imported?.blocks || imported?.assignments.length)
 }
 

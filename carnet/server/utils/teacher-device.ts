@@ -380,7 +380,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
     return
   }
   return withTeacherSession(event, db, email, school, async (sdk, session) => {
-    const preview = input.action === 'read' && input.preview === true
+    const preview = input.action === 'read' && input.preview === true && !item.data.journalRefreshNeeded
     const { course, week, planningClass, identified, initialSlot } = await deviceCourse(event, sdk, session, item.data, preview)
     if (course.is !== 'lesson' || course.canceled) {
       return

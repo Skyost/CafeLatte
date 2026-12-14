@@ -70,6 +70,17 @@ async function loadJournalState(generation: number) {
   await loadRemote()
 }
 
+/** Include changed calendar content without counting it as a draft or reading every journal from PRONOTE. */
+function flaggedLessons() {
+  const flagged = new Set([...(journalState.value?.pendingItems || []), ...conflicts.value.map(c => c.itemId)])
+  for (const { id, data, deleted } of records.value) {
+    if (!deleted && data.schoolId && data.fromFeed && data.journalRefreshNeeded) {
+      flagged.add(id)
+    }
+  }
+  return flagged
+}
+
 /** Automatic sync uses saved observations. Only an explicit refresh rereads flagged lessons from PRONOTE. */
 export function syncJournalNow(verify = false, portal?: string) {
   const generation = ticket.generation
@@ -84,7 +95,7 @@ export function syncJournalNow(verify = false, portal?: string) {
       if (!verify || generation !== ticket.generation) {
         return
       }
-      const flagged = new Set([...(journalState.value?.pendingItems || []), ...conflicts.value.map(c => c.itemId)])
+      const flagged = flaggedLessons()
       const lessons = records.value.filter(item => flagged.has(item.id) && !item.deleted && (!portal || item.data.schoolPortal === portal))
       if (!lessons.length) {
         return
@@ -118,7 +129,7 @@ export function syncJournalNow(verify = false, portal?: string) {
       if (generation !== ticket.generation) {
         return
       }
-      const remaining = new Set([...(journalState.value?.pendingItems || []), ...conflicts.value.map(c => c.itemId)])
+      const remaining = flaggedLessons()
       const unread = lessons.filter(item => incomplete.has(item.id) && remaining.has(item.id))
       if (unread.length === 1) {
         const { title, start } = unread[0]!.data

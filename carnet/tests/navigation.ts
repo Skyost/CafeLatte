@@ -2573,10 +2573,11 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
   const page = await browser.newPage()
-  const lessons = ['Triangles', 'Fractions', 'Angles', 'Géométrie']
+  const lessons = ['Triangles', 'Fractions', 'Angles', 'Construction', 'Géométrie']
   const portal = 'https://college.example.invalid/pronote/professeur.html'
   const items = lessons.map(id => ({ id, revision: 1, deleted: false, data: {
-    kind: 'lesson', title: id, schoolId: 'college', schoolPortal: portal, start: new Date().toISOString()
+    kind: 'lesson', title: id, schoolId: 'college', schoolPortal: portal, start: new Date().toISOString(),
+    fromFeed: true, journalRefreshNeeded: id === 'Construction'
   } }))
   const reads: string[] = []
   const pending = new Set(lessons.slice(0, 3))
@@ -2592,6 +2593,11 @@ test('les deux actualisations relisent uniquement les séances signalées et con
       }
       assert.equal(body.nativeOnly, true)
       reads.push(body.itemId)
+      if (body.itemId === 'Construction') {
+        const item = items.find(row => row.id === body.itemId)!
+        item.data.journalRefreshNeeded = false
+        item.revision++
+      }
       if (reject) {
         return route.fulfill({ status: 429, json: { data: { message: 'PRONOTE limite les lectures.' } } })
       }
@@ -2616,7 +2622,7 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   await page.getByRole('button', { name: 'Rafraîchir la liste des cours PRONOTE' }).click()
   await page.getByText('Vos cours PRONOTE sont à jour.').waitFor()
   assert.equal(calendars, 1)
-  assert.deepEqual(reads, lessons.slice(0, 3))
+  assert.deepEqual(reads, lessons.slice(0, 4))
   await page.getByRole('link', { name: 'PRONOTE', exact: true }).click()
   const refresh = page.getByRole('button', { name: 'Actualiser le cahier' })
   await page.getByRole('button', { name: /Angles.*Modification locale/ }).waitFor()
@@ -2629,7 +2635,7 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   await refresh.click()
   await page.getByText('Votre cahier est à jour avec PRONOTE.').waitFor()
   assert.equal(await page.getByRole('button', { name: /Modification locale/ }).count(), 0)
-  assert.deepEqual(reads, [...lessons.slice(0, 3), 'Angles', 'Angles'])
+  assert.deepEqual(reads, [...lessons.slice(0, 4), 'Angles', 'Angles'])
   assert.equal(calendars, 1)
 })
 

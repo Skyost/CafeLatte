@@ -2,7 +2,7 @@ import { assignmentsOf, homeworkText, type Assignment } from '../../shared/assig
 import { blocksOf, setBlocks, blocksSummary, workSummary, type JournalBlock } from '../../shared/journal-blocks.ts'
 import { lessonCategoryKey } from '../../shared/lesson-categories.ts'
 import { documentText } from '../../shared/lesson-document.ts'
-import { calendarJournal } from '../../shared/pronote-calendar.ts'
+import { importedCalendarJournal } from '../../shared/pronote-calendar.ts'
 import { validateItem, type ItemData } from '../../shared/planner.ts'
 import { journalFields, type JournalField } from '../../shared/journal.ts'
 import type { Database, Val } from './platform-types.ts'
@@ -112,7 +112,7 @@ function withRenewedReferences(data: ItemData, field: JournalField, local: Parts
 
 // A previously imported calendar uses a single rich document even for several native blocks.
 function legacyImport(data: ItemData, field: JournalField) {
-  const journal = calendarJournal(String((data.sourceSnapshot as ItemData | undefined)?.sourceDescription || ''))
+  const journal = importedCalendarJournal(data)
   if (!journal) {
     return
   }
@@ -142,6 +142,9 @@ export function reconcileNativeParts(
   adoptPublication = false
 ) {
   const data = { ...item }
+  if (field === 'content') {
+    delete data.journalRefreshNeeded
+  }
   let local = localParts(item, field)
   let base: Parts
   if (link?.native_base) {

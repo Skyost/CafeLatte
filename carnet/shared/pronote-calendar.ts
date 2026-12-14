@@ -188,27 +188,79 @@ function parseCalendarJournal(description: string, extractFileNames: boolean, cl
   }
 }
 
+/** Only the feed fields needed to recognise an unchanged journal on a later read. */
+interface JournalSource {
+  /** Last description containing a parseable journal. */
+  sourceDescription: string
+  /** Links supplied alongside that description, which may resolve otherwise bare file names. */
+  sourceAttachments?: LessonAttachment[]
+}
+
+/** A timetable refresh may omit the journal even when the previous export contained it. */
+function journalSource(data?: ItemData): JournalSource | undefined {
+  const source = data?.sourceSnapshot as (JournalSource & { lastJournal?: JournalSource }) | undefined
+  return source?.lastJournal ?? source
+}
+
+/** Prefer a downloadable link from ATTACH or X-ALT-DESC over a bare name in the body. */
+function calendarFiles(source: LessonAttachment[] = [], journal?: CalendarJournal) {
+  const files: LessonAttachment[] = []
+  for (const a of [...source, ...(journal?.attachments || [])]) {
+    if (!files.some(r => (r.url && r.url === a.url) || (r.label === a.label && (!a.url || !r.url)))) {
+      files.push(a)
+    }
+  }
+  return files
+}
+
+/** Rebuild the same section that was imported, including documents outside DESCRIPTION. */
+export function importedCalendarJournal(data: ItemData) {
+  const source = journalSource(data)
+  const journal = calendarJournal(String(source?.sourceDescription || ''))
+  return journal && { ...journal, attachments: calendarFiles(source?.sourceAttachments, journal) }
+}
+
 /** Merge unambiguously identified feed content while retaining the teacher's local edits. */
 export function applyCalendarJournal(data: ItemData, previous: ItemData | undefined, incoming: ItemData) {
   const description = String(incoming.sourceDescription || '')
   const next = calendarJournal(description)
-  const previousSource = previous?.sourceSnapshot as ItemData | undefined
+  const previousSource = journalSource(previous)
   const oldDescription = String(previousSource?.sourceDescription || '')
   let before = description === oldDescription ? next : calendarJournal(oldDescription)
+  if (!next && before) {
+    // Keep a single comparison baseline across gaps. The current timetable, including its
+    // raw description, must still be used for room changes and homework due today.
+    const lastJournal: JournalSource = { sourceDescription: oldDescription, sourceAttachments: previousSource?.sourceAttachments }
+    data.sourceSnapshot = { ...incoming, lastJournal }
+    return
+  }
   if (previous?.nativeJournalRead === true) {
-    // iCal has no block IDs or document ownership. Only merge fields for which both
-    // the previous import and the incoming export unambiguously describe the same block.
-    if (description === oldDescription || !before || !next) {
+    if (!next) {
       return
     }
-    if (!previous.additionalContents?.length && previous.contentId && before.blocks === 1 && next.blocks === 1) {
-      if (data.lessonTitle === before.lessonTitle) {
-        data.lessonTitle = next.lessonTitle
+    // A linked teacher can read the original blocks. The calendar may deliver text
+    // before documents, and applying either would look like a local edit against the
+    // last native version. Request a read only for occurrences whose content changed.
+    const oldFiles = calendarFiles(previousSource?.sourceAttachments, before)
+    const nextFiles = calendarFiles(incoming.sourceAttachments, next)
+    if (previous.schoolId && previous.fromFeed) {
+      const textChanged = (before?.blocks ?? 0) !== next.blocks || (next.blocks > 0
+        && (before?.lessonTitle !== next.lessonTitle || JSON.stringify(before?.ops) !== JSON.stringify(next.ops)))
+      if (textChanged || JSON.stringify(oldFiles) !== JSON.stringify(nextFiles)) {
+        data.journalRefreshNeeded = true
       }
-      if (data.content === before.content && JSON.stringify(data.contentOps) === JSON.stringify(before.ops)) {
-        data.content = next.content
-        data.contentOps = next.ops
-      }
+    }
+    // Standalone imports have no teacher session. Only a single, unchanged text
+    // block without documents can be updated safely from the calendar alone.
+    else if (!oldFiles.length && !nextFiles.length && !previous.attachments?.length && before?.blocks === 1 && next.blocks === 1
+      && !previous.additionalContents?.length && previous.contentId && data.lessonTitle === before.lessonTitle
+      && data.content === before.content && JSON.stringify(data.contentOps) === JSON.stringify(before.ops)) {
+      data.lessonTitle = next.lessonTitle
+      data.content = next.content
+      data.contentOps = next.ops
+    }
+    if (!before || description === oldDescription) {
+      return
     }
     const work = assignmentsOf(previous)
     if (work.length === 1 && before.assignments.length === 1 && next.assignments.length === 1) {
@@ -247,32 +299,11 @@ export function applyCalendarJournal(data: ItemData, previous: ItemData | undefi
       }
     }
   }
-  const files = (source: ItemData | undefined, journal: CalendarJournal | undefined) => {
-    const result: LessonAttachment[] = []
-    for (const a of [
-      ...((source?.sourceAttachments as LessonAttachment[] | undefined) || []),
-      ...(journal?.attachments || [])
-    ]) {
-      if (!result.some(r => (r.url && r.url === a.url) || (r.label === a.label && (!a.url || !r.url)))) {
-        result.push(a)
-      }
-    }
-    return result
-  }
-  const nextFiles = files(incoming, next),
-    oldFiles = files(previousSource, before)
-  if (
-    previous?.attachments === undefined
-    || JSON.stringify(previous.attachments) === JSON.stringify(oldFiles)
-  ) {
-    data.attachments = nextFiles
-  }
-  if (!next) {
-    return
-  }
-  if (previous?.lessonTitle === undefined || previous.lessonTitle === before?.lessonTitle) {
-    data.lessonTitle = next.lessonTitle
-  }
+  // The calendar flattens all content into one document. Never combine a draft with
+  // another version's title, formatting or files. Homework remains independent.
+  const oldFiles = calendarFiles(previousSource?.sourceAttachments, before)
+  const sameFiles = previous?.attachments === undefined || JSON.stringify(previous.attachments) === JSON.stringify(oldFiles)
+  const sameTitle = previous?.lessonTitle === undefined || previous.lessonTitle === (before?.lessonTitle ?? '')
   const unedited
     = previous?.content === undefined
       || previous.content === (before?.content ?? '')
@@ -282,9 +313,16 @@ export function applyCalendarJournal(data: ItemData, previous: ItemData | undefi
       && before
       && JSON.stringify(previous.contentOps) !== JSON.stringify(before.ops)
       && documentText(previous.contentOps) === previous.content
-  if (unedited && !preservedFormat) {
-    data.content = next.content
-    data.contentOps = next.ops
+  if (sameTitle && unedited && !preservedFormat && sameFiles && !previous?.additionalContents?.length) {
+    data.attachments = calendarFiles(incoming.sourceAttachments, next)
+    if (next) {
+      data.lessonTitle = next.lessonTitle
+      data.content = next.content
+      data.contentOps = next.ops
+    }
+  }
+  if (!next) {
+    return
   }
   if (
     (previous?.assignments === undefined && previous?.homework === undefined)
