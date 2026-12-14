@@ -21,7 +21,7 @@ import {
 import { reconcileNativeParts } from '../server/utils/journal-observation.ts'
 import { journalDifferences } from '../server/pronote/journal-differences.ts'
 import { mergeLesson } from '../shared/calendar.ts'
-import { documentHtml, documentText, plainDocument, readFragment } from '../shared/lesson-document.ts'
+import { documentHtml, documentText, plainDocument, readFragment, validDocument } from '../shared/lesson-document.ts'
 import { lessonCategoryKey } from '../shared/lesson-categories.ts'
 import type { JournalBlock } from '../shared/journal-blocks.ts'
 import type { Assignment } from '../shared/assignments.ts'
@@ -266,6 +266,21 @@ test('les changements ambigus de styles, de liens et de paragraphes restent bloq
   ]) {
     assert.throws(() => sectionChange(page, 'content', [{ ...block!, ops }]), /mise en forme/)
   }
+})
+
+test('les exposants et indices du cahier se relisent et se publient avec les autres styles', () => {
+  const html = '<p>H<sub>2</sub>O et <strong>x<sup>2</sup></strong></p>'
+  const page = read(fixture([{ ...original, descriptif: typed(html, 21) }]))
+  const blocks = readSection(page).content
+  const { ops } = blocks[0]!
+  assert.ok(validDocument(ops))
+  assert.deepEqual(readFragment(documentHtml(ops)).ops, ops)
+  assert.equal(documentText(ops), 'H2O et x2')
+  assert.equal(validDocument([{ insert: '2\n', attributes: { script: 'inconnu' } }]), false)
+  const power = ops.find(op => op.attributes?.script === 'super')!
+  power.insert = '3'
+  const saved = sectionChange(page, 'content', blocks).edits[0]!.Descriptif as { V: string }
+  assert.deepEqual(readFragment(saved.V).ops, readFragment(html.replace('>2</sup>', '>3</sup>')).ops)
 })
 
 test('le compte professeur publie puis relit le contenu par le protocole du cahier', async () => {

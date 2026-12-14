@@ -176,6 +176,8 @@
   },
   "start": "Début",
   "strike": "Barré",
+  "subscript": "Indice",
+  "superscript": "Exposant",
   "taskChoice": "Tâche",
   "test": "Devoir sur table",
   "time": "Heure",

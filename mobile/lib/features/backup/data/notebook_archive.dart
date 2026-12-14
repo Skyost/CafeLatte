@@ -90,6 +90,7 @@ void _document(dynamic ops) {
             marks.entries.every(
               (m) => switch (m.key) {
                 'bold' || 'italic' || 'strike' || 'underline' => m.value == true,
+                'script' => ['sub', 'super'].contains(m.value),
                 'list' => ['bullet', 'ordered'].contains(m.value),
                 'header' => [1, 2, 3].contains(m.value),
                 _ => false,

@@ -12,6 +12,26 @@ import 'package:sqlite3/sqlite3.dart';
 
 void main() {
   final Uint8List fixture = File('../packages/shared/fixtures/notebook-v1.json').readAsBytesSync();
+  test('les indices et exposants des séances sont conservés dans la sauvegarde', () {
+    final Json raw = jsonDecode(utf8.decode(fixture)) as Json;
+    final Json lesson = raw['items'][0]['data'] as Json;
+    const List<Json> ops = [
+      {'insert': 'x'},
+      {
+        'insert': '1',
+        'attributes': {'script': 'sub'},
+      },
+      {
+        'insert': '2',
+        'attributes': {'script': 'super'},
+      },
+      {'insert': '\n'},
+    ];
+    lesson['content'] = 'x12';
+    lesson['contentOps'] = ops;
+    final NotebookArchive archive = NotebookArchive.read(Uint8List.fromList(utf8.encode(jsonEncode(raw))));
+    check(archive.items.first['data']['contentOps']).isA<List<dynamic>>().deepEquals(ops);
+  });
   test('restauration web vers mobile hors ligne, puis export avec les mêmes fichiers et identifiants', () async {
     final db = AgendaStore(db: sqlite3.openInMemory());
     addTearDown(db.db.close);
@@ -115,6 +135,7 @@ void main() {
       (raw) => raw['files'][raw['files'].keys.first] = base64Encode([42]),
       (raw) => raw['items'].add(raw['items'].first),
       (raw) => raw['items'][0]['data']['attachments'] = 'invalide',
+      (raw) => raw['items'][0]['data']['contentOps'][0]['attributes'] = {'script': 'invalide'},
     ]) {
       final raw = jsonDecode(utf8.decode(fixture)) as Json;
       alter(raw);

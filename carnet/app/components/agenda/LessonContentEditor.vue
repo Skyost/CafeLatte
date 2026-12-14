@@ -17,7 +17,7 @@ onMounted(async () => {
   editor = new Quill(host.value, {
     theme: 'snow',
     readOnly: props.readOnly,
-    formats: ['bold', 'italic', 'underline', 'strike', 'list', 'header'],
+    formats: ['bold', 'italic', 'underline', 'strike', 'script', 'list', 'header'],
     modules: {
       toolbar: bar.value || false
     }
@@ -82,6 +82,20 @@ onBeforeUnmount(() => {
         class="ql-strike"
         aria-label="Barré"
         title="Barré"
+      />
+      <button
+        type="button"
+        class="ql-script"
+        value="super"
+        aria-label="Exposant"
+        title="Exposant"
+      />
+      <button
+        type="button"
+        class="ql-script"
+        value="sub"
+        aria-label="Indice"
+        title="Indice"
       />
       <button
         type="button"

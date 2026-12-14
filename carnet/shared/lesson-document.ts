@@ -2,6 +2,7 @@ import { parseDocument } from 'htmlparser2'
 
 /** Formatting supported by the notebook's rich-text editors. */
 type Marks = Partial<Record<'bold' | 'italic' | 'underline' | 'strike', true>> & {
+  script?: 'sub' | 'super'
   list?: 'bullet' | 'ordered'
   header?: number
 }
@@ -79,6 +80,7 @@ export function validDocument(value: unknown): value is TextOp[] {
             && Object.entries(op.attributes).every(
               ([k, v]) =>
                 (['bold', 'italic', 'underline', 'strike'].includes(k) && v === true)
+                || (k === 'script' && (v === 'sub' || v === 'super'))
                 || (k === 'list' && ['ordered', 'bullet'].includes(String(v)))
                 || (k === 'header' && [1, 2, 3].includes(v as number))
             )))
@@ -205,6 +207,9 @@ export function readFragment(html: string, source?: FragmentText[]) {
     if (['s', 'strike', 'del'].includes(tag) || /text-decoration[^;]*line-through/i.test(style)) {
       attrs.strike = true
     }
+    if (tag === 'sup' || tag === 'sub') {
+      attrs.script = tag === 'sup' ? 'super' : 'sub'
+    }
     for (const child of node.children) {
       visit(child, attrs, tag === 'ol' ? 'ordered' : tag === 'ul' ? 'bullet' : list)
     }
@@ -261,6 +266,12 @@ export function documentHtml(ops: TextOp[]) {
     for (const [i, part] of parts.entries()) {
       let text = escapeDocumentText(part)
       if (text) {
+        if (marks.script === 'super') {
+          text = '<sup>' + text + '</sup>'
+        }
+        else if (marks.script === 'sub') {
+          text = '<sub>' + text + '</sub>'
+        }
         for (const [mark, tag] of [['bold', 'strong'], ['italic', 'em'], ['underline', 'u'], ['strike', 's']] as const) {
           if (marks[mark]) {
             text = '<' + tag + '>' + text + '</' + tag + '>'

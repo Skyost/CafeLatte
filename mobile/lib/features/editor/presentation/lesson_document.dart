@@ -57,6 +57,8 @@ class LessonBodyEditor extends StatelessWidget {
       (FLucideIcons.italic, translations.editor.italic, q.Attribute.italic),
       (FLucideIcons.underline, translations.editor.underline, q.Attribute.underline),
       (FLucideIcons.strikethrough, translations.editor.strike, q.Attribute.strikeThrough),
+      (FLucideIcons.superscript, translations.editor.superscript, q.Attribute.superscript),
+      (FLucideIcons.subscript, translations.editor.subscript, q.Attribute.subscript),
       (FLucideIcons.heading2, translations.editor.heading, q.Attribute.h2),
       (FLucideIcons.list, translations.editor.bulletList, q.Attribute.ul),
       (FLucideIcons.listOrdered, translations.editor.numberedList, q.Attribute.ol),

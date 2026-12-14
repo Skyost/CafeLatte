@@ -98,6 +98,8 @@ function safeFormatting(html: string) {
             's',
             'strike',
             'del',
+            'sup',
+            'sub',
             'ol',
             'ul',
             'li',
