@@ -19,7 +19,7 @@ Le web importe ces fichiers par le paquet pnpm `@cafe-latte/shared`. Flutter ne 
 
 Les fichiers générés sont versionnés pour que le compagnon puisse se construire avec Flutter seul. `pnpm test` vérifie qu’ils sont à jour. Seule la recompilation d’un logo demande Dart, après `flutter pub get` dans `mobile`. L’export PDF du compagnon lit directement le SVG d’origine du logo, déclaré dans [pubspec.yaml](pubspec.yaml).
 
-Pour modifier la marque, changez `icon.svg` ou `logo.svg`, puis lancez `node dev/scripts/brand-assets.ts`. Le script recrée le logo pour fond sombre, les favicons, l’image de partage et les icônes Android et iOS, puis lance `pnpm generate:shared`. [Vérifications du dépôt](../../README.md#vérifier-une-modification)
+Pour modifier la marque, changez `icon.svg` ou `logo.svg`, puis lancez `node dev/scripts/brand-assets.ts`. Le script recrée le logo pour fond sombre, les favicons, l’image de partage et les icônes Android et iOS, puis lance `pnpm generate:shared`. Terminez par les [vérifications du dépôt](../../README.md#vérifier-une-modification).
 
 ## Note sur l’utilisation des agents de code
 

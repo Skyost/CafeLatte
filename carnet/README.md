@@ -2,11 +2,11 @@
 
 Le carnet réunit l’agenda et le cahier de textes dans une même interface. Chaque séance regroupe le cours, les devoirs, les documents et la préparation. Le serveur Nitro synchronise ces fiches, les pense-bêtes, les écrans de classe et les liens avec le compagnon mobile.
 
-**Pour installer votre propre instance**, suivez le guide du carnet. Il couvre la messagerie, le stockage et les sauvegardes. [Auto-héberger le carnet](AUTO-HEBERGEMENT.md)
+**Pour installer votre propre instance**, suivez le [guide d’auto-hébergement](AUTO-HEBERGEMENT.md). Il couvre la messagerie, le stockage et les sauvegardes.
 
 ## Essayer le carnet
 
-Depuis la racine du dépôt, `pnpm dev` ouvre le serveur sur le port 3000. Le carnet local permet de préparer une séance dans ce navigateur. Pour essayer la synchronisation, inscrivez-vous, créez une fiche et connectez un second appareil avec la même adresse. [Démarrage du projet](../README.md#essayer-en-local)
+Depuis la racine du dépôt, `pnpm dev` ouvre le serveur sur le port 3000 (voir [Essayer en local](../README.md#essayer-en-local)). Le carnet local permet de préparer une séance dans ce navigateur. Pour essayer la synchronisation, inscrivez-vous, créez une fiche et connectez un second appareil avec la même adresse.
 
 Dans l’agenda, l’icône PDF exporte la sélection affichée. La vue **Jour** détaille le contenu et les devoirs en portrait. La vue **Semaine** présente les créneaux en paysage. Si vous fermez une fiche en cours de saisie, rouvrez-la pour reprendre le brouillon. Pour un nouvel événement, revenez au même jour.
 

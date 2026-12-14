@@ -1,6 +1,6 @@
 # Compagnon mobile
 
-L’application Flutter pour Android et iOS permet de consulter son agenda hors ligne, de préparer une séance et d’ouvrir sa fiche depuis un rappel. Elle se connecte à toute instance Café Latte, y compris à un carnet personnel. [Auto-héberger le carnet](../carnet/AUTO-HEBERGEMENT.md)
+L’application Flutter pour Android et iOS permet de consulter son agenda hors ligne, de préparer une séance et d’ouvrir sa fiche depuis un rappel. Elle se connecte à toute instance Café Latte, y compris à un [carnet auto-hébergé](../carnet/AUTO-HEBERGEMENT.md).
 
 <a href="screenshot.webp"><img src="screenshot.webp" width="960" alt="Agenda du jour, fiche d’une séance ouverte depuis l’agenda, puis paramètres de l’appareil et du carnet."></a>
 
@@ -18,8 +18,8 @@ Vous pouvez changer de serveur dans **Paramètres → Mon compte → Serveur du 
 - **Nettoyage annuel.** Si le serveur efface une fiche modifiée hors ligne, l’accueil signale la copie locale à récupérer dans **Paramètres → Synchronisation**. Vous pouvez copier son texte même si une pièce jointe manque, l’exporter pour un autre carnet ou supprimer la copie. Seules les saisies en attente sont conservées. Elles ne repartent pas sur le serveur. Une sauvegarde ne rétablit pas les fiches effacées par le nettoyage annuel dans ce même carnet.
 - **Rappels.** Choisissez un délai sur la fiche et autorisez les notifications. Touchez le rappel pour ouvrir la séance. Un rappel créé sur le web arrive après synchronisation du téléphone. Les notes terminées et les séances annulées sortent de la liste.
 - **Calendrier du téléphone.** Dans **Paramètres → Agenda et calendriers → Calendrier du téléphone**, choisissez les types à copier puis touchez **Appliquer**. Le calendrier « Café Latte » affiche les horaires, le titre, la classe, le lieu et le statut des fiches datées. Les changements faits dans le carnet sont reportés à l’ouverture du compagnon ou après une modification, même hors ligne. Décochez un type pour retirer ses copies. Fermer le carnet les conserve.
-- **PRONOTE.** Dans **Paramètres → PRONOTE**, scannez ou importez le QR professeur, ou utilisez vos identifiants PRONOTE directs. Le volet **Où trouver mon QR code ?** permet d’ouvrir votre ENT pour y accéder à PRONOTE. Depuis la séance, vous pouvez ensuite comparer puis publier son contenu. [Fonctionnement du cahier de textes](../carnet/README.md#relier-pronote-et-publier-une-séance)
-- **Sauvegarde.** La rubrique **Paramètres → Sauvegarde du carnet** permet d’échanger le même fichier JSON avec le carnet web. Pour exporter la dernière version du compte avec toutes ses pièces jointes, synchronisez d’abord le téléphone et gardez-le en ligne pendant l’export. [Sauvegarder et restaurer](../carnet/README.md#emporter-son-carnet)
+- **PRONOTE.** Dans **Paramètres → PRONOTE**, scannez ou importez le QR professeur, ou utilisez vos identifiants PRONOTE directs. Le volet **Où trouver mon QR code ?** permet d’ouvrir votre ENT pour y accéder à PRONOTE. Depuis la séance, vous pouvez ensuite comparer puis [publier son contenu dans le cahier de textes](../carnet/README.md#relier-pronote-et-publier-une-séance).
+- **Sauvegarde.** La rubrique **Paramètres → Sauvegarde du carnet** permet d’échanger le même [fichier JSON que le carnet web](../carnet/README.md#emporter-son-carnet). Pour exporter la dernière version du compte avec toutes ses pièces jointes, synchronisez d’abord le téléphone et gardez-le en ligne pendant l’export.
 
 ## Lancer en développement
 
@@ -47,7 +47,7 @@ Copiez [.env.example](.env.example) dans `mobile/.env` et transmettez-le à Flut
 
 ### Abonnements
 
-Le compagnon utilise par défaut `fr.cafelatte` sur les deux boutiques. Pour distribuer votre propre compagnon avec achat intégré, reliez ses produits App Store et Google Play au même droit d’accès et aux packages correspondants de l’offre RevenueCat du carnet web (mensuel et, si proposé, annuel). Testez l’achat et la restauration sur TestFlight ou sur la piste interne Google Play. [Configuration du carnet](../carnet/AUTO-HEBERGEMENT.md#proposer-un-abonnement) · [Intégration Flutter](https://www.revenuecat.com/docs/getting-started/installation/flutter)
+Le compagnon utilise par défaut `fr.cafelatte` sur les deux boutiques. Pour distribuer votre propre compagnon avec achat intégré, reliez ses produits App Store et Google Play au même droit d’accès et aux packages correspondants de l’[offre RevenueCat du carnet web](../carnet/AUTO-HEBERGEMENT.md#proposer-un-abonnement) (mensuel et, si proposé, annuel), en suivant l’[intégration Flutter de RevenueCat](https://www.revenuecat.com/docs/getting-started/installation/flutter). Testez l’achat et la restauration sur TestFlight ou sur la piste interne Google Play.
 
 Sur une instance tierce payante, **Abonnement au carnet** affiche le statut du compte. **Souscrire sur le web** ouvre le paiement de cette instance lorsque la distribution le permet. Le compagnon active ce lien en développement, sur l’App Store américain et dans un APK distribué directement compilé avec `--dart-define=CAFELATTE_DIRECT_DISTRIBUTION=true`. Dans les autres cas, l’utilisateur peut souscrire depuis son navigateur et choisir **Vérifier mon abonnement** dans l’application.
 

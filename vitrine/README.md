@@ -1,10 +1,10 @@
 # Vitrine
 
-La vitrine présente Café Latte sur trois pages statiques, l’accueil, les tarifs et la FAQ. Le carnet associé assure la connexion, l’inscription, la facturation et les pages légales. Une instance personnelle peut héberger le carnet seul. [Auto-héberger le carnet](../carnet/AUTO-HEBERGEMENT.md)
+La vitrine présente Café Latte sur trois pages statiques, l’accueil, les tarifs et la FAQ. Le carnet associé assure la connexion, l’inscription, la facturation et les pages légales. Une instance personnelle peut [héberger le carnet seul](../carnet/AUTO-HEBERGEMENT.md).
 
 ## Essayer la vitrine
 
-Depuis la racine du dépôt, lancez `pnpm dev:vitrine` après avoir installé les dépendances. Ouvrez la vitrine sur le port 3001. Pour suivre aussi le parcours d’inscription, lancez `pnpm dev` dans un second terminal. En développement, la vitrine utilise le carnet sur le port 3000. [Démarrage du projet](../README.md#essayer-en-local) · [Ouvrir la vitrine locale](http://localhost:3001)
+Depuis la racine du dépôt, lancez `pnpm dev:vitrine` après avoir [installé les dépendances](../README.md#essayer-en-local), puis ouvrez la [vitrine locale](http://localhost:3001) sur le port 3001. Pour suivre aussi le parcours d’inscription, lancez `pnpm dev` dans un second terminal. En développement, la vitrine utilise le carnet sur le port 3000.
 
 ## Relier la vitrine à un carnet
 

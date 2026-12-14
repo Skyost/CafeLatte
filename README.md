@@ -15,15 +15,9 @@ Le carnet s’utilise dans un navigateur. Avec un compte, vous retrouvez vos fic
 
 ## Héberger son carnet
 
-Pour un enseignant ou un établissement, **le carnet suffit**. Il contient l’interface web, les comptes et la synchronisation. Le compagnon mobile peut se connecter à votre serveur. La vitrine est facultative et sert à présenter une instance au public. [Guide d’auto-hébergement du carnet](carnet/AUTO-HEBERGEMENT.md)
+Pour un enseignant ou un établissement, **le carnet suffit**. Il contient l’interface web, les comptes et la synchronisation. Le compagnon mobile peut se connecter à votre serveur. La vitrine est facultative et sert à présenter une instance au public.
 
-Sur un serveur Linux avec [Node.js](package.json), `curl` et `tar`, remplacez l’adresse d’exemple et lancez cette commande depuis le dossier parent de l’installation.
-
-```sh
-curl -fsSL https://forge.apps.education.fr/hdelaunay/cafe-latte/-/raw/main/carnet/setup.mts | node --input-type=module-typescript - https://carnet.exemple.fr
-```
-
-Le script installe la dernière [version stable du carnet](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/releases) dans `cafe-latte/`. [Configurez la messagerie](carnet/AUTO-HEBERGEMENT.md#configurer-la-messagerie) puis [démarrez le serveur](carnet/AUTO-HEBERGEMENT.md#archive-node). Pour une instance existante, suivez la [procédure de mise à jour](carnet/AUTO-HEBERGEMENT.md#sauvegarder-et-mettre-à-jour).
+Lisez le [guide d’auto-hébergement du carnet](carnet/AUTO-HEBERGEMENT.md) pour plus d’informations.
 
 ## Essayer en local
 
@@ -34,7 +28,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Ouvrez le carnet local pour essayer l’agenda sans compte. Pour tester la synchronisation, inscrivez-vous avec une adresse e-mail. En développement, le code à six chiffres apparaît par défaut dans le terminal. [Ouvrir le carnet local](http://localhost:3000/connexion?carnet=local) · [Tester l’inscription](http://localhost:3000/inscription)
+Ouvrez le [carnet local](http://localhost:3000/connexion?carnet=local) pour essayer l’agenda sans compte. Pour tester la synchronisation, [inscrivez-vous](http://localhost:3000/inscription) avec une adresse e-mail. En développement, le code à six chiffres apparaît par défaut dans le terminal.
 
 ## Repères dans le dépôt
 
