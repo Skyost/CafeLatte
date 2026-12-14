@@ -255,110 +255,118 @@ function openDay(day: Date) {
         :has-classes="hasClasses"
       />
       <div :class="{ 'journal-editing': editing }">
-        <AgendaSheet
-          :day="day"
-          :count="weekly ? undefined : journal.length"
-          :title="weekly ? weekTitle : undefined"
-          :subtitle="weekly ? formatDate(day, { year: 'numeric' }) : undefined"
-          :empty-title="group ? 'Aucun cours pour cette classe' : undefined"
-          :date-input="dateKey(day)"
-          @select="emit('select', $event)"
-        >
-          <template #actions>
-            <div class="sheet-actions">
-              <Button
-                type="button"
-                variant="text"
-                class="visibility-toggle"
-                aria-label="Afficher les cours masqués"
-                :aria-pressed="showHidden"
-                :title="showHidden ? 'Cacher les cours masqués' : hasHidden ? 'Afficher les cours masqués' : 'Aucun cours masqué'"
-                :disabled="!hasHidden && !showHidden"
-                @click="showHidden = !showHidden"
-              >
-                <template #icon>
-                  <component
-                    :is="showHidden ? Eye : EyeOff"
-                    :size="19"
-                    aria-hidden="true"
-                  />
-                </template>
-              </Button>
-              <Button
-                v-if="!editing"
-                type="button"
-                variant="text"
-                class="agenda-pdf"
-                aria-label="Ouvrir l’agenda en PDF dans un nouvel onglet"
-                :title="exporting ? 'Préparation du PDF…' : 'Ouvrir l’agenda en PDF dans un nouvel onglet'"
-                :disabled="exporting"
-                :aria-busy="exporting"
-                @click="exportPdf"
-              >
-                <template #icon>
-                  <FileIcon
-                    :size="23"
-                    :stroke-width="1.5"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M6.5 18v-6h1.4a1.5 1.5 0 0 1 0 3H6.5 M11 12v6h1c2.6 0 2.6-6 0-6z M16 18v-6h2 M16 15h1.7"
-                      stroke-width="1.15"
-                    />
-                  </FileIcon>
-                </template>
-              </Button>
-            </div>
-          </template>
-          <template #notice>
-            <p
-              v-if="!weekly && (dayHoliday.vacation || dayHoliday.publicHoliday)"
-              class="day-holiday"
-              :class="{ vacation: dayHoliday.vacation }"
-            >
-              <CalendarDays
-                :size="16"
-                aria-hidden="true"
-              />
-              {{ agendaHolidayLabel(dayHoliday) }}
-            </p>
-            <LatteMessage
-              v-if="exportError"
-              severity="error"
-            >
-              {{ exportError }}
-            </LatteMessage>
-          </template>
-          <template #empty>
-            <p>Ajoutez un cours ou un événement à votre agenda.</p>
-            <Button
-              variant="outlined"
-              @click="emit('add', 'lesson', day)"
-            >
-              <Plus :size="16" />Ajouter à l’agenda
-            </Button>
-          </template>
-          <DayTimeline
-            v-if="!weekly"
+        <div class="agenda-calendar">
+          <AgendaSheet
             :day="day"
-            :items="journal"
-            :show-school="schools.length > 1"
-            @edit="emit('edit', $event)"
-            @prepare="emit('prepare', $event)"
-          />
-          <WeekTimetable
-            v-else
-            :selected="day"
-            :dates="weekColumns"
-            :holiday-for="forDay"
-            :items="filtered"
-            :active-id="editing ? activeId : undefined"
-            @edit="emit('edit', $event)"
-            @prepare="emit('prepare', $event)"
-            @add="emit('add', 'lesson', $event)"
-            @day="openDay"
-          />
-        </AgendaSheet>
+            :count="weekly ? undefined : journal.length"
+            :title="weekly ? weekTitle : undefined"
+            :subtitle="weekly ? formatDate(day, { year: 'numeric' }) : undefined"
+            :empty-title="group ? 'Aucun cours pour cette classe' : undefined"
+            :date-input="dateKey(day)"
+            @select="emit('select', $event)"
+          >
+            <template #actions>
+              <div class="sheet-actions">
+                <Button
+                  type="button"
+                  variant="text"
+                  class="visibility-toggle"
+                  aria-label="Afficher les cours masqués"
+                  :aria-pressed="showHidden"
+                  :title="showHidden ? 'Cacher les cours masqués' : hasHidden ? 'Afficher les cours masqués' : 'Aucun cours masqué'"
+                  :disabled="!hasHidden && !showHidden"
+                  @click="showHidden = !showHidden"
+                >
+                  <template #icon>
+                    <component
+                      :is="showHidden ? Eye : EyeOff"
+                      :size="19"
+                      aria-hidden="true"
+                    />
+                  </template>
+                </Button>
+                <Button
+                  v-if="!editing"
+                  type="button"
+                  variant="text"
+                  class="agenda-pdf"
+                  aria-label="Ouvrir l’agenda en PDF dans un nouvel onglet"
+                  :title="exporting ? 'Préparation du PDF…' : 'Ouvrir l’agenda en PDF dans un nouvel onglet'"
+                  :disabled="exporting"
+                  :aria-busy="exporting"
+                  @click="exportPdf"
+                >
+                  <template #icon>
+                    <FileIcon
+                      :size="23"
+                      :stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M6.5 18v-6h1.4a1.5 1.5 0 0 1 0 3H6.5 M11 12v6h1c2.6 0 2.6-6 0-6z M16 18v-6h2 M16 15h1.7"
+                        stroke-width="1.15"
+                      />
+                    </FileIcon>
+                  </template>
+                </Button>
+              </div>
+            </template>
+            <template #notice>
+              <p
+                v-if="!weekly && (dayHoliday.vacation || dayHoliday.publicHoliday)"
+                class="day-holiday"
+                :class="{ vacation: dayHoliday.vacation }"
+              >
+                <CalendarDays
+                  :size="16"
+                  aria-hidden="true"
+                />
+                {{ agendaHolidayLabel(dayHoliday) }}
+              </p>
+              <LatteMessage
+                v-if="exportError"
+                severity="error"
+              >
+                {{ exportError }}
+              </LatteMessage>
+            </template>
+            <template #empty>
+              <p>Ajoutez un cours ou un événement à votre agenda.</p>
+              <Button
+                variant="outlined"
+                @click="emit('add', 'lesson', day)"
+              >
+                <Plus :size="16" />Ajouter à l’agenda
+              </Button>
+            </template>
+            <DayTimeline
+              v-if="!weekly"
+              :day="day"
+              :items="journal"
+              :show-school="schools.length > 1"
+              @edit="emit('edit', $event)"
+              @prepare="emit('prepare', $event)"
+            />
+            <WeekTimetable
+              v-else
+              :selected="day"
+              :dates="weekColumns"
+              :holiday-for="forDay"
+              :items="filtered"
+              :active-id="editing ? activeId : undefined"
+              @edit="emit('edit', $event)"
+              @prepare="emit('prepare', $event)"
+              @add="emit('add', 'lesson', $event)"
+              @day="openDay"
+            />
+          </AgendaSheet>
+          <AgendaOption
+            v-if="weekly"
+            v-model="hideEmptyWeekends"
+          >
+            Masquer les jours de week-end libres toute l’année
+          </AgendaOption>
+        </div>
         <div
           v-if="editing"
           class="journal-page"
@@ -366,15 +374,6 @@ function openDay(day: Date) {
           <slot name="editor" />
         </div>
       </div>
-      <label
-        v-if="weekly"
-        class="check-label weekend-option"
-      >
-        <Checkbox
-          v-model="hideEmptyWeekends"
-          binary
-        /> Masquer les jours de week-end libres toute l’année
-      </label>
       <details
         v-if="history.length && !editing"
         class="class-history"
@@ -521,7 +520,7 @@ function openDay(day: Date) {
   gap: clamp(var(--space-4), 2vw, 30px);
   align-items: start;
 
-  > .day-sheet {
+  > .agenda-calendar {
     position: sticky;
     top: var(--space-4);
   }
@@ -623,15 +622,6 @@ function openDay(day: Date) {
   margin-inline-start: auto;
 }
 
-.weekend-option {
-  width: fit-content;
-  margin-top: var(--space-2);
-  padding-block: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-md);
-  cursor: pointer;
-}
-
 .day-holiday {
   display: flex;
   align-items: center;
@@ -682,7 +672,7 @@ function openDay(day: Date) {
   .journal-editing {
     grid-template-columns: minmax(0, 1fr);
 
-    > .day-sheet {
+    > .agenda-calendar {
       position: static;
     }
   }

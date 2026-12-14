@@ -2199,6 +2199,7 @@ test('la saisie du cahier enregistre en changeant de séance et le menu agit sur
   await page1.click()
   const editor = page.getByRole('region', { name: 'Histoire' })
   await editor.getByLabel('Titre de la séance').fill('Les Gaulois')
+  assert.equal(await page.getByRole('checkbox', { name: /Envoyer vers PRONOTE à chaque/ }).count(), 0)
   assert.equal(await page1.getAttribute('aria-current'), 'true')
   // Opening the next lesson saves the page being written, without any dialog.
   await page2.click()
@@ -2251,14 +2252,27 @@ test('en saisie du cahier, la corbeille reste près de l’enregistrement avec o
   await editor.getByRole('button', { name: 'Exposant', exact: true }).click()
   await page.keyboard.type('2')
   assert.equal(await editor.locator('.ql-editor sup').innerText(), '2')
-  const automatic = editor.getByRole('checkbox', { name: /Envoyer vers PRONOTE à chaque/ })
+  const automatic = page.getByRole('checkbox', { name: /Envoyer vers PRONOTE à chaque/ })
+  const weekend = page.getByRole('checkbox', { name: /Masquer les jours de week-end/ })
+  async function checkPlacement() {
+    for (const [card, option] of [[editor, automatic], [page.locator('.day-sheet'), weekend]] as const) {
+      const bounds = (await card.boundingBox())!
+      const label = (await page.locator('label').filter({ has: option }).boundingBox())!
+      assert.ok(Math.abs(label.x - bounds.x) < 1)
+      const gap = label.y - bounds.y - bounds.height
+      assert.ok(gap > 0 && gap <= 16)
+    }
+  }
+  await checkPlacement()
   for (const enabled of [false, true]) {
     await automatic.setChecked(enabled)
+    assert.equal(await page.evaluate(() => localStorage.getItem('cafe-latte.agenda.send-on-save') === 'true'), enabled)
     const remove = (await editor.getByRole('button', { name: 'Supprimer', exact: true }).boundingBox())!
     const save = (await editor.getByRole('button', { name: enabled ? 'Enregistrer et envoyer' : 'Enregistrer', exact: true }).boundingBox())!
     assert.ok(Math.abs(remove.y + remove.height / 2 - save.y - save.height / 2) < 1)
     assert.ok(save.x >= remove.x + remove.width && save.x - remove.x - remove.width <= 16)
     await page.setViewportSize({ width: 320, height: 800 })
+    await checkPlacement()
     assert.ok(await editor.evaluate(el => el.scrollWidth <= el.clientWidth))
     await page.setViewportSize({ width: 1440, height: 900 })
   }

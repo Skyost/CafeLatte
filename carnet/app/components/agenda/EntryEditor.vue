@@ -726,13 +726,6 @@ const inlineSchedule = computed(() => {
         >
           Abandonner le brouillon
         </Button>
-        <label
-          v-if="inline && canPublish"
-          class="check-label send-on-save"
-        ><Checkbox
-          v-model="sendOnSave"
-          binary
-        /> Envoyer vers PRONOTE à chaque enregistrement</label>
         <div class="save-actions">
           <EntryDeleteButton
             v-if="item && inline"
@@ -779,6 +772,12 @@ const inlineSchedule = computed(() => {
       >PRONOTE, {{ school.host }} ↗</a>
     </form>
   </component>
+  <AgendaOption
+    v-if="inline && canPublish"
+    v-model="sendOnSave"
+  >
+    Envoyer vers PRONOTE à chaque enregistrement
+  </AgendaOption>
 </template>
 
 <style scoped lang="scss">
@@ -837,13 +836,6 @@ const inlineSchedule = computed(() => {
 .inline-when {
   color: var(--muted);
   font-size: var(--text-md);
-}
-
-.send-on-save {
-  flex-basis: 100%;
-  color: var(--muted);
-  font-size: var(--text-md);
-  cursor: pointer;
 }
 
 .visibility-rule {
