@@ -7,7 +7,7 @@ import type { EventClipboardAction } from '~/utils/event-content'
 import { clearDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
 import { hasPronoteTimetable, timetableNotice, timetableTitle } from '#shared/planner'
 import { journalIsReadOnly } from '#shared/teacher-journal'
-import { CalendarClock, Check, Copy, NotebookPen, Plus, Send, Trash2, Users } from '@lucide/vue'
+import { CalendarClock, Check, Copy, NotebookPen, Plus, Send, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { dateKey, errorText, formatDate, hour, kindNames, localInput } from '~/utils/planner'
 import { copyOfEntry, defaultRepeatEnd } from '~/utils/repeat'
@@ -700,20 +700,11 @@ const inlineSchedule = computed(() => {
         </div>
       </details>
       <div class="dialog-actions">
-        <Button
-          v-if="item"
-          type="button"
-          severity="danger"
-          variant="text"
-          aria-label="Supprimer"
-          title="Supprimer"
+        <EntryDeleteButton
+          v-if="item && !inline"
           :disabled="working || fileBusy"
           @click="persist(true)"
-        >
-          <template #icon>
-            <Trash2 :size="18" />
-          </template>
-        </Button>
+        />
         <Button
           v-if="item && !linkedTimetable && kind !== 'board' && kind !== 'link'"
           type="button"
@@ -735,14 +726,19 @@ const inlineSchedule = computed(() => {
         >
           Abandonner le brouillon
         </Button>
+        <label
+          v-if="inline && canPublish"
+          class="check-label send-on-save"
+        ><Checkbox
+          v-model="sendOnSave"
+          binary
+        /> Envoyer vers PRONOTE à chaque enregistrement</label>
         <div class="save-actions">
-          <label
-            v-if="inline && canPublish"
-            class="check-label send-on-save"
-          ><Checkbox
-            v-model="sendOnSave"
-            binary
-          /> Envoyer vers PRONOTE à chaque enregistrement</label>
+          <EntryDeleteButton
+            v-if="item && inline"
+            :disabled="working || fileBusy"
+            @click="persist(true)"
+          />
           <Button
             type="submit"
             :value="sendsOnSave ? 'publish' : undefined"
@@ -759,12 +755,14 @@ const inlineSchedule = computed(() => {
             type="submit"
             value="publish"
             variant="outlined"
+            aria-label="Enregistrer et envoyer vers PRONOTE"
+            :title="inline ? 'Enregistrer et envoyer vers PRONOTE' : undefined"
             :disabled="working || fileBusy || draft.conflicting.value || repeatFields?.loading"
           >
             <Send
               :size="16"
               aria-hidden="true"
-            /><span>Enregistrer et envoyer vers PRONOTE</span>
+            /><span>{{ inline ? 'Enregistrer et envoyer' : 'Enregistrer et envoyer vers PRONOTE' }}</span>
           </Button>
         </div>
       </div>
@@ -842,7 +840,7 @@ const inlineSchedule = computed(() => {
 }
 
 .send-on-save {
-  margin-inline-end: auto;
+  flex-basis: 100%;
   color: var(--muted);
   font-size: var(--text-md);
   cursor: pointer;
@@ -980,6 +978,22 @@ const inlineSchedule = computed(() => {
 
   svg {
     flex: none;
+  }
+}
+
+.inline-entry .dialog-actions {
+  container-type: inline-size;
+}
+
+.inline-entry .save-actions {
+  align-items: center;
+
+  .button {
+    padding-inline: var(--space-3);
+
+    @container (width < 25rem) {
+      padding-inline: var(--space-2);
+    }
   }
 }
 

@@ -2225,6 +2225,45 @@ test('la saisie du cahier enregistre en changeant de séance et le menu agit sur
   assert.equal(await page.getByRole('button', { name: 'Saisie du cahier' }).isVisible(), false)
 })
 
+test('en saisie du cahier, la corbeille reste près de l’enregistrement avec ou sans envoi automatique', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, timezoneId: 'Europe/Paris' })
+  await page.clock.setFixedTime(new Date('2026-12-14T15:40:00+01:00'))
+  const item = { id: 's3', revision: 1, deleted: false, data: {
+    kind: 'lesson', title: 'Mathématiques', schoolId: 'college', fromFeed: true,
+    journalAccess: 'editable', start: '2026-12-14T15:37:00+01:00', end: '2026-12-14T16:30:00+01:00',
+    content: 'Aire en cm'
+  } }
+  await page.route(new URL('/api/**', origin).href, (route) => {
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items: [item] },
+      '/api/integrations/teacher': { schools: [], fields: {}, item }, '/api/integrations/pronote': { connected: false }
+    }
+    return route.fulfill({ json: responses[new URL(route.request().url()).pathname] ?? {} })
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: 'Saisie du cahier' }).click()
+  await page.locator('[data-lesson-id="s3"]').click()
+  const editor = page.locator('.inline-entry')
+  await editor.locator('.ql-editor').click()
+  await page.keyboard.press('End')
+  await editor.getByRole('button', { name: 'Exposant', exact: true }).click()
+  await page.keyboard.type('2')
+  assert.equal(await editor.locator('.ql-editor sup').innerText(), '2')
+  const automatic = editor.getByRole('checkbox', { name: /Envoyer vers PRONOTE à chaque/ })
+  for (const enabled of [false, true]) {
+    await automatic.setChecked(enabled)
+    const remove = (await editor.getByRole('button', { name: 'Supprimer', exact: true }).boundingBox())!
+    const save = (await editor.getByRole('button', { name: enabled ? 'Enregistrer et envoyer' : 'Enregistrer', exact: true }).boundingBox())!
+    assert.ok(Math.abs(remove.y + remove.height / 2 - save.y - save.height / 2) < 1)
+    assert.ok(save.x >= remove.x + remove.width && save.x - remove.x - remove.width <= 16)
+    await page.setViewportSize({ width: 320, height: 800 })
+    assert.ok(await editor.evaluate(el => el.scrollWidth <= el.clientWidth))
+    await page.setViewportSize({ width: 1440, height: 900 })
+  }
+})
+
 test('un fichier du brouillon copié reste disponible après l’abandon de sa fiche source', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
