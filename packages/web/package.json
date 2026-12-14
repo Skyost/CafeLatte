@@ -16,8 +16,8 @@
     "@cafe-latte/shared": "workspace:*",
     "@lucide/vue": "catalog:",
     "@nuxt/eslint": "^1.17.0",
-    "@nuxt/fonts": "^1.2.0",
-    "@openvue/nuxt-module": "1.1.1",
+    "@nuxt/fonts": "^1.2.2",
+    "@openvue/nuxt-module": "1.2.0",
     "nuxt": "catalog:",
     "openvue": "catalog:",
     "vue": "catalog:"

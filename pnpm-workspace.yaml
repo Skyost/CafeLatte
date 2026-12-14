@@ -3,15 +3,15 @@ packages:
   - vitrine
   - packages/*
 catalog:
-  '@lucide/vue': ^1.77.0
-  '@types/node': ^22.20.5
-  nuxt: ^4.6.4
-  openvue: 1.1.1
-  sass: ^1.108.2
+  '@lucide/vue': ^1.91.0
+  '@types/node': ^22.20.8
+  nuxt: ^4.7.1
+  openvue: 1.2.0
+  sass: ^1.109.0
   typescript: ^6.0.3
-  vue: ^3.5.46
-  vue-tsc: ^3.3.14
-  wrangler: ^4.166.0
+  vue: ^3.5.47
+  vue-tsc: ^3.4.1
+  wrangler: ^4.173.1
 allowBuilds:
   '@parcel/watcher': true
   esbuild: true
@@ -21,4 +21,6 @@ patchedDependencies:
   '@blockshub/pawnote-lts@1.6.4': patches/@blockshub__pawnote-lts@1.6.4.patch
 overrides:
   # The archive tool used by Nitro still asks for minimatch 10, affected by a denial-of-service advisory.
-  'readdir-glob>minimatch': ^11.0.9
+  'readdir-glob>minimatch': ^11.0.13
+  # Keep the native package installer on the patched tar line until it updates its dependency.
+  '@mapbox/node-pre-gyp>tar': ^8.1.8
