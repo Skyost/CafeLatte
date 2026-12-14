@@ -20,7 +20,7 @@ final Map<String, String> calendarTypes = {
 /// Projects opted-in notebook entries into a dedicated native calendar.
 class DeviceCalendar {
   /// Creates the calendar copy for [store], using the phone calendar unless [native] is given.
-  DeviceCalendar({required this.store, Eventide? native}) : native = native ?? Eventide() {
+  DeviceCalendar({required this.store, Eventide? native}) : native = native ?? const Eventide() {
     store.db.execute('''CREATE TABLE IF NOT EXISTS phone_calendar_events (
       scope TEXT NOT NULL, entry_id TEXT NOT NULL, native_id TEXT, body TEXT NOT NULL,
       PRIMARY KEY(scope, entry_id))''');

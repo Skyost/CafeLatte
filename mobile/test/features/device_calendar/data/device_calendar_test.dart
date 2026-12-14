@@ -67,6 +67,7 @@ class Phone extends Eventide {
     String? url,
     String? location,
     Iterable<Duration>? reminders,
+    String? recurrenceRule,
   }) async {
     final id = (++creates).toString();
     final ETEvent event = events[id] = ETEvent(
@@ -107,6 +108,9 @@ class Phone extends Eventide {
     String? url,
     String? location,
     Iterable<Duration>? reminders,
+    String? recurrenceRule,
+    ETSpan span = ETSpan.thisEvent,
+    DateTime? originalInstanceDate,
   }) async {
     if (!events.containsKey(event.id)) {
       throw const ETNotFoundException(message: 'Missing');
@@ -116,7 +120,11 @@ class Phone extends Eventide {
   }
 
   @override
-  Future<void> deleteEvent({required String eventId}) async {
+  Future<void> deleteEvent({
+    required String eventId,
+    ETSpan span = ETSpan.thisEvent,
+    DateTime? originalInstanceDate,
+  }) async {
     if (events.remove(eventId) == null) {
       throw const ETNotFoundException(message: 'Missing');
     }
