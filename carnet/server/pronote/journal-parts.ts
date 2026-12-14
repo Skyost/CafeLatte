@@ -1,7 +1,7 @@
 import { libraryResources } from './document-library.ts'
 import { reviseJournalText } from './journal-text.ts'
 import { parseDocument } from 'htmlparser2'
-import { documentHtml, readFragment, webUrl, type LessonAttachment } from '../../shared/lesson-document.ts'
+import { documentHtml, isAlignment, lessonColor, readFragment, webUrl, type LessonAttachment } from '../../shared/lesson-document.ts'
 import { assignmentDate, type JournalBlock } from '../../shared/journal-blocks.ts'
 import { journalCategoryName } from '../../shared/teacher-journal.ts'
 import type { Assignment } from '../../shared/assignments.ts'
@@ -80,6 +80,30 @@ function simpleBlock(b: Row) {
     !b.referenceProgression && !b.executionQCM && !b.infosDS && !rows(b.listeExecutionQCM).length && !b.genreLienDS
   )
 }
+/** A full rewrite is allowed only for CSS declarations that round-trip through the editor. */
+function supportedStyle(declaration: string) {
+  const [property, value, ...extra] = declaration.toLowerCase().split(':').map(part => part.trim())
+  if (!value || extra.length) {
+    return false
+  }
+  switch (property) {
+    case 'color':
+    case 'background-color':
+      return !!lessonColor(value)
+    case 'text-align':
+      return isAlignment(value)
+    case 'font-weight':
+      return /^(bold|[6-9]00)$/.test(value)
+    case 'font-style':
+      return value === 'italic'
+    case 'text-decoration':
+    case 'text-decoration-line':
+      return value === 'underline' || value === 'line-through'
+    default:
+      return false
+  }
+}
+
 function safeFormatting(html: string) {
   const allowed = (children: ReturnType<typeof parseDocument>['children']): boolean =>
     children.every(
@@ -106,19 +130,13 @@ function safeFormatting(html: string) {
             'h1',
             'h2',
             'h3',
+            'font',
             'span'
           ].includes(n.name)
-          && Object.keys(n.attribs).every(
-            a =>
-              a === 'style'
-              && n.attribs
-                .style!.split(';')
-                .filter(x => x.trim())
-                .every(x =>
-                  /^\s*(font-weight\s*:\s*(bold|[6-9]00)|font-style\s*:\s*italic|text-decoration(?:-line)?\s*:\s*(underline|line-through))\s*$/i.test(
-                    x
-                  )
-                )
+          && Object.entries(n.attribs).every(([name, value]) =>
+            (n.name === 'font' && name === 'color' && !!lessonColor(value))
+            || (name === 'align' && ['div', 'p', 'li', 'h1', 'h2', 'h3'].includes(n.name) && isAlignment(value))
+            || (name === 'style' && value.split(';').filter(x => x.trim()).every(supportedStyle))
           )
           && allowed(n.children))
     )

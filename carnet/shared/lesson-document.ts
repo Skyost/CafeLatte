@@ -1,7 +1,38 @@
 import { parseDocument } from 'htmlparser2'
 
+const hexColor = /^#[\da-f]{6}$/i
+
+/** Normalize opaque HTML colors to the six hexadecimal digits used by both editors. */
+export function lessonColor(value?: string) {
+  const color = value?.trim().toLowerCase()
+  if (!color) {
+    return
+  }
+  if (hexColor.test(color)) {
+    return color
+  }
+  if (/^#[\da-f]{3}$/.test(color)) {
+    return color.replace(/[\da-f]/g, '$&$&')
+  }
+  const rgb = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/.exec(color)
+  if (rgb && rgb.slice(1).every(channel => Number(channel) <= 255)) {
+    return '#' + rgb.slice(1).map(channel => Number(channel).toString(16).padStart(2, '0')).join('')
+  }
+}
+
+/** Alignments supported by HTML paragraphs and the native editor. */
+export const alignments = ['left', 'center', 'right', 'justify'] as const
+export type LessonAlignment = typeof alignments[number]
+/** Reject unknown CSS values at the HTML and storage boundaries. */
+export function isAlignment(value: unknown): value is LessonAlignment {
+  return alignments.some(item => item === value)
+}
+
 /** Formatting supported by the notebook's rich-text editors. */
 type Marks = Partial<Record<'bold' | 'italic' | 'underline' | 'strike', true>> & {
+  color?: string
+  background?: string
+  align?: LessonAlignment
   script?: 'sub' | 'super'
   list?: 'bullet' | 'ordered'
   header?: number
@@ -80,6 +111,8 @@ export function validDocument(value: unknown): value is TextOp[] {
             && Object.entries(op.attributes).every(
               ([k, v]) =>
                 (['bold', 'italic', 'underline', 'strike'].includes(k) && v === true)
+                || ((k === 'color' || k === 'background') && typeof v === 'string' && hexColor.test(v))
+                || (k === 'align' && isAlignment(v))
                 || (k === 'script' && (v === 'sub' || v === 'super'))
                 || (k === 'list' && ['ordered', 'bullet'].includes(String(v)))
                 || (k === 'header' && [1, 2, 3].includes(v as number))
@@ -154,7 +187,7 @@ export function readFragment(html: string, source?: FragmentText[]) {
   function textOf(node: Node): string {
     return node.type === 'text' ? node.data : 'children' in node ? node.children.map(textOf).join('') : ''
   }
-  function visit(node: Node, marks: Marks, list?: 'ordered' | 'bullet') {
+  function visit(node: Node, marks: Marks, list?: 'ordered' | 'bullet', align?: LessonAlignment) {
     if (node.type === 'text') {
       // Whitespace between block tags indents the HTML source. The tags already delimit the lines.
       if (/^[\t\n\f\r ]+$/.test(node.data) && (separatesLines(node.prev) || separatesLines(node.next))) {
@@ -186,15 +219,34 @@ export function readFragment(html: string, source?: FragmentText[]) {
       return
     }
     if (tag === 'br') {
-      newline({}, true)
+      newline({ ...(list && { list }), ...(align && { align }) }, true)
       return
     }
     const block = paragraphTags.has(tag)
     if (block) {
       newline()
+      if (isAlignment(node.attribs.align)) {
+        align = node.attribs.align
+      }
     }
     const attrs = { ...marks }
     const style = node.attribs.style || ''
+    const color = tag === 'font' && lessonColor(node.attribs.color)
+    if (color) {
+      attrs.color = color
+    }
+    for (const declaration of style.split(';')) {
+      const [property, value] = declaration.split(':').map(part => part.trim().toLowerCase())
+      if (property === 'color' || property === 'background-color') {
+        const shade = lessonColor(value)
+        if (shade) {
+          attrs[property === 'color' ? 'color' : 'background'] = shade
+        }
+      }
+      if (property === 'text-align' && isAlignment(value)) {
+        align = value
+      }
+    }
     if (['strong', 'b'].includes(tag) || /font-weight:\s*(?:bold|[6-9]00)/i.test(style)) {
       attrs.bold = true
     }
@@ -211,12 +263,17 @@ export function readFragment(html: string, source?: FragmentText[]) {
       attrs.script = tag === 'sup' ? 'super' : 'sub'
     }
     for (const child of node.children) {
-      visit(child, attrs, tag === 'ol' ? 'ordered' : tag === 'ul' ? 'bullet' : list)
+      visit(child, attrs, tag === 'ol' ? 'ordered' : tag === 'ul' ? 'bullet' : list, align)
     }
     if (block) {
-      newline(
-        tag === 'li' ? { list: list || 'bullet' } : /^h[123]$/.test(tag) ? { header: Number(tag[1]) } : {}
-      )
+      // ProseMirror wraps list text in a paragraph. Its closing newline also
+      // ends the item, so it must carry the list marker before </li> is read.
+      const item = tag === 'li' || (list && node.parent?.type === 'tag' && node.parent.name === 'li')
+      const line: Marks = item ? { list: list || 'bullet' } : /^h[123]$/.test(tag) ? { header: Number(tag[1]) } : {}
+      if (align && align !== 'left') {
+        line.align = align
+      }
+      newline(line)
     }
   }
   const document = parseDocument(html.trim(), source ? { withStartIndices: true, withEndIndices: true } : {})
@@ -257,7 +314,8 @@ export function documentHtml(ops: TextOp[]) {
       list = next
     }
     const tag = list ? 'li' : marks.header ? 'h' + marks.header : 'p'
-    html.push('<' + tag + '>' + (line || '<br>') + '</' + tag + '>')
+    const alignment = isAlignment(marks.align) && marks.align !== 'left' ? ' style="text-align: ' + marks.align + '"' : ''
+    html.push('<' + tag + alignment + '>' + (line || '<br>') + '</' + tag + '>')
     line = ''
   }
   for (const op of ops) {
@@ -276,6 +334,12 @@ export function documentHtml(ops: TextOp[]) {
           if (marks[mark]) {
             text = '<' + tag + '>' + text + '</' + tag + '>'
           }
+        }
+        // Rebuild CSS from parsed values only, including for unvalidated local drafts.
+        const color = lessonColor(marks.color), background = lessonColor(marks.background)
+        if (color || background) {
+          const style = [color && 'color: ' + color, background && 'background-color: ' + background].filter(Boolean).join('; ')
+          text = '<span style="' + style + '">' + text + '</span>'
         }
         line += text
       }

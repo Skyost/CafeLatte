@@ -1,52 +1,82 @@
 <script setup lang="ts">
-import type Quill from 'quill'
-import 'quill/dist/quill.snow.css'
-import { documentText, type TextOp } from '#shared/lesson-document'
+import {
+  Bold, ChevronDown, Heading1, Heading2, Heading3, Italic, List, ListOrdered, Pilcrow, Redo2, RemoveFormatting,
+  Strikethrough, Subscript, Superscript, TextAlignCenter, TextAlignEnd, TextAlignJustify, TextAlignStart, Underline, Undo2
+} from '@lucide/vue'
+import Menu from 'openvue/menu'
+import type { LessonFormat, LessonToolbar, mountLessonEditor } from '~/utils/lesson-editor'
+import { alignments, documentText, type TextOp } from '#shared/lesson-document'
+import 'prosemirror-view/style/prosemirror.css'
 
-const props = withDefaults(defineProps<{ initial: TextOp[], revision?: number, readOnly?: boolean, label?: string }>(), { label: 'Contenu de la séance' })
+const props = withDefaults(defineProps<{
+  /** Stored lesson content, also used when an external revision arrives. */
+  initial: TextOp[]
+  /** Only replace the document on an explicit refresh, never on a typing echo. */
+  revision?: number
+  readOnly?: boolean
+  label?: string
+}>(), { label: 'Contenu de la séance' })
 const emit = defineEmits<{ change: [string, TextOp[]] }>()
-const host = ref<HTMLElement>(),
-  bar = ref<HTMLElement>()
-let editor: Quill | undefined
-let refreshDocument: (() => void) | undefined
+const tools = {
+  emphasis: [
+    { format: 'bold', label: 'Gras', icon: Bold },
+    { format: 'italic', label: 'Italique', icon: Italic },
+    { format: 'underline', label: 'Souligné', icon: Underline },
+    { format: 'strike', label: 'Barré', icon: Strikethrough }
+  ],
+  script: [
+    { format: 'super', label: 'Exposant', icon: Superscript },
+    { format: 'sub', label: 'Indice', icon: Subscript }
+  ],
+  lists: [
+    { format: 'bullet', label: 'Liste à puces', icon: List },
+    { format: 'ordered', label: 'Liste numérotée', icon: ListOrdered }
+  ]
+} as const
+const actions = [
+  { format: 'clear', label: 'Effacer les styles du texte', icon: RemoveFormatting },
+  { format: 'undo', label: 'Annuler la dernière modification', icon: Undo2 },
+  { format: 'redo', label: 'Rétablir la dernière modification', icon: Redo2 }
+] as const
+const host = useTemplateRef('host')
+const toolbar = shallowRef<LessonToolbar>()
+const headings = useTemplateRef('headings')
+const alignment = useTemplateRef('alignment')
+const levels = [
+  { label: 'Texte normal', glyph: Pilcrow },
+  { label: 'Titre', glyph: Heading1 },
+  { label: 'Intertitre', glyph: Heading2 },
+  { label: 'Sous-titre', glyph: Heading3 }
+].map((item, level) => ({ ...item, command: () => format({ level }) }))
+const positions = [
+  { label: 'Aligner à gauche', glyph: TextAlignStart },
+  { label: 'Centrer', glyph: TextAlignCenter },
+  { label: 'Aligner à droite', glyph: TextAlignEnd },
+  { label: 'Justifier', glyph: TextAlignJustify }
+].map((item, index) => ({ ...item, command: () => format({ align: alignments[index]! }) }))
+const heading = computed(() => levels[toolbar.value?.level || 0])
+const position = computed(() => positions[alignments.indexOf(toolbar.value?.align || 'left')])
+let editor: ReturnType<typeof mountLessonEditor> | undefined
+function format(action: LessonFormat) {
+  editor?.format(action)
+}
 onMounted(async () => {
-  const { default: Quill, Delta } = await import('quill')
-  if (!host.value) {
-    return
+  const { mountLessonEditor } = await import('~/utils/lesson-editor')
+  if (host.value) {
+    editor = mountLessonEditor(
+      host.value,
+      props.initial,
+      props,
+      ops => emit('change', documentText(ops), ops),
+      (state) => {
+        toolbar.value = state
+      }
+    )
   }
-  editor = new Quill(host.value, {
-    theme: 'snow',
-    readOnly: props.readOnly,
-    formats: ['bold', 'italic', 'underline', 'strike', 'script', 'list', 'header'],
-    modules: {
-      toolbar: bar.value || false
-    }
-  })
-  for (const button of bar.value?.querySelectorAll('button[title]') ?? []) {
-    button.setAttribute('aria-label', button.getAttribute('title')!)
-  }
-  editor.setContents(new Delta(props.initial), 'silent')
-  refreshDocument = () => {
-    const change = editor!.getContents().diff(new Delta(props.initial))
-    if (change.length()) {
-      editor!.updateContents(change, 'silent')
-    }
-    editor!.history.clear()
-  }
-  editor.root.setAttribute('role', 'textbox')
-  editor.root.setAttribute('aria-label', props.label)
-  editor.root.setAttribute('aria-readonly', String(Boolean(props.readOnly)))
-  editor.root.setAttribute('aria-multiline', 'true')
-  editor.on('text-change', () => {
-    const ops = editor!.getContents().ops as TextOp[]
-    emit('change', documentText(ops), ops)
-  })
 })
-watch(() => props.revision, () => refreshDocument?.())
-watch(() => props.label, label => editor?.root.setAttribute('aria-label', label))
-onBeforeUnmount(() => {
-  editor?.off('text-change')
-})
+watch(() => props.revision, () => editor?.refresh(props.initial))
+watch([() => props.label, () => props.readOnly], () => editor?.updateOptions())
+onBeforeUnmount(() => editor?.destroy())
 </script>
 
 <template>
@@ -54,72 +84,151 @@ onBeforeUnmount(() => {
     <div class="field-label prose-label">
       {{ label }}
     </div>
-    <div
-      v-if="!readOnly"
-      ref="bar"
-      aria-label="Mise en forme"
-    >
-      <button
-        type="button"
-        class="ql-bold"
-        aria-label="Gras"
-        title="Gras"
-      />
-      <button
-        type="button"
-        class="ql-italic"
-        aria-label="Italique"
-        title="Italique"
-      />
-      <button
-        type="button"
-        class="ql-underline"
-        aria-label="Souligné"
-        title="Souligné"
-      />
-      <button
-        type="button"
-        class="ql-strike"
-        aria-label="Barré"
-        title="Barré"
-      />
-      <button
-        type="button"
-        class="ql-script"
-        value="super"
-        aria-label="Exposant"
-        title="Exposant"
-      />
-      <button
-        type="button"
-        class="ql-script"
-        value="sub"
-        aria-label="Indice"
-        title="Indice"
-      />
-      <button
-        type="button"
-        class="ql-header"
-        value="2"
-        aria-label="Intertitre"
-        title="Intertitre"
-      />
-      <button
-        type="button"
-        class="ql-list"
-        value="bullet"
-        aria-label="Liste à puces"
-        title="Liste à puces"
-      />
-      <button
-        type="button"
-        class="ql-list"
-        value="ordered"
-        aria-label="Liste numérotée"
-        title="Liste numérotée"
-      />
+    <div class="editor-frame">
+      <div
+        v-if="!readOnly"
+        class="format-tools"
+        role="group"
+        aria-label="Mise en forme"
+      >
+        <Button
+          class="style-picker"
+          type="button"
+          variant="text"
+          aria-haspopup="menu"
+          aria-label="Style de paragraphe"
+          title="Style de paragraphe"
+          :disabled="toolbar?.inList"
+          @mousedown.prevent
+          @click="headings?.toggle($event)"
+        >
+          <template #icon>
+            <component
+              :is="heading?.glyph"
+              :size="17"
+              aria-hidden="true"
+            />
+            <span>{{ heading?.label }}</span>
+            <ChevronDown
+              :size="13"
+              aria-hidden="true"
+            />
+          </template>
+        </Button>
+        <Menu
+          ref="headings"
+          popup
+          aria-label="Style de paragraphe"
+          :model="levels"
+        >
+          <template #itemicon="{ item }">
+            <component
+              :is="item.glyph"
+              :size="16"
+              aria-hidden="true"
+            />
+          </template>
+        </Menu>
+        <template
+          v-for="(group, kind) in tools"
+          :key="kind"
+        >
+          <div
+            v-if="kind === 'lists'"
+            class="tool-group paint-group"
+          >
+            <LessonColorPicker
+              v-for="paint in (['color', 'background'] as const)"
+              :key="paint"
+              :paint="paint"
+              :value="toolbar?.[paint]"
+              @choose="format({ paint, shade: $event })"
+            />
+          </div>
+          <div class="tool-group">
+            <Button
+              v-for="tool in group"
+              :key="tool.format"
+              type="button"
+              variant="text"
+              :aria-label="tool.label"
+              :title="tool.label"
+              :disabled="kind === 'lists' && !!toolbar?.level"
+              :aria-pressed="toolbar?.active.includes(tool.format)"
+              @mousedown.prevent
+              @click="format(tool.format)"
+            >
+              <template #icon>
+                <component
+                  :is="tool.icon"
+                  :size="17"
+                  aria-hidden="true"
+                />
+              </template>
+            </Button>
+            <Button
+              v-if="kind === 'lists'"
+              class="align-picker"
+              type="button"
+              variant="text"
+              aria-label="Alignement"
+              aria-haspopup="menu"
+              title="Alignement"
+              @mousedown.prevent
+              @click="alignment?.toggle($event)"
+            >
+              <template #icon>
+                <component
+                  :is="position?.glyph"
+                  :size="17"
+                  aria-hidden="true"
+                />
+                <ChevronDown
+                  :size="13"
+                  aria-hidden="true"
+                />
+              </template>
+            </Button>
+          </div>
+        </template>
+        <Menu
+          ref="alignment"
+          popup
+          aria-label="Alignement"
+          :model="positions"
+        >
+          <template #itemicon="{ item }">
+            <component
+              :is="item.glyph"
+              :size="16"
+              aria-hidden="true"
+            />
+          </template>
+        </Menu>
+        <div class="tool-group">
+          <Button
+            v-for="action in actions"
+            :key="action.format"
+            type="button"
+            variant="text"
+            :aria-label="action.label"
+            :title="action.label"
+            :disabled="(action.format === 'undo' && !toolbar?.canUndo) || (action.format === 'redo' && !toolbar?.canRedo)"
+            @mousedown.prevent
+            @click="format(action.format)"
+          >
+            <template #icon>
+              <component
+                :is="action.icon"
+                :size="17"
+                aria-hidden="true"
+              />
+            </template>
+          </Button>
+        </div>
+      </div>
+      <div ref="host" />
     </div>
-    <div ref="host" />
   </div>
 </template>
 
@@ -128,58 +237,153 @@ onBeforeUnmount(() => {
   margin-block-end: var(--space-2);
 }
 
-.lesson-prose {
-  :deep(.ql-toolbar) {
-    background: var(--paper);
-    border-color: var(--control-border);
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    color: var(--roast);
+.editor-frame {
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--page);
+
+  &:has([role='textbox']:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
 
-  // Snow sets stroke and fill directly on the SVG when a tool is active or focused.
-  :deep(.ql-toolbar.ql-snow button :is(.ql-stroke, .ql-stroke-miter)) {
-    stroke: currentcolor;
-  }
-
-  :deep(.ql-toolbar.ql-snow button .ql-fill),
-  :deep(.ql-toolbar.ql-snow button .ql-stroke.ql-fill) {
-    fill: currentcolor;
-  }
-
-  :deep(.ql-toolbar button:is(:hover, :focus)) {
-    color: var(--espresso);
-  }
-
-  :deep(.ql-toolbar button.ql-active) {
-    color: var(--crema);
-  }
-
-  :deep(.ql-editor.ql-blank::before) {
-    color: var(--muted);
-  }
-
-  :deep(.ql-container) {
-    height: auto;
-    font: inherit;
-    background: var(--page);
-    border-color: var(--control-border);
-    border-radius: 0 0 var(--radius-md) var(--radius-md);
-  }
-
-  :deep(.ql-editor) {
-    height: auto;
+  :deep([role='textbox']) {
     min-height: 7rem;
     max-height: 45vh;
     overflow-y: auto;
+    padding: var(--space-3);
+    outline: none;
+
+    p, h1, h2, h3, ul, ol {
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    h1, h2, h3 {
+      font-family: inherit;
+      font-weight: var(--weight-bold);
+      letter-spacing: normal;
+    }
+
+    .lesson-color {
+      color: var(--shade);
+      color: light-dark(var(--shade), color-mix(in srgb, var(--shade) 55%, white));
+    }
+
+    .lesson-background {
+      background-color: var(--shade);
+      border-radius: 2px;
+
+      .lesson-color {
+        color: var(--shade);
+      }
+    }
+
+    h1 {
+      font-size: var(--text-2xl);
+    }
+
+    h2 {
+      font-size: var(--text-xl);
+    }
+
+    h3 {
+      font-size: var(--text-lg);
+    }
+
+    ul, ol {
+      padding-inline-start: var(--space-6);
+    }
+  }
+}
+
+.format-tools, .tool-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.format-tools {
+  flex-wrap: wrap;
+  padding: var(--space-1);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+
+  .icon-button, :deep(.paint-tool) {
+    width: var(--space-8);
+    height: var(--space-8);
+
+    &[aria-pressed='true'], &[aria-expanded='true'] {
+      background: var(--accent-tint);
+      box-shadow: inset 0 0 0 1px var(--accent-light);
+      color: var(--espresso);
+    }
   }
 
-  :deep(.ql-toolbar button) {
-    min-height: 28px;
-    width: 34px;
+  .style-picker, .align-picker {
+    width: auto;
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+    font-size: var(--text-md);
   }
 
-  :deep(:focus-visible) {
-    outline: var(--focus-ring);
+  .style-picker span {
+    width: 6rem;
+    text-align: start;
+  }
+
+  .tool-group:last-child {
+    margin-inline-start: auto;
+  }
+}
+
+.tool-group::before {
+  content: '';
+  height: 1.15rem;
+  width: 1px;
+  background: var(--line);
+}
+
+@container (width < 44rem) {
+  .format-tools .style-picker span {
+    display: none;
+  }
+
+  .format-tools, .tool-group {
+    gap: 2px;
+  }
+}
+
+@container (width < 35rem) {
+  .format-tools {
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    justify-content: space-evenly;
+    row-gap: var(--space-1);
+  }
+
+  .format-tools .tool-group:last-child {
+    margin-inline-start: 0;
+  }
+
+  .paint-group::before {
+    display: none;
+  }
+}
+
+@container (width < 20.5rem) {
+  .format-tools {
+    display: flex;
+  }
+}
+
+@container (width < 19rem) {
+  .format-tools {
+    .icon-button:not(.style-picker, .align-picker), :deep(.paint-tool) {
+      width: 1.75rem;
+    }
   }
 }
 </style>

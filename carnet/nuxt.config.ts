@@ -69,7 +69,9 @@ export default defineNuxtConfig({
     optimizeDeps: {
       include: [
         '@js-temporal/polyfill', '@lucide/vue', 'entities', 'htmlparser2', 'ical.js', 'jsqr',
-        'pdfmake/build/pdfmake.min', 'pdfmake/build/vfs_fonts', 'quill'
+        'pdfmake/build/pdfmake.min', 'pdfmake/build/vfs_fonts',
+        'prosemirror-commands', 'prosemirror-history', 'prosemirror-keymap', 'prosemirror-model',
+        'prosemirror-schema-list', 'prosemirror-state', 'prosemirror-view'
       ]
     }
   },

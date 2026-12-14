@@ -1,7 +1,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-/** Package only the anonymous application, including lazy chunks (Quill, PDF, iCal) and fonts. */
+/** Package only the anonymous application, including lazy chunks (ProseMirror, PDF, iCal) and fonts. */
 export async function buildOfflineWorker(publicDir: string) {
   const client = join(publicDir, '_nuxt')
   const { id } = JSON.parse(await readFile(join(client, 'builds/latest.json'), 'utf8'))

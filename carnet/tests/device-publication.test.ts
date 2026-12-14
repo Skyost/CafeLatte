@@ -882,3 +882,16 @@ test('le catalogue écarte les références ambiguës et conserve les fichiers d
   ]
   assert.deepEqual(libraryResources(input).map(r => [r.attachment.libraryId, r.date]), [['ok', '2026-10-15'], ['absent', undefined]])
 })
+
+test('la publication conserve les couleurs et permet de modifier uniquement la mise en forme', () => {
+  const html = '<p><span style="color: rgb(35, 92, 173)">Mesurer</span></p>'
+  const page = read(fixture([{ ...original, descriptif: typed(html, 21) }]))
+  const blocks = readSection(page).content
+  assert.deepEqual(blocks[0]!.ops[0]!.attributes, { color: '#235cad' })
+  assert.deepEqual(sectionChange(page, 'content', blocks).edits, [])
+  blocks[0]!.ops = readFragment('<p style="text-align: center"><span style="background-color: #ffe985">Mesurer</span></p>').ops
+  const saved = sectionChange(page, 'content', blocks).edits[0]!.Descriptif as { V: string }
+  assert.equal(saved.V, '<p style="text-align: center"><span style="background-color: #ffe985">Mesurer</span></p>')
+  const reloaded = read(fixture([{ ...original, descriptif: typed(saved.V, 21) }]))
+  assert.deepEqual(sectionChange(reloaded, 'content', blocks).edits, [])
+})

@@ -90,6 +90,8 @@ void _document(dynamic ops) {
             marks.entries.every(
               (m) => switch (m.key) {
                 'bold' || 'italic' || 'strike' || 'underline' => m.value == true,
+                'color' || 'background' => m.value is String && RegExp(r'^#[a-fA-F0-9]{6}$').hasMatch(m.value as String),
+                'align' => ['left', 'center', 'right', 'justify'].contains(m.value),
                 'script' => ['sub', 'super'].contains(m.value),
                 'list' => ['bullet', 'ordered'].contains(m.value),
                 'header' => [1, 2, 3].contains(m.value),
