@@ -1,5 +1,15 @@
 # Versions du carnet
 
+## [0.1.1](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.1.0...carnet-v0.1.1) (2026-12-14)
+
+### Nouveautés
+
+* **carnet:** Installation facultative d’un service systemd utilisateur par le script d’installation. ([fdd6ac8](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/fdd6ac8098ed1a4c5f29abb5671d5d19bf52d6fe))
+
+### Corrections
+
+* **pronote:** Actualisation du titre, du texte et des documents d’une séance sans écraser les brouillons. ([27136ae](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/27136ae4eb7d9272541ff5ccdc9f0fa58cd64335))
+
 ## 0.1.0 (2026-12-14)
 
 ### Nouveautés
