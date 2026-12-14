@@ -8,7 +8,9 @@ import {
   teacherJournalCategories,
   teacherLessonJournal
 } from '../server/pronote/pawnote.ts'
-import { changeDeviceCategory, deviceJournalPage, hasPriorJournal, journalSlot, schoolCategories } from '../server/pronote/device-journal.ts'
+import {
+  changeDeviceCategory, deviceJournalPage, hasPriorJournal, journalSlot, recordJournalRead, reviewJournalPage, schoolCategories
+} from '../server/pronote/device-journal.ts'
 import {
   draftSection,
   publicationDate,
@@ -21,6 +23,7 @@ import {
 import { reconcileNativeParts } from '../server/utils/journal-observation.ts'
 import { journalDifferences } from '../server/pronote/journal-differences.ts'
 import { mergeLesson } from '../shared/calendar.ts'
+import { needsJournalReview } from '../shared/pronote-calendar.ts'
 import { documentHtml, documentText, plainDocument, readFragment, validDocument } from '../shared/lesson-document.ts'
 import { lessonCategoryKey } from '../shared/lesson-categories.ts'
 import type { JournalBlock } from '../shared/journal-blocks.ts'
@@ -430,6 +433,100 @@ const firstPage = {
   DateCoursDeb: typed('16/12/2026 08:20:00', 7), DateCoursFin: typed('16/12/2026 09:13:00', 7),
   DateTravailAFaire: typed('18/12/2026', 7), ListeDocumentsJoints: typed([{ N: 'document', L: 'Fiche.pdf', G: 1 }])
 }
+
+test('un retrait du cahier attend une confirmation sur le bon créneau et conserve les vrais brouillons', () => {
+  const source = {
+    kind: 'lesson' as const, title: 'Mathématiques',
+    sourceDescription: '<strong>Fractions :</strong><p>Comparer.</p>Fiche.pdf\n<strong>Pour le 18/12/2026 :</strong><p>Lire</p>'
+  }
+  const imported = { ...mergeLesson(undefined, source), fromFeed: true, schoolId: 'college' }
+  assert.equal(needsJournalReview(imported), false)
+  for (const sourceDescription of ['Classes : 5 1', '<strong>Donné le 15/12/2026 :</strong><p>À rendre aujourd’hui</p>']) {
+    const empty = { ...source, sourceDescription }
+    const gap = mergeLesson(imported, empty, true)
+    assert.equal(gap.journalRefreshNeeded, true)
+    assert.equal(needsJournalReview(gap), true)
+    assert.deepEqual(mergeLesson(gap, empty, true), gap)
+    assert.equal(gap.content, imported.content)
+    assert.deepEqual(gap.attachments, imported.attachments)
+    assert.equal(gap.homework, 'Lire')
+    assert.equal(hasPriorJournal(gap), true)
+    const check = (change = {}) => reviewJournalPage({ ...firstPage, ...change }, course.id, gap, firstSlot)
+    assert.equal(reviewJournalPage(firstPage, course.id, gap), undefined)
+    assert.equal(reviewJournalPage(firstPage, course.id, imported, firstSlot), undefined)
+    assert.equal(reviewJournalPage(firstPage, course.id, { ...gap, journalAccess: 'locked' }, firstSlot), undefined)
+    for (const change of [
+      { voirTousLeCDTetCharge: false }, { listeCahiersDeTexte: undefined }, { verrouille: true },
+      { listeClasses: typed([{ L: '6 3' }]) }, { DateCoursDeb: typed('16/12/2026 09:13:00', 7) }
+    ]) {
+      assert.equal(check(change), undefined)
+    }
+    const page = check()!
+    assert.ok(page.initial)
+    const remote = readSection(page)
+    const contents = reconcileNativeParts(gap, 'content', remote.content)
+    const cleared = reconcileNativeParts(contents.data, 'homework', remote.homework).data
+    recordJournalRead(cleared, page)
+    assert.equal(cleared.lessonTitle, '')
+    assert.equal(cleared.content, '')
+    assert.deepEqual(cleared.attachments, [])
+    assert.equal(cleared.homework, '')
+    assert.deepEqual(cleared.sourceSnapshot, empty)
+    assert.equal(hasPriorJournal(cleared), false)
+    assert.equal(needsJournalReview(mergeLesson(cleared, empty, true)), false)
+    const draft = reconcileNativeParts({ ...gap, lessonTitle: 'Mon titre' }, 'content', remote.content)
+    assert.equal(draft.state, 'conflict')
+    assert.equal(draft.data.lessonTitle, 'Mon titre')
+    assert.deepEqual(draft.data.attachments, imported.attachments)
+  }
+})
+
+test('un ancien import sans référence est comparé au cahier vide sans être effacé', () => {
+  const current = { kind: 'lesson' as const, title: 'Mathématiques', sourceDescription: 'Classes : 5 1' }
+  const legacy = {
+    ...current, sourceSnapshot: current, fromFeed: true, schoolId: 'college', lessonTitle: 'Angles',
+    content: 'Tracer.', contentOps: plainDocument('Tracer.'), assignments: [], attachments: []
+  }
+  assert.equal(needsJournalReview(legacy), true)
+  assert.equal(needsJournalReview({ ...legacy, sourceStatus: 'cancelled' }), false)
+  assert.equal(needsJournalReview({ ...legacy, fromFeed: false }), false)
+  assert.equal(needsJournalReview({ ...legacy, additionalContents: [] }), false)
+  const page = reviewJournalPage(firstPage, course.id, legacy, firstSlot)!
+  const observed = reconcileNativeParts(legacy, 'content', readSection(page).content)
+  assert.equal(observed.state, 'write')
+  assert.deepEqual(observed.common, [])
+  assert.equal(observed.data.content, legacy.content)
+  assert.equal(observed.data.lessonTitle, legacy.lessonTitle)
+  recordJournalRead(observed.data, page)
+  assert.equal(needsJournalReview(observed.data), false)
+  assert.equal(hasPriorJournal(observed.data), false)
+  assert.equal(hasPriorJournal({ ...observed.data, contentId: 'existant' }), true)
+  recordJournalRead(observed.data, read(fixture([original])))
+  assert.equal(observed.data.nativeJournalBlank, undefined)
+  assert.equal(hasPriorJournal(observed.data), true)
+})
+
+test('après une lecture native, retirer le contenu ne retire pas le travail encore donné', () => {
+  const source = { kind: 'lesson' as const, title: 'Maths', sourceDescription: '<strong>Pour le 18/12/2026 :</strong><p>Lire</p>' }
+  const old = { ...source, sourceDescription: '<strong>Fractions :</strong><p>Avant</p>\n' + source.sourceDescription }
+  const previous = readSection(read(fixture([original], [homework])))
+  const saved = reconcileNativeParts({ kind: 'lesson', title: 'Maths' }, 'content', previous.content).data
+  const data = { ...saved, sourceSnapshot: old, fromFeed: true, schoolId: 'college', nativeJournalRead: true }
+  const changed = mergeLesson(data, source, true)
+  assert.equal(needsJournalReview(changed), true)
+  assert.equal(reviewJournalPage(firstPage, course.id, changed, firstSlot), undefined)
+  const page = reviewJournalPage(response(fixture([], [homework])), course.id, changed)!
+  const remote = readSection(page)
+  assert.deepEqual(remote.homework, previous.homework)
+  const base = { base: 'Avant', native_base: JSON.stringify(previous.content) }
+  const pulled = reconcileNativeParts(changed, 'content', remote.content, base)
+  assert.equal(pulled.state, 'pulled')
+  assert.equal(pulled.data.contentId, undefined)
+  assert.equal(pulled.data.content, '')
+  const draft = reconcileNativeParts({ ...changed, lessonTitle: 'Mon titre' }, 'content', remote.content, base)
+  assert.equal(draft.state, 'conflict')
+  assert.equal(draft.data.lessonTitle, 'Mon titre')
+})
 
 test('première saisie sur un créneau identifié, avec contrôle du contenu et de la date après création', async () => {
   const before = deviceJournalPage(firstPage, course.id, false, firstSlot)!

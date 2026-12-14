@@ -196,9 +196,11 @@ interface JournalSource {
   sourceAttachments?: LessonAttachment[]
 }
 
+type CalendarSnapshot = JournalSource & { lastJournal?: JournalSource }
+
 /** A timetable refresh may omit the journal even when the previous export contained it. */
 function journalSource(data?: ItemData): JournalSource | undefined {
-  const source = data?.sourceSnapshot as (JournalSource & { lastJournal?: JournalSource }) | undefined
+  const source = data?.sourceSnapshot as CalendarSnapshot | undefined
   return source?.lastJournal ?? source
 }
 
@@ -220,6 +222,35 @@ export function importedCalendarJournal(data: ItemData) {
   return journal && { ...journal, attachments: calendarFiles(source?.sourceAttachments, journal) }
 }
 
+/** Work due today belongs to a different occurrence and does not establish a journal here. */
+export function hasCalendarEntries(journal?: CalendarJournal) {
+  return Boolean(journal?.blocks || journal?.assignments.length)
+}
+
+/**
+ * Select only linked occurrences needing a detailed read. Older imports could lose
+ * their comparison snapshot when a heading disappeared. Their remaining rich text
+ * is a reason to compare, never proof that it is safe to discard a local draft.
+ */
+export function needsJournalReview(data: ItemData): boolean {
+  if (data.kind !== 'lesson' || !data.fromFeed || !data.schoolId || data.sourceCalendarKind === 'excluded'
+    || data.sourceStatus === 'absent' || data.sourceStatus === 'cancelled') {
+    return false
+  }
+  if (data.journalRefreshNeeded) {
+    return true
+  }
+  const source = data.sourceSnapshot as CalendarSnapshot | undefined
+  if (source?.lastJournal) {
+    return hasCalendarEntries(calendarJournal(String(source.lastJournal.sourceDescription || '')))
+  }
+  // Avoid parsing every rich-text export during a manual refresh of the notebook.
+  return !!source && !data.nativeJournalRead && !data.contentId && !data.plannedCategory && !data.additionalContents
+    && !/<strong\b/i.test(source.sourceDescription) && !!(data.lessonTitle || data.content)
+    && Array.isArray(data.assignments) && Array.isArray(data.attachments)
+    && !!data.contentOps && documentText(data.contentOps) === data.content
+}
+
 /** Merge unambiguously identified feed content while retaining the teacher's local edits. */
 export function applyCalendarJournal(data: ItemData, previous: ItemData | undefined, incoming: ItemData) {
   const description = String(incoming.sourceDescription || '')
@@ -227,11 +258,16 @@ export function applyCalendarJournal(data: ItemData, previous: ItemData | undefi
   const previousSource = journalSource(previous)
   const oldDescription = String(previousSource?.sourceDescription || '')
   let before = description === oldDescription ? next : calendarJournal(oldDescription)
-  if (!next && before) {
+  const removed = previous?.schoolId && previous.fromFeed && before
+    && ((before.blocks && !next?.blocks) || (before.assignments.length && !next?.assignments.length))
+  if (before && (!next || removed)) {
     // Keep a single comparison baseline across gaps. The current timetable, including its
     // raw description, must still be used for room changes and homework due today.
     const lastJournal: JournalSource = { sourceDescription: oldDescription, sourceAttachments: previousSource?.sourceAttachments }
     data.sourceSnapshot = { ...incoming, lastJournal }
+    if (removed) {
+      data.journalRefreshNeeded = true
+    }
     return
   }
   if (previous?.nativeJournalRead === true) {

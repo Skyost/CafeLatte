@@ -1,5 +1,6 @@
 import type { JournalConflict } from '#shared/journal'
 import type { PlannerItem } from '#shared/planner'
+import { needsJournalReview } from '#shared/pronote-calendar'
 import { ApiError, isJournalBusy } from '~/utils/api-response'
 import type { JournalReply } from '~/utils/journal-publication'
 import { errorText } from '~/utils/planner'
@@ -74,7 +75,7 @@ async function loadJournalState(generation: number) {
 function flaggedLessons() {
   const flagged = new Set([...(journalState.value?.pendingItems || []), ...conflicts.value.map(c => c.itemId)])
   for (const { id, data, deleted } of records.value) {
-    if (!deleted && data.schoolId && data.fromFeed && data.journalRefreshNeeded) {
+    if (!deleted && needsJournalReview(data)) {
       flagged.add(id)
     }
   }

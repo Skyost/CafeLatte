@@ -8,9 +8,12 @@ import {
   type DeviceJournalPage,
   hasPriorJournal,
   journalSlot,
+  recordJournalRead,
+  reviewJournalPage,
   schoolCategories
 } from '../pronote/device-journal'
 import type { ItemData, PlannerItem } from '../../shared/planner'
+import { needsJournalReview } from '../../shared/pronote-calendar'
 import { type JournalField, journalFields } from '../../shared/journal'
 import {
   accessAfterRead,
@@ -346,10 +349,11 @@ async function deviceCourse(event: H3Event, sdk: Pawnote, session: SessionHandle
   }
   const exact = source.sourceId === JSON.stringify([course.id, source.start])
   const sameClass = sameTeachingClass(course, source.title, source.group || '')
-  const initialSlot = table.blankSlots.has(course.id) && !course.canceled && sameClass && !hasPriorJournal(data)
+  const blankSlot = table.blankSlots.has(course.id) && !course.canceled && sameClass
     ? journalSlot(course, session.instance)
     : undefined
-  return { course, week, planningClass: table.planningClasses.get(course.id), identified: exact || sameClass, initialSlot }
+  const initialSlot = blankSlot && !hasPriorJournal(data) ? blankSlot : undefined
+  return { course, week, planningClass: table.planningClasses.get(course.id), identified: exact || sameClass, initialSlot, blankSlot }
 }
 
 /** A first entry has no remote baseline. Never import an inferred empty section over a draft. */
@@ -380,8 +384,9 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
     return
   }
   return withTeacherSession(event, db, email, school, async (sdk, session) => {
-    const preview = input.action === 'read' && input.preview === true && !item.data.journalRefreshNeeded
-    const { course, week, planningClass, identified, initialSlot } = await deviceCourse(event, sdk, session, item.data, preview)
+    const review = input.action === 'read' && (needsJournalReview(item.data) || item.data.nativeJournalBlank)
+    const preview = input.action === 'read' && input.preview === true && !review
+    const { course, week, planningClass, identified, initialSlot, blankSlot } = await deviceCourse(event, sdk, session, item.data, preview)
     if (course.is !== 'lesson' || course.canceled) {
       return
     }
@@ -398,7 +403,11 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       await db.rows<ObservedSection>('SELECT field,native_observed FROM journal_links WHERE email=? AND item_id=?', email, item.id),
       plannedPage && readSection(plannedPage), item.data.lessonCategories, plannedNative!.categories))
     const raw = usePlanning ? planned!.journal : await read()
-    const page = identified ? deviceJournalPage(raw, course.id, input.action === 'read', initialSlot) : undefined
+    const page = !identified
+      ? undefined
+      : review
+        ? reviewJournalPage(raw, course.id, item.data, blankSlot)
+        : deviceJournalPage(raw, course.id, input.action === 'read', initialSlot)
     if (!page) {
       const native = nativeJournal(raw, course.id)
       // A time match alone cannot establish a lock or identify another lesson's content.
@@ -443,6 +452,8 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
     const publishOn = assignmentDate(item.data.publicationDate)
     async function compare(page: DeviceJournalPage) {
       const remote = readSection(page)
+      // Unlike a first draft, a confirmed removal has a real, empty remote version.
+      const firstEntry = page.initial && !review && !item.data.nativeJournalBlank
       const metadata = nativeJournal({
         listeCahiersDeTexte: {
           V: [page.journal]
@@ -454,7 +465,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
           fields[field] = { state: 'unavailable' }
           continue
         }
-        const status = page.initial
+        const status = firstEntry
           ? initialSection(item.data, field)
           : await observeNativeParts(db, email, item.id, field, remote)
         fields[field] = status
@@ -472,7 +483,8 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
         }
       }
       let latest = await journalItem(db, email, item.id)
-      const data: ItemData = { ...latest.data, nativeJournalRead: true, journalAccess: metadata.access }
+      const data: ItemData = { ...latest.data, journalAccess: metadata.access }
+      recordJournalRead(data, page)
       if (metadata.categories) {
         applyLessonCategories(data, metadata.categories)
       }
@@ -484,7 +496,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
       else {
         delete data.journalPublication
       }
-      if (!page.initial && JSON.stringify(data) !== JSON.stringify(latest.data)) {
+      if (!firstEntry && JSON.stringify(data) !== JSON.stringify(latest.data)) {
         latest = await storeItem(db, email, item.id, latest.revision, false, data)
       }
       const summary = (field: JournalField) => nativeSummary(field, localParts(latest.data, field))

@@ -4,7 +4,7 @@ import { validCategoryName } from '../../shared/lesson-categories.ts'
 import { journalDateTime } from './weekly-planning.ts'
 import type { InstanceParameters, TimetableClassLesson } from '@blockshub/pawnote-lts'
 import type { ItemData } from '../../shared/planner.ts'
-import { importedCalendarJournal } from '../../shared/pronote-calendar.ts'
+import { calendarJournal, hasCalendarEntries, importedCalendarJournal } from '../../shared/pronote-calendar.ts'
 
 type Row = Record<string, unknown>
 const row = (v: unknown): Row | undefined =>
@@ -68,13 +68,24 @@ export function journalSlot(
 
 /** A previously observed journal must never be treated as a first entry when a read omits it. */
 export function hasPriorJournal(data: ItemData) {
-  if (data.nativeJournalRead || data.journalAccess === 'locked' || data.journalPublication
+  if ((data.nativeJournalRead && !data.nativeJournalBlank) || data.journalAccess === 'locked' || data.journalPublication
     || data.lessonCategories?.length || data.contentId || data.additionalContents?.some(block => block.id)
     || data.assignments?.some(work => work.id)) {
     return true
   }
-  const imported = importedCalendarJournal(data)
-  return Boolean(imported?.blocks || imported?.assignments.length)
+  return hasCalendarEntries(importedCalendarJournal(data))
+}
+
+/**
+ * A missing journal can confirm a deletion only on a complete teacher read, with
+ * no remaining calendar entries and an independently matched blank timetable slot.
+ * The retained lastJournal is for comparison only. Never pass it as the current feed.
+ */
+export function reviewJournalPage(raw: unknown, course: string, data: ItemData, slot?: JournalSlot) {
+  const source = data.sourceSnapshot as ItemData | undefined
+  const confirmed = slot && row(raw)?.voirTousLeCDTetCharge === true && data.journalAccess !== 'locked'
+    && source && !hasCalendarEntries(calendarJournal(String(source.sourceDescription || '')))
+  return deviceJournalPage(raw, course, true, confirmed ? slot : undefined)
 }
 
 /**
@@ -139,6 +150,24 @@ export function deviceJournalPage(data: unknown, course: string, includeLocked =
 
 /** A decoded, identified journal page suitable for subsequent reads or edits. */
 export type DeviceJournalPage = NonNullable<ReturnType<typeof deviceJournalPage>>
+
+/** Retire the old calendar baseline only once both sections have been compared. */
+export function recordJournalRead(data: ItemData, page: DeviceJournalPage) {
+  data.nativeJournalRead = true
+  if (page.initial) {
+    data.nativeJournalBlank = true
+  }
+  else {
+    delete data.nativeJournalBlank
+  }
+  const source = data.sourceSnapshot as ItemData | undefined
+  if (source?.lastJournal && page.assignments) {
+    const snapshot = { ...source }
+    delete snapshot.lastJournal
+    data.sourceSnapshot = snapshot
+  }
+}
+
 function entity(v: unknown) {
   const item = row(unwrap(v))
   return item?.N != null ? { N: item.N, ...(item.G != null && { G: item.G }) } : undefined

@@ -37,6 +37,10 @@ export interface ItemData {
   journalAccess?: 'editable' | 'unavailable' | 'locked'
   /** A changed calendar export needs a detailed read of the native content blocks. */
   journalRefreshNeeded?: boolean
+  /** The teacher service has supplied a comparison baseline for this occurrence. */
+  nativeJournalRead?: boolean
+  /** A full read confirmed there is no journal row. A new entry still requires a fresh slot check. */
+  nativeJournalBlank?: boolean
   /** Content types last read for individual PRONOTE blocks. */
   lessonCategories?: LessonCategory[]
   /** Types available for selection at the linked school. */

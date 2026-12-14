@@ -2668,11 +2668,15 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
   const page = await browser.newPage()
-  const lessons = ['Triangles', 'Fractions', 'Angles', 'Construction', 'Géométrie']
+  const lessons = ['Triangles', 'Fractions', 'Angles', 'Construction', 'Ancien import', 'Géométrie']
   const portal = 'https://college.example.invalid/pronote/professeur.html'
   const items = lessons.map(id => ({ id, revision: 1, deleted: false, data: {
     kind: 'lesson', title: id, schoolId: 'college', schoolPortal: portal, start: new Date().toISOString(),
-    fromFeed: true, journalRefreshNeeded: id === 'Construction'
+    fromFeed: true, journalRefreshNeeded: id === 'Construction',
+    ...(id === 'Ancien import' && {
+      sourceSnapshot: { sourceDescription: 'Classes : 6 3' }, lessonTitle: 'Angles', content: 'Tracer.',
+      contentOps: [{ insert: 'Tracer.\n' }], assignments: [], attachments: []
+    })
   } }))
   const reads: string[] = []
   const pending = new Set(lessons.slice(0, 3))
@@ -2691,6 +2695,12 @@ test('les deux actualisations relisent uniquement les séances signalées et con
       if (body.itemId === 'Construction') {
         const item = items.find(row => row.id === body.itemId)!
         item.data.journalRefreshNeeded = false
+        item.revision++
+      }
+      if (body.itemId === 'Ancien import') {
+        const item = items.find(row => row.id === body.itemId)!
+        // The detailed read still contains the original text despite a gap in the calendar.
+        Object.assign(item.data, { nativeJournalRead: true, contentId: 'original' })
         item.revision++
       }
       if (reject) {
@@ -2717,7 +2727,7 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   await page.getByRole('button', { name: 'Rafraîchir la liste des cours PRONOTE' }).click()
   await page.getByText('Vos cours PRONOTE sont à jour.').waitFor()
   assert.equal(calendars, 1)
-  assert.deepEqual(reads, lessons.slice(0, 4))
+  assert.deepEqual(reads, lessons.slice(0, 5))
   await page.getByRole('link', { name: 'PRONOTE', exact: true }).click()
   const refresh = page.getByRole('button', { name: 'Actualiser le cahier' })
   await page.getByRole('button', { name: /Angles.*Modification locale/ }).waitFor()
@@ -2730,7 +2740,7 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   await refresh.click()
   await page.getByText('Votre cahier est à jour avec PRONOTE.').waitFor()
   assert.equal(await page.getByRole('button', { name: /Modification locale/ }).count(), 0)
-  assert.deepEqual(reads, [...lessons.slice(0, 4), 'Angles', 'Angles'])
+  assert.deepEqual(reads, [...lessons.slice(0, 5), 'Angles', 'Angles'])
   assert.equal(calendars, 1)
 })
 
