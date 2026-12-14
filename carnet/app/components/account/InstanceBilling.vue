@@ -49,61 +49,63 @@ onMounted(() => run(new URLSearchParams(location.search).get('subscription') ===
     class="account-card"
     aria-labelledby="billing-title"
   >
-    <h2 id="billing-title">
-      <CreditCard :size="20" />Abonnement
-    </h2>
-    <p
-      v-if="status?.exempt"
-      role="status"
-    >
-      Accès offert par ce serveur.
-    </p>
-    <p
-      v-else-if="status?.enabled"
-      role="status"
-    >
-      <template v-if="status.active">
-        Votre abonnement est actif.
-      </template>
-      <template v-else-if="checked">
-        Aucun abonnement actif trouvé pour ce compte pour le moment.
-      </template>
-      <template v-else>
-        L’abonnement contribue aux frais du serveur qui héberge et synchronise votre carnet.
-      </template>
-    </p>
-    <BillingPlanQuote
-      v-if="status?.enabled && !status.active && price && (hasAnnual || period)"
-      v-model="cycle"
-      :has-annual="hasAnnual"
-      :price="price"
-      :period="period"
-      :annual-quote="annualQuote"
-      :disabled="!!pending"
-    />
-    <div
-      v-if="!status?.exempt"
-      class="billing-actions"
-    >
-      <Button
-        v-if="status?.enabled"
-        type="button"
-        variant="outlined"
-        :disabled="!!pending"
-        @click="run(status.active ? 'portal' : 'checkout')"
+    <AccountActionRow>
+      <h2 id="billing-title">
+        <CreditCard :size="20" />Abonnement
+      </h2>
+      <p
+        v-if="status?.exempt"
+        role="status"
       >
-        {{ status.active ? 'Gérer l’abonnement' : 'Consulter l’offre' }}
-      </Button>
-      <Button
-        v-if="!status?.active"
-        type="button"
-        variant="outlined"
-        :disabled="!!pending"
-        @click="run('refresh')"
+        Accès offert par ce serveur.
+      </p>
+      <p
+        v-else-if="status?.enabled"
+        role="status"
       >
-        <RefreshCw :size="16" />{{ pending === 'refresh' ? 'Vérification en cours…' : 'Vérifier le paiement' }}
-      </Button>
-    </div>
+        <template v-if="status.active">
+          Votre abonnement est actif.
+        </template>
+        <template v-else-if="checked">
+          Aucun abonnement actif trouvé pour ce compte pour le moment.
+        </template>
+        <template v-else>
+          L’abonnement contribue aux frais du serveur qui héberge et synchronise votre carnet.
+        </template>
+      </p>
+      <BillingPlanQuote
+        v-if="status?.enabled && !status.active && price && (hasAnnual || period)"
+        v-model="cycle"
+        :has-annual="hasAnnual"
+        :price="price"
+        :period="period"
+        :annual-quote="annualQuote"
+        :disabled="!!pending"
+      />
+      <template
+        v-if="!status?.exempt"
+        #actions
+      >
+        <Button
+          v-if="status?.enabled"
+          type="button"
+          variant="outlined"
+          :disabled="!!pending"
+          @click="run(status.active ? 'portal' : 'checkout')"
+        >
+          {{ status.active ? 'Gérer l’abonnement' : 'Consulter l’offre' }}
+        </Button>
+        <Button
+          v-if="!status?.active"
+          type="button"
+          variant="outlined"
+          :disabled="!!pending"
+          @click="run('refresh')"
+        >
+          <RefreshCw :size="16" />{{ pending === 'refresh' ? 'Vérification en cours…' : 'Vérifier le paiement' }}
+        </Button>
+      </template>
+    </AccountActionRow>
     <LatteMessage
       v-if="error"
       severity="error"
@@ -112,11 +114,3 @@ onMounted(() => run(new URLSearchParams(location.search).get('subscription') ===
     </LatteMessage>
   </section>
 </template>
-
-<style scoped lang="scss">
-.billing-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-</style>

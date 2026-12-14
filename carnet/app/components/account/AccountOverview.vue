@@ -49,61 +49,62 @@ async function copyOrigin() {
         </div>
         <p>{{ online ? email : 'Enregistré dans ce navigateur, sur cet appareil.' }}</p>
       </div>
-      <button
+      <Button
         class="end-session"
+        variant="outlined"
         :disabled="busy"
         @click="$emit('leave')"
       >
         <LogOut :size="16" />{{ online ? 'Se déconnecter' : 'Fermer le carnet local' }}
-      </button>
+      </Button>
     </section>
 
     <InstanceBilling v-if="online" />
 
-    <div class="account-cards">
-      <section class="account-card">
-        <h2><HardDrive :size="20" />Sur cet appareil</h2>
-        <div class="preference">
-          <div>
-            <h3>Vue de l’agenda</h3>
-            <p>Le carnet retient la dernière vue choisie dans ce navigateur.</p>
-          </div>
-          <SelectButton
-            v-model="range"
-            :options="agendaRangeOptions"
-            option-label="label"
-            option-value="value"
-            :allow-empty="false"
-            aria-label="Vue de l’agenda"
-          />
+    <section class="account-card">
+      <h2><HardDrive :size="20" />Sur cet appareil</h2>
+      <div class="preference">
+        <div>
+          <h3>Vue de l’agenda</h3>
+          <p>Le carnet retient la dernière vue choisie dans ce navigateur.</p>
         </div>
-        <div class="preference">
-          <div>
-            <h3>Calendrier scolaire</h3>
-            <p>Par défaut, les jours fériés suivent la zone scolaire.</p>
-          </div>
-          <SchoolCalendarFields />
+        <SelectButton
+          v-model="range"
+          :options="agendaRangeOptions"
+          option-label="label"
+          option-value="value"
+          :allow-empty="false"
+          aria-label="Vue de l’agenda"
+        />
+      </div>
+      <div class="preference">
+        <div>
+          <h3>Calendrier scolaire</h3>
+          <p>Par défaut, les jours fériés suivent la zone scolaire.</p>
         </div>
-        <div class="preference">
-          <div>
-            <h3>Apparence</h3>
-            <p>Automatique suit le réglage clair ou sombre de l’appareil.</p>
-          </div>
-          <SelectButton
-            v-model="theme"
-            :options="themes"
-            option-label="label"
-            option-value="value"
-            :allow-empty="false"
-            aria-label="Apparence"
-          />
+        <SchoolCalendarFields />
+      </div>
+      <div class="preference">
+        <div>
+          <h3>Apparence</h3>
+          <p>Automatique suit le réglage clair ou sombre de l’appareil.</p>
         </div>
-      </section>
+        <SelectButton
+          v-model="theme"
+          :options="themes"
+          option-label="label"
+          option-value="value"
+          :allow-empty="false"
+          aria-label="Apparence"
+        />
+      </div>
+    </section>
 
-      <section
-        v-if="online"
-        class="account-card"
-      >
+    <section
+      v-if="online"
+      class="account-card account-connection"
+    >
+      <AccountActionRow>
         <h2><School :size="20" />PRONOTE</h2>
         <p
           v-if="teacherFailed"
@@ -118,8 +119,13 @@ async function copyOrigin() {
           Lecture des établissements…
         </p>
         <template v-else-if="schools.length">
-          <h3>{{ schools.length > 1 ? 'Établissements liés' : 'Établissement lié' }}</h3>
-          <ul class="school-list">
+          <h3 id="linked-schools-title">
+            {{ schools.length > 1 ? 'Établissements liés' : 'Établissement lié' }}
+          </h3>
+          <ul
+            class="school-list"
+            aria-labelledby="linked-schools-title"
+          >
             <li
               v-for="school in schools"
               :key="school.portal"
@@ -131,19 +137,23 @@ async function copyOrigin() {
         <p v-else>
           Reliez votre établissement pour retrouver vos cours et votre cahier de textes.
         </p>
-        <Button
-          :as="NuxtLink"
-          variant="link"
-          to="/carnet/pronote"
-        >
-          {{ schools?.length || teacherFailed || !schools ? 'Ouvrir PRONOTE' : 'Relier un établissement' }}<ArrowRight :size="16" />
-        </Button>
-      </section>
+        <template #actions>
+          <Button
+            :as="NuxtLink"
+            variant="outlined"
+            to="/carnet/pronote"
+          >
+            {{ schools?.length || teacherFailed || !schools ? 'Ouvrir PRONOTE' : 'Relier un établissement' }}<ArrowRight :size="16" />
+          </Button>
+        </template>
+      </AccountActionRow>
+    </section>
 
-      <section
-        v-else
-        class="account-card"
-      >
+    <section
+      v-else
+      class="account-card account-connection"
+    >
+      <AccountActionRow>
         <h2><Smartphone :size="20" />Sur plusieurs appareils</h2>
         <p>Avec un compte Café Latte, vos fiches vous suivent d’un appareil à l’autre. Le carnet local reste distinct.</p>
         <ul class="account-perks">
@@ -151,30 +161,35 @@ async function copyOrigin() {
           <li><Check :size="15" />Des rappels avant vos cours dans l’application mobile</li>
           <li><Check :size="15" />La liaison facultative avec le cahier de textes PRONOTE</li>
         </ul>
-        <Button
-          v-if="instance?.emailLogin"
-          :as="NuxtLink"
-          variant="link"
-          :to="{ path: signIn, query: { suivant: '/carnet/compte' } }"
+        <template
+          v-if="instance?.emailLogin || siteOrigin"
+          #actions
         >
-          Se connecter par e-mail<ArrowRight :size="16" />
-        </Button>
-        <Button
-          v-else-if="siteOrigin"
-          as="a"
-          variant="link"
-          :href="siteOrigin + '/faq'"
-        >
-          Consulter la FAQ<ArrowRight :size="16" />
-        </Button>
-      </section>
-    </div>
+          <Button
+            v-if="instance?.emailLogin"
+            :as="NuxtLink"
+            variant="outlined"
+            :to="{ path: signIn, query: { suivant: '/carnet/compte' } }"
+          >
+            Se connecter par e-mail<ArrowRight :size="16" />
+          </Button>
+          <Button
+            v-else
+            as="a"
+            variant="outlined"
+            :href="siteOrigin + '/faq'"
+          >
+            Consulter la FAQ<ArrowRight :size="16" />
+          </Button>
+        </template>
+      </AccountActionRow>
+    </section>
 
     <section
       v-if="online"
       class="account-card instance-address"
     >
-      <div>
+      <AccountActionRow>
         <h2><Smartphone :size="20" />Connecter l’application mobile</h2>
         <p v-if="loopback">
           Cette adresse est locale à l’ordinateur. Pour connecter un téléphone, le serveur doit aussi disposer d’une adresse accessible depuis ce téléphone.
@@ -182,17 +197,19 @@ async function copyOrigin() {
         <p v-else>
           Dans l’application, indiquez cette adresse de serveur et votre e-mail de connexion.
         </p>
-      </div>
-      <div class="address-row">
         <code>{{ origin }}</code>
-        <Button
+        <template
           v-if="!loopback"
-          variant="outlined"
-          @click="copyOrigin"
+          #actions
         >
-          <Copy :size="16" />Copier l’adresse
-        </Button>
-      </div>
+          <Button
+            variant="outlined"
+            @click="copyOrigin"
+          >
+            <Copy :size="16" />Copier l’adresse
+          </Button>
+        </template>
+      </AccountActionRow>
       <small
         v-if="copyNotice"
         role="status"
@@ -205,7 +222,9 @@ async function copyOrigin() {
 
 <style scoped lang="scss">
 .account-overview {
+  container-type: inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -265,25 +284,13 @@ async function copyOrigin() {
 }
 
 .end-session {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 42px;
-  padding: var(--space-2) var(--space-3);
   background: var(--chrome-raised);
   color: var(--on-chrome-strong);
-  border: 1px solid color-mix(in srgb, var(--on-chrome-muted) 30%, transparent);
-  border-radius: var(--radius-md);
+  border-color: color-mix(in srgb, var(--on-chrome-muted) 30%, transparent);
 
   &:hover {
     background: color-mix(in srgb, var(--chrome-raised) 80%, var(--on-chrome));
   }
-}
-
-.account-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: var(--space-4);
 }
 
 .account-card {
@@ -314,12 +321,8 @@ async function copyOrigin() {
     font-size: var(--text-control);
   }
 
-  h3 + p, h2 + p {
+  h3 + p {
     margin-top: var(--space-1);
-  }
-
-  .text-button {
-    margin-top: auto;
   }
 }
 
@@ -357,22 +360,40 @@ async function copyOrigin() {
 .school-list {
   display: grid;
   gap: var(--space-2);
-  margin: calc(-1 * var(--space-2)) 0 0;
+  margin: 0;
   padding-inline-start: var(--space-5);
   overflow-wrap: anywhere;
 }
 
-.address-row {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
+.instance-address code {
+  justify-self: start;
+  user-select: all;
+  color: var(--espresso);
+}
 
-  code {
-    user-select: all;
-    overflow-wrap: anywhere;
-    color: var(--espresso);
+@container (width >= 50rem) {
+  .preference {
+    grid-template-columns: minmax(0, 1fr) min(48%, 28rem);
+    align-items: center;
+    column-gap: var(--space-6);
+
+    .seg {
+      justify-self: end;
+    }
+
+    :deep(.hint) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .account-connection h3 {
+    display: none;
+  }
+
+  .school-list {
+    gap: var(--space-1);
+    padding: 0;
+    list-style: none;
   }
 }
 </style>

@@ -39,21 +39,25 @@ async function confirm() {
 
 <template>
   <section class="account-card account-deletion">
-    <h2>
-      <Trash2
-        :size="20"
-        aria-hidden="true"
-      />{{ local ? 'Suppression du carnet local' : 'Suppression du compte' }}
-    </h2>
-    <p>{{ local ? 'Effacer les fiches, brouillons et fichiers de ce carnet dans ce navigateur.' : 'Effacer votre carnet sur ce serveur, ses fichiers et ses liaisons PRONOTE.' }}</p>
-    <Button
-      :disabled="busy"
-      severity="danger"
-      variant="link"
-      @click="confirm"
-    >
-      {{ label }}
-    </Button>
+    <AccountActionRow>
+      <h2>
+        <Trash2
+          :size="20"
+          aria-hidden="true"
+        />{{ local ? 'Suppression du carnet local' : 'Suppression du compte' }}
+      </h2>
+      <p>{{ local ? 'Effacer les fiches, brouillons et fichiers de ce carnet dans ce navigateur.' : 'Effacer votre carnet sur ce serveur, ses fichiers et ses liaisons PRONOTE.' }}</p>
+      <template #actions>
+        <Button
+          :disabled="busy"
+          severity="danger"
+          variant="outlined"
+          @click="confirm"
+        >
+          {{ label }}
+        </Button>
+      </template>
+    </AccountActionRow>
     <LatteMessage
       v-if="issue"
       severity="error"
@@ -62,11 +66,3 @@ async function confirm() {
     </LatteMessage>
   </section>
 </template>
-
-<style scoped lang="scss">
-.account-card.account-deletion {
-  flex-flow: row wrap;
-  align-items: center;
-  justify-content: space-between;
-}
-</style>
