@@ -54,6 +54,6 @@ Ce projet a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.
 
 ## Licence
 
-Café Latte est publié sous [licence MIT](LICENSE). Son connecteur PRONOTE utilise [Pawnote LTS](https://github.com/BlocksHub/Pawnote-LTS), dont la [licence GPL-3.0-or-later](patches/Pawnote-LICENSE.md) s’applique aux distributions qui l’embarquent.
+Café Latte est publié sous [licence MIT](LICENSE). Son connecteur PRONOTE utilise [Pawnote LTS](https://github.com/BlocksHub/Pawnote-LTS), dont la [licence GPL-3.0-or-later](patches/pawnote-lts/LICENSE.md) s’applique aux distributions qui l’embarquent.
 
 PRONOTE est une marque déposée d’Index Éducation. Café Latte est un projet indépendant, sans affiliation avec Index Éducation.

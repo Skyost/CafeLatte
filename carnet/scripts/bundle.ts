@@ -15,7 +15,7 @@ writeFileSync('.output/server/VERSION', version + '\n')
 mkdirSync('dist', { recursive: true })
 // Include the same SQLite entry point used by Nitro so setup can migrate a staging copy offline.
 execFileSync('tar', ['-czf', 'dist/' + archive, '.env.example',
-  '-C', '..', 'LICENSE', 'patches/Pawnote-LICENSE.md',
+  '-C', '..', 'LICENSE', 'patches/pawnote-lts/LICENSE.md',
   '-C', 'carnet/server', 'database/sqlite.ts', 'database/schema.ts',
   '-C', '../.output', 'server', 'public'])
 console.log(`Carnet v${version} · carnet/dist/${archive}`)
