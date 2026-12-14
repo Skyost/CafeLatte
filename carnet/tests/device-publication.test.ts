@@ -228,6 +228,46 @@ function publish(page: NonNullable<ReturnType<typeof deviceJournalPage>>, desire
 }
 const edited = (page: NonNullable<ReturnType<typeof deviceJournalPage>>) => [{ ...readSection(page).content[0]!, ops: plainDocument('Après < & >') }]
 
+test('une correction de texte conserve les styles, le lien intégré et le PDF lors de la publication', async () => {
+  const html = '  <div class="consigne" style="font-size: 12pt">Voir&nbsp;ci-dessous le <b>modèle</b>.</div>'
+    + '<p><a href="https://exemple.fr/ci-dessous">Fiche ci-dessous</a></p>  '
+  const block = { ...original, descriptif: typed(html, 21) }
+  let page = read(fixture([block], [homework]))
+  const desired = readSection(page).content
+  desired[0]!.ops[0]!.insert = desired[0]!.ops[0]!.insert.replace('ci-dessous', 'ci-joint')
+  const result = await publish(page, desired, 'content', '23/11/2026', async () => page, async (change) => {
+    const [edit] = change.Contenus as Record<string, unknown>[]
+    assert.deepEqual(edit!.Descriptif, typed(html.replace('ci-dessous', 'ci-joint'), 21))
+    assert.equal(edit!.ListeDocumentsJoints, undefined)
+    page = read(fixture([{ ...block, descriptif: edit!.Descriptif }], [homework]))
+  })
+  assert.equal(result.status, 'confirmed')
+})
+
+test('plusieurs retouches de texte restent localisées et les caractères HTML sont échappés', () => {
+  const html = '<p style="color: blue">🤓 Voir la page 1.</p><div dir="ltr">Voir la page 1.</div>'
+  const page = read(fixture([{ ...original, descriptif: typed(html, 21) }]))
+  const desired = readSection(page).content
+  desired[0]!.ops = plainDocument('🤓 Voir la page 2.\nLire la page 3 < 4 & 5 > 1.')
+  const [edit] = sectionChange(page, 'content', desired).edits
+  assert.deepEqual(edit!.Descriptif, typed('<p style="color: blue">🤓 Voir la page 2.</p><div dir="ltr">Lire la page 3 &lt; 4 &amp; 5 &gt; 1.</div>', 21))
+})
+
+test('les changements ambigus de styles, de liens et de paragraphes restent bloqués', () => {
+  const html = '<p class="consigne">Voir <span style="color: red">ici</span> le <a href="https://exemple.fr">modèle</a>.</p>'
+  const page = read(fixture([{ ...original, descriptif: typed(html, 21) }]))
+  const [block] = readSection(page).content
+  for (const ops of [
+    plainDocument('Voir ici le document.'),
+    plainDocument('Voir tout ici le modèle.'),
+    plainDocument('Voir\nici le modèle.'),
+    plainDocument('Télécharger le modèle.'),
+    readFragment('<p><b>Voir</b> ici le modèle.</p>').ops
+  ]) {
+    assert.throws(() => sectionChange(page, 'content', [{ ...block!, ops }]), /mise en forme/)
+  }
+})
+
 test('le compte professeur publie puis relit le contenu par le protocole du cahier', async () => {
   let journal = fixture([original], [homework])
   const calls: string[] = []

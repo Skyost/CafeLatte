@@ -109,14 +109,28 @@ export function documentFor(data: {
 
 const paragraphTags = new Set(['div', 'p', 'li', 'h1', 'h2', 'h3'])
 
-/** Convert provider markup to text operations. Only supported formatting reaches an editor. */
-export function readFragment(html: string) {
+/** Editable text in the provider HTML, excluding generated line breaks and link labels. */
+export interface FragmentText {
+  /** UTF-16 offset in the editor's plain text, before merging adjacent operations. */
+  offset: number
+  /** Half-open range in the original HTML, including any encoded entities. */
+  start: number
+  end: number
+  /** Decoded text before normalizing non-breaking spaces for the editor. */
+  text: string
+}
+
+/** Convert provider markup to editor operations, optionally tracking the original text nodes. */
+export function readFragment(html: string, source?: FragmentText[]) {
   const ops: TextOp[] = [],
     attachments: LessonAttachment[] = []
+  const leading = source ? html.length - html.trimStart().length : 0
+  let offset = 0
   function append(text: string, attrs: Marks = {}) {
     if (!text) {
       return
     }
+    offset += text.length
     const attributes = Object.keys(attrs).length ? attrs : undefined
     const last = ops.at(-1)
     if (last && JSON.stringify(last.attributes) === JSON.stringify(attributes)) {
@@ -143,6 +157,9 @@ export function readFragment(html: string) {
       // Whitespace between block tags indents the HTML source. The tags already delimit the lines.
       if (/^[\t\n\f\r ]+$/.test(node.data) && (separatesLines(node.prev) || separatesLines(node.next))) {
         return
+      }
+      if (source && node.startIndex != null && node.endIndex != null) {
+        source.push({ offset, start: leading + node.startIndex, end: leading + node.endIndex + 1, text: node.data })
       }
       append(node.data.replace(/\u00a0/g, ' '), marks)
       return
@@ -197,7 +214,8 @@ export function readFragment(html: string) {
       )
     }
   }
-  for (const child of parseDocument(html.trim()).children) {
+  const document = parseDocument(html.trim(), source ? { withStartIndices: true, withEndIndices: true } : {})
+  for (const child of document.children) {
     visit(child, {})
   }
   while (ops.length && !ops.at(-1)!.insert.trim() && !ops.at(-1)!.attributes) {
@@ -213,9 +231,13 @@ export function readFragment(html: string) {
   return { ops, attachments }
 }
 
+/** Encode literal text for an HTML text node, never an attribute or a tag. */
+export function escapeDocumentText(text: string) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+}
+
 /** Serialize supported rich-text operations for the provider. */
 export function documentHtml(ops: TextOp[]) {
-  const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   const html: string[] = []
   let line = '', list = ''
   function finish(marks: Marks) {
@@ -237,7 +259,7 @@ export function documentHtml(ops: TextOp[]) {
     const marks = op.attributes || {}
     const parts = op.insert.split('\n')
     for (const [i, part] of parts.entries()) {
-      let text = escape(part)
+      let text = escapeDocumentText(part)
       if (text) {
         for (const [mark, tag] of [['bold', 'strong'], ['italic', 'em'], ['underline', 'u'], ['strike', 's']] as const) {
           if (marks[mark]) {

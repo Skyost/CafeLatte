@@ -1,4 +1,5 @@
 import { libraryResources } from './document-library.ts'
+import { reviseJournalText } from './journal-text.ts'
 import { parseDocument } from 'htmlparser2'
 import { documentHtml, readFragment, webUrl, type LessonAttachment } from '../../shared/lesson-document.ts'
 import { assignmentDate, type JournalBlock } from '../../shared/journal-blocks.ts'
@@ -259,12 +260,16 @@ export function sectionChange(
         prior = previous.content[idx]
       const oldHtml = String(value(before?.descriptif) || '')
       const bodyChanged = !prior || normalizedOps(block.ops) !== normalizedOps(prior.ops)
-      const html = bodyChanged ? documentHtml(block.ops) : oldHtml
-      if (
-        bodyChanged
-        && (!safeFormatting(oldHtml) || normalizedOps(readFragment(html).ops) !== normalizedOps(block.ops))
-      ) {
-        throw Error('Ce contenu comporte une mise en forme que le carnet ne peut pas conserver.')
+      let html = oldHtml
+      if (bodyChanged) {
+        const rebuilt = documentHtml(block.ops)
+        const preserved = safeFormatting(oldHtml) && normalizedOps(readFragment(rebuilt).ops) === rebuilt
+          ? rebuilt
+          : reviseJournalText(oldHtml, block.ops)
+        if (preserved === undefined) {
+          throw Error('Envoi interrompu pour préserver la mise en forme d’origine. Modifiez ce contenu directement dans PRONOTE.')
+        }
+        html = preserved
       }
       let category: Row = reference(before?.categorie) || { N: 0 }
       if (!before && block.plannedCategory && categories) {
