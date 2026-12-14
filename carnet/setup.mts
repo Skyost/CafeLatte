@@ -1,0 +1,222 @@
+/** Standalone Node installer. Keep imports limited to built-ins until the archive has been verified. */
+import { execFileSync } from 'node:child_process'
+import { createHash, randomBytes } from 'node:crypto'
+import { chmodSync, cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { parseArgs, parseEnv } from 'node:util'
+
+export const projectId = 22356
+export const forge = 'https://forge.apps.education.fr'
+export const tagPrefix = 'carnet-v'
+export const packageName = 'cafe-latte-carnet'
+export const archive = packageName + '.tar.gz'
+const api = forge + '/api/v4/projects/' + projectId
+export const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+const database = '.data/cafe-latte.sqlite'
+const usage = 'node setup.mts <https://carnet.exemple.fr | --upgrade> [dossier] [--version X.Y.Z]'
+
+interface Release {
+  tag_name: string
+  upcoming_release?: boolean
+  description: string
+  assets: { links: { name: string, url: string }[] }
+}
+
+/** GitLab stores both public files under the bare version, without the Git tag prefix. */
+export function packageUrl(version: string, filename: string) {
+  return `${api}/packages/generic/${packageName}/${version}/${filename}`
+}
+
+/** Keep network failures separate from validation and filesystem errors. */
+async function download(url: string) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(90_000) })
+  if (!response.ok) {
+    throw new Error(`La Forge a répondu HTTP ${response.status} pour ${url}.`)
+  }
+  return response
+}
+
+/** Other projects in the monorepo may have newer releases than the latest stable notebook. */
+async function findRelease(version?: string): Promise<Release> {
+  const endpoint = api + '/releases'
+  if (version) {
+    const release: Release = await (await download(endpoint + '/' + tagPrefix + version)).json()
+    if (release.tag_name === tagPrefix + version && !release.upcoming_release) {
+      return release
+    }
+  }
+  else {
+    for (let page = 1; ; page++) {
+      const response = await download(`${endpoint}?per_page=50&page=${page}`)
+      const releases: Release[] = await response.json()
+      const current = releases.find(r => !r.upcoming_release && r.tag_name.startsWith(tagPrefix)
+        && stable.test(r.tag_name.slice(tagPrefix.length)))
+      if (current) {
+        return current
+      }
+      if (!response.headers.get('x-next-page')) {
+        break
+      }
+    }
+  }
+  throw new Error('Aucune version stable du carnet ne correspond à la demande sur La Forge.')
+}
+
+/** Only accept the expected registry link and a single digest in the release notes. */
+async function verifiedArchive(release: Release, version: string) {
+  const url = packageUrl(version, archive)
+  if (!release.assets.links.some(link => link.name === archive && link.url === url)) {
+    throw new Error('L’archive du carnet est absente de cette publication.')
+  }
+  const hashes = release.description.split(/\r?\n/).filter(line => line.endsWith('  ' + archive))
+  if (hashes.length !== 1 || !/^[a-f0-9]{64} {2}/.test(hashes[0]!)) {
+    throw new Error('Empreinte SHA-256 absente ou ambiguë dans les notes de version.')
+  }
+  const bytes = Buffer.from(await (await download(url)).arrayBuffer())
+  if (createHash('sha256').update(bytes).digest('hex') + '  ' + archive !== hashes[0]) {
+    throw new Error('L’empreinte SHA-256 de l’archive est incorrecte.')
+  }
+  return bytes
+}
+
+const stat = (path: string) => lstatSync(path, { throwIfNoEntry: false })
+
+/** The installer only owns archive installations with the default, local SQLite and file stores. */
+function installedVersion(directory: string) {
+  if (!stat(directory)?.isDirectory() || !stat(join(directory, 'server'))?.isDirectory()
+    || !stat(join(directory, 'public'))?.isDirectory()
+    || !['server/index.mjs', 'server/VERSION', 'public/carnet-offline.js', '.env.example'].every(file => stat(join(directory, file))?.isFile())) {
+    throw new Error('Installation du carnet absente ou incomplète.')
+  }
+  const version = readFileSync(join(directory, 'server/VERSION'), 'utf8').trim()
+  if (!stable.test(version)) {
+    throw new Error('Version installée non reconnue.')
+  }
+  return version
+}
+
+/** Reject missing secrets or external databases before touching an existing installation. */
+function checkStorage(directory: string) {
+  const env = join(directory, '.env')
+  if (!stat(env)?.isFile() || !stat(join(directory, '.data'))?.isDirectory() || !stat(join(directory, database))?.isFile()) {
+    throw new Error('Le dossier doit contenir un fichier .env et une base .data/cafe-latte.sqlite.')
+  }
+  const settings = parseEnv(readFileSync(env, 'utf8'))
+  if ((settings.CAFELATTE_SECRET?.length ?? 0) < 32 || (settings.CAFELATTE_SQLITE_PATH || database) !== database) {
+    throw new Error('Vérifiez CAFELATTE_SECRET et le chemin SQLite local dans .env.')
+  }
+}
+
+/** Generate the instance secret once. No account or mail provider is provisioned at install time. */
+function initialize(directory: string, origin: string) {
+  const template = readFileSync(join(directory, '.env.example'), 'utf8')
+  const env = template.replace(/^CAFELATTE_SECRET=$/m, 'CAFELATTE_SECRET=' + randomBytes(32).toString('hex'))
+    .replace(/^CAFELATTE_PUBLIC_ORIGIN=$/m, 'CAFELATTE_PUBLIC_ORIGIN=' + origin)
+  mkdirSync(join(directory, '.data'), { mode: 0o700 })
+  writeFileSync(join(directory, '.env'),
+    'NODE_ENV=production\nNITRO_HOST=127.0.0.1\nNITRO_PORT=3000\nCAFELATTE_TRUSTED_PROXIES=1\n' + env,
+    { flag: 'wx', mode: 0o600 })
+}
+
+/** Only switch directories once the new code can open and migrate a private copy of the old data. */
+export async function setup(args: string[]) {
+  const { values, positionals } = parseArgs({
+    args, allowPositionals: true,
+    options: { upgrade: { type: 'boolean' }, version: { type: 'string' }, help: { type: 'boolean' } }
+  })
+  if (values.help) {
+    console.log(usage)
+    return
+  }
+  const origin = values.upgrade ? null : URL.parse(positionals.shift() ?? '')
+  const [directory = 'cafe-latte', ...extra] = positionals
+  if (extra.length || !directory || (values.version !== undefined && !stable.test(values.version))
+    || (!values.upgrade && (!origin || origin.protocol !== 'https:' || origin.href !== origin.origin + '/'))) {
+    throw new Error(usage)
+  }
+  const target = resolve(directory)
+  let current
+  if (values.upgrade) {
+    current = installedVersion(target)
+    checkStorage(target)
+  }
+  else if (stat(target)) {
+    throw new Error(`${target} existe déjà. Pour mettre à jour le carnet, utilisez --upgrade.`)
+  }
+
+  const release = await findRelease(values.version)
+  const version = release.tag_name.slice(tagPrefix.length)
+  if (current === version) {
+    console.log(`Le carnet est déjà à jour (v${version}).`)
+    return
+  }
+  if (current && current.localeCompare(version, 'en', { numeric: true }) > 0) {
+    throw new Error(`Retour de v${current} à v${version} refusé. Restaurez une sauvegarde complète.`)
+  }
+  const bytes = await verifiedArchive(release, version)
+  const stage = mkdtempSync(join(dirname(target), '.cafe-latte-'))
+  try {
+    execFileSync('tar', ['-xzf', '-', '-C', stage, '--no-same-owner'], { input: bytes })
+    if (installedVersion(stage) !== version || stat(join(stage, '.env')) || stat(join(stage, '.data'))) {
+      throw new Error('Le contenu de l’archive ne correspond pas à la version demandée.')
+    }
+    if (current) {
+      cpSync(join(target, '.env'), join(stage, '.env'))
+      chmodSync(join(stage, '.env'), 0o600)
+      cpSync(join(target, '.data'), join(stage, '.data'), {
+        recursive: true,
+        filter(path) {
+          if (stat(path)?.isSymbolicLink()) {
+            throw new Error('La mise à jour automatique nécessite un dossier .data sans lien symbolique.')
+          }
+          return true
+        }
+      })
+    }
+    else {
+      initialize(stage, origin!.origin)
+    }
+    const { openNotebook } = await import(pathToFileURL(join(stage, 'database/sqlite.ts')).href)
+    const db = openNotebook(join(stage, database))
+    try {
+      if (db.prepare('PRAGMA quick_check').get()?.quick_check !== 'ok') {
+        throw new Error('La vérification SQLite a échoué.')
+      }
+    }
+    finally {
+      db.close()
+    }
+    checkStorage(stage)
+    if (current) {
+      const backup = `${target}.backup-v${current}-${Date.now()}`
+      renameSync(target, backup)
+      try {
+        renameSync(stage, target)
+      }
+      catch (error) {
+        renameSync(backup, target)
+        throw error
+      }
+      console.log('Ancienne installation sauvegardée dans ' + backup)
+    }
+    else {
+      renameSync(stage, target)
+      console.log('Configurez la messagerie et les coordonnées de l’instance dans ' + join(target, '.env'))
+    }
+  }
+  finally {
+    rmSync(stage, { recursive: true, force: true })
+  }
+  console.log(`Carnet v${version} installé dans ${target}. Depuis ce dossier, lancez node --env-file=.env server/index.mjs`)
+}
+
+if (import.meta.main) {
+  try {
+    await setup(process.argv.slice(2))
+  }
+  catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    process.exitCode = 1
+  }
+}

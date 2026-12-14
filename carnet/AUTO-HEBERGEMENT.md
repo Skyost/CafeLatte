@@ -2,26 +2,49 @@
 
 Le **carnet** est la seule application à héberger pour utiliser Café Latte avec vos propres comptes. Il sert l’agenda dans le navigateur, envoie les codes de connexion et synchronise les appareils. La synchronisation est gratuite par défaut. Le compagnon mobile peut rejoindre votre instance en HTTPS, ou en HTTP sur un réseau de confiance. [Connecter le compagnon](../mobile/README.md#connecter-un-carnet)
 
-[Installation](#préparer-linstance) · [Première connexion](#vérifier-la-première-connexion) · [Sauvegardes](#sauvegarder-et-mettre-à-jour) · [Options](#adapter-linstance) · [Cloudflare Workers](#déployer-sur-cloudflare-workers-avec-d1)
+[Installation](#installer-le-carnet) · [Première connexion](#vérifier-la-première-connexion) · [Mise à jour](#sauvegarder-et-mettre-à-jour) · [Options](#adapter-linstance) · [Cloudflare Workers](#déployer-sur-cloudflare-workers-avec-d1)
 
-Sur un serveur personnel, choisissez **Docker Compose** pour disposer de Node et d’un volume SQLite prêts à l’emploi, ou **Node** si vous gérez déjà vos services de cette façon. Récupérez le code source, puis lancez les commandes depuis la racine du dépôt.
+## Installer le carnet
+
+Prévoyez un nom de domaine pointant vers votre serveur, un reverse proxy HTTPS et une messagerie capable d’envoyer les codes de connexion. Sur un serveur personnel, l’archive Node permet de démarrer sans installer Git, pnpm ou les outils de compilation. Pour Docker Compose, Workers, une vitrine associée ou des horaires de tâches personnalisés, [partez des sources](#depuis-les-sources).
+
+### Installer en une commande
+
+Utilisez Linux avec `curl`, `tar` et une version de [Node.js prise en charge](../package.json), par exemple Node 24 à partir de la version 24.15. Placez-vous dans un répertoire privé accessible en écriture au compte qui fera tourner le service. Remplacez l’adresse d’exemple par celle de votre carnet et exécutez la commande sans privilèges administrateur.
+
+```sh
+curl -fsSL https://forge.apps.education.fr/hdelaunay/cafe-latte/-/raw/main/carnet/setup.mts | node --input-type=module-typescript - https://carnet.exemple.fr
+```
+
+Le script cherche la dernière version stable du carnet, vérifie l’empreinte SHA-256 de l’archive puis crée le dossier `cafe-latte/` avec sa base SQLite et son fichier `.env`. Le secret et l’adresse du carnet y sont déjà renseignés. Le script refuse d’écraser un dossier existant. Vous pouvez préciser un autre dossier après l’adresse et choisir une version avec `--version X.Y.Z`.
+
+Attendez le message **Carnet v… installé**. Passez à la [configuration de la messagerie](#configurer-la-messagerie) puis au [démarrage de l’archive](#archive-node).
+
+### Vérifier le script avant de l’exécuter
+
+La commande rapide exécute directement le script de la branche `main`. Pour examiner le script d’une version précise, téléchargez `setup.mts` depuis les [versions de La Forge](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/releases). Comparez le résultat de `sha256sum setup.mts` à l’empreinte des notes de version, puis lancez le fichier avec le numéro choisi.
+
+```sh
+node setup.mts https://carnet.exemple.fr --version 0.1.0
+```
+
+### Depuis les sources
+
+Récupérez le dépôt et préparez la configuration depuis sa racine. Pour retrouver les sources d’une version publiée, vous pouvez ajouter `--branch carnet-vX.Y.Z` à `git clone` en remplaçant `X.Y.Z` par son numéro.
 
 ```sh
 git clone https://forge.apps.education.fr/hdelaunay/cafe-latte.git
 cd cafe-latte
-```
-
-## Préparer l’instance
-
-Prévoyez un nom de domaine pointant vers votre serveur, un reverse proxy HTTPS et une messagerie capable d’envoyer les codes de connexion. Sur une nouvelle installation, copiez le modèle d’environnement et générez un secret.
-
-```sh
 cp carnet/.env.example carnet/.env
 chmod 600 carnet/.env
 openssl rand -hex 32
 ```
 
-Dans `carnet/.env`, collez la valeur générée dans `CAFELATTE_SECRET`. Renseignez les autres champs avec les valeurs de votre instance. Voici les lignes utiles pour un carnet personnel avec un relais SMTP.
+Collez la valeur générée dans `CAFELATTE_SECRET` dans `carnet/.env`.
+
+## Configurer la messagerie
+
+Ouvrez **`cafe-latte/.env` pour l’archive** ou **`carnet/.env` depuis les sources**. Adaptez les lignes existantes aux coordonnées de votre instance. Voici un exemple avec un relais SMTP. [Autres services de messagerie](#choisir-un-service-de-messagerie)
 
 ```dotenv
 CAFELATTE_PUBLIC_ORIGIN=https://carnet.exemple.fr
@@ -36,7 +59,7 @@ Gardez une copie privée du secret avec vos sauvegardes. Il protège notamment l
 
 ### Réserver le carnet à certaines adresses
 
-Par défaut, toute personne qui reçoit un code à son adresse peut ouvrir un compte. Pour réserver le carnet à vous-même ou à vos collègues, ajoutez les adresses complètes dans `carnet/.env`, séparées par des virgules.
+Par défaut, toute personne qui reçoit un code à son adresse peut ouvrir un compte. Pour réserver le carnet à vous-même ou à vos collègues, ajoutez les adresses complètes dans `.env`, séparées par des virgules.
 
 ```dotenv
 CAFELATTE_ALLOWED_EMAILS=prof@exemple.fr,collegue@exemple.fr
@@ -55,6 +78,15 @@ Renseignez `CAFELATTE_TURNSTILE_SITE_KEY` et le secret `CAFELATTE_TURNSTILE_SECR
 
 ## Démarrer le serveur
 
+### Archive Node
+
+```sh
+cd cafe-latte
+node --env-file=.env server/index.mjs
+```
+
+Le carnet écoute sur `127.0.0.1:3000` derrière un proxy local. Faites pointer votre domaine vers ce port, par exemple avec la configuration Caddy ci-dessous. Si vous utilisez un gestionnaire de services, définissez le dossier de l’installation comme répertoire de travail. C’est là que le serveur retrouve `.env`, la base et les documents dans `.data/`.
+
 ### Docker Compose
 
 ```sh
@@ -70,7 +102,7 @@ carnet.exemple.fr {
 }
 ```
 
-### Node et SQLite
+### Node et SQLite depuis les sources
 
 Utilisez les versions de Node et de pnpm indiquées dans le [package.json](../package.json). Donnez au compte système qui lance le carnet un répertoire persistant en écriture. Dans `carnet/.env`, réglez par exemple `CAFELATTE_SQLITE_PATH=/srv/cafe-latte/data/carnet.sqlite`.
 
@@ -91,6 +123,23 @@ Le serveur charge `carnet/.env` au démarrage et applique le schéma à la premi
 Si l’inscription est indisponible, ouvrez `/api/instance` et regardez `emailLogin`. La valeur `false` invite à vérifier le secret (au moins 32 caractères) et la configuration de la messagerie. La valeur `true` indique que le carnet est prêt à demander un envoi. Seule la réception du code confirme le bon fonctionnement de la chaîne.
 
 ## Sauvegarder et mettre à jour
+
+### Installation par archive
+
+1. **Arrêtez le service** et sauvegardez `cafe-latte/.env` et toute l’arborescence `cafe-latte/.data/` sur un autre support. Prévoyez assez de place pour une seconde copie de l’installation.
+2. Depuis le dossier parent de `cafe-latte/`, lancez la mise à jour. Si vous aviez choisi un autre nom de dossier, ajoutez-le après `--upgrade`. Avec un [script téléchargé et vérifié](#vérifier-le-script-avant-de-lexécuter), utilisez `node setup.mts --upgrade`.
+
+   ```sh
+   curl -fsSL https://forge.apps.education.fr/hdelaunay/cafe-latte/-/raw/main/carnet/setup.mts | node --input-type=module-typescript - --upgrade
+   ```
+
+3. Comparez le nouveau `.env.example` avec votre `.env`, puis redémarrez le service. Vérifiez la connexion, une fiche et une pièce jointe.
+
+Le script copie uniquement `.env` et `.data/` dans la nouvelle installation. Gardez donc les fichiers personnalisés en dehors du dossier installé et conservez le chemin SQLite par défaut. Les migrations et la vérification SQLite s’effectuent sur la copie avant le remplacement. Une installation déjà à jour reste intacte. L’option `--version X.Y.Z` permet de viser une version précise.
+
+Le dossier voisin `cafe-latte.backup-v…` contient l’ancienne installation complète, avec ses secrets. En cas de problème, arrêtez le service, déplacez le dossier actuel de côté, puis redonnez le nom `cafe-latte` à la sauvegarde avant de redémarrer. Les données saisies depuis la mise à jour resteront dans le dossier écarté. Supprimez les anciennes copies selon votre politique de conservation.
+
+### Installation depuis les sources
 
 Sauvegardez **la base, le dossier `files` et la configuration**, y compris `CAFELATTE_SECRET`. Le dossier `files`, placé à côté de la base, contient les documents déposés par les enseignants. Avec SQLite, la commande `.backup` permet une copie cohérente pendant que le carnet fonctionne. Sur le serveur Node, placez-vous dans un répertoire de sauvegarde privé puis lancez la commande suivante avec l’outil `sqlite3`. Adaptez le chemin si votre base se trouve ailleurs.
 
@@ -153,7 +202,7 @@ Pour proposer aussi un paiement annuel, créez un second produit renouvelé tous
 
 #### Offrir la synchronisation à certains comptes
 
-Pour utiliser votre propre instance payante gratuitement ou inviter des collègues, renseignez les adresses complètes dans `carnet/.env`, puis appliquez la configuration comme pour la [liste des adresses autorisées](#réserver-le-carnet-à-certaines-adresses).
+Pour utiliser votre propre instance payante gratuitement ou inviter des collègues, renseignez les adresses complètes dans `.env`, puis appliquez la configuration comme pour la [liste des adresses autorisées](#réserver-le-carnet-à-certaines-adresses).
 
 ```dotenv
 CAFELATTE_BILLING_EXEMPT_EMAILS=prof@exemple.fr,collegue@exemple.fr

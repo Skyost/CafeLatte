@@ -15,6 +15,7 @@
     "dev:teacher": "node scripts/dev-local.ts --teacher",
     "test:navigation": "node --test tests/navigation.ts",
     "build": "nuxt build",
+    "bundle": "node scripts/bundle.ts",
     "start": "node --env-file-if-exists=.env .output/server/index.mjs",
     "typecheck": "nuxt typecheck && tsc -p tsconfig.tools.json",
     "test": "node --experimental-strip-types --test tests/*.test.ts",

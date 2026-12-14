@@ -52,6 +52,25 @@ Les deux modes Cloudflare utilisent Wrangler en local et partagent la base de `.
 
 L’interface Vue est dans [app/](app/), l’API et les adaptateurs SQLite et D1 dans [server/](server/). Les clients et le serveur échangent des [fiches versionnées](shared/planner.ts). La comparaison avec PRONOTE est implémentée dans [journal.ts](server/utils/journal.ts).
 
+## Publier une version sur La Forge
+
+Le carnet suit ses propres tags `carnet-vX.Y.Z`. Le même tag donne accès aux sources de [la vitrine](../vitrine/README.md), à compiler avec les adresses de votre instance. Le compagnon conserve sa numérotation sur les stores.
+
+Depuis la racine du dépôt, sur `main`, commencez par ces deux commandes locales. Elles fonctionnent sans jeton.
+
+```sh
+pnpm run release:preview
+pnpm run bundle:carnet
+```
+
+La première affiche le numéro proposé et les notes tirées des commits du carnet et des composants partagés. La seconde produit `carnet/dist/cafe-latte-carnet.tar.gz` pour Node et SQLite. Elle ignore le fichier `.env` local. Gardez la configuration TypeScript du dépôt générique.
+
+Pour publier, synchronisez `main` avec La Forge, vérifiez que le dépôt est propre et que Git peut pousser la branche et le tag. Rendez un jeton GitLab ayant la portée `api` et les droits de publication sur le projet disponible dans la variable d’environnement `GITLAB_TOKEN` de votre terminal. Lancez ensuite **`pnpm run release`**. Vous pouvez imposer un numéro stable, par exemple `pnpm run release 0.1.0` pour la première publication.
+
+[release-it](.release-it.ts) met à jour `carnet/package.json`, compile l’archive, lance les tests du carnet et prépare `carnet/CHANGELOG.md`. Après confirmation, il pousse le commit et le tag, dépose l’archive et [le script d’installation](setup.mts) dans le registre GitLab et crée la [publication](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/releases) avec leurs empreintes SHA-256. Le déploiement des instances reste indépendant.
+
+Si l’envoi échoue après le push, vérifiez que la publication est absente de La Forge. Restez sur le commit du tag et conservez l’archive dans `carnet/dist/`. La commande `pnpm run release --no-increment` reprend l’envoi sans nouveau commit ni nouveau tag.
+
 ## Note sur l’utilisation des agents de code
 
 Ce projet a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l’aide d’agents de code. Malgré cette utilisation de l’IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même écrites à la main !

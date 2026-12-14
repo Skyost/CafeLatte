@@ -1,15 +1,14 @@
-import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync } from 'node:fs'
+import type { DatabaseSync } from 'node:sqlite'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { accountWriteGuard } from '../utils/account-deletion'
-import { revisions } from '../database/schema'
+import { openNotebook } from '../database/sqlite'
 import type { H3Event } from 'h3'
 import type { Database, FileStore, Val } from '../utils/platform-types'
 
 export { smtpSender } from './nodemailer'
 
-let connection: Promise<DatabaseSync> | undefined
+let connection: DatabaseSync | undefined
 
 /** Source used for per-address login throttling. Behind trusted proxies, read the address the outermost one received. */
 export function clientAddress(event: H3Event) {
@@ -22,40 +21,10 @@ export function clientAddress(event: H3Event) {
   // Each trusted proxy appends the address it received from, so earlier entries may be forged by the client.
   return forwarded.at(-hops) || forwarded[0] || socket
 }
-/** Open SQLite and apply outstanding schema revisions transactionally. */
-async function connect(file: string): Promise<DatabaseSync> {
-  mkdirSync(dirname(file), { recursive: true })
-  const db = new DatabaseSync(file)
-  db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000')
-  try {
-    db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)')
-    for (const { name, sql } of revisions) {
-      db.exec('BEGIN IMMEDIATE')
-      try {
-        if (!db.prepare('SELECT 1 FROM schema_migrations WHERE name=?').get(name)) {
-          db.exec(sql)
-          db.prepare('INSERT INTO schema_migrations(name) VALUES(?)').run(name)
-        }
-        db.exec('COMMIT')
-      }
-      catch (error) {
-        db.exec('ROLLBACK')
-        throw error
-      }
-    }
-    return db
-  }
-  catch (error) {
-    db.close()
-    throw error
-  }
-}
+
 /** Share a migrated SQLite connection across requests and retry a failed first open. */
 export async function database(event: Pick<H3Event, 'context'>): Promise<Database> {
-  const db = await (connection ??= connect(instanceConfig(event).sqlitePath).catch((error) => {
-    connection = undefined
-    throw error
-  }))
+  const db = connection ??= openNotebook(instanceConfig(event).sqlitePath)
   function transaction<T>(work: () => T) {
     db.exec('BEGIN IMMEDIATE')
     try {
