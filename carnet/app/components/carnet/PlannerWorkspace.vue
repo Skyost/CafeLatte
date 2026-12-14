@@ -133,7 +133,7 @@ function prepare(item: PlannerItem) {
   // Without a warm-up, the lesson simply signs in when it opens.
   accountRequest('integrations/teacher', 'POST', { action: 'warm', schoolId: school }).catch(() => undefined)
 }
-const { notice: feedback, tell, dismiss, deleted } = useNotice()
+const { notice: feedback, tell, working, dismiss, deleted } = useNotice()
 const searching = ref(false)
 const visibleItems = computed(() => items.value.filter(i => !i.deleted))
 function go(id: Section) {
@@ -376,7 +376,7 @@ async function clipboardCommand(item: PlannerItem, action: EventClipboardAction)
     return
   }
   try {
-    const result = action === 'copy' ? await agendaClipboard.copy(item) : await agendaClipboard.paste(item, action === 'replace')
+    const result = action === 'copy' ? await agendaClipboard.copy(item) : await agendaClipboard.paste(item, action === 'replace', working)
     if (!result) {
       return
     }
@@ -824,7 +824,7 @@ useHead({
   padding: var(--space-8) var(--space-6);
   border: 1px dashed var(--line);
   border-radius: var(--radius-lg);
-  background: var(--paper);
+  background: var(--panel-tint);
   color: var(--muted);
   text-align: center;
 

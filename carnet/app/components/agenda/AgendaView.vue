@@ -27,7 +27,11 @@ const emit = defineEmits<{
   editing: [boolean]
 }>()
 const lessonMenu = useTemplateRef('lessonMenu')
+// Copy and paste belong to journal editing. Elsewhere, the browser keeps its own menu.
 function showLessonMenu(event: MouseEvent | KeyboardEvent) {
+  if (!props.editing) {
+    return
+  }
   const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-lesson-id]') : null
   const item = button && props.items.find(i => i.id === button.dataset.lessonId)
   if (item) {

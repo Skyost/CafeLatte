@@ -7,7 +7,7 @@ import type { ItemData } from '~/composables/useWorkspace'
 import type { useLessonBlocks } from '~/composables/useLessonBlocks'
 import { clearEventClipboard, copiedEvent, copyEvent } from '~/utils/event-clipboard'
 import { eventContent, portableToSchool } from '~/utils/event-content'
-import { copiedDraftFiles, pasteDraftFiles } from '~/utils/lesson-files'
+import { copiedDraftFiles, downloadPastedDocuments, pasteDraftFiles } from '~/utils/lesson-files'
 import { errorText } from '~/utils/planner'
 
 /** Everything of the open form that a copy reads or a paste changes. */
@@ -24,6 +24,8 @@ export type ClipboardForm = {
   readOnly: Ref<boolean>
   /** Draft whose files travel with the copy. */
   draftId: string
+  /** Saved entry being edited, which can serve its PRONOTE documents to a paste elsewhere. */
+  itemId?: string
   filePrefix?: string
   loadLibrary?: () => Promise<LessonLibrary>
   /** Whether the form is busy saving or transferring files. */
@@ -36,7 +38,7 @@ export type ClipboardForm = {
  * a copy or a course into it. Publishing remains an explicit teacher action.
  */
 export function useEntryClipboard(form: ClipboardForm) {
-  const { notebookSession } = useWorkspace()
+  const { notebookSession, mode, accountRequest } = useWorkspace()
   const { original, kind, title, lessonTitle, content, contentOps, attachments, assignments, blocks, readOnly, trackTransfer } = form
   const notice = ref('')
   const disabled = computed(form.busy)
@@ -66,12 +68,12 @@ export function useEntryClipboard(form: ClipboardForm) {
     trackTransfer(true)
     try {
       const { check } = notebookSession()
-      let snapshot = eventContent(entry)
+      let snapshot = eventContent(entry, [], form.itemId)
       if (snapshot.omitted && form.loadLibrary) {
         // Old calendar imports kept only the name. Resolve it against this lesson's own documents.
         const library = await form.loadLibrary().catch(() => undefined)
         check()
-        snapshot = eventContent(entry, library?.attached)
+        snapshot = eventContent(entry, library?.attached, form.itemId)
       }
       if (!snapshot.notes) {
         notice.value = snapshot.omitted ? 'Aucun document réutilisable dans la bibliothèque PRONOTE.' : 'Aucun contenu à copier.'
@@ -108,11 +110,16 @@ export function useEntryClipboard(form: ClipboardForm) {
       if (!clip) {
         return
       }
-      const snapshot = structuredClone(clip.content)
+      // PRONOTE documents that this lesson cannot reference travel as links or notebook files.
+      const { content: snapshot, files } = kind.value === 'lesson' && mode.value === 'account'
+        ? await downloadPastedDocuments(clip.content, original.value.schoolId, accountRequest, text => notice.value = text)
+        : { content: structuredClone(clip.content), files: new Map<string, Blob>() }
+      check()
       if (kind.value === 'lesson') {
         portableToSchool(snapshot, original.value.schoolId)
-        if (form.filePrefix && clip.files.size) {
-          await pasteDraftFiles(form.filePrefix, clip.files)
+        const pasted = new Map([...clip.files, ...files])
+        if (form.filePrefix && pasted.size) {
+          await pasteDraftFiles(form.filePrefix, pasted)
         }
         check()
         if (replace || (blocks.empty.value && snapshot.blocks.length)) {

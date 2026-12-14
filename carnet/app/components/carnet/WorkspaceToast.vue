@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, CircleAlert, Info, X } from '@lucide/vue'
+import { Check, CircleAlert, Info, LoaderCircle, X } from '@lucide/vue'
 
 const { notice, dismiss } = useNotice()
 const running = ref(false)
@@ -23,10 +23,11 @@ async function act() {
     v-if="notice"
     :role="notice.tone === 'error' ? 'alert' : 'status'"
     class="toast"
-    :class="{ bad: notice.tone === 'error' }"
+    :class="{ bad: notice.tone === 'error', progress: notice.tone === 'progress' }"
+    :aria-busy="notice.tone === 'progress' ? 'true' : undefined"
   >
     <component
-      :is="{ success: Check, info: Info, error: CircleAlert }[notice.tone]"
+      :is="{ success: Check, info: Info, error: CircleAlert, progress: LoaderCircle }[notice.tone]"
       :size="16"
       aria-hidden="true"
     /><span>{{ notice.text }}</span>
@@ -126,6 +127,16 @@ async function act() {
 @media (prefers-reduced-motion: no-preference) {
   .toast {
     animation: toast-in 0.18s ease-out;
+  }
+
+  .toast.progress > svg {
+    animation: toast-turn 1s linear infinite;
+  }
+
+  @keyframes toast-turn {
+    to {
+      transform: rotate(1turn);
+    }
   }
 
   @keyframes toast-in {

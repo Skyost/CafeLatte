@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { eventContent, pastedEntry } from '../app/utils/event-content.ts'
+import { eventContent, pastedEntry, pronoteDownloads } from '../app/utils/event-content.ts'
 import { selectedCategory } from '../shared/course-library.ts'
 import { lessonCategoryKey } from '../shared/lesson-categories.ts'
 import { plainDocument } from '../shared/lesson-document.ts'
@@ -62,4 +62,14 @@ test('les documents PRONOTE ne changent pas d’établissement et les notes d’
   const meeting: ItemData = { kind: 'meeting', title: 'Conseil', content: 'Ordre du jour' }
   assert.match(pastedEntry(meeting, copied, false).content!, /^Ordre du jour\n\nAngles\nConstruire\./)
   assert.match(pastedEntry(meeting, copied, true).content!, /^Angles\nConstruire\./)
+})
+
+test('un document PRONOTE non identifié reste dans la copie pour être téléchargé au collage', () => {
+  const lesson = { ...source, schoolId: 'college', attachments: [{ label: 'Fiche.pdf', providerName: 'Fiche.pdf' }, { label: 'Plan.pdf', providerName: 'Plan.pdf', libraryId: 'plan' }] }
+  assert.equal(eventContent(lesson).omitted, true)
+  const kept = eventContent(lesson, [], 'lecon')
+  assert.equal(kept.omitted, false)
+  assert.equal(kept.sourceItem, 'lecon')
+  assert.deepEqual(pronoteDownloads(kept, 'college').map(file => file.label), ['Fiche.pdf'])
+  assert.deepEqual(pronoteDownloads(kept, 'lycee').map(file => file.label), ['Fiche.pdf', 'Plan.pdf'])
 })

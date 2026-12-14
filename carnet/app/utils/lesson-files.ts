@@ -1,4 +1,5 @@
 import { webUrl, type LessonAttachment } from '../../shared/lesson-document'
+import { type EventContent, pronoteDownloads } from './event-content'
 
 function localFiles() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -123,14 +124,61 @@ export async function addLessonFile(
   }
   let fileId: string
   if (local || draftPrefix) {
-    const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
-    fileId = Array.from(new Uint8Array(digest), v => v.toString(16).padStart(2, '0')).join('')
+    fileId = await fileHash(file)
     await localFile((draftPrefix || '') + fileId, file)
   }
   else {
     fileId = (await request<{ id: string }>('files', 'POST', file)).id
   }
   return { label: file.name, fileId }
+}
+/** SHA-256 content identifier of a notebook document. */
+async function fileHash(blob: Blob) {
+  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+  return Array.from(new Uint8Array(digest), v => v.toString(16).padStart(2, '0')).join('')
+}
+/**
+ * Turn the PRONOTE documents of a copy that the destination cannot reference into links or notebook
+ * files, downloaded through the lesson they were copied from. The copy itself is left untouched.
+ *
+ * @param progress - Told before each download, as « Récupération de … », to keep the teacher informed.
+ * @returns The content to paste and the bytes of the new files, by content hash.
+ */
+export async function downloadPastedDocuments(content: EventContent, schoolId: string | undefined,
+  request: ReturnType<typeof useWorkspace>['accountRequest'], progress?: (text: string) => void) {
+  const pasted: EventContent = JSON.parse(JSON.stringify(content))
+  const files = new Map<string, Blob>()
+  const pending = pronoteDownloads(pasted, schoolId)
+  if (!pending.length || !content.sourceItem) {
+    return { content: pasted, files }
+  }
+  const fetched = new Map<string, LessonAttachment>()
+  const keyOf = (file: LessonAttachment) => JSON.stringify([file.providerName, file.libraryId])
+  const total = new Set(pending.map(keyOf)).size
+  for (const file of pending) {
+    const key = keyOf(file)
+    let copy = fetched.get(key)
+    if (!copy) {
+      progress?.('Récupération de « ' + file.label + ' » dans PRONOTE' + (total > 1 ? ' (' + (fetched.size + 1) + '/' + total + ')' : '') + '…')
+      const document = await readPronoteDocument(file, content.sourceItem, request)
+      if (typeof document === 'string') {
+        copy = { label: file.label, url: document }
+      }
+      else {
+        if (document.size > 8 * 1024 * 1024) {
+          throw Error('« ' + file.label + ' » dépasse la limite de huit mégaoctets.')
+        }
+        const fileId = await fileHash(document)
+        files.set(fileId, document)
+        copy = { label: file.label, fileId }
+      }
+      fetched.set(key, copy)
+    }
+    delete file.providerName
+    delete file.libraryId
+    Object.assign(file, copy)
+  }
+  return { content: pasted, files }
 }
 /** Fetch stored bytes without triggering a browser download. */
 export async function readLessonFile(id: string, local: boolean, request: ReturnType<typeof useWorkspace>['accountRequest']) {

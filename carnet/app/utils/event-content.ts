@@ -12,13 +12,15 @@ export type EventClipboardAction = 'copy' | 'append' | 'replace'
 
 /**
  * Build an independent clipboard payload from a lesson or an event’s notes.
- * PRONOTE attachments need a school and either a library ID or one unambiguous
- * matching resource. `omitted` signals attachments that could not be resolved.
+ * PRONOTE attachments keep their library ID, or take the one of an unambiguous matching resource.
+ * Others stay by name when the saved source lesson can still serve them at paste time; `omitted`
+ * signals the ones dropped because it cannot.
  *
  * @param attached - Known provider resources to match by name when the source has no library ID.
+ * @param sourceItem - Saved lesson that owns the PRONOTE documents, to download them when pasting.
  * @returns Detached content blocks, homework, and a plain-text rendition for events.
  */
-export function eventContent(data: Partial<ItemData>, attached: LessonAttachment[] = []) {
+export function eventContent(data: Partial<ItemData>, attached: LessonAttachment[] = [], sourceItem?: string) {
   let omitted = false
   const portable = (rows: LessonAttachment[] = []) => rows.flatMap((row) => {
     if (!validAttachments([row])) {
@@ -33,6 +35,9 @@ export function eventContent(data: Partial<ItemData>, attached: LessonAttachment
     const matches = attached.filter(a => a.providerName === row.providerName)
     if (data.schoolId && matches.length === 1) {
       return [matches[0]!]
+    }
+    if (data.schoolId && sourceItem) {
+      return [row]
     }
     omitted = true
     return []
@@ -64,6 +69,7 @@ export function eventContent(data: Partial<ItemData>, attached: LessonAttachment
   // Vue proxies and editor operations must not be shared with the source or a later paste.
   return {
     schoolId: data.schoolId,
+    sourceItem: data.schoolId ? sourceItem : undefined,
     source: data.lessonTitle?.trim() || data.title?.trim() || '',
     blocks: JSON.parse(JSON.stringify(blocks)) as JournalBlock[],
     assignments: JSON.parse(JSON.stringify(assignments)) as Assignment[],
@@ -109,6 +115,13 @@ export function replacedBlocks(pasted: JournalBlock[], previous: PriorBlock[]) {
     return { ...block, id: prior.id, plannedCategory: undefined }
   })
   return { blocks, drafts }
+}
+
+/** PRONOTE documents that the destination cannot reference and that must be downloaded from the source. */
+export function pronoteDownloads(content: EventContent, schoolId: string | undefined) {
+  return [...content.blocks, ...content.assignments]
+    .flatMap(part => part.attachments || [])
+    .filter(file => file.providerName && (content.schoolId !== schoolId || !file.libraryId))
 }
 
 /**

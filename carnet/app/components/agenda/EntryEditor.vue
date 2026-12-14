@@ -135,7 +135,7 @@ const loadLibrary = useLessonLibrary(props.item?.id, mode.value === 'account' &&
   () => [attachments.value, ...extraBlocks.value.map(b => b.block.attachments), ...assignments.value.map(a => a.attachments)], trackTransfer)
 const clipboard = useEntryClipboard({
   original, kind, title, lessonTitle, content, contentOps, attachments, assignments, blocks, readOnly: readOnlyJournal,
-  draftId: draft.id, filePrefix, loadLibrary, trackTransfer,
+  draftId: draft.id, itemId: props.item?.id, filePrefix, loadLibrary, trackTransfer,
   busy: () => working.value || fileBusy.value || draft.conflicting.value
 })
 const { notice: clipboardNotice, disabled: clipboardDisabled, copy: copyContent, paste: pasteContent } = clipboard
