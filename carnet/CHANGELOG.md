@@ -1,5 +1,15 @@
 # Versions du carnet
 
+## [0.2.2](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.2.1...carnet-v0.2.2) (2026-12-15)
+
+### Nouveautés
+
+* **editeur:** Barre de mise en forme repliable sur le web et sur mobile. ([0f06e0e](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/0f06e0e0be22e4608e23d8abae52d19331979ca9))
+
+### Corrections
+
+* **pronote:** Définition de la police par défaut et prise en compte des références renouvelées des pièces jointes. ([ec11c68](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/ec11c684eb41988404089bf60b999ddcecd15eb0))
+
 ## [0.2.1](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.2.0...carnet-v0.2.1) (2026-12-14)
 
 ### Corrections
