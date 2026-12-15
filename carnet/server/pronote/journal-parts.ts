@@ -28,7 +28,8 @@ function attachment(row: Row): LessonAttachment {
 function embeddedLinks(row?: Row) {
   return readFragment(String(value(row?.descriptif) ?? '')).attachments
 }
-function sameFile(a: LessonAttachment, b: LessonAttachment) {
+/** Compare visible file metadata independently of the current catalogue reference. */
+export function sameFile(a: LessonAttachment, b: LessonAttachment) {
   return a.label === b.label && a.url === b.url && a.providerName === b.providerName && a.fileId === b.fileId
 }
 function documents(row: Row, library?: ReadonlyMap<string, LessonAttachment>) {
@@ -80,6 +81,15 @@ function simpleBlock(b: Row) {
     !b.referenceProgression && !b.executionQCM && !b.infosDS && !rows(b.listeExecutionQCM).length && !b.genreLienDS
   )
 }
+/**
+ * Set the body font on the outgoing fragment only. Bare paragraphs otherwise
+ * inherit the receiving editor's system font. Relative heading and script
+ * sizes remain relative, and the notebook keeps its own typography.
+ */
+function journalHtml(ops: JournalBlock['ops']) {
+  return '<div style="font-family: Arial, sans-serif; font-size: 13px">' + documentHtml(ops) + '</div>'
+}
+
 /** A full rewrite is allowed only for CSS declarations that round-trip through the editor. */
 function supportedStyle(declaration: string) {
   const [property, value, ...extra] = declaration.toLowerCase().split(':').map(part => part.trim())
@@ -92,6 +102,10 @@ function supportedStyle(declaration: string) {
       return !!lessonColor(value)
     case 'text-align':
       return isAlignment(value)
+    case 'font-family':
+      return /^(?:arial|"arial"|'arial')(?:\s*,\s*sans-serif)?$/.test(value)
+    case 'font-size':
+      return value === '13px'
     case 'font-weight':
       return /^(bold|[6-9]00)$/.test(value)
     case 'font-style':
@@ -282,8 +296,8 @@ export function sectionChange(
       const bodyChanged = !prior || normalizedOps(block.ops) !== normalizedOps(prior.ops)
       let html = oldHtml
       if (bodyChanged) {
-        const rebuilt = documentHtml(block.ops)
-        const preserved = safeFormatting(oldHtml) && normalizedOps(readFragment(rebuilt).ops) === rebuilt
+        const rebuilt = journalHtml(block.ops)
+        const preserved = safeFormatting(oldHtml) && normalizedOps(readFragment(rebuilt).ops) === normalizedOps(block.ops)
           ? rebuilt
           : reviseJournalText(oldHtml, block.ops)
         if (preserved === undefined) {
@@ -347,7 +361,7 @@ export function sectionChange(
         throw Error('La mise en forme de ce devoir nécessite PRONOTE.')
       }
       const description = textChanged
-        ? htmlValue(work.text ? documentHtml([{ insert: work.text + '\n' }]) : '')
+        ? htmlValue(work.text ? journalHtml([{ insert: work.text + '\n' }]) : '')
         : before?.descriptif ?? htmlValue('')
       Object.assign(edit, {
         Date: dateValue(date),

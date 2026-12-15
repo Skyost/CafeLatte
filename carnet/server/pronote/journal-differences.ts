@@ -22,7 +22,7 @@ export function journalDifferences(field: JournalField, local: JournalBlock[] | 
         compare(name + ' · Destination', target(left), target(right))
       }
       else if (left?.libraryId && right?.libraryId && left.libraryId !== right.libraryId && left.label === right.label) {
-        compare(name + ' · Bibliothèque PRONOTE', left.label + ' (ressource sélectionnée)', right.label + ' (autre ressource du même nom)')
+        compare(name + ' · Bibliothèque PRONOTE', left.label + ' (référence locale)', right.label + ' (référence différente)')
       }
     }
   }

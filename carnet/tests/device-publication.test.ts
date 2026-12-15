@@ -26,7 +26,7 @@ import { mergeLesson } from '../shared/calendar.ts'
 import { needsJournalReview } from '../shared/pronote-calendar.ts'
 import { documentHtml, documentText, plainDocument, readFragment, validDocument } from '../shared/lesson-document.ts'
 import { lessonCategoryKey } from '../shared/lesson-categories.ts'
-import type { JournalBlock } from '../shared/journal-blocks.ts'
+import { blocksOf, type JournalBlock } from '../shared/journal-blocks.ts'
 import type { Assignment } from '../shared/assignments.ts'
 
 const typed = (V: unknown, _T = 24) => ({ _T, V })
@@ -310,7 +310,7 @@ test('le compte professeur publie puis relit le contenu par le protocole du cahi
       assert.equal(edit.L, original.L)
       assert.equal(edit.Categorie.N, 'tp')
       assert.equal(edit.ListeDocumentsJoints, undefined)
-      assert.deepEqual(edit.Descriptif, typed('<p>Après &lt; &amp; &gt;</p>', 21))
+      assert.deepEqual(edit.Descriptif, typed('<div style="font-family: Arial, sans-serif; font-size: 13px"><p>Après &lt; &amp; &gt;</p></div>', 21))
       journal = fixture([{ ...original, descriptif: edit.Descriptif }], [homework])
     }
     else {
@@ -767,6 +767,75 @@ test('des références renouvelées rejoignent les blocs identiques et préserve
   conflict(remote, { ...data, categoryDrafts: { [previous]: 'TP', [next]: 'Devoir' } })
 })
 
+test('un identifiant de bibliothèque renouvelé ne crée pas de conflit lors d’une correction ou d’un changement de type', () => {
+  const file = { N: 'ancienne', G: 1, L: 'Construction.pdf' }
+  const current = { ...file, N: 'actuelle' }
+  const html = '<p><strong>Activité :</strong> Voir le modèle ci-dessous.</p>'
+  const open = (id: string, document: typeof file) => deviceJournalPage({
+    ...response(fixture([{ ...original, N: id, descriptif: typed(html, 21), ListePieceJointe: typed([document]) }])),
+    ListeDocumentsJoints: typed([document])
+  }, course.id)!
+  const before = readSection(open('bloc', file)).content
+  const link = { base: documentText(before[0]!.ops), native_base: JSON.stringify(before) }
+  const data = {
+    kind: 'lesson' as const, title: 'Mathématiques', start: '2026-12-15T13:06:00Z',
+    contentId: 'bloc', lessonTitle: original.L, content: link.base, contentOps: before[0]!.ops, attachments: before[0]!.attachments,
+    categoryDrafts: { [lessonCategoryKey('bloc')]: 'Cours' }
+  }
+  const corrected = readFragment(html.replace('ci-dessous', 'ci-joint')).ops
+  const draft = { ...data, content: documentText(corrected), contentOps: corrected }
+  for (const id of ['bloc', 'renouvelé']) {
+    const page = open(id, current)
+    const remote = readSection(page).content
+    const typeOnly = reconcileNativeParts(data, 'content', remote, link, { library: page.library })
+    assert.equal(typeOnly.state, 'equal')
+    assert.deepEqual(typeOnly.data.categoryDrafts, { [lessonCategoryKey(id)]: 'Cours' })
+    assert.equal(typeOnly.data.attachments?.[0]?.libraryId, current.N)
+    assert.deepEqual(sectionChange(page, 'content', typeOnly.common).edits, [])
+
+    const result = reconcileNativeParts(draft, 'content', remote, link, { library: page.library })
+    assert.equal(result.state, 'write')
+    assert.equal(result.data.contentId, id)
+    assert.equal(result.data.attachments?.[0]?.libraryId, current.N)
+    assert.equal(result.data.content, draft.content)
+    assert.deepEqual(result.common, remote)
+    const desired = blocksOf(result.data)
+    assert.deepEqual(journalDifferences('content', desired, remote).map(row => row.label), ['Texte'])
+    const plan = sectionChange(page, 'content', desired)
+    assert.deepEqual(readFragment((plan.edits[0]!.Descriptif as { V: string }).V).ops, corrected)
+    assert.equal(plan.edits[0]?.ListeDocumentsJoints, undefined)
+    assert.deepEqual(plan.uploads, [])
+    assert.equal(data.attachments[0]?.libraryId, file.N)
+  }
+  const remote = readSection(open('bloc', current)).content
+  for (const library of [undefined, [file, current], [current, { ...file, N: 'homonyme' }]]) {
+    const result = reconcileNativeParts(draft, 'content', remote, link, { library })
+    assert.equal(result.state, 'conflict')
+    assert.equal(result.data.attachments?.[0]?.libraryId, file.N)
+  }
+  const replacement = [{ ...data.attachments[0]!, libraryId: 'choix-explicite' }]
+  const result = reconcileNativeParts({ ...data, attachments: replacement }, 'content', remote, link, { library: [current] })
+  assert.equal(result.state, 'conflict')
+  assert.deepEqual(result.data.attachments, replacement)
+})
+
+test('une nouvelle référence de pièce jointe du devoir ne masque pas un vrai changement de consigne', () => {
+  const file = { label: 'Consigne.pdf', providerName: 'Consigne.pdf', libraryId: 'ancien' }
+  const task = { id: 'ex', text: 'Lire.', due: '2026-12-18', attachments: [file] }
+  const link = { base: task.text, native_base: JSON.stringify([task]) }
+  const data = { kind: 'lesson' as const, title: 'Mathématiques', assignments: [{ ...task, text: 'Terminer.' }] }
+  const remote = { ...task, attachments: [{ ...file, libraryId: 'nouveau' }] }
+  const options = { library: [{ N: 'nouveau', G: 1, L: file.label }] }
+  const draft = reconcileNativeParts(data, 'homework', [remote], link, options)
+  assert.equal(draft.state, 'write')
+  assert.equal(draft.data.assignments?.[0]?.text, 'Terminer.')
+  assert.deepEqual(draft.data.assignments?.[0]?.attachments, remote.attachments)
+  const changed = { ...remote, text: 'Corriger.' }
+  const conflict = reconcileNativeParts(data, 'homework', [changed], link, options)
+  assert.equal(conflict.state, 'conflict')
+  assert.deepEqual(journalDifferences('homework', conflict.data.assignments!, [changed]).map(row => row.label), ['Consigne'])
+})
+
 test('une nouvelle référence de devoir exige la même consigne, la même échéance et les mêmes documents', () => {
   const prior = { id: 'ancien', text: 'Lire', due: '2026-12-10', attachments: [{ label: 'Fiche', url: 'https://exemple.fr/a' }] }
   const data = { kind: 'lesson' as const, title: 'Français', start: '2026-12-01T13:06:00Z', assignments: [prior] }
@@ -848,8 +917,8 @@ test('sans iCal, une fiche reçoit les blocs natifs puis conserve un brouillon e
   const conflict = reconcileNativeParts(local, 'content', changed, link)
   assert.equal(conflict.state, 'conflict')
   assert.equal(conflict.data.lessonTitle, 'Mon brouillon')
-  assert.equal(reconcileNativeParts(local, 'content', changed, link, true, false).data.lessonTitle, 'Mon brouillon')
-  assert.equal(reconcileNativeParts(local, 'content', changed, link, true, true).data.lessonTitle, 'Titre distant')
+  assert.equal(reconcileNativeParts(local, 'content', changed, link, { alreadyPublished: true }).data.lessonTitle, 'Mon brouillon')
+  assert.equal(reconcileNativeParts(local, 'content', changed, link, { alreadyPublished: true, adoptPublication: true }).data.lessonTitle, 'Titre distant')
   const work = reconcileNativeParts(empty, 'homework', remote.homework)
   const moved = { ...work.data, assignments: [{ ...work.data.assignments![0]!, due: '2026-12-01' }] }
   assert.equal(reconcileNativeParts(moved, 'homework', remote.homework, { native_base: JSON.stringify(work.common), base: '' }).state, 'write')
@@ -980,6 +1049,29 @@ test('le catalogue écarte les références ambiguës et conserve les fichiers d
   assert.deepEqual(libraryResources(input).map(r => [r.attachment.libraryId, r.date]), [['ok', '2026-10-15'], ['absent', undefined]])
 })
 
+test('les nouvelles descriptions utilisent Arial 13 px sans changer le style des anciennes', () => {
+  const before = read(fixture([], []))
+  const content = [{ title: 'Activité', ops: readFragment('<ul><li><b>Tracer</b></li><li>Mesurer</li></ul>').ops, attachments: [] }]
+  const [block] = sectionChange(before, 'content', content).edits
+  const html = (block!.Descriptif as { V: string }).V
+  assert.match(html, /^<div style="font-family: Arial, sans-serif; font-size: 13px"><ul>/)
+  assert.deepEqual(readFragment(html).ops, content[0]!.ops)
+  const [work] = sectionChange(before, 'homework', [{ text: 'Lire.', due: '18/12/2026' }]).edits
+  assert.deepEqual(work!.Descriptif, typed('<div style="font-family: Arial, sans-serif; font-size: 13px"><p>Lire.</p></div>', 21))
+
+  const page = read(fixture([{ ...original, descriptif: block!.Descriptif }]))
+  const styled = readSection(page).content
+  styled[0]!.ops = readFragment('<p><em>Corriger</em></p>').ops
+  const [edit] = sectionChange(page, 'content', styled).edits
+  assert.deepEqual(edit!.Descriptif, typed('<div style="font-family: Arial, sans-serif; font-size: 13px"><p><em>Corriger</em></p></div>', 21))
+
+  const previous = '<p style="font-family: Georgia; font-size: 17px">Tracer.</p>'
+  const custom = read(fixture([{ ...original, descriptif: typed(previous, 21) }]))
+  const correction = readSection(custom).content
+  correction[0]!.ops = plainDocument('Mesurer.')
+  assert.deepEqual(sectionChange(custom, 'content', correction).edits[0]!.Descriptif, typed(previous.replace('Tracer', 'Mesurer'), 21))
+})
+
 test('la publication conserve les couleurs et permet de modifier uniquement la mise en forme', () => {
   const html = '<p><span style="color: rgb(35, 92, 173)">Mesurer</span></p>'
   const page = read(fixture([{ ...original, descriptif: typed(html, 21) }]))
@@ -988,7 +1080,7 @@ test('la publication conserve les couleurs et permet de modifier uniquement la m
   assert.deepEqual(sectionChange(page, 'content', blocks).edits, [])
   blocks[0]!.ops = readFragment('<p style="text-align: center"><span style="background-color: #ffe985">Mesurer</span></p>').ops
   const saved = sectionChange(page, 'content', blocks).edits[0]!.Descriptif as { V: string }
-  assert.equal(saved.V, '<p style="text-align: center"><span style="background-color: #ffe985">Mesurer</span></p>')
+  assert.equal(saved.V, '<div style="font-family: Arial, sans-serif; font-size: 13px"><p style="text-align: center"><span style="background-color: #ffe985">Mesurer</span></p></div>')
   const reloaded = read(fixture([{ ...original, descriptif: typed(saved.V, 21) }]))
   assert.deepEqual(sectionChange(reloaded, 'content', blocks).edits, [])
 })

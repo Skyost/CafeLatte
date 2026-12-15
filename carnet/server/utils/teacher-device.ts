@@ -467,7 +467,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
         }
         const status = firstEntry
           ? initialSection(item.data, field)
-          : await observeNativeParts(db, email, item.id, field, remote)
+          : await observeNativeParts(db, email, item.id, field, remote, { library: page.library })
         fields[field] = status
         if (!usePlanning && status.state === 'write') {
           if (journalIsReadOnly(metadata.access)) {
@@ -620,7 +620,7 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
     }
     const after = result.page
     // A confirmed upload has a provider identity. Adopt it only for the draft which was sent.
-    await observeNativeParts(db, email, item.id, field, readSection(after), latest.revision)
+    await observeNativeParts(db, email, item.id, field, readSection(after), { confirmedRevision: latest.revision })
     return { ...(await compare(after)).reply, published: true }
   })
 }

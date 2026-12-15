@@ -6,7 +6,8 @@ import { importedCalendarJournal } from '../../shared/pronote-calendar.ts'
 import { validateItem, type ItemData } from '../../shared/planner.ts'
 import { journalFields, type JournalField } from '../../shared/journal.ts'
 import type { Database, Val } from './platform-types.ts'
-import { normalizedSection, sameSection, type Section } from '../pronote/journal-parts.ts'
+import type { DeviceJournalPage } from '../pronote/device-journal.ts'
+import { normalizedSection, sameFile, sameSection, type Section } from '../pronote/journal-parts.ts'
 
 type Parts = JournalBlock[] | Assignment[]
 /** Build the human-readable version of a native journal section. */
@@ -110,6 +111,61 @@ function withRenewedReferences(data: ItemData, field: JournalField, local: Parts
   }
 }
 
+/**
+ * An unchanged attachment can acquire a new catalogue ID between teacher reads.
+ * Follow the reference on the same block only when the draft still uses the
+ * common version, the old ID has disappeared and the new entry has no namesake.
+ * A deliberate local replacement must still reach the ordinary comparison.
+ */
+function renewDocumentReferences(data: ItemData, field: JournalField, local: Parts, base: Parts, remote: Parts,
+  library: NonNullable<DeviceJournalPage['library']>) {
+  if (local.length !== base.length || base.length !== remote.length
+    || !base.some(part => part.attachments?.some(file => file.libraryId))) {
+    return
+  }
+  const updated = [...local]
+  const reference = [...base]
+  let changed = false
+  for (const [i, original] of base.entries()) {
+    const draft = local[i]!, current = remote[i]!
+    if (!original.id || draft.id !== original.id || !current.id) {
+      return
+    }
+    const files = original.attachments
+    if (!files?.length || files.length !== current.attachments?.length || files.length !== draft.attachments?.length) {
+      continue
+    }
+    for (const [j, file] of files.entries()) {
+      const saved = draft.attachments[j]!, observed = current.attachments[j]!
+      if (!file.libraryId || !observed.libraryId || file.libraryId === observed.libraryId
+        || saved.libraryId !== file.libraryId || !sameFile(saved, file) || !sameFile(observed, file)
+        || library.some(row => row.N === file.libraryId)) {
+        continue
+      }
+      const matches = library.filter(row => row.L === observed.label)
+      if (matches.length !== 1 || matches[0]!.N !== observed.libraryId) {
+        continue
+      }
+      updated[i] = { ...draft, attachments: updated[i]!.attachments!.with(j, observed) }
+      reference[i] = { ...original, attachments: reference[i]!.attachments!.with(j, observed) }
+      changed = true
+    }
+  }
+  if (!changed) {
+    return
+  }
+  // A renewed block must also match its previous contents and position. Carry
+  // the type keys across while keeping the teacher's own wording in the draft.
+  if (base.some((part, i) => part.id !== remote[i]!.id)) {
+    const renewed = withRenewedReferences(data, field, reference as Parts, remote)
+    if (!renewed) {
+      return
+    }
+    return { data: renewed, local: updated.map((part, i) => ({ ...part, id: remote[i]!.id })) as Parts, base: remote }
+  }
+  return { data, local: updated as Parts, base: reference as Parts }
+}
+
 // A previously imported calendar uses a single rich document even for several native blocks.
 function legacyImport(data: ItemData, field: JournalField) {
   const journal = importedCalendarJournal(data)
@@ -132,16 +188,24 @@ function legacyImport(data: ItemData, field: JournalField) {
 
 type NativeLink = { native_base: string | null, base: string }
 
+interface ObservationOptions {
+  /** Current teacher catalogue, available only on a detailed device read. */
+  library?: DeviceJournalPage['library']
+  /** The remote version was confirmed after sending a local edit. */
+  alreadyPublished?: boolean
+  /** Only replace the draft if no further edit arrived while publishing. */
+  adoptPublication?: boolean
+}
+
 /** Compare the local, last common and new remote sections to choose a pull, write or conflict. */
 export function reconcileNativeParts(
   item: ItemData,
   field: JournalField,
   remote: Parts,
   link?: NativeLink,
-  alreadyPublished = false,
-  adoptPublication = false
+  { alreadyPublished, adoptPublication, library }: ObservationOptions = {}
 ) {
-  const data = { ...item }
+  let data = { ...item }
   if (field === 'content') {
     delete data.journalRefreshNeeded
   }
@@ -149,6 +213,14 @@ export function reconcileNativeParts(
   let base: Parts
   if (link?.native_base) {
     base = JSON.parse(link.native_base)
+    if (library && !alreadyPublished) {
+      const updated = renewDocumentReferences(data, field, local, base, remote, library)
+      if (updated) {
+        data = updated.data
+        local = updated.local
+        base = updated.base
+      }
+    }
   }
   else {
     const calendar = legacyImport(item, field)
@@ -209,7 +281,7 @@ export async function observeNativeParts(
   id: string,
   field: JournalField,
   parts: Section,
-  confirmedRevision?: number
+  options: { confirmedRevision?: number, library?: DeviceJournalPage['library'] } = {}
 ) {
   const item = await journalItem(db, email, id),
     remote = parts[field]
@@ -224,8 +296,11 @@ export async function observeNativeParts(
     field,
     remote,
     link,
-    confirmedRevision !== undefined,
-    confirmedRevision === item.revision
+    {
+      library: options.library,
+      alreadyPublished: options.confirmedRevision !== undefined,
+      adoptPublication: options.confirmedRevision === item.revision
+    }
   )
   const issue = validateItem(data)
   if (issue) {
