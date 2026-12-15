@@ -47,8 +47,30 @@ Future<void> _press(WidgetTester tester, String label) async {
 void main() {
   setUpAll(prepareLocalApp);
 
+  testWidgets('la seconde ligne se replie sans perdre la sélection ni les styles', (tester) async {
+    final q.QuillController controller = await _open(tester);
+    final Finder bar = find.byType(LessonFormatBar);
+    final double compact = tester.getSize(bar).height;
+    check(find.bySemanticsLabel('Couleur du texte').evaluate()).isEmpty;
+    await _press(tester, 'Gras');
+    await _press(tester, 'Afficher plus d’outils');
+    check(tester.getSize(bar).height).equals(compact + 40);
+    check(find.bySemanticsLabel('Couleur du texte').evaluate()).isNotEmpty;
+    await _press(tester, 'Masquer les outils supplémentaires');
+    check(tester.getSize(bar).height).equals(compact);
+    check(controller.selection).equals(const TextSelection(baseOffset: 0, extentOffset: 6));
+    check(controller.getSelectionStyle().attributes['bold']?.value).equals(true);
+    tester.view.physicalSize = const Size(800, 720);
+    await tester.pumpAndSettle();
+    check(find.bySemanticsLabel('Afficher plus d’outils').evaluate()).isEmpty;
+    check(find.bySemanticsLabel('Couleur du texte').evaluate()).isNotEmpty;
+    check(tester.getSize(bar).height).equals(compact);
+    check(tester.takeException()).isNull;
+  });
+
   testWidgets('la couleur, le surlignage et le paragraphe restent compatibles avec le carnet web', (tester) async {
     final q.QuillController controller = await _open(tester);
+    await _press(tester, 'Afficher plus d’outils');
     await _press(tester, 'Couleur du texte');
     await _press(tester, 'Bleu');
     await _press(tester, 'Surlignage');
@@ -84,6 +106,7 @@ void main() {
 
   testWidgets('annuler et rétablir restaurent la couleur choisie', (tester) async {
     final q.QuillController controller = await _open(tester);
+    await _press(tester, 'Afficher plus d’outils');
     await _press(tester, 'Couleur du texte');
     await _press(tester, 'Rouge');
     final List<Json> colored = controller.document.toDelta().toJson();
@@ -98,6 +121,7 @@ void main() {
 
   testWidgets('la palette personnalisée conserve la sélection et peut rétablir la couleur automatique', (tester) async {
     final q.QuillController controller = await _open(tester);
+    await _press(tester, 'Afficher plus d’outils');
     await _press(tester, 'Couleur du texte');
     await tester.tap(find.text('Personnaliser'));
     await tester.pumpAndSettle();
@@ -119,6 +143,7 @@ void main() {
 
   testWidgets('retirer le style conserve les puces et le texte de la liste', (tester) async {
     final q.QuillController controller = await _open(tester);
+    await _press(tester, 'Afficher plus d’outils');
     await _press(tester, 'Liste à puces');
     await _press(tester, 'Gras');
     await _press(tester, 'Effacer les styles du texte');

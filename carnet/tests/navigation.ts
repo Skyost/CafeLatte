@@ -3590,6 +3590,13 @@ test('l’éditeur de séance applique les styles à la sélection et les conser
   await dialog.getByLabel('Matière ou intitulé du cours').fill('Sciences')
   const content = dialog.getByRole('textbox', { name: 'Contenu de la séance' })
   await content.click()
+  const toolbar = dialog.getByRole('group', { name: 'Mise en forme', exact: true })
+  const more = button('Afficher plus d’outils')
+  assert.equal(await more.getAttribute('aria-expanded'), 'false')
+  assert.equal(await button('Couleur du texte').isVisible(), false)
+  const rows = () => toolbar.locator('button:visible').evaluateAll(buttons =>
+    new Set(buttons.map(b => Math.round(b.getBoundingClientRect().top))).size)
+  assert.equal(await rows(), 1)
   await content.evaluate((element) => {
     const data = new DataTransfer()
     data.setData('text/html', '<h2>Aires</h2><p>Tracer</p>')
@@ -3598,6 +3605,10 @@ test('l’éditeur de séance applique les styles à la sélection et les conser
   })
   assert.equal(await content.locator('h2').textContent(), 'Aires')
   await page.keyboard.press('Shift+Home')
+  await more.click()
+  const less = button('Masquer les outils supplémentaires')
+  assert.equal(await less.getAttribute('aria-expanded'), 'true')
+  assert.equal(await rows(), 2)
   await button('Couleur du texte').click()
   await button('Bleu').click()
   await button('Surlignage').click()
@@ -3615,6 +3626,8 @@ test('l’éditeur de séance applique les styles à la sélection et les conser
   await button('Rétablir la dernière modification').click()
   assert.equal(await styled.count(), 0)
   await button('Annuler la dernière modification').click()
+  await less.click()
+  assert.equal(await rows(), 1)
   await button('Enregistrer').click()
   await dialog.waitFor({ state: 'hidden' })
   await page.reload()
@@ -3623,7 +3636,19 @@ test('l’éditeur de séance applique les styles à la sélection et les conser
   assert.equal(await content.locator('h3').evaluate(el => getComputedStyle(el).textAlign), 'center')
   assert.equal(await styled.evaluate(el => el.style.getPropertyValue('--shade')), '#235cad')
   assert.equal(await content.locator('.lesson-background').evaluate(el => el.style.getPropertyValue('--shade')), '#ffe985')
-  assert.ok(await dialog.locator('.format-tools').evaluate(el => el.scrollWidth <= el.clientWidth))
+  for (const width of [320, 390, 600, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 })
+    assert.equal(await rows(), 1)
+    if (await more.isVisible()) {
+      await more.click()
+      assert.equal(await rows(), 2)
+    }
+    assert.equal(await button('Alignement').isVisible(), true)
+    assert.ok(await toolbar.evaluate(el => el.scrollWidth <= el.clientWidth))
+    if (await less.isVisible()) {
+      await less.click()
+    }
+  }
 })
 
 test('le carnet local se rouvre et charge l’éditeur pour la première fois sans réseau', async (t) => {

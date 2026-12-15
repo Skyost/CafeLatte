@@ -17,6 +17,8 @@
   "alignRight": "Aligner à droite",
   "alignJustify": "Justifier",
   "bold": "Gras",
+  "moreTools": "Afficher plus d’outils",
+  "lessTools": "Masquer les outils supplémentaires",
   "clearStyles": "Effacer les styles du texte",
   "textColor": "Couleur du texte",
   "defaultColor": "Couleur par défaut",

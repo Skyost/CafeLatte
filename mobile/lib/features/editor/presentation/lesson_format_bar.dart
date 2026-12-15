@@ -99,38 +99,7 @@ class LessonFormatBar extends StatelessWidget {
             _Tool(icon: FLucideIcons.undo2, label: translations.editor.undoStyle, onPress: controller.hasUndo ? controller.undo : null),
             _Tool(icon: FLucideIcons.redo2, label: translations.editor.redoStyle, onPress: controller.hasRedo ? controller.redo : null),
           ];
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              // No horizontal scrolling. Keep the two palette buttons together on phones.
-              final double width = constraints.maxWidth;
-              final int columns = width >= tools.length * 40
-                  ? tools.length
-                  : width >= 8 * 32 + 2
-                  ? 8
-                  : 5;
-              final List<int> breaks = switch (columns) {
-                5 => [0, 5, 10, tools.length],
-                8 => [0, 7, tools.length],
-                _ => [0, tools.length],
-              };
-              return Column(
-                children: [
-                  for (int i = 1; i < breaks.length; i++)
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: columns * 48),
-                      child: Row(
-                        children: [
-                          for (int j = breaks[i - 1]; j < breaks[i]; j++) ...[
-                            if (j != breaks[i - 1] && const {1, 5, 7, 9, 12}.contains(j)) Container(height: LatteSpace.lg, width: 1, color: context.palette.controlBorder),
-                            Expanded(child: SizedBox(height: 40, child: tools[j])),
-                          ],
-                        ],
-                      ),
-                    ),
-                ],
-              );
-            },
-          );
+          return _FormatRows(tools: tools);
         },
       ),
     ),
@@ -147,6 +116,77 @@ class LessonFormatBar extends StatelessWidget {
       onPress: disabled ? null : () => controller.formatSelection(active ? q.Attribute.clone(mark, null) : mark),
     );
   }
+}
+
+/// Keep the same toolbar open while Quill updates the active selection.
+class _FormatRows extends StatefulWidget {
+  /// Arrange the controls in their reading order.
+  const _FormatRows({required this.tools});
+
+  /// Paragraph, emphasis, scripts, colors, lists, alignment, history.
+  final List<Widget> tools;
+
+  @override
+  State<_FormatRows> createState() => _FormatRowsState();
+}
+
+/// Extra tools are disclosed independently for each editable block.
+class _FormatRowsState extends State<_FormatRows> {
+  /// Whether this block's secondary tools are visible on narrow screens.
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final double width = constraints.maxWidth;
+      final List<Widget> tools = widget.tools;
+      final bool wide = width >= tools.length * 40;
+      // Preserve touch targets in a deeply inset editor on a small phone.
+      final int columns = wide
+          ? tools.length
+          : width >= 8 * 32 + 2
+          ? 8
+          : 6;
+      final List<int> breaks = wide
+          ? [0, tools.length]
+          : [
+              0,
+              columns - 1,
+              if (_expanded) ...[if (columns == 6) 9, tools.length],
+            ];
+      return Column(
+        children: [
+          for (int i = 1; i < breaks.length; i++)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: columns * 48),
+              child: Row(
+                children: [
+                  for (int j = breaks[i - 1]; j < breaks[i]; j++) ...[
+                    if (j != breaks[i - 1] && const {1, 5, 7, 9, 12}.contains(j)) Container(height: LatteSpace.lg, width: 1, color: context.palette.controlBorder),
+                    Expanded(child: SizedBox(height: 40, child: tools[j])),
+                  ],
+                  if (!wide && i == 1)
+                    Expanded(
+                      child: SizedBox(
+                        height: 40,
+                        child: Semantics(
+                          expanded: _expanded,
+                          child: _Tool(
+                            icon: _expanded ? FLucideIcons.chevronUp : FLucideIcons.chevronDown,
+                            label: _expanded ? translations.editor.lessTools : translations.editor.moreTools,
+                            active: _expanded,
+                            onPress: () => setState(() => _expanded = !_expanded),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 /// One mutually exclusive set of paragraph formats, with the current value on the button.

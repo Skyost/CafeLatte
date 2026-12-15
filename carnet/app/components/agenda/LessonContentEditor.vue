@@ -33,6 +33,10 @@ const tools = {
     { format: 'ordered', label: 'Liste numérotée', icon: ListOrdered }
   ]
 } as const
+const toolRows = [['emphasis', 'script'], ['lists']] as const
+const expanded = ref(false)
+const moreId = useId()
+const moreLabel = computed(() => expanded.value ? 'Masquer les outils supplémentaires' : 'Afficher plus d’outils')
 const actions = [
   { format: 'clear', label: 'Effacer les styles du texte', icon: RemoveFormatting },
   { format: 'undo', label: 'Annuler la dernière modification', icon: Undo2 },
@@ -91,50 +95,40 @@ onBeforeUnmount(() => editor?.destroy())
         role="group"
         aria-label="Mise en forme"
       >
-        <Button
-          class="style-picker"
-          type="button"
-          variant="text"
-          aria-haspopup="menu"
-          aria-label="Style de paragraphe"
-          title="Style de paragraphe"
-          :disabled="toolbar?.inList"
-          @mousedown.prevent
-          @click="headings?.toggle($event)"
+        <div
+          v-for="(row, index) in toolRows"
+          :id="index === 1 ? moreId : undefined"
+          :key="index"
+          class="tool-row"
+          :class="{ 'extra-tools': index === 1, expanded }"
         >
-          <template #icon>
-            <component
-              :is="heading?.glyph"
-              :size="17"
-              aria-hidden="true"
-            />
-            <span>{{ heading?.label }}</span>
-            <ChevronDown
-              :size="13"
-              aria-hidden="true"
-            />
-          </template>
-        </Button>
-        <Menu
-          ref="headings"
-          popup
-          aria-label="Style de paragraphe"
-          :model="levels"
-        >
-          <template #itemicon="{ item }">
-            <component
-              :is="item.glyph"
-              :size="16"
-              aria-hidden="true"
-            />
-          </template>
-        </Menu>
-        <template
-          v-for="(group, kind) in tools"
-          :key="kind"
-        >
+          <Button
+            v-if="index === 0"
+            class="style-picker"
+            type="button"
+            variant="text"
+            aria-haspopup="menu"
+            aria-label="Style de paragraphe"
+            title="Style de paragraphe"
+            :disabled="toolbar?.inList"
+            @mousedown.prevent
+            @click="headings?.toggle($event)"
+          >
+            <template #icon>
+              <component
+                :is="heading?.glyph"
+                :size="17"
+                aria-hidden="true"
+              />
+              <span>{{ heading?.label }}</span>
+              <ChevronDown
+                :size="13"
+                aria-hidden="true"
+              />
+            </template>
+          </Button>
           <div
-            v-if="kind === 'lists'"
+            v-if="index === 1"
             class="tool-group paint-group"
           >
             <LessonColorPicker
@@ -145,9 +139,13 @@ onBeforeUnmount(() => editor?.destroy())
               @choose="format({ paint, shade: $event })"
             />
           </div>
-          <div class="tool-group">
+          <div
+            v-for="kind in row"
+            :key="kind"
+            class="tool-group"
+          >
             <Button
-              v-for="tool in group"
+              v-for="tool in tools[kind]"
               :key="tool.format"
               type="button"
               variant="text"
@@ -190,7 +188,64 @@ onBeforeUnmount(() => editor?.destroy())
               </template>
             </Button>
           </div>
-        </template>
+          <Button
+            v-if="index === 0"
+            class="more-tools"
+            variant="text"
+            type="button"
+            :aria-label="moreLabel"
+            :title="moreLabel"
+            :aria-controls="moreId"
+            :aria-expanded="expanded"
+            @mousedown.prevent
+            @click="expanded = !expanded"
+          >
+            <template #icon>
+              <ChevronDown
+                :size="17"
+                aria-hidden="true"
+              />
+            </template>
+          </Button>
+          <div
+            v-else
+            class="tool-group history"
+          >
+            <Button
+              v-for="action in actions"
+              :key="action.format"
+              type="button"
+              variant="text"
+              :aria-label="action.label"
+              :title="action.label"
+              :disabled="(action.format === 'undo' && !toolbar?.canUndo) || (action.format === 'redo' && !toolbar?.canRedo)"
+              @mousedown.prevent
+              @click="format(action.format)"
+            >
+              <template #icon>
+                <component
+                  :is="action.icon"
+                  :size="17"
+                  aria-hidden="true"
+                />
+              </template>
+            </Button>
+          </div>
+        </div>
+        <Menu
+          ref="headings"
+          popup
+          aria-label="Style de paragraphe"
+          :model="levels"
+        >
+          <template #itemicon="{ item }">
+            <component
+              :is="item.glyph"
+              :size="16"
+              aria-hidden="true"
+            />
+          </template>
+        </Menu>
         <Menu
           ref="alignment"
           popup
@@ -205,27 +260,6 @@ onBeforeUnmount(() => editor?.destroy())
             />
           </template>
         </Menu>
-        <div class="tool-group">
-          <Button
-            v-for="action in actions"
-            :key="action.format"
-            type="button"
-            variant="text"
-            :aria-label="action.label"
-            :title="action.label"
-            :disabled="(action.format === 'undo' && !toolbar?.canUndo) || (action.format === 'redo' && !toolbar?.canRedo)"
-            @mousedown.prevent
-            @click="format(action.format)"
-          >
-            <template #icon>
-              <component
-                :is="action.icon"
-                :size="17"
-                aria-hidden="true"
-              />
-            </template>
-          </Button>
-        </div>
       </div>
       <div ref="host" />
     </div>
@@ -299,14 +333,13 @@ onBeforeUnmount(() => editor?.destroy())
   }
 }
 
-.format-tools, .tool-group {
+.format-tools, .tool-row, .tool-group {
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
 
 .format-tools {
-  flex-wrap: wrap;
   padding: var(--space-1);
   background: var(--paper);
   border-bottom: 1px solid var(--line);
@@ -334,7 +367,15 @@ onBeforeUnmount(() => editor?.destroy())
     text-align: start;
   }
 
-  .tool-group:last-child {
+  .more-tools {
+    display: none;
+  }
+
+  .extra-tools {
+    flex: 1;
+  }
+
+  .history, .more-tools {
     margin-inline-start: auto;
   }
 }
@@ -346,44 +387,69 @@ onBeforeUnmount(() => editor?.destroy())
   background: var(--line);
 }
 
-@container (width < 44rem) {
+@container (36rem <= width < 44rem) or (width < 27rem) {
   .format-tools .style-picker span {
     display: none;
   }
 
-  .format-tools, .tool-group {
+  .format-tools, .tool-row, .tool-group {
     gap: 2px;
   }
 }
 
-@container (width < 35rem) {
+// Keep common marks in place when the secondary tools unfold, including
+// in the narrow editor beside the timetable on a desktop.
+@container (width < 36rem) {
   .format-tools {
     display: grid;
-    grid-template-columns: repeat(3, max-content);
-    justify-content: space-evenly;
-    row-gap: var(--space-1);
-  }
 
-  .format-tools .tool-group:last-child {
-    margin-inline-start: 0;
-  }
+    .more-tools {
+      display: inline-flex;
 
-  .paint-group::before {
-    display: none;
-  }
-}
+      &[aria-expanded='true'] svg {
+        transform: rotate(180deg);
+      }
 
-@container (width < 20.5rem) {
-  .format-tools {
-    display: flex;
-  }
-}
-
-@container (width < 19rem) {
-  .format-tools {
-    .icon-button:not(.style-picker, .align-picker), :deep(.paint-tool) {
-      width: 1.75rem;
+      @media (prefers-reduced-motion: no-preference) {
+        svg {
+          transition: transform 150ms ease-out;
+        }
+      }
     }
+
+    .extra-tools {
+      padding-top: var(--space-1);
+      border-top: 1px solid var(--line);
+
+      &:not(.expanded) {
+        display: none;
+      }
+    }
+
+    .paint-group::before {
+      display: none;
+    }
+  }
+
+  .tool-row {
+    justify-content: space-between;
+  }
+}
+
+@container (width < 20rem) {
+  .format-tools {
+    .icon-button, :deep(.paint-tool) {
+      width: min(2rem, 11cqi);
+      padding-inline: 0;
+    }
+
+    .style-picker svg:last-child, .align-picker svg:last-child {
+      display: none;
+    }
+  }
+
+  .tool-row, .tool-group {
+    gap: 0;
   }
 }
 </style>
