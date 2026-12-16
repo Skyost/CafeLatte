@@ -2253,6 +2253,13 @@ test('en saisie du cahier, la corbeille reste près de l’enregistrement avec o
   await editor.getByRole('button', { name: 'Exposant', exact: true }).click()
   await page.keyboard.type('2')
   assert.equal(await content.locator('sup').innerText(), '2')
+  const visibility = editor.getByRole('combobox', { name: 'Visibilité dans PRONOTE' })
+  assert.match(await visibility.innerText(), /Par défaut dans PRONOTE/)
+  await choose(editor, 'Visibilité dans PRONOTE', 'À partir du…')
+  assert.equal(await editor.getByLabel('Visible à partir du').inputValue(), '2026-12-14')
+  await choose(editor, 'Visibilité dans PRONOTE', 'Dès l’envoi')
+  assert.equal(await editor.getByLabel('Visible à partir du').count(), 0)
+  await choose(editor, 'Visibilité dans PRONOTE', 'Par défaut dans PRONOTE')
   const automatic = page.getByRole('checkbox', { name: /Envoyer vers PRONOTE à chaque/ })
   const weekend = page.getByRole('checkbox', { name: /Masquer les jours de week-end/ })
   async function checkPlacement() {

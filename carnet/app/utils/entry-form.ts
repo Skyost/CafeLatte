@@ -30,7 +30,7 @@ export function entryFields(data: Partial<ItemData>, initialKind: ItemData['kind
     attachments: data.attachments ?? [],
     todos: data.todos ?? [],
     hidden: data.hidden === true,
-    publicationDate: data.publicationDate ?? '',
+    publicationDate: data.publicationDate ?? data.publicationMode ?? data.journalPublication ?? 'automatic',
     reminder: data.reminderMinutes ?? undefined,
     assignments: assignmentsOf(data).map(row => ({ ...row, attachments: row.attachments || [] }))
   }
@@ -87,7 +87,13 @@ export function entryData(
       .map(row => ({ ...row, text: row.text.trim() }))
       .filter(row => row.text || row.attachments.length)
     data.homework = homeworkText(data.assignments)
-    data.publicationDate = fields.publicationDate || undefined
+    // An untouched control must not turn a date read from PRONOTE into a permanent local override.
+    const choice = fields.publicationDate
+    if (choice && choice !== (original.publicationDate ?? original.publicationMode ?? original.journalPublication ?? 'automatic')) {
+      const mode = choice === 'immediate' || choice === 'automatic' ? choice : undefined
+      data.publicationMode = mode
+      data.publicationDate = mode ? undefined : choice
+    }
   }
   return data
 }

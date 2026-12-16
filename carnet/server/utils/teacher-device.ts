@@ -448,8 +448,8 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
     ])).then(hash => 'device:' + hash)
 
     const today = Temporal.Now.plainDateISO(instanceConfig(event).calendar.timezone).toString()
-    // The visibility date chosen in the notebook. Without one, a publication is visible today.
-    const publishOn = assignmentDate(item.data.publicationDate)
+    // A missing override preserves the school's schedule, including an undated journal.
+    const publishOn = item.data.publicationDate ?? item.data.publicationMode
     async function compare(page: DeviceJournalPage) {
       const remote = readSection(page)
       // Unlike a first draft, a confirmed removal has a real, empty remote version.
@@ -527,7 +527,8 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
             homework: summary('homework')
           },
           nextDue: page.nextDue,
-          publication: page.publication
+          publication: page.publication,
+          automaticPublication: !page.publication && !!draftSection(page)
         }
       }
     }

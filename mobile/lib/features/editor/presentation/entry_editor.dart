@@ -141,11 +141,35 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
   late String chapterId = old['chapterId'] as String? ?? '';
   late bool hidden = old['hidden'] == true;
   bool connectionRestored = false;
+
+  /// Use an existing provider date for display without pinning it on every save.
+  late final String initialVisibility = (old['publicationDate'] ?? old['publicationMode'] ?? old['journalPublication'] ?? 'automatic') as String;
+
+  /// Either a visibility mode or an explicit ISO day.
+  late String visibility = initialVisibility;
+
+  /// Only a teacher's change should override the next PRONOTE publication date.
+  void writeVisibility(Json data) {
+    if (visibility == initialVisibility) {
+      return;
+    }
+    data.remove('publicationDate');
+    data.remove('publicationMode');
+    data[parseDueDate(visibility) == null ? 'publicationMode' : 'publicationDate'] = visibility;
+  }
+
   bool get linkedTimetable => old['fromFeed'] == true || old['schoolId'] != null || old['teacherSubject'] != null || (old['sourceId'] != null && old['sourceSnapshot'] == null);
   late bool hasDeadline = widget.entry == null || widget.entry!.start != null;
 
   /// Whether the lesson is linked to a school and stored in an account, so that it can be published in PRONOTE.
-  bool get canPublish => kind == 'lesson' && !journal.readOnly && old['schoolId'] is String && (old['schoolId'] as String).isNotEmpty && ref.read(workspaceProvider).session?.local == false;
+  bool get canPublish =>
+      kind == 'lesson' &&
+      !journal.readOnly &&
+      old['sourceStatus'] != 'absent' &&
+      old['sourceStatus'] != 'cancelled' &&
+      old['schoolId'] is String &&
+      (old['schoolId'] as String).isNotEmpty &&
+      ref.read(workspaceProvider).session?.local == false;
 
   @override
   void initState() {
@@ -182,6 +206,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
     }
     if (!journal.readOnly) {
       journal.write(data, validate: false);
+      writeVisibility(data);
     }
     return data;
   }
@@ -303,6 +328,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
       }
       if (kind == 'lesson' && !journal.readOnly) {
         journal.write(data);
+        writeVisibility(data);
       }
       if (kind == 'task' || kind == 'note') {
         data['done'] = done;
@@ -788,6 +814,14 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
             itemId: widget.entry?.id,
             onBusy: (busy) => setState(() => fileBusy = busy),
           ),
+          if (canPublish) ...[
+            const SizedBox(height: LatteSpace.lg),
+            _PublicationVisibility(
+              value: visibility,
+              start: start,
+              onChanged: (choice) => setState(() => visibility = choice),
+            ),
+          ],
           const SizedBox(height: LatteSpace.xl),
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: group,

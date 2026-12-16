@@ -10,6 +10,7 @@ import 'package:collection/collection.dart';
 }) {
   const equality = DeepCollectionEquality();
   const content = ['content', 'contentOps', 'contentId', 'plannedCategory', 'lessonTitle', 'additionalContents', 'categoryDrafts', 'attachments'];
+  const visibility = ['publicationDate', 'publicationMode'];
   const homework = ['assignments', 'homework'];
   final Json result = {...latest};
   bool conflict = false;
@@ -17,6 +18,7 @@ import 'package:collection/collection.dart';
   for (final fields in [
     content,
     homework,
+    visibility,
     ['todos'],
     ['courseId'],
     ['hidden'],
@@ -25,7 +27,7 @@ import 'package:collection/collection.dart';
     if (fields.every((field) => equality.equals(initialForm[field], edited[field]))) {
       continue;
     }
-    final bool journal = identical(fields, content) || identical(fields, homework);
+    final bool journal = identical(fields, content) || identical(fields, homework) || identical(fields, visibility);
     if (journal && latest['journalAccess'] == 'locked') {
       locked = true;
       continue;

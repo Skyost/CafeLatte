@@ -222,6 +222,7 @@ function publish(page: NonNullable<ReturnType<typeof deviceJournalPage>>, desire
     desired,
     field,
     today,
+    publishOn: 'immediate',
     read,
     save,
     whole: false,
@@ -370,7 +371,7 @@ test('un brouillon identique ou programmé devient visible aujourd’hui sans r�
   assert.equal(draftSection(read(fixture([], [], { datePublication: undefined }))), undefined)
   assert.equal(draftSection(read(fixture([], [homework], { datePublication: undefined }))), 'homework')
   const later = read(fixture([original], [homework], { datePublication: typed('28/11/2026', 7) }))
-  assert.ok(publishesOtherDrafts(later, 'content', '2026-11-23'))
+  assert.ok(publishesOtherDrafts(later, 'content', '2026-11-23', 'immediate'))
   await assert.rejects(() => publish(later, readSection(later).content, 'content', '2026-11-23',
     async () => later, async () => assert.fail()), /confirmation/)
   const staysDraft = read(fixture([original], [], { datePublication: undefined }))
@@ -379,6 +380,33 @@ test('un brouillon identique ou programmé devient visible aujourd’hui sans r�
   const multiple = read(fixture([original, { ...original, N: 'b2' }], [], { datePublication: undefined }))
   await assert.rejects(() => publish(multiple, readSection(multiple).content.reverse(), 'content', '2026-11-23',
     async () => multiple, async () => assert.fail()), /rubrique diffèrent encore/)
+})
+
+test('sans dérogation le cahier suit PRONOTE et ne publie pas les devoirs en avance', async () => {
+  const page = read(fixture([original], [homework], { datePublication: undefined }))
+  assert.equal(publishesOtherDrafts(page, 'content', '2026-11-23'), false)
+  assert.equal(publicationDate(page, '2026-11-23'), undefined)
+  for (const forced of [false, true]) {
+    let current = page
+    const saved = await publishSection({
+      page, field: 'content', desired: edited(page), today: '2026-11-23', whole: false,
+      current: async () => true, read: async () => current, upload: async () => assert.fail(),
+      save: async (change) => {
+        assert.equal(change.Publie, false)
+        assert.ok(!('DatePublication' in change))
+        assert.ok(!('ListeTravauxAFaire' in change))
+        const [block] = change.Contenus as Record<string, unknown>[]
+        current = read(fixture([{ ...original, descriptif: block!.Descriptif }], [homework], { datePublication: forced ? date : undefined }))
+      }
+    })
+    assert.equal(saved.status, forced ? 'unconfirmed' : 'confirmed')
+  }
+  for (const publishOn of [undefined, '2026-02-31']) {
+    await assert.rejects(() => publishSection({
+      page, field: 'content', desired: readSection(page).content, today: '2026-11-23', publishOn, whole: false,
+      current: async () => true, read: async () => page, upload: async () => assert.fail(), save: async () => assert.fail()
+    }), publishOn ? /Date de publication/ : /Aucune modification/)
+  }
 })
 
 test('une date de visibilité choisie programme la publication ou déplace celle de PRONOTE', async () => {
@@ -395,8 +423,11 @@ test('une date de visibilité choisie programme la publication ou déplace celle
     }
   })
   assert.equal(saved.status, 'confirmed')
-  // Without a chosen date, a scheduled journal is still made visible today; once visible, its date stays.
-  assert.equal(publicationDate(page, '2026-11-23'), '2026-11-23')
+  // Only an explicit override may advance a scheduled journal.
+  assert.equal(publicationDate(page, '2026-11-23'), '2026-11-30')
+  assert.equal(publicationDate(page, '2026-11-23', 'automatic'), undefined)
+  assert.equal(publicationDate(page, '2026-11-23', 'immediate'), '2026-11-23')
+  assert.equal(publicationDate(page, '2026-12-01', 'automatic'), '2026-11-30')
   assert.equal(publicationDate(page, '2026-12-01'), '2026-11-30')
   assert.equal(publicationDate(page, '2026-11-23', '2026-12-02'), '2026-12-02')
   // Reopening a confirmed future publication must not resend the same sections.
@@ -552,6 +583,25 @@ test('première saisie sur un créneau identifié, avec contrôle du contenu et 
   assert.equal(absent.status, 'unconfirmed')
 })
 
+test('un nouveau cahier est créé sans forcer une date de visibilité', async () => {
+  let page = deviceJournalPage(firstPage, course.id, false, firstSlot)!
+  const desired = [{ title: 'Angles', ops: plainDocument('Tracer.'), attachments: [] }]
+  const result = await publishSection({
+    page, field: 'content', desired, today: '2026-12-16', whole: false,
+    current: async () => true, read: async () => page, upload: async () => assert.fail(),
+    save: async (change) => {
+      assert.equal(change.E, 1)
+      assert.equal(change.Publie, false)
+      assert.ok(!('DatePublication' in change))
+      const [block] = change.Contenus as Record<string, unknown>[]
+      page = read(fixture([{ N: 'nouveau', L: block!.L, descriptif: block!.Descriptif }], [], {
+        datePublication: undefined, commentairePrive: ''
+      }))
+    }
+  })
+  assert.equal(result.status, 'confirmed')
+})
+
 test('la première saisie accepte la fin de la récréation du même créneau sans déplacer le cours', () => {
   const lesson = {
     id: course.id, groupNames: ['6 3'], blockPosition: 84, blockLength: 4,
@@ -629,7 +679,7 @@ test('un créneau verrouillé ou ambigu, les contenus multiples et les devoirs c
   assert.equal(sectionChange(rich, 'content', edited(rich)).edits.length, 1)
   const targeted = read(fixture([], [{ ...homework, estPourTous: false }]))
   assert.throws(() => sectionChange(targeted, 'homework', []))
-  assert.ok(publishesOtherDrafts(read(fixture([original], [homework], { datePublication: undefined })), 'content', '2026-11-23'))
+  assert.ok(publishesOtherDrafts(read(fixture([original], [homework], { datePublication: undefined })), 'content', '2026-11-23', 'immediate'))
   const work = readSection(read(j)).homework
   assert.deepEqual(sectionChange(read(j), 'homework', [{ ...work[0]!, due: '30/11/2026' }]).edits[0]!.Date, typed('30/11/2026 0:0:0', 7))
 })

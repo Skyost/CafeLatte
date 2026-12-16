@@ -29,6 +29,22 @@ void main() {
     expect(result.data['homework'], 'Exercice 2');
   });
 
+  test('visibility mode and date stay together when the journal changes', () {
+    const Json scheduled = {...original, 'publicationDate': '2026-12-18'};
+    for (final bool locked in [true, false]) {
+      final ({Json data, bool conflict, bool locked}) result = mergeLessonDraft(
+        original: scheduled,
+        initialForm: scheduled,
+        edited: {...original, 'publicationMode': 'automatic'},
+        latest: {...scheduled, 'content': 'Nouveau', if (locked) 'journalAccess': 'locked'},
+      );
+      expect(result.locked, locked);
+      expect(result.data['content'], 'Nouveau');
+      expect(result.data['publicationMode'], locked ? null : 'automatic');
+      expect(result.data['publicationDate'], locked ? '2026-12-18' : null);
+    }
+  });
+
   test('a journal locked during editing keeps its remote content', () {
     final ({Json data, bool conflict, bool locked}) result = mergeLessonDraft(
       original: original,

@@ -103,6 +103,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
       final PublicationOutcome result = await publishLesson(
         request: (body) => request('integrations/teacher', body),
         itemId: widget.itemId,
+        requireAutomaticVisibility: entry.data['publicationDate'] == null && entry.data['publicationMode'] != 'immediate',
         drafts: entry.data['categoryDrafts'] as Map? ?? {},
         confirmWhole: () => confirmAction(
           context,
@@ -191,7 +192,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
       _ when readOnly || missing || connectPortal is String || conflicting.isNotEmpty => '',
       PublicationOutcome(declined: true) => translations.school.declined,
       PublicationOutcome(:final published) when published.isNotEmpty => allDone ? translations.school.lessonPublished : translations.school.publicationPartial,
-      _ when allDone && (reply['provider'] != 'device' || reply['publication'] == null) => translations.school.publicationNotConfirmed,
+      _ when allDone && (reply['provider'] != 'device' || (reply['publication'] == null && reply['automaticPublication'] != true)) => translations.school.publicationNotConfirmed,
       _ when allDone => translations.school.alreadyPublished,
       _ => '',
     };
@@ -252,6 +253,10 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
           for (final name in result.unknownTypes) ...[
             const SizedBox(height: LatteSpace.md),
             Text(translations.school.unknownType(type: name)),
+          ],
+          if (reply['automaticPublication'] == true && conflicting.isEmpty) ...[
+            const SizedBox(height: LatteSpace.md),
+            Text(translations.school.automaticPublication, style: TextStyle(color: context.palette.muted)),
           ],
           if (reply['publication'] case final String publication when result.published.isNotEmpty) ...[
             const SizedBox(height: LatteSpace.md),

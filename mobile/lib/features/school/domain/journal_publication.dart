@@ -62,6 +62,7 @@ Future<PublicationOutcome> publishLesson({
   required String itemId,
   required Map<dynamic, dynamic> drafts,
   required Future<bool> Function() confirmWhole,
+  bool requireAutomaticVisibility = false,
   void Function(PublicationStep step)? progress,
 }) async {
   Future<Json> read() {
@@ -70,6 +71,14 @@ Future<PublicationOutcome> publishLesson({
   }
 
   Json reply = await read();
+  // Older instances treat a missing date as permission to publish immediately.
+  // Stop before any write, including a change of content type.
+  if (requireAutomaticVisibility &&
+      reply['provider'] == 'device' &&
+      reply['automaticPublication'] is! bool &&
+      (reply['fields'] as Map?)?.values.whereType<Map<dynamic, dynamic>>().any((field) => field['state'] == 'write') == true) {
+    throw StateError(translations.school.updateVisibility);
+  }
   final List<String> types = [];
   final List<String> unknownTypes = [];
   final Set<String> tried = {};

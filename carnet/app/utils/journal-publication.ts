@@ -28,6 +28,8 @@ export interface JournalReply {
   nextDue?: string
   /** Publication date as returned by the teacher journal. */
   publication?: string
+  /** An existing, populated journal with visibility handled by PRONOTE. */
+  automaticPublication?: boolean
   /** Source of this comparison. Device reads can also offer per-block type changes. */
   provider?: string
   /** Content blocks and types observed on the provider, in provider order. */

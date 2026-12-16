@@ -1,4 +1,10 @@
 {
+  "journalVisibility": "Visibilité dans PRONOTE",
+  "visibilityAutomatic": "Par défaut dans PRONOTE",
+  "visibilityImmediate": "Dès l’envoi",
+  "visibilityScheduled": "À partir du…",
+  "visibilityDate": "Visible à partir du {date}",
+  "visibilityHint": "PRONOTE applique votre réglage de début ou de fin de cours.",
   "journalNowLocked": "PRONOTE a verrouillé ce cahier pendant votre saisie. Vos modifications restent dans l’éditeur.",
   "updatedWhileEditing": "La même partie de la séance a changé dans PRONOTE pendant votre saisie. Garder votre brouillon pour cette partie dans Café Latte ?",
   "keepMyDraft": "Garder mon brouillon",

@@ -631,3 +631,66 @@ class _SaveActions extends StatelessWidget {
     ],
   );
 }
+
+/// Compact journal visibility control shared by all linked lesson drafts.
+class _PublicationVisibility extends StatelessWidget {
+  /// Creates the selector for a lesson starting at [start].
+  const _PublicationVisibility({required this.value, required this.start, required this.onChanged});
+
+  /// Current mode or an explicit ISO date.
+  final String value;
+
+  /// Suggested visibility day when scheduling the lesson.
+  final DateTime start;
+
+  /// Records a change without sending it to the provider.
+  final ValueChanged<String> onChanged;
+
+  /// Edits an existing date without resetting it when the picker is cancelled.
+  Future<void> chooseDate(BuildContext context) async {
+    final DateTime now = DateTime.now();
+    final DateTime? day = await pickDate(context, parseDueDate(value) ?? (start.isAfter(now) ? start : now));
+    if (day != null && context.mounted) {
+      onChanged(DateFormat('yyyy-MM-dd').format(day));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final DateTime? day = parseDueDate(value);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FSelect<String>(
+          key: ValueKey(value),
+          label: Text(translations.editor.journalVisibility),
+          description: value == 'automatic' ? Text(translations.editor.visibilityHint) : null,
+          items: {
+            translations.editor.visibilityAutomatic: 'automatic',
+            translations.editor.visibilityImmediate: 'immediate',
+            translations.editor.visibilityScheduled: 'scheduled',
+          },
+          control: FSelectControl.managed(
+            initial: day == null ? value : 'scheduled',
+            onChange: (choice) {
+              if (choice == 'scheduled') {
+                final DateTime now = DateTime.now();
+                onChanged(DateFormat('yyyy-MM-dd').format(start.isAfter(now) ? start : now));
+              } else if (choice != null) {
+                onChanged(choice);
+              }
+            },
+          ),
+        ),
+        if (day != null) ...[
+          const SizedBox(height: LatteSpace.sm),
+          FButton(
+            variant: FButtonVariant.outline,
+            onPress: () => chooseDate(context),
+            child: Text(translations.editor.visibilityDate(date: DateFormat('dd/MM/yyyy').format(day))),
+          ),
+        ],
+      ],
+    );
+  }
+}

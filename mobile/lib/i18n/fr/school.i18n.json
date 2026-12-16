@@ -1,4 +1,6 @@
 {
+  "updateVisibility": "Ce serveur ne gère pas encore la visibilité automatique. Mettez-le à jour ou choisissez une date de publication explicite.",
+  "automaticPublication": "La visibilité pour les élèves suit le réglage de PRONOTE.",
   "accountChanged": "Le compte ouvert a changé.",
   "accountLinked": "Compte professeur lié",
   "addSchool": "Ajouter un établissement…",

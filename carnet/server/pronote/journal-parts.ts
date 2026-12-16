@@ -530,21 +530,26 @@ export function draftSection(page: DeviceJournalPage): keyof Section | undefined
 }
 
 /**
- * Date written with the next publication: the requested one, otherwise the date already in effect,
- * otherwise today. Returns undefined for an invalid date.
+ * Keep existing dates unless explicitly changed. An undated journal follows the
+ * teacher's PRONOTE preference. Switching back to automatic never hides a
+ * journal already visible to students.
  */
 export function publicationDate(page: DeviceJournalPage, today: string, requested?: string) {
-  if (requested) {
-    return assignmentDate(requested)
+  const current = assignmentDate(page.publication)
+  if (requested === undefined) {
+    return current
   }
-  return alreadyVisible(page, today) ? assignmentDate(page.publication) : assignmentDate(today)
+  if (requested === 'automatic' || requested === 'immediate') {
+    return alreadyVisible(page, today) ? current : requested === 'immediate' ? assignmentDate(today) : undefined
+  }
+  return assignmentDate(requested)
 }
 
 /** Detect when publishing this field would expose other material sooner than PRONOTE currently plans. */
 export function publishesOtherDrafts(page: DeviceJournalPage, field: keyof Section, today: string, requested?: string) {
   const current = assignmentDate(page.publication), target = publicationDate(page, today, requested)
   // A visible journal shows nothing new, and a later date never reveals the other parts earlier.
-  if (alreadyVisible(page, today) || (current && target && target >= current)) {
+  if (target === current || alreadyVisible(page, today) || (current && target && target >= current)) {
     return false
   }
   const parts = readSection(page)
@@ -563,7 +568,7 @@ export async function publishSection(options: {
   desired: JournalBlock[] | Assignment[]
   categories?: ReadonlyMap<string, Row>
   today: string
-  /** Visibility date chosen by the teacher, as YYYY-MM-DD. By default, the journal becomes visible today. */
+  /** Explicit visibility override: automatic, immediate or an ISO day. Omit to keep the provider setting. */
   publishOn?: string
   whole: boolean
   current: () => Promise<boolean>
@@ -574,7 +579,8 @@ export async function publishSection(options: {
   const { page, field, desired } = options
   const today = assignmentDate(options.today)
   const publishedOn = today && publicationDate(page, today, options.publishOn)
-  if (!today || !publishedOn || (value(page.journal.datePublication) && !assignmentDate(page.publication))) {
+  if (!today || (!publishedOn && options.publishOn !== undefined && options.publishOn !== 'automatic')
+    || (value(page.journal.datePublication) && !assignmentDate(page.publication))) {
     throw Error('Date de publication invalide.')
   }
   if (page.journal.verrouille !== false || (publishesOtherDrafts(page, field, today, options.publishOn) && !options.whole)) {
@@ -609,8 +615,8 @@ export async function publishSection(options: {
     {
       N: j.N || -1,
       E: j.N ? 2 : 1,
-      Publie: true,
-      DatePublication: sameDate ? j.datePublication : dateValue(publishedOn),
+      Publie: !!publishedOn,
+      ...(publishedOn && { DatePublication: sameDate ? j.datePublication : dateValue(publishedOn) }),
       commentairePrive: j.commentairePrive,
       noteProchaineSeance: j.noteProchaineSeance,
       ...(plan.edits.length && { [field === 'content' ? 'Contenus' : 'ListeTravauxAFaire']: plan.edits })
@@ -621,6 +627,7 @@ export async function publishSection(options: {
   if (
     !after
     || (page.initial && (after.initial || !after.journal.N || after.journal.N === '0'))
+    || (value(after.journal.datePublication) && !assignmentDate(after.publication))
     || assignmentDate(after.publication) !== publishedOn
     || !publicationMatches(field, desired, after, page)
   ) {

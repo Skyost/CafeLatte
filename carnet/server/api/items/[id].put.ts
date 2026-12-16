@@ -45,7 +45,7 @@ export default defineEventHandler(async (event) => {
       if (journalIsReadOnly(original.journalAccess)) {
         protectedKeys.push(
           'lessonTitle', 'lessonCategories', 'categoryOptions', 'categoryDrafts', 'plannedCategory', 'content',
-          'contentOps', 'additionalContents', 'contentId', 'assignments', 'homework', 'attachments', 'publicationDate'
+          'contentOps', 'additionalContents', 'contentId', 'assignments', 'homework', 'attachments', 'publicationDate', 'publicationMode'
         )
       }
       for (const key of protectedKeys) {

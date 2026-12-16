@@ -70,7 +70,7 @@ const summary = computed(() => {
   if (outcome.value.published.length) {
     return complete ? 'Séance envoyée vers PRONOTE.' : 'Envoi partiel. Consultez le détail des rubriques ci-dessus.'
   }
-  if (complete && (reply.value?.provider !== 'device' || !reply.value.publication)) {
+  if (complete && (reply.value?.provider !== 'device' || (!reply.value.publication && !reply.value.automaticPublication))) {
     return 'Aucun envoi confirmé pour cette séance.'
   }
   return complete ? 'La séance est déjà à jour dans PRONOTE.' : ''
@@ -245,7 +245,10 @@ onMounted(publish)
       >
         Le type « {{ name }} » n’est pas proposé par cet établissement. Choisissez-en un autre dans la séance, puis envoyez-la de nouveau.
       </p>
-      <p v-if="outcome!.published.length && journalVisibility(reply.publication)">
+      <p v-if="reply.automaticPublication && !conflicting.length">
+        La visibilité pour les élèves suit le réglage de PRONOTE.
+      </p>
+      <p v-else-if="outcome!.published.length && journalVisibility(reply.publication)">
         {{ journalVisibility(reply.publication) }} dans PRONOTE.
       </p>
       <section

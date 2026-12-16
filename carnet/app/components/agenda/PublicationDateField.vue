@@ -2,8 +2,8 @@
 import { Eye } from '@lucide/vue'
 import { dateKey, journalVisibility } from '~/utils/planner'
 
-/** Date from which students see the journal, as YYYY-MM-DD. Empty means as soon as it is sent. */
-const date = defineModel<string>({ required: true })
+/** One form value, either a visibility mode or an explicit local calendar day. */
+const choice = defineModel<string>({ required: true })
 const props = defineProps<{
   /** Visibility date last read in PRONOTE. */
   observed?: string
@@ -11,60 +11,58 @@ const props = defineProps<{
   lessonDay?: string
   disabled?: boolean
 }>()
-const id = useId()
+const hintId = useId()
 const options = [
-  { label: 'Dès l’envoi', value: false },
-  { label: 'À partir du…', value: true }
+  { label: 'Par défaut dans PRONOTE', value: 'automatic' },
+  { label: 'Dès l’envoi', value: 'immediate' },
+  { label: 'À partir du…', value: 'scheduled' }
 ]
-const deferred = computed({
-  get: () => !!date.value,
-  set: (value: boolean) => {
-    // Offer the lesson day, or today for a lesson already past.
+const mode = computed({
+  get: () => ['immediate', 'automatic'].includes(choice.value) ? choice.value : 'scheduled',
+  set: (value: string) => {
     const today = dateKey(new Date())
-    date.value = value ? date.value || (props.lessonDay && props.lessonDay > today ? props.lessonDay : today) : ''
+    choice.value = value === 'scheduled' ? props.lessonDay && props.lessonDay > today ? props.lessonDay : today : value
   }
 })
 const current = computed(() => journalVisibility(props.observed))
 </script>
 
 <template>
-  <div
-    class="publication-date"
-    role="group"
-    :aria-labelledby="id + '-title'"
-  >
-    <p
-      :id="id + '-title'"
-      class="title"
-    >
-      <Eye
-        :size="17"
-        aria-hidden="true"
-      />Visibilité dans PRONOTE
-    </p>
+  <div class="publication-date">
     <div class="choice">
-      <SelectButton
-        v-model="deferred"
+      <LatteSelect
+        v-model="mode"
+        label="Visibilité dans PRONOTE"
         :options="options"
-        option-label="label"
-        option-value="value"
-        :allow-empty="false"
         :disabled="disabled"
-        aria-label="Moment où les élèves voient la séance"
-      />
-      <InputText
-        v-if="deferred"
-        v-model="date"
-        type="date"
-        required
-        :disabled="disabled"
-        aria-label="Visible à partir du"
-      />
+        :describedby="hintId"
+      >
+        <template #label>
+          <Eye
+            :size="17"
+            aria-hidden="true"
+          />Visibilité dans PRONOTE
+        </template>
+      </LatteSelect>
+      <label v-if="mode === 'scheduled'">Visible à partir du
+        <InputText
+          v-model="choice"
+          type="date"
+          required
+          :disabled="disabled"
+        />
+      </label>
     </div>
-    <small>
-      {{ deferred
-        ? 'Le contenu et le travail à faire apparaîtront aux élèves à cette date.'
-        : 'Le contenu et le travail à faire apparaissent aux élèves dès leur envoi.' }}
+    <small :id="hintId">
+      <template v-if="mode === 'automatic'">
+        PRONOTE applique votre réglage de début ou de fin de cours.
+      </template>
+      <template v-else-if="mode === 'immediate'">
+        Le contenu et le travail à faire seront visibles dès l’envoi.
+      </template>
+      <template v-else>
+        Le contenu et le travail à faire seront visibles à cette date.
+      </template>
       <template v-if="current">
         Actuellement : {{ current.charAt(0).toLowerCase() + current.slice(1) }}.
       </template>
@@ -75,18 +73,10 @@ const current = computed(() => journalVisibility(props.observed))
 <style scoped lang="scss">
 .publication-date {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
-
-  .title {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    font-weight: var(--weight-semibold);
-  }
 
   small {
     color: var(--muted);
@@ -94,13 +84,14 @@ const current = computed(() => journalVisibility(props.observed))
 }
 
 .choice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: end;
   gap: var(--space-3);
 
-  input {
-    width: auto;
+  svg {
+    vertical-align: middle;
+    margin-right: var(--space-2);
   }
 }
 </style>

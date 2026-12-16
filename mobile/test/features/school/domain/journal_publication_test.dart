@@ -14,6 +14,26 @@ Json reply(String key, Json fields, [Json extra = const {}]) => {
 };
 
 void main() {
+  test('automatic visibility never becomes an immediate publication on an older server', () async {
+    final List<String> actions = [];
+    await expectLater(
+      publishLesson(
+        itemId: 'cours',
+        drafts: {},
+        requireAutomaticVisibility: true,
+        confirmWhole: () async => true,
+        request: (body) async {
+          actions.add(body['action'] as String);
+          return reply('old', {
+            'content': {'state': 'write'},
+          });
+        },
+      ),
+      throwsStateError,
+    );
+    check(actions).deepEquals(['read']);
+  });
+
   test('applies the prepared type, then sends each section with the version just read', () async {
     final List<Json> calls = [];
     final Json block = {'key': 'a1', 'title': '', 'name': 'Cours'};
