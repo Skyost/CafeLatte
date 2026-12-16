@@ -238,6 +238,13 @@ function openDay(day: Date) {
           /><span>{{ editing ? 'Terminer la saisie' : 'Saisie du cahier' }}</span>
         </Button>
       </AgendaPeriodControls>
+      <JournalWeekStrip
+        v-if="editing"
+        :selected="day"
+        :today="today"
+        :holiday-for="forDay"
+        @select="emit('select', $event)"
+      />
       <AgendaDayStrip
         v-if="range === 'day' && !editing"
         :dates="dates"
