@@ -1,5 +1,15 @@
 # Versions du carnet
 
+## [0.2.4](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.2.3...carnet-v0.2.4) (2026-12-16)
+
+### Nouveautés
+
+* **pronote:** Collage et envoi des séances avec ou sans remplacement sur le web et sur mobile. ([0009bdf](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/0009bdf54494f554b6355ea0fbc777c68d95b51c))
+
+### Corrections
+
+* **pronote:** Suppression des marges superflues et respect du style des devoirs à l’envoi. ([d5a4d70](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/d5a4d70c467e8de97157ec52463d46738b8d2636))
+
 ## [0.2.3](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.2.2...carnet-v0.2.3) (2026-12-16)
 
 ### Nouveautés
