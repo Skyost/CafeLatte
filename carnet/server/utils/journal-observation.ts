@@ -3,7 +3,7 @@ import { blocksOf, setBlocks, blocksSummary, workSummary, type JournalBlock } fr
 import { lessonCategoryKey } from '../../shared/lesson-categories.ts'
 import { documentText } from '../../shared/lesson-document.ts'
 import { importedCalendarJournal } from '../../shared/pronote-calendar.ts'
-import { validateItem, type ItemData } from '../../shared/planner.ts'
+import { validateItem, type ItemData, type PlannerItem } from '../../shared/planner.ts'
 import { journalFields, type JournalField } from '../../shared/journal.ts'
 import type { Database, Val } from './platform-types.ts'
 import type { DeviceJournalPage } from '../pronote/device-journal.ts'
@@ -175,8 +175,7 @@ function renewDocumentReferences(local: Parts, base: Parts, remote: Parts,
 }
 
 // A previously imported calendar uses a single rich document even for several native blocks.
-function legacyImport(data: ItemData, field: JournalField) {
-  const journal = importedCalendarJournal(data)
+function legacyImport(journal: ReturnType<typeof importedCalendarJournal>, field: JournalField) {
   if (!journal) {
     return
   }
@@ -192,6 +191,60 @@ function legacyImport(data: ItemData, field: JournalField) {
     },
     field
   )
+}
+
+interface AbsenceLink {
+  item_id: string
+  field: JournalField
+  native_base: string | null
+  conflict: number
+}
+
+/**
+ * Mark only untouched imports as hidden. Read common versions together for the
+ * missing occurrences, including local deletions whose current content is empty.
+ * A lesson opened but never edited may have a native journal and provider files.
+ * Its last calendar description is only a fallback for sections without a link.
+ */
+export async function classifyAbsentLessons(db: Database, email: string, missing: Pick<PlannerItem, 'id' | 'data'>[]) {
+  const candidates = missing.filter(({ data }) => {
+    if (data.kind !== 'lesson') {
+      return false
+    }
+    data.hiddenByAbsence = false
+    // Older clients sometimes saved only one of the two text representations.
+    // In doubt, leave the lesson visible until the teacher reviews it.
+    if ((data.assignments && data.homework !== undefined && homeworkText(data.assignments) !== data.homework)
+      || (data.contentOps && data.content !== undefined && documentText(data.contentOps) !== data.content)) {
+      return false
+    }
+    return !data.todos?.length && data.reminderMinutes == null && !data.courseId && !data.publicationDate
+      && !data.publicationMode && !data.plannedCategory && !Object.keys(data.categoryDrafts ?? {}).length
+  })
+  if (!candidates.length) {
+    return
+  }
+  const links = await db.rows<AbsenceLink>(
+    `SELECT item_id,field,native_base,conflict FROM journal_links
+     WHERE email=? AND item_id IN (SELECT value FROM json_each(?))`,
+    email, JSON.stringify(candidates.map(row => row.id))
+  )
+  const bySection = new Map(links.map(link => [link.item_id + ':' + link.field, link]))
+  for (const { id, data } of candidates) {
+    const calendar = bySection.has(id + ':content') && bySection.has(id + ':homework') ? undefined : importedCalendarJournal(data)
+    data.hiddenByAbsence = journalFields.every((field) => {
+      const link = bySection.get(id + ':' + field)
+      if (link) {
+        // A plain-text legacy baseline cannot prove that the formatting and files are unchanged.
+        return !link.conflict && !!link.native_base && sameSection(field, localParts(data, field), JSON.parse(link.native_base))
+      }
+      const source = data.sourceSnapshot as ItemData | undefined
+      const imported = legacyImport(calendar, field) ?? (field === 'content' && source?.sourceAttachments?.length
+        ? blocksOf({ attachments: source.sourceAttachments })
+        : [])
+      return sameSection(field, localParts(data, field), imported)
+    })
+  }
 }
 
 type NativeLink = { native_base: string | null, base: string }
@@ -230,7 +283,7 @@ export function reconcileNativeParts(
     }
   }
   else {
-    const calendar = legacyImport(item, field)
+    const calendar = legacyImport(importedCalendarJournal(item), field)
     // Before the first provider read, the draft may have a type but no block ID yet.
     if (field === 'content' && item.plannedCategory && !item.contentId && local.length === 1 && remote.length) {
       const untyped = [{ ...local[0] as JournalBlock, plannedCategory: undefined }]

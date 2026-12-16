@@ -31,6 +31,27 @@ void main() {
   const id = '20b23377-68e4-4bfa-98a9-832890106739';
   setUp(() => store = AgendaStore(db: sqlite3.openInMemory()));
   tearDown(() => store.db.close());
+  test('une séance disparue reste visible pendant la préparation hors ligne et après confirmation', () {
+    final Json lesson = {'kind': 'lesson', 'title': 'Sortie', 'sourceStatus': 'absent', 'hiddenByAbsence': true};
+    store.receive(scope, {...remote(id, 1, 'Sortie'), 'data': lesson});
+    check(store.get(scope, id)!.hidden).isTrue;
+    store.edit(scope, id, {...lesson, 'content': 'Préparer'}, expectedGeneration: 1);
+    final Entry sent = store.get(scope, id)!;
+    check(sent.hidden).isFalse;
+    store.acknowledge(scope, sent, {
+      ...remote(id, 2, 'Sortie'),
+      'data': {...sent.data, 'hiddenByAbsence': false},
+    });
+    check(store.get(scope, id)!.dirty).isFalse;
+    check(store.get(scope, id)!.hidden).isFalse;
+    store.edit(scope, id, {...lesson, 'content': 'Nouvelle saisie'}, expectedGeneration: sent.generation);
+    store.acknowledge(scope, sent, {
+      ...remote(id, 3, 'Sortie'),
+      'data': {...lesson, 'hiddenByAbsence': false},
+    });
+    check(store.get(scope, id)!.data['content']).equals('Nouvelle saisie');
+  });
+
   test('le nettoyage annuel isole uniquement la saisie en attente sans nouvel envoi', () async {
     final Json lesson = {'kind': 'lesson', 'title': 'Angles', 'content': 'À conserver'};
     store.receive(scope, remote(id, 1, 'Avant'));

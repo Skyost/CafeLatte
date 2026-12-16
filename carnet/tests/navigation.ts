@@ -2178,6 +2178,34 @@ test('le menu des séances copie les types et remplace le cahier sans ouvrir la 
   assert.equal((await read()).data.lessonTitle, 'Avant')
 })
 
+test('le cours actif précède son annulation et les séances absentes restent consultables', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, timezoneId: 'Europe/Paris' })
+  await page.clock.setFixedTime(new Date('2026-10-13T08:00:00+02:00'))
+  await page.addInitScript(() => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    const data = { kind: 'lesson', start: '2026-10-13T08:20:00+02:00', end: '2026-10-13T09:13:00+02:00' }
+    const rows = [
+      { ...data, title: 'Annulé', sourceStatus: 'cancelled' },
+      { ...data, title: 'Remplacement', sourceStatus: 'active' },
+      { ...data, title: 'Sortie', sourceStatus: 'absent', hiddenByAbsence: true }
+    ]
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify(rows.map((item, index) => ({ id: 'item-' + index, revision: 1, deleted: false, data: item }))))
+  })
+  await page.goto(origin + '/carnet')
+  for (const range of ['Jour', 'Semaine']) {
+    await page.getByRole('button', { name: range, exact: true }).click()
+    const rows = page.locator('[data-lesson-id]')
+    await rows.first().waitFor()
+    assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(node => node.dataset.lessonId)), ['item-1', 'item-0'])
+    const eye = page.getByRole('button', { name: 'Afficher les cours masqués' })
+    await eye.click()
+    await page.locator('[data-lesson-id="item-2"]').waitFor()
+    await eye.click()
+  }
+})
+
 test('la saisie du cahier enregistre en changeant de séance et le menu agit sur la page ouverte', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

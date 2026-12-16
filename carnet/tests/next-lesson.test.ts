@@ -23,6 +23,7 @@ test('la prochaine séance respecte la période affichée, les bornes horaires e
   const monday = lesson('lundi', '2026-03-30T09:00:00')
   const earlier = lesson('passé', '2026-03-26T13:00:00', { end: now.toISOString() })
   const items = [monday, earlier, friday, lesson('annulé', now.toISOString(), { sourceStatus: 'cancelled' }),
+    lesson('disparu', now.toISOString(), { sourceStatus: 'absent', hiddenByAbsence: true }),
     lesson('caché', now.toISOString(), { hidden: true }), { ...earlier, hiddenByRule: true },
     { ...lesson('supprimé', now.toISOString()), deleted: true }, lesson('réunion', now.toISOString(), { kind: 'meeting' })]
   assert.equal(nextLesson(items, now), undefined)

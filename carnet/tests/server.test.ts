@@ -376,6 +376,40 @@ for (const paid of [false, true]) {
         assert.equal((await (await api('maintenance/calendar', 'POST', {}, cron)).json()).processed, 1)
         assert.equal((await (await api('maintenance/calendar', 'POST', {}, cron)).json()).processed, 0)
       }
+      if (!paid) {
+        await t.test('une séance disparue est masquée sans effacement, sauf préparation personnelle', async () => {
+          const refresh = async (feed: string) => {
+            const response = await api('integrations/pronote', 'POST', { url: 'https://school.example.invalid/' + feed + '.ics' }, teacher)
+            assert.equal(response.status, 200)
+            return (await response.json()).changed
+          }
+          const get = async () => (await (await api('items', 'GET', undefined, teacher)).json()).items
+            .find((row: { data: { title: string } }) => row.data.title === 'Fractions')
+          const initial = await get()
+          assert.equal(await refresh('missing'), 1)
+          const absent = await get()
+          assert.equal(absent.data.sourceStatus, 'absent')
+          assert.equal(absent.data.hiddenByAbsence, true)
+          assert.equal(absent.deleted, false)
+          assert.equal(await refresh('missing'), 0)
+          assert.equal(await refresh('calendar'), 1)
+          const returned = await get()
+          assert.equal(returned.id, initial.id)
+          assert.equal(returned.data.hiddenByAbsence, undefined)
+          await refresh('missing')
+          const again = await get()
+          const prepared = await api('items/' + again.id, 'PUT', {
+            baseRevision: again.revision, deleted: false, data: { ...again.data, reminderMinutes: 0, hidden: true }
+          }, teacher)
+          assert.equal(prepared.status, 200)
+          assert.equal((await get()).data.hiddenByAbsence, false)
+          await refresh('calendar')
+          assert.equal((await get()).data.hidden, true)
+          await refresh('missing')
+          assert.equal((await get()).data.hiddenByAbsence, false)
+          await refresh('calendar')
+        })
+      }
       const lessons = (await (await api('items', 'GET', undefined, teacher)).json()).items
       assert.ok(lessons.some((i: {
         data: {

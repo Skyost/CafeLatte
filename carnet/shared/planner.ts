@@ -67,6 +67,8 @@ export interface ItemData {
   journalPublication?: string
   /** Visibility flag stored separately from the synchronization tombstone. */
   hidden?: boolean
+  /** Calendar-managed visibility while PRONOTE omits an unchanged occurrence. Independent of manual hiding. */
+  hiddenByAbsence?: boolean
   /** School scope of a visibility rule or a lesson detached from PRONOTE by a backup. */
   visibilitySchool?: string
   /** Plain-text representation of the primary block or the note body. */

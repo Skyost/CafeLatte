@@ -10,6 +10,11 @@ export function lessonTypeKey(data: ItemData) {
   return JSON.stringify([visibilitySchool(data), data.title.trim().toLowerCase().replace(/\s+/gu, ' ')])
 }
 
+/** All three ways to hide a lesson share the agenda's “show hidden” control. */
+export function hiddenInAgenda(item: { data: Pick<ItemData, 'hidden' | 'hiddenByAbsence'>, hiddenByRule?: boolean }) {
+  return Boolean(item.data.hidden || item.data.hiddenByAbsence || item.hiddenByRule)
+}
+
 /** Apply active rules on read, without changing any occurrence or its individual visibility flag. */
 export function visibleNotebookItems(records: PlannerItem[]) {
   const active = records.filter(row => !row.deleted && row.data.sourceCalendarKind !== 'excluded')

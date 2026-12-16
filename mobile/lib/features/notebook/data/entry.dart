@@ -88,7 +88,8 @@ class Entry {
   final bool hiddenByRule;
 
   /// Whether the agenda should omit this entry until hidden courses are revealed.
-  bool get hidden => hiddenByRule || data['hidden'] == true;
+  /// A pending offline preparation stays visible until the server has compared it with PRONOTE.
+  bool get hidden => hiddenByRule || data['hidden'] == true || (!dirty && data['hiddenByAbsence'] == true);
 
   /// Projects a matching rule without writing its result to the individual lesson.
   Entry withVisibilityRule() => Entry(id: id, data: data, revision: revision, dirty: dirty, deleted: deleted, generation: generation, conflict: conflict, hiddenByRule: true);
@@ -184,6 +185,19 @@ class Entry {
     generation: row['generation'] as int,
     conflict: (row['conflict'] == null ? null : jsonDecode(row['conflict'] as String)) as Json?,
   );
+}
+
+/// Orders simultaneous lessons consistently across the agenda, its columns and the PDF.
+int compareSchedule(Entry a, Entry b, {bool newestFirst = false}) {
+  final int chronology = (a.start?.millisecondsSinceEpoch ?? 0).compareTo(b.start?.millisecondsSinceEpoch ?? 0);
+  if (chronology != 0) {
+    return newestFirst ? -chronology : chronology;
+  }
+  final bool cancelled = a.data['sourceStatus'] == 'cancelled';
+  if (cancelled != (b.data['sourceStatus'] == 'cancelled')) {
+    return cancelled ? 1 : -1;
+  }
+  return a.id.compareTo(b.id);
 }
 
 /// Check whether an entry intersects a particular local calendar day.

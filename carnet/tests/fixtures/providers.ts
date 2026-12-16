@@ -78,6 +78,9 @@ globalThis.fetch = async (input, options) => {
     if (url.pathname.startsWith('/device/')) {
       return teacherPortal(url, options?.body)
     }
+    if (url.pathname === '/missing.ics') {
+      return new Response('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR')
+    }
     const date = new Date()
     date.setUTCHours(9, 0, 0, 0)
     const instant = date.toISOString().replaceAll('-', '').replaceAll(':', '').split('.')[0] + 'Z'

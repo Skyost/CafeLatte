@@ -55,7 +55,7 @@ List<TimetableSlot> layoutTimetableDay(Iterable<Entry> entries, DateTime day) {
     final int until = end == null ? from : minute(end);
     periods.add((entry: entry, start: from, end: min(1440, max(from + minimumSlotMinutes, until))));
   }
-  periods.sort((a, b) => a.start.compareTo(b.start));
+  periods.sort((a, b) => compareSchedule(a.entry, b.entry));
   final List<TimetableSlot> slots = [];
   List<({Entry entry, int start, int end, int lane})> group = [];
   List<int> laneEnds = [];

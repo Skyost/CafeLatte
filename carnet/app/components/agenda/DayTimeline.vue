@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hiddenInAgenda } from '#shared/lesson-visibility'
 import { timetableNotice, timetableTitle } from '#shared/planner'
 import { assignmentDue, hasLessonContent, lessonBody } from '#shared/journal-blocks'
 import { assignmentsOf } from '#shared/assignments'
@@ -21,7 +22,7 @@ const entries = computed(() => props.items.map((item) => {
   return {
     ...data,
     title: timetableTitle(data),
-    hidden: data.hidden || item.hiddenByRule,
+    hidden: hiddenInAgenda(item),
     id: item.id,
     start: data.start!,
     school: props.showSchool && data.schoolPortal ? schoolName(data.schoolPortal) : undefined,

@@ -295,6 +295,8 @@ export function mergeLesson(existing: ItemData | undefined, incoming: ItemData, 
     sourceStatus: incoming.sourceStatus,
     sourceSnapshot: incoming
   }
+  // Only a new timetable observation can end an absence. Keep any manual visibility choice.
+  delete merged.hiddenByAbsence
   if (incoming.sourceStatusLabel) {
     merged.sourceStatusLabel = incoming.sourceStatusLabel
   }

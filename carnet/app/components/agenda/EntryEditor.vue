@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hiddenInAgenda } from '#shared/lesson-visibility'
 import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
 import { entryFields, entryData, isScheduled } from '~/utils/entry-form'
 import { archiveFiles } from '#shared/notebook-archive'
@@ -9,7 +10,7 @@ import { hasPronoteTimetable, timetableNotice, timetableTitle } from '#shared/pl
 import { journalIsReadOnly } from '#shared/teacher-journal'
 import { CalendarClock, Check, Copy, NotebookPen, Plus, Send, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
-import { dateKey, errorText, formatDate, hour, kindNames, localInput } from '~/utils/planner'
+import { compareSchedule, dateKey, errorText, formatDate, hour, kindNames, localInput } from '~/utils/planner'
 import { copyOfEntry, defaultRepeatEnd } from '~/utils/repeat'
 import LatteDialog from '~/components/ui/LatteDialog.vue'
 
@@ -61,7 +62,8 @@ const {
 const formKind = computed(() => kind.value === 'council' ? 'meeting' : kind.value)
 const readOnlyJournal = computed(() => journalIsReadOnly(original.value.journalAccess))
 // Saving first, then sending the journal is only possible for a lesson linked to a school and stored in the account.
-const canPublish = computed(() => !!props.item?.data.schoolId && kind.value === 'lesson' && mode.value === 'account' && !readOnlyJournal.value)
+const canPublish = computed(() => !!props.item?.data.schoolId && kind.value === 'lesson' && mode.value === 'account' && !readOnlyJournal.value
+  && original.value.sourceStatus !== 'absent' && original.value.sourceStatus !== 'cancelled')
 // In the journal editing layout, every save can also send the lesson to PRONOTE.
 const sendsOnSave = computed(() => props.inline && sendOnSave.value && canPublish.value)
 const blocks = useLessonBlocks(original, readOnlyJournal, { primaryId, primaryCategory, lessonTitle, content, contentOps, attachments })
@@ -198,7 +200,7 @@ const lastLesson = computed(() => {
   return items.value
     .filter(
       i =>
-        !i.deleted && !i.data.hidden && !i.hiddenByRule
+        !i.deleted && !hiddenInAgenda(i)
         && i.id !== props.item?.id
         && i.data.schoolId === original.value.schoolId
         && i.data.kind === 'lesson'
@@ -206,7 +208,7 @@ const lastLesson = computed(() => {
         && i.data.start
         && Date.parse(i.data.start) < Date.parse(start.value)
     )
-    .sort((a, b) => Date.parse(b.data.start!) - Date.parse(a.data.start!))[0]
+    .sort((a, b) => compareSchedule(a, b, true))[0]
 })
 function addTodo() {
   if (todoInput.value.trim()) {

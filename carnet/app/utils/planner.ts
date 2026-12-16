@@ -69,6 +69,14 @@ export function occupiedWeekendDay(day: Date, items: PlannerItem[]) {
     return +new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset) < last
   })
 }
+/** Keep the replacement ahead of a cancellation, even when a refresh reorders the rows. */
+export function compareSchedule(a: PlannerItem, b: PlannerItem, newestFirst = false) {
+  const chronology = Date.parse(a.data.start!) - Date.parse(b.data.start!)
+  return (newestFirst ? -chronology : chronology)
+    || Number(a.data.sourceStatus === 'cancelled') - Number(b.data.sourceStatus === 'cancelled')
+    || a.id.localeCompare(b.id)
+}
+
 /** Return active events overlapping the selected day in start-time order. */
 export function eventsForDate(items: PlannerItem[], day: Date) {
   const start = new Date(day).setHours(0, 0, 0, 0)
@@ -82,7 +90,7 @@ export function eventsForDate(items: PlannerItem[], day: Date) {
       const until = data.end ? Date.parse(data.end) : from
       return from < end && (until > start || from >= start)
     })
-    .sort((a, b) => Date.parse(a.data.start!) - Date.parse(b.data.start!))
+    .sort(compareSchedule)
 }
 /** Extract a displayable error message for an unsuccessful notebook operation. */
 export function errorText(err: unknown) {

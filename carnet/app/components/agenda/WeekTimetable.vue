@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hiddenInAgenda } from '#shared/lesson-visibility'
 import { timetableNotice, timetableTitle } from '#shared/planner'
 import { hasLessonContent } from '#shared/journal-blocks'
 import { Plus } from '@lucide/vue'
@@ -163,7 +164,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
               left: (s.lane * 100) / s.count + '%',
               width: 100 / s.count + '%',
             }"
-            :title="[s.item.hiddenByRule || s.item.data.hidden ? 'Cours masqué' : '', timetableNotice(s.item.data), s.title, s.item.data.group, s.item.data.location, hasLessonContent(s.item.data) ? 'Contenu saisi' : ''].filter(Boolean).join('\n')"
+            :title="[hiddenInAgenda(s.item) ? 'Cours masqué' : '', timetableNotice(s.item.data), s.title, s.item.data.group, s.item.data.location, hasLessonContent(s.item.data) ? 'Contenu saisi' : ''].filter(Boolean).join('\n')"
             @click="$emit('edit', s.item)"
             @pointerenter="$emit('prepare', s.item)"
             @focus="$emit('prepare', s.item)"
@@ -175,8 +176,11 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
             <strong v-if="sharedSubject && s.item.data.kind === 'lesson'"><span class="sr-only">{{ s.title }} </span>{{ s.item.data.group }}</strong>
             <strong v-else>{{ s.title }}</strong>
             <small>{{ hour(s.item.data.start!)
-            }}<template v-if="s.item.data.end"> – {{ hour(s.item.data.end) }}</template></small>
-            <span v-if="s.item.hiddenByRule || s.item.data.hidden">Cours masqué</span>
+            }}<span
+              v-if="s.item.data.end"
+              class="period-end"
+            > – {{ hour(s.item.data.end) }}</span></small>
+            <span v-if="hiddenInAgenda(s.item)">Cours masqué</span>
             <span class="period-details">
               <span
                 v-if="s.item.data.group && !(sharedSubject && s.item.data.kind === 'lesson')"
@@ -263,6 +267,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
   }
 
   .day-head {
+    container-type: inline-size;
     min-width: 0;
     flex-direction: column;
     height: 3rem;
@@ -305,6 +310,13 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
 
   [data-selected]:not(.vacation, .festive) {
     --track-surface: var(--paper);
+  }
+
+  // Keep the add control clear of the bookmark in the side-by-side editor.
+  @container (width < 8rem) {
+    [data-selected] .day-actions {
+      padding-inline-end: var(--space-3);
+    }
   }
 
   .time-axis {
@@ -416,6 +428,26 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
     @container (width < 7rem) and (height < 4rem) {
       .period-details {
         column-gap: var(--space-1);
+      }
+    }
+
+    // Side-by-side cancellations may leave room for the start time only.
+    @container (width < 5rem) {
+      .period-end,
+      .period-status ~ small {
+        display: none;
+      }
+
+      .period-status {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        max-width: 100%;
+        overflow: hidden;
+      }
+
+      .period-status ~ .period-details {
+        display: none;
       }
     }
 

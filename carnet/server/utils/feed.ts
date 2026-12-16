@@ -167,11 +167,20 @@ export async function applyTeacherFeed(
     })
   }
   const { from, until } = window
+  const missing: { id: string, data: ItemData }[] = []
   for (const item of existing.values()) {
     const start = Date.parse(item.data.start || '')
-    if (!active.has(item.id) && item.data.fromFeed && start >= from && start <= until) {
-      save(item.id, { ...item.data, sourceStatus: 'absent' })
+    if (item.deleted || active.has(item.id) || !item.data.fromFeed || !(start >= from && start <= until)) {
+      continue
     }
+    // Existing absences are classified on the first refresh after upgrading.
+    if (item.data.sourceStatus !== 'absent' || item.data.hiddenByAbsence === undefined) {
+      missing.push({ id: item.id, data: { ...item.data, sourceStatus: 'absent' } })
+    }
+  }
+  await classifyAbsentLessons(db, email, missing)
+  for (const { id, data } of missing) {
+    save(id, data)
   }
   for (let i = 0; i < changes.length; i += 64) {
     await db.batch(changes.slice(i, i + 64))

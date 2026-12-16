@@ -36,6 +36,7 @@ export default defineEventHandler(async (event) => {
     delete body.data.journalRefreshNeeded
     delete body.data.nativeJournalBlank
     delete body.data.annualReset
+    delete body.data.hiddenByAbsence
     if (original && hasPronoteTimetable(original)) {
       const protectedKeys: string[] = [
         ...timetableFields, 'kind', 'schoolId', 'schoolPortal', 'teacherSubject', 'fromFeed',

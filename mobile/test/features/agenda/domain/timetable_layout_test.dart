@@ -17,6 +17,19 @@ Entry _lesson(String id, String start, [String? end]) => Entry(
 void main() {
   final DateTime monday = DateTime(2026, 11, 23);
 
+  test('le remplacement précède le cours annulé quel que soit l’ordre de synchronisation', () {
+    final Entry active = _lesson('b', '2026-11-23T08:00');
+    final Entry cancelled = _lesson('a', '2026-11-23T08:00')..data['sourceStatus'] = 'cancelled';
+    for (final entries in [
+      [cancelled, active],
+      [active, cancelled],
+    ]) {
+      final List<TimetableSlot> slots = layoutTimetableDay(entries, monday);
+      check(slots.first.entry.id).equals('b');
+      check(slots.last.lane).equals(1);
+    }
+  });
+
   test('les créneaux qui se chevauchent se partagent la colonne, les autres la prennent entière', () {
     final List<TimetableSlot> slots = layoutTimetableDay([
       _lesson('a', '2026-11-23T08:00', '2026-11-23T10:00'),

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hiddenInAgenda } from '#shared/lesson-visibility'
 import type { EventClipboardAction } from '~/utils/event-content'
 import { nextLesson } from '#shared/next-lesson'
 import { timetableTitle } from '#shared/planner'
@@ -6,7 +7,7 @@ import { agendaHolidayLabel } from '@cafe-latte/web/notebook'
 import { CalendarDays, Eye, EyeOff, File as FileIcon, NotebookPen, Plus, StickyNote, ChevronRight as Next } from '@lucide/vue'
 import { openDocumentTab } from '~/utils/document-tab'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
-import { dateKey, eventsForDate, formatDate, occupiedWeekendDay, plusDays, schoolName, weekDays } from '~/utils/planner'
+import { compareSchedule, dateKey, eventsForDate, formatDate, occupiedWeekendDay, plusDays, schoolName, weekDays } from '~/utils/planner'
 
 const props = defineProps<{
   selectedDay?: Date
@@ -43,8 +44,8 @@ const range = useAgendaRange()
 const weekly = computed(() => range.value === 'week' || props.editing)
 const { forDay } = useAgendaHolidays()
 const showHidden = ref(false)
-const hasHidden = computed(() => props.items.some(i => i.data.hidden || i.hiddenByRule))
-const agendaItems = computed(() => props.items.filter(i => showHidden.value || !(i.data.hidden || i.hiddenByRule)))
+const hasHidden = computed(() => props.items.some(hiddenInAgenda))
+const agendaItems = computed(() => props.items.filter(i => showHidden.value || !hiddenInAgenda(i)))
 const weekendPreference = 'cafe-latte.agenda.hide-empty-weekends'
 const hideEmptyWeekends = ref(false)
 onMounted(() => {
@@ -114,7 +115,7 @@ const history = computed(() =>
   group.value
     ? filtered.value
         .filter(i => i.data.start && dateKey(i.data.start) < dateKey(day.value))
-        .sort((a, b) => Date.parse(b.data.start!) - Date.parse(a.data.start!))
+        .sort((a, b) => compareSchedule(a, b, true))
         .slice(0, 6)
     : []
 )

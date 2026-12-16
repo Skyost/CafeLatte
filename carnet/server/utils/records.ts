@@ -60,6 +60,10 @@ export async function storeItem(
   deleted: boolean,
   data: ItemData
 ): Promise<PlannerItem> {
+  // The teacher can still open a missing lesson via “show hidden” and prepare it.
+  if (!deleted && data.fromFeed && data.sourceStatus === 'absent') {
+    await classifyAbsentLessons(db, email, [{ id, data }])
+  }
   const json = JSON.stringify(data)
   const flag = Number(deleted)
   const changed

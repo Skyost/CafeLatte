@@ -1,7 +1,8 @@
+import { hiddenInAgenda } from './lesson-visibility.ts'
 import type { PlannerItem } from './planner.ts'
 
 type ScheduledItem = Pick<Partial<PlannerItem>, 'deleted' | 'hiddenByRule'> & {
-  data: { kind: string, start?: string, end?: string, hidden?: boolean, sourceStatus?: string }
+  data: { kind: string, start?: string, end?: string, hidden?: boolean, hiddenByAbsence?: boolean, sourceStatus?: string }
 }
 
 /**
@@ -23,8 +24,8 @@ export function nextLesson<T extends ScheduledItem>(items: T[], now: Date, first
 
   let best: { item: T, current: boolean, start: number } | undefined
   for (const item of items) {
-    const { kind, start, end, hidden, sourceStatus } = item.data
-    if (kind !== 'lesson' || item.deleted || item.hiddenByRule || hidden || sourceStatus === 'cancelled' || !start) {
+    const { kind, start, end, sourceStatus } = item.data
+    if (kind !== 'lesson' || item.deleted || hiddenInAgenda(item) || sourceStatus === 'cancelled' || !start) {
       continue
     }
     const from = Date.parse(start), to = end ? Date.parse(end) : from + 3_600_000

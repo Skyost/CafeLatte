@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readCalendar, matchCalendar, mergeLesson } from '../shared/calendar.ts'
-import { timetableNotice, validateItem } from '../shared/planner.ts'
+import { classifyAbsentLessons } from '../server/utils/journal-observation.ts'
+import type { Database } from '../server/utils/platform-types.ts'
+import { blocksOf } from '../shared/journal-blocks.ts'
+import { timetableNotice, validateItem, type ItemData } from '../shared/planner.ts'
 import { timetableStatus } from '../shared/timetable-status.ts'
 
 const now = new Date('2026-03-01T00:00:00Z')
@@ -477,4 +480,36 @@ test('le calendrier actualise un bloc identifié et conserve les blocs et pièce
   const multi = { ...item, additionalContents: [{ id: 'suite', title: 'Suite', ops: [{ insert: 'Fin\n' }], attachments: [] }] }
   assert.equal(mergeLesson(multi, update).content, 'Avant')
   assert.deepEqual(mergeLesson(multi, update).additionalContents, multi.additionalContents)
+})
+
+test('le masquage distingue le cahier importé, ses fichiers et les modifications personnelles', async () => {
+  const initial = mergeLesson(undefined, {
+    kind: 'lesson', title: 'Maths', sourceDescription: '<strong>Figures :</strong><div>Tracer.</div>',
+    sourceAttachments: [{ label: 'Modèle', url: 'https://example.org/figure' }]
+  })
+  const native = { ...initial, contentId: 'bloc', nativeJournalRead: true }
+  const link = { field: 'content', native_base: JSON.stringify(blocksOf(native)), conflict: 0 }
+  const entries: { id: string, data: ItemData }[] = [
+    { id: 'import', data: { ...initial } },
+    { id: 'native', data: { ...native } },
+    { id: 'conflict', data: { ...native } },
+    { id: 'file', data: { ...native, attachments: [] } },
+    { id: 'removed', data: { kind: 'lesson', title: 'Maths' } },
+    { id: 'text', data: { ...initial, lessonTitle: 'Préparation' } },
+    { id: 'link', data: { ...initial, attachments: [{ label: 'Autre', url: 'https://example.org' }] } },
+    { id: 'homework', data: { ...initial, homework: 'Lire.', assignments: [{ text: 'Lire.' }] } },
+    { id: 'legacy', data: { ...initial, assignments: [{ text: 'Consigne' }] } },
+    { id: 'tasks', data: { ...native, todos: [{ id: '1', text: 'Préparer', done: false }] } },
+    { id: 'category', data: { ...initial, plannedCategory: 'Cours' } }
+  ]
+  let reads = 0
+  const db = {
+    async rows() {
+      reads++
+      return ['native', 'conflict', 'file', 'removed'].map(id => ({ ...link, item_id: id, conflict: Number(id === 'conflict') }))
+    }
+  } as Database
+  await classifyAbsentLessons(db, 'teacher@example.invalid', entries)
+  assert.equal(reads, 1)
+  assert.deepEqual(entries.filter(row => row.data.hiddenByAbsence).map(row => row.id), ['import', 'native'])
 })

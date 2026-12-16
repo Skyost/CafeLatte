@@ -310,10 +310,15 @@ class AgendaStore {
       receive(scope, remote);
       return;
     }
+    // A preparation can change automatic visibility on the server. Adopt the response
+    // only for the acknowledged generation, never over a more recent offline draft.
+    final Object? accepted = remote['data'];
+    final bool visibilityChanged = accepted is Json && accepted['hiddenByAbsence'] != sent.data['hiddenByAbsence'];
     db.execute(
       '''UPDATE entries SET revision=?, dirty=CASE WHEN generation=? THEN 0 ELSE 1 END,
+      body=CASE WHEN generation=? THEN coalesce(?,body) ELSE body END,
       conflict=NULL WHERE scope=? AND id=?''',
-      [remote['revision'], sent.generation, scope, sent.id],
+      [remote['revision'], sent.generation, sent.generation, if (visibilityChanged) jsonEncode(accepted) else null, scope, sent.id],
     );
   }
 

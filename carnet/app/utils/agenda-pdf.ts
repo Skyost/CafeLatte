@@ -2,6 +2,7 @@ import { palette } from '@cafe-latte/shared/palette'
 import signature from '@cafe-latte/shared/brand/logo.svg?raw'
 import { notebookPdf } from './notebook-pdf'
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces'
+import { hiddenInAgenda } from '#shared/lesson-visibility'
 import { timetableNotice, timetableTitle } from '#shared/planner'
 import { assignmentDue, lessonBody } from '#shared/journal-blocks'
 import { assignmentsOf } from '#shared/assignments'
@@ -22,7 +23,7 @@ function details(item: PlannerItem) {
   const d = item.data
   const types = d.kind === 'lesson' ? [...new Set(d.lessonCategories?.map(b => b.name))] : []
   return [types.join(' · ') || kindNames[d.kind], d.group, d.location,
-    timetableNotice(d), d.hidden || item.hiddenByRule ? 'Cours masqué' : ''].filter(Boolean).join(' · ')
+    timetableNotice(d), hiddenInAgenda(item) ? 'Cours masqué' : ''].filter(Boolean).join(' · ')
 }
 
 /** Keep the event heading together while letting journal text and homework flow onto later pages. */

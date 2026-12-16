@@ -90,7 +90,7 @@ class AgendaPdf {
     final List<DateTime> dates = weekColumns ?? List.generate(week ? 7 : 1, (index) => _day(start, index));
     _keepWeekColumns = weekColumns != null;
     _schedule = dates.map((date) {
-      final List<Entry> printed = entries.where((entry) => !entry.deleted && entry.start != null && occursOn(entry, date)).toList()..sort((a, b) => a.start!.compareTo(b.start!));
+      final List<Entry> printed = entries.where((entry) => !entry.deleted && entry.start != null && occursOn(entry, date)).toList()..sort(compareSchedule);
       return (day: date, entries: printed);
     }).toList();
   }

@@ -410,6 +410,9 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           }
           return history ? entry.kind == 'lesson' && start.isBefore(cutoff) : occursOn(entry, day);
         }).toList()..sort((a, b) {
+          if (tab == 0) {
+            return compareSchedule(a, b, newestFirst: history);
+          }
           if (tab == 1 && (a.data['done'] == true) != (b.data['done'] == true)) {
             return a.data['done'] == true ? 1 : -1;
           }
@@ -419,7 +422,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           if (chronology == 0) {
             return a.title.compareTo(b.title);
           }
-          return tab == 0 && history ? -chronology : chronology;
+          return chronology;
         });
     final DateTime monday = shift(day, 1 - day.weekday);
     final List<DateTime> weekColumns = showWeek ? weekDays(monday, entries, hideEmptyWeekends: hideEmptyWeekends) : [];
