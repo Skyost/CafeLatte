@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { eventContent } from '../app/utils/event-content.ts'
+import { eventContent, pastedEntry } from '../app/utils/event-content.ts'
 import { libraryResources } from '../server/pronote/document-library.ts'
 import test from 'node:test'
 import {
@@ -311,7 +311,7 @@ test('le compte professeur publie puis relit le contenu par le protocole du cahi
       assert.equal(edit.L, original.L)
       assert.equal(edit.Categorie.N, 'tp')
       assert.equal(edit.ListeDocumentsJoints, undefined)
-      assert.deepEqual(edit.Descriptif, typed('<div style="font-family: Arial, sans-serif; font-size: 13px"><p>Après &lt; &amp; &gt;</p></div>', 21))
+      assert.deepEqual(edit.Descriptif, typed('<div style="font-family: Arial, sans-serif; font-size: 13px"><div>Après &lt; &amp; &gt;</div></div>', 21))
       journal = fixture([{ ...original, descriptif: edit.Descriptif }], [homework])
     }
     else {
@@ -1154,21 +1154,56 @@ test('le catalogue écarte les références ambiguës et conserve les fichiers d
   assert.deepEqual(libraryResources(input).map(r => [r.attachment.libraryId, r.date]), [['ok', '2026-10-15'], ['absent', undefined]])
 })
 
-test('les nouvelles descriptions utilisent Arial 13 px sans changer le style des anciennes', () => {
+test('la copie d’une séance conserve le gras sans marge de paragraphe et laisse le devoir au style de la grille PRONOTE', () => {
+  const lesson = { kind: 'lesson' as const, title: 'Mathématiques', schoolId: 'college' }
+  const contentOps = readFragment('<b>Escape game :</b> Voyage à Cendlard.').ops
+  const text = 'Faire l’activité bilan sur les fractions.'
+  const copy = eventContent({
+    ...lesson, content: documentText(contentOps), contentOps,
+    assignments: [{ id: 'ancien', text, due: '2027-01-05' }]
+  })
+  const before = read(fixture([]))
+  for (const replace of [false, true]) {
+    const pasted = pastedEntry(lesson, copy, replace)
+    const [block] = sectionChange(before, 'content', blocksOf(pasted)).edits
+    assert.deepEqual(block!.Descriptif, typed('<div style="font-family: Arial, sans-serif; font-size: 13px">'
+      + '<div><strong>Escape game :</strong> Voyage à Cendlard.</div></div>', 21))
+    const [work] = sectionChange(before, 'homework', pasted.assignments!).edits
+    assert.deepEqual(work!.Descriptif, typed(text, 21))
+    assert.equal(work!.avecMiseEnForme, false)
+  }
+})
+
+test('les consignes restent du texte littéral avec leurs lignes vides et les devoirs déjà mis en forme sont préservés', () => {
+  const before = read(fixture([], [homework]))
+  const desired = [{ ...readSection(before).homework[0]!, text: 'Si x < 3 & y > 1\n\nÉcrire <b>.' }]
+  const [edit] = sectionChange(before, 'homework', desired).edits
+  assert.deepEqual(edit!.Descriptif, typed('Si x &lt; 3 &amp; y &gt; 1<br><br>Écrire &lt;b&gt;.', 21))
+  const after = read(fixture([], [{ ...homework, descriptif: edit!.Descriptif }]))
+  assert.equal(publicationMatches('homework', desired, after, before), true)
+
+  const rich = { ...homework, descriptif: typed('<b>Lire</b> la leçon.', 21), avecMiseEnForme: true }
+  const page = read(fixture([], [rich]))
+  const [moved] = sectionChange(page, 'homework', [{ ...readSection(page).homework[0]!, due: '24/11/2026' }]).edits
+  assert.deepEqual(moved!.Descriptif, rich.descriptif)
+  assert.equal(moved!.avecMiseEnForme, true)
+  assert.throws(() => sectionChange(page, 'homework', desired), /mise en forme/)
+})
+
+test('les nouveaux contenus utilisent Arial 13 px sans modifier les styles personnalisés des anciens', () => {
   const before = read(fixture([], []))
-  const content = [{ title: 'Activité', ops: readFragment('<ul><li><b>Tracer</b></li><li>Mesurer</li></ul>').ops, attachments: [] }]
+  const { ops } = readFragment('<h2 align="center">Consignes</h2><div><br></div><ul><li><b>Tracer</b></li><li>Mesurer</li></ul>')
+  const content = [{ title: 'Activité', ops, attachments: [] }]
   const [block] = sectionChange(before, 'content', content).edits
   const html = (block!.Descriptif as { V: string }).V
-  assert.match(html, /^<div style="font-family: Arial, sans-serif; font-size: 13px"><ul>/)
-  assert.deepEqual(readFragment(html).ops, content[0]!.ops)
-  const [work] = sectionChange(before, 'homework', [{ text: 'Lire.', due: '18/12/2026' }]).edits
-  assert.deepEqual(work!.Descriptif, typed('<div style="font-family: Arial, sans-serif; font-size: 13px"><p>Lire.</p></div>', 21))
+  assert.ok(html.includes('<h2 style="margin: 0; text-align: center">Consignes</h2><div><br></div><ul style="margin: 0">'))
+  assert.deepEqual(readFragment(html).ops, ops)
 
   const page = read(fixture([{ ...original, descriptif: block!.Descriptif }]))
   const styled = readSection(page).content
   styled[0]!.ops = readFragment('<p><em>Corriger</em></p>').ops
   const [edit] = sectionChange(page, 'content', styled).edits
-  assert.deepEqual(edit!.Descriptif, typed('<div style="font-family: Arial, sans-serif; font-size: 13px"><p><em>Corriger</em></p></div>', 21))
+  assert.deepEqual(edit!.Descriptif, typed('<div style="font-family: Arial, sans-serif; font-size: 13px"><div><em>Corriger</em></div></div>', 21))
 
   const previous = '<p style="font-family: Georgia; font-size: 17px">Tracer.</p>'
   const custom = read(fixture([{ ...original, descriptif: typed(previous, 21) }]))
@@ -1185,7 +1220,7 @@ test('la publication conserve les couleurs et permet de modifier uniquement la m
   assert.deepEqual(sectionChange(page, 'content', blocks).edits, [])
   blocks[0]!.ops = readFragment('<p style="text-align: center"><span style="background-color: #ffe985">Mesurer</span></p>').ops
   const saved = sectionChange(page, 'content', blocks).edits[0]!.Descriptif as { V: string }
-  assert.equal(saved.V, '<div style="font-family: Arial, sans-serif; font-size: 13px"><p style="text-align: center"><span style="background-color: #ffe985">Mesurer</span></p></div>')
+  assert.equal(saved.V, '<div style="font-family: Arial, sans-serif; font-size: 13px"><div style="text-align: center"><span style="background-color: #ffe985">Mesurer</span></div></div>')
   const reloaded = read(fixture([{ ...original, descriptif: typed(saved.V, 21) }]))
   assert.deepEqual(sectionChange(reloaded, 'content', blocks).edits, [])
 })

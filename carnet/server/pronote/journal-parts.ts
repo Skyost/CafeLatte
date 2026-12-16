@@ -1,7 +1,7 @@
 import { libraryResources } from './document-library.ts'
 import { reviseJournalText } from './journal-text.ts'
 import { parseDocument } from 'htmlparser2'
-import { documentHtml, isAlignment, lessonColor, readFragment, webUrl, type LessonAttachment } from '../../shared/lesson-document.ts'
+import { documentHtml, escapeDocumentText, isAlignment, lessonColor, readFragment, webUrl, type LessonAttachment } from '../../shared/lesson-document.ts'
 import { assignmentDate, type JournalBlock } from '../../shared/journal-blocks.ts'
 import { journalCategoryName } from '../../shared/teacher-journal.ts'
 import type { Assignment } from '../../shared/assignments.ts'
@@ -82,16 +82,15 @@ function simpleBlock(b: Row) {
   )
 }
 /**
- * Set the body font on the outgoing fragment only. Bare paragraphs otherwise
- * inherit the receiving editor's system font. Relative heading and script
- * sizes remain relative, and the notebook keeps its own typography.
+ * Match the lesson editor's font without adding space before the first line.
+ * Heading and script sizes remain relative to this font.
  */
 function journalHtml(ops: JournalBlock['ops']) {
-  return '<div style="font-family: Arial, sans-serif; font-size: 13px">' + documentHtml(ops) + '</div>'
+  return '<div style="font-family: Arial, sans-serif; font-size: 13px">' + documentHtml(ops, 'compact') + '</div>'
 }
 
 /** A full rewrite is allowed only for CSS declarations that round-trip through the editor. */
-function supportedStyle(declaration: string) {
+function supportedStyle(declaration: string, tag: string) {
   const [property, value, ...extra] = declaration.toLowerCase().split(':').map(part => part.trim())
   if (!value || extra.length) {
     return false
@@ -102,6 +101,9 @@ function supportedStyle(declaration: string) {
       return !!lessonColor(value)
     case 'text-align':
       return isAlignment(value)
+    case 'margin':
+      // Only the compact layout's list and heading reset can be regenerated.
+      return ['ol', 'ul', 'h1', 'h2', 'h3'].includes(tag) && (value === '0' || value === '0px')
     case 'font-family':
       return /^(?:arial|"arial"|'arial')(?:\s*,\s*sans-serif)?$/.test(value)
     case 'font-size':
@@ -150,7 +152,7 @@ function safeFormatting(html: string) {
           && Object.entries(n.attribs).every(([name, value]) =>
             (n.name === 'font' && name === 'color' && !!lessonColor(value))
             || (name === 'align' && ['div', 'p', 'li', 'h1', 'h2', 'h3'].includes(n.name) && isAlignment(value))
-            || (name === 'style' && value.split(';').filter(x => x.trim()).every(supportedStyle))
+            || (name === 'style' && value.split(';').filter(x => x.trim()).every(rule => supportedStyle(rule, n.name)))
           )
           && allowed(n.children))
     )
@@ -360,8 +362,10 @@ export function sectionChange(
       ) {
         throw Error('La mise en forme de ce devoir nécessite PRONOTE.')
       }
+      // Homework is plain text displayed inside PRONOTE's grid. Inherit its
+      // typography and row height, including when a pasted task gets a new ID.
       const description = textChanged
-        ? htmlValue(work.text ? journalHtml([{ insert: work.text + '\n' }]) : '')
+        ? htmlValue(escapeDocumentText(work.text).replaceAll('\n', '<br>'))
         : before?.descriptif ?? htmlValue('')
       Object.assign(edit, {
         Date: dateValue(date),

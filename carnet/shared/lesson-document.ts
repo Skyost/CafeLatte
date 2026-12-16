@@ -298,10 +298,22 @@ export function escapeDocumentText(text: string) {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 }
 
-/** Serialize supported rich-text operations for the provider. */
-export function documentHtml(ops: TextOp[]) {
+/**
+ * Serialize rich text for display or comparison. The compact layout is for
+ * editors such as PRONOTE that render the browser's default block margins.
+ * Keep the default markup stable for the notebook and sync comparisons.
+ */
+export function documentHtml(ops: TextOp[], layout: 'document' | 'compact' = 'document') {
   const html: string[] = []
+  const compact = layout === 'compact'
   let line = '', list = ''
+  function openBlock(tag: string, align?: LessonAlignment) {
+    const style = [
+      compact && tag !== 'div' && tag !== 'li' && 'margin: 0',
+      isAlignment(align) && align !== 'left' && 'text-align: ' + align
+    ].filter(Boolean).join('; ')
+    return '<' + tag + (style ? ' style="' + style + '"' : '') + '>'
+  }
   function finish(marks: Marks) {
     const next = marks.list === 'ordered' ? 'ol' : marks.list === 'bullet' ? 'ul' : ''
     if (next !== list) {
@@ -309,13 +321,12 @@ export function documentHtml(ops: TextOp[]) {
         html.push('</' + list + '>')
       }
       if (next) {
-        html.push('<' + next + '>')
+        html.push(openBlock(next))
       }
       list = next
     }
-    const tag = list ? 'li' : marks.header ? 'h' + marks.header : 'p'
-    const alignment = isAlignment(marks.align) && marks.align !== 'left' ? ' style="text-align: ' + marks.align + '"' : ''
-    html.push('<' + tag + alignment + '>' + (line || '<br>') + '</' + tag + '>')
+    const tag = list ? 'li' : marks.header ? 'h' + marks.header : compact ? 'div' : 'p'
+    html.push(openBlock(tag, marks.align) + (line || '<br>') + '</' + tag + '>')
     line = ''
   }
   for (const op of ops) {
