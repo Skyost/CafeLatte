@@ -767,6 +767,61 @@ test('des références renouvelées rejoignent les blocs identiques et préserve
   conflict(remote, { ...data, categoryDrafts: { [previous]: 'TP', [next]: 'Devoir' } })
 })
 
+test('un nouvel identifiant PRONOTE préserve le brouillon, même après « garder ma version »', async () => {
+  const before = { ...original, N: 'initial', ListePieceJointe: typed([]) }
+  const visible = (id: string) => read(fixture([{ ...before, N: id }], [homework], { datePublication: undefined }))
+  const data = {
+    kind: 'lesson' as const, title: 'Mathématiques', start: '2026-12-18T07:20:00Z',
+    contentId: before.N, lessonTitle: 'Jeu', content: 'Consigne modifiée',
+    attachments: [{ label: 'Lien', url: 'https://example.org/jeu' }],
+    categoryDrafts: { [lessonCategoryKey(before.N)]: 'Cours' }
+  }
+  const page = visible('actuel')
+  const remote = readSection(page).content
+  for (const previous of ['initial', 'intermédiaire', 'actuel']) {
+    const link = { base: 'Avant', native_base: JSON.stringify(readSection(visible(previous)).content) }
+    const result = reconcileNativeParts(data, 'content', remote, link)
+    assert.equal(result.state, 'write')
+    assert.deepEqual(result.common, remote)
+    assert.equal(result.data.contentId, 'actuel')
+    assert.equal(result.data.content, data.content)
+    assert.deepEqual(result.data.categoryDrafts, { [lessonCategoryKey('actuel')]: 'Cours' })
+    assert.deepEqual(result.data.attachments, data.attachments)
+    const saved = reconcileNativeParts(result.data, 'content', remote, { ...link, native_base: JSON.stringify(result.common) })
+    assert.equal(saved.state, 'write')
+    const plan = sectionChange(page, 'content', blocksOf(saved.data))
+    assert.equal(plan.edits.length, 1)
+    assert.equal(plan.edits[0]?.N, 'actuel')
+    assert.equal(plan.edits[0]?.E, 2)
+    assert.equal(plan.documents[0]?.url, data.attachments[0]!.url)
+    let current = page
+    const publication = await publishSection({
+      page, field: 'content', desired: blocksOf(saved.data), today: '2026-12-16', whole: false,
+      current: async () => true, read: async () => current, upload: async () => assert.fail(),
+      save: async (change, files) => {
+        const [block] = change.Contenus as Record<string, unknown>[]
+        assert.equal(change.Publie, false)
+        const content = { ...before, N: block!.N, L: block!.L, descriptif: block!.Descriptif, ListePieceJointe: typed(files) }
+        current = read(fixture([content], [homework], { datePublication: undefined }))
+      }
+    })
+    assert.equal(publication.status, 'confirmed')
+    const after = reconcileNativeParts(saved.data, 'content', readSection(current).content, link, { alreadyPublished: true, adoptPublication: true })
+    assert.equal(after.state, 'equal')
+    for (const changed of [{ title: 'Autre' }, { ops: plainDocument('Autre texte') }, { attachments: data.attachments }]) {
+      const observed = reconcileNativeParts(data, 'content', [{ ...remote[0]!, ...changed }], link)
+      assert.equal(observed.state, 'conflict')
+    }
+  }
+  const task = { id: 'initial', text: 'Lire.', due: '2026-12-19' }
+  const link = { base: 'Lire.', native_base: JSON.stringify([task]) }
+  const edited = { ...data, assignments: [{ ...task, text: 'Relire.' }] }
+  const renewed = reconcileNativeParts(edited, 'homework', [{ ...task, id: 'nouveau' }], link)
+  assert.equal(renewed.state, 'write')
+  assert.equal(renewed.data.assignments?.[0]?.id, 'nouveau')
+  assert.equal(reconcileNativeParts(edited, 'homework', [{ ...task, id: 'nouveau', due: '2026-12-21' }], link).state, 'conflict')
+})
+
 test('un identifiant de bibliothèque renouvelé ne crée pas de conflit lors d’une correction ou d’un changement de type', () => {
   const file = { N: 'ancienne', G: 1, L: 'Construction.pdf' }
   const current = { ...file, N: 'actuelle' }

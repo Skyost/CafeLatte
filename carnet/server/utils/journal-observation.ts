@@ -47,20 +47,24 @@ function identified(parts: Parts, reference: Parts): Parts {
 }
 
 /** Match renewed provider IDs only when every value and position agrees and each changed block is unambiguous. */
-function withRenewedReferences(data: ItemData, field: JournalField, local: Parts, remote: Parts) {
-  if (local.length !== remote.length || !local.some((part, i) => part.id !== remote[i]!.id)) {
+function withRenewedReferences(data: ItemData, field: JournalField, previous: Parts, remote: Parts, draft: Parts = previous) {
+  if (previous.length !== remote.length || !previous.length) {
     return
   }
-  const oldIds = new Set(local.map(part => part.id)), newIds = new Set(remote.map(part => part.id))
+  if (!previous.some((part, i) => part.id !== remote[i]!.id)
+    && !(previous.length === 1 && draft.length === 1 && draft[0]?.id && draft[0].id !== previous[0]!.id)) {
+    return
+  }
+  const oldIds = new Set(previous.map(part => part.id)), newIds = new Set(remote.map(part => part.id))
   if (oldIds.has(undefined) || newIds.has(undefined) || oldIds.has('') || newIds.has('')
-    || oldIds.size !== local.length || newIds.size !== remote.length) {
+    || oldIds.size !== previous.length || newIds.size !== remote.length) {
     return
   }
 
-  const values = normalizedSection(field, local, false).map(value => JSON.stringify(value))
+  const values = normalizedSection(field, previous, false).map(value => JSON.stringify(value))
   const observed = normalizedSection(field, remote, false)
-  const keys = new Map<string, string>()
-  for (const [i, part] of local.entries()) {
+  const replacements = new Map<string, string>()
+  for (const [i, part] of previous.entries()) {
     if (values[i] !== JSON.stringify(observed[i])) {
       return
     }
@@ -71,13 +75,27 @@ function withRenewedReferences(data: ItemData, field: JournalField, local: Parts
     if (newIds.has(before) || oldIds.has(after) || values.indexOf(values[i]!) !== values.lastIndexOf(values[i]!)) {
       return
     }
-    if (field === 'content') {
-      keys.set(lessonCategoryKey(before), lessonCategoryKey(after))
-    }
+    replacements.set(before, after)
+  }
+  // After an explicit “keep mine”, the draft can still point to an even older
+  // ID. Only a single existing block has a unique target without its old key.
+  if (previous.length === 1 && draft.length === 1 && draft[0]?.id && draft[0].id !== remote[0]!.id) {
+    replacements.set(draft[0].id, remote[0]!.id!)
+  }
+  if (!replacements.size) {
+    return
+  }
+  const parts = draft.map(part => part.id && replacements.has(part.id)
+    ? { ...part, id: replacements.get(part.id) }
+    : part) as Parts
+  const retained = parts.flatMap(part => part.id ? [part.id] : [])
+  if (new Set(retained).size !== retained.length || retained.some(id => !newIds.has(id))) {
+    return
   }
   const updated = { ...data }
-  if (keys.size && (data.lessonCategories?.length || data.categoryDrafts)) {
-    const ids = new Set([...oldIds, ...newIds])
+  if (field === 'content' && (data.lessonCategories?.length || data.categoryDrafts)) {
+    const keys = new Map(Array.from(replacements, ([before, after]) => [lessonCategoryKey(before), lessonCategoryKey(after)]))
+    const ids = new Set([...oldIds, ...newIds, ...replacements.keys()])
     if (new Set(Array.from(ids, id => lessonCategoryKey(id!))).size !== ids.size) {
       return
     }
@@ -104,7 +122,6 @@ function withRenewedReferences(data: ItemData, field: JournalField, local: Parts
       updated.categoryDrafts = Object.fromEntries(drafts)
     }
   }
-  const parts = local.map((part, i) => ({ ...part, id: remote[i]!.id })) as Parts
   installParts(updated, field, parts)
   if (!validateItem(updated)) {
     return updated
@@ -117,7 +134,7 @@ function withRenewedReferences(data: ItemData, field: JournalField, local: Parts
  * common version, the old ID has disappeared and the new entry has no namesake.
  * A deliberate local replacement must still reach the ordinary comparison.
  */
-function renewDocumentReferences(data: ItemData, field: JournalField, local: Parts, base: Parts, remote: Parts,
+function renewDocumentReferences(local: Parts, base: Parts, remote: Parts,
   library: NonNullable<DeviceJournalPage['library']>) {
   if (local.length !== base.length || base.length !== remote.length
     || !base.some(part => part.attachments?.some(file => file.libraryId))) {
@@ -154,16 +171,7 @@ function renewDocumentReferences(data: ItemData, field: JournalField, local: Par
   if (!changed) {
     return
   }
-  // A renewed block must also match its previous contents and position. Carry
-  // the type keys across while keeping the teacher's own wording in the draft.
-  if (base.some((part, i) => part.id !== remote[i]!.id)) {
-    const renewed = withRenewedReferences(data, field, reference as Parts, remote)
-    if (!renewed) {
-      return
-    }
-    return { data: renewed, local: updated.map((part, i) => ({ ...part, id: remote[i]!.id })) as Parts, base: remote }
-  }
-  return { data, local: updated as Parts, base: reference as Parts }
+  return { local: updated as Parts, base: reference as Parts }
 }
 
 // A previously imported calendar uses a single rich document even for several native blocks.
@@ -214,9 +222,8 @@ export function reconcileNativeParts(
   if (link?.native_base) {
     base = JSON.parse(link.native_base)
     if (library && !alreadyPublished) {
-      const updated = renewDocumentReferences(data, field, local, base, remote, library)
+      const updated = renewDocumentReferences(local, base, remote, library)
       if (updated) {
-        data = updated.data
         local = updated.local
         base = updated.base
       }
@@ -250,6 +257,16 @@ export function reconcileNativeParts(
         ? remote.map(b => documentText((b as JournalBlock).ops)).join('\n\n')
         : homeworkText(remote as Assignment[]))
     ) {
+      base = remote
+    }
+  }
+  // Compare PRONOTE with the last common version, not with the edited
+  // draft. Only the provider references may move. Keep all local edits.
+  if (link?.native_base && !alreadyPublished) {
+    const rebound = withRenewedReferences(data, field, base, remote, local)
+    if (rebound) {
+      data = rebound
+      local = localParts(data, field)
       base = remote
     }
   }
