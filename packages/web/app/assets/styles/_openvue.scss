@@ -76,6 +76,11 @@
     border-radius: var(--radius-sm);
   }
 
+  li[role='separator'] {
+    margin: var(--space-1) var(--space-2);
+    border-top: 1px solid var(--line);
+  }
+
   li[data-p-focused='true'], li[role='menuitem']:not([aria-disabled='true']):hover {
     background: var(--panel-tint);
   }

@@ -4,11 +4,10 @@ import { lessonCategoryKey } from '../../shared/lesson-categories.ts'
 import { documentText, type LessonAttachment, plainDocument, validAttachments } from '../../shared/lesson-document.ts'
 import type { ItemData } from '../../shared/planner.ts'
 
-/**
- * Agenda clipboard commands. Append and replace apply the copied teaching material to the
- * destination editor.
- */
-export type EventClipboardAction = 'copy' | 'append' | 'replace'
+/** Replacement and sending are independent choices. A plain paste never requests publication. */
+export type EventPasteAction = { replace: boolean, send: boolean }
+/** Commands shared by the timetable menu and the open editor. */
+export type EventClipboardAction = 'copy' | EventPasteAction
 
 /**
  * Build an independent clipboard payload from a lesson or an event’s notes.

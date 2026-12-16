@@ -23,6 +23,12 @@ export function journalIsReadOnly(access: JournalAccess | undefined) {
   return access === 'locked'
 }
 
+/** Whether a saved lesson can be sent from a connected notebook. PRONOTE rechecks access at publication. */
+export function canSendJournal(data: ItemData | undefined) {
+  return data?.kind === 'lesson' && !!data.schoolId && !journalIsReadOnly(data.journalAccess)
+    && data.sourceStatus !== 'absent' && data.sourceStatus !== 'cancelled'
+}
+
 /** An inconclusive read preserves established permissions and retires the old inferred lock. */
 export function accessAfterRead(previous: JournalAccess | undefined, native: NativeJournal) {
   return native.access ?? (previous === 'unavailable' ? undefined : previous)

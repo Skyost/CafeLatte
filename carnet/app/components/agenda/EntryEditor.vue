@@ -4,10 +4,10 @@ import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
 import { entryFields, entryData, isScheduled } from '~/utils/entry-form'
 import { archiveFiles } from '#shared/notebook-archive'
 import { copiedEvent } from '~/utils/event-clipboard'
-import type { EventClipboardAction } from '~/utils/event-content'
+import type { EventClipboardAction, EventPasteAction } from '~/utils/event-content'
 import { clearDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
 import { hasPronoteTimetable, timetableNotice, timetableTitle } from '#shared/planner'
-import { journalIsReadOnly } from '#shared/teacher-journal'
+import { canSendJournal, journalIsReadOnly } from '#shared/teacher-journal'
 import { CalendarClock, Check, Copy, NotebookPen, Plus, Send, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { compareSchedule, dateKey, errorText, formatDate, hour, kindNames, localInput } from '~/utils/planner'
@@ -62,8 +62,7 @@ const {
 const formKind = computed(() => kind.value === 'council' ? 'meeting' : kind.value)
 const readOnlyJournal = computed(() => journalIsReadOnly(original.value.journalAccess))
 // Saving first, then sending the journal is only possible for a lesson linked to a school and stored in the account.
-const canPublish = computed(() => !!props.item?.data.schoolId && kind.value === 'lesson' && mode.value === 'account' && !readOnlyJournal.value
-  && original.value.sourceStatus !== 'absent' && original.value.sourceStatus !== 'cancelled')
+const canPublish = computed(() => kind.value === 'lesson' && mode.value === 'account' && canSendJournal(props.item?.data))
 // In the journal editing layout, every save can also send the lesson to PRONOTE.
 const sendsOnSave = computed(() => props.inline && sendOnSave.value && canPublish.value)
 const blocks = useLessonBlocks(original, readOnlyJournal, { primaryId, primaryCategory, lessonTitle, content, contentOps, attachments })
@@ -127,7 +126,7 @@ defineExpose({
   /** Save before another lesson opens. False when the form stays open with a message. */
   submit: () => persist(false, sendsOnSave.value),
   /** Apply a context-menu command to the visible draft, unsaved edits included. Its notice shows in the form. */
-  clipboard: (action: EventClipboardAction) => action === 'copy' ? copyContent() : pasteContent(action === 'replace')
+  clipboard: (action: EventClipboardAction) => action === 'copy' ? copyContent() : applyPaste(action)
 })
 // After opening the saved or recovered entry, the native disclosure belongs to the user.
 const initiallyOpenReminder = reminder.value != null || hidden.value || props.item?.hiddenByRule === true
@@ -141,6 +140,15 @@ const clipboard = useEntryClipboard({
   busy: () => working.value || fileBusy.value || draft.conflicting.value
 })
 const { notice: clipboardNotice, disabled: clipboardDisabled, copy: copyContent, paste: pasteContent } = clipboard
+/** A failed or cancelled paste must never publish the previous draft. */
+async function applyPaste({ replace, send }: EventPasteAction) {
+  if (send && !canPublish.value) {
+    return
+  }
+  if (await pasteContent(replace) && send) {
+    await persist(false, true)
+  }
+}
 // A context-menu action uses the same recovered draft and PRONOTE read as opening the lesson.
 const copyingFromAgenda = ref(props.clipboardAction === 'copy' && !draft.conflicting.value)
 onMounted(async () => {
@@ -157,7 +165,7 @@ onMounted(async () => {
     }
   }
   else {
-    await pasteContent(props.clipboardAction === 'replace')
+    await applyPaste(props.clipboardAction)
   }
 })
 function finishDraft() {
@@ -226,6 +234,10 @@ function startChanged(value: string) {
 }
 /** Save, delete or save and send the entry. Resolves true once the change is stored or handed to the updated revision. */
 async function persist(deleting = false, exchange = false): Promise<boolean> {
+  if (exchange && !canPublish.value) {
+    message.value = 'Cette séance ne peut plus être envoyée vers PRONOTE.'
+    return false
+  }
   if (working.value || fileBusy.value || pendingRule.value !== undefined || draft.conflicting.value) {
     return false
   }
@@ -564,10 +576,11 @@ const inlineSchedule = computed(() => {
         <EventContentActions
           :source="copiedEvent?.content.source"
           :read-only="readOnlyJournal"
+          :can-send="canPublish"
           :disabled="clipboardDisabled"
           :feedback="clipboardNotice"
           @copy="copyContent"
-          @paste="pasteContent"
+          @paste="applyPaste"
         >
           <h3
             id="lesson-content-title"
@@ -629,7 +642,7 @@ const inlineSchedule = computed(() => {
           :disabled="clipboardDisabled"
           :feedback="clipboardNotice"
           @copy="copyContent"
-          @paste="pasteContent"
+          @paste="applyPaste"
         >
           <label for="event-notes">Notes</label>
         </EventContentActions>

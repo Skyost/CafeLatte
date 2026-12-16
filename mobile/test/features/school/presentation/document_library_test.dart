@@ -190,8 +190,13 @@ void main() {
     expect(attachments.first['label'], 'Construction.pdf');
     await back();
     await press('Autre collège');
+    final int beforePaste = workspace.store.get(scope, 'Autre collège')!.generation;
     await press('Coller');
     await tap(find.text('Collez ces documents PRONOTE dans une séance du même établissement.'));
+    await tap(find.bySemanticsLabel('Options de collage'));
+    await press('Coller, remplacer et envoyer');
+    await tap(find.text('Collez ces documents PRONOTE dans une séance du même établissement.'));
+    expect(workspace.store.get(scope, 'Autre collège')!.generation, beforePaste);
     await back();
     await press('Destination');
     await tap(find.bySemanticsLabel('Options de collage'));

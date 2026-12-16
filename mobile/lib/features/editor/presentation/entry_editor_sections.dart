@@ -3,7 +3,7 @@ part of 'entry_editor.dart';
 /// Section heading and actions for transferring contents between agenda entries.
 class _EventContentHeading extends StatelessWidget {
   /// Creates the toolbar for an editable or read-only destination.
-  const _EventContentHeading({required this.label, required this.source, required this.writable, required this.notice, required this.onCopy, required this.onPaste, required this.onReplace});
+  const _EventContentHeading({required this.label, required this.source, required this.writable, required this.notice, required this.onCopy, required this.onPaste, required this.canSend});
 
   /// Heading of the journal or notes section.
   final String label;
@@ -20,11 +20,11 @@ class _EventContentHeading extends StatelessWidget {
   /// Copies the open draft.
   final VoidCallback? onCopy;
 
-  /// Appends to the open draft.
-  final VoidCallback? onPaste;
+  /// Applies the paste policy chosen for the open draft.
+  final ValueChanged<LessonClipboardAction>? onPaste;
 
-  /// Replaces the journal contents in this draft.
-  final VoidCallback? onReplace;
+  /// Whether this lesson offers explicit publication after pasting.
+  final bool canSend;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -67,7 +67,7 @@ class _EventContentHeading extends StatelessWidget {
                           size: .sm,
                           mainAxisSize: MainAxisSize.min,
                           prefix: const Icon(FLucideIcons.clipboardPaste),
-                          onPress: onPaste,
+                          onPress: onPaste == null ? null : () => onPaste?.call(.append),
                           child: Text(translations.editor.pasteAction),
                         ),
                       ),
@@ -76,29 +76,16 @@ class _EventContentHeading extends StatelessWidget {
                         menuAnchor: AlignmentDirectional.topEnd,
                         childAnchor: AlignmentDirectional.bottomEnd,
                         semanticsLabel: translations.editor.pasteOptions,
-                        menuBuilder: (_, controller, _) => [
-                          FTileGroup(
-                            children: [
-                              for (final (label, icon, action) in [
-                                (translations.editor.pasteAppend, FLucideIcons.clipboardPaste, onPaste),
-                                (translations.editor.pasteReplace, FLucideIcons.replace, onReplace),
-                              ])
-                                FTile(
-                                  prefix: Icon(icon),
-                                  title: Text(label),
-                                  enabled: action != null,
-                                  onPress: action == null
-                                      ? null
-                                      : () async {
-                                          await controller.hide();
-                                          if (context.mounted) {
-                                            action();
-                                          }
-                                        },
-                                ),
-                            ],
-                          ),
-                        ],
+                        menuBuilder: (_, controller, _) => lessonClipboardGroups(
+                          canPaste: onPaste != null,
+                          canSend: canSend,
+                          onSelect: (action) async {
+                            await controller.hide();
+                            if (context.mounted) {
+                              onPaste?.call(action);
+                            }
+                          },
+                        ),
                         builder: (_, controller, _) => IconAction(
                           label: translations.editor.pasteOptions,
                           icon: FLucideIcons.chevronDown,

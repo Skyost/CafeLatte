@@ -8,6 +8,15 @@ import 'package:sqlite3/sqlite3.dart';
 /// Whether PRONOTE has explicitly disabled edits for this lesson.
 bool journalIsReadOnly(Object? access) => access == 'locked';
 
+/// Whether a linked lesson can be sent from a connected notebook.
+bool canSendJournal(Json data) =>
+    data['kind'] == 'lesson' &&
+    !journalIsReadOnly(data['journalAccess']) &&
+    data['sourceStatus'] != 'absent' &&
+    data['sourceStatus'] != 'cancelled' &&
+    data['schoolId'] is String &&
+    (data['schoolId'] as String).isNotEmpty;
+
 /// Whether a lesson has content of its own: a title, some text or a document, in any of its blocks.
 bool hasLessonContent(Json data) =>
     data['kind'] == 'lesson' &&

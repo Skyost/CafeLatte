@@ -13,7 +13,22 @@ enum LessonClipboardAction {
   append,
 
   /// Replaces the destination journal while retaining its schedule.
-  replace,
+  replace(replaces: true),
+
+  /// Adds the copy and publishes the resulting lesson.
+  appendAndSend(sends: true),
+
+  /// Replaces the contents and homework and publishes the resulting lesson.
+  replaceAndSend(replaces: true, sends: true);
+
+  /// Keeps the paste policy independent from the decision to send.
+  const LessonClipboardAction({this.replaces = false, this.sends = false});
+
+  /// Whether to discard the destination contents and homework before pasting.
+  final bool replaces;
+
+  /// Whether to save and publish after a successful paste.
+  final bool sends;
 }
 
 /// A snapshot of the editable contents of an event, held only in the open notebook.

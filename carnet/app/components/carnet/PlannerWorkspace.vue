@@ -376,11 +376,14 @@ async function clipboardCommand(item: PlannerItem, action: EventClipboardAction)
     return
   }
   try {
-    const result = action === 'copy' ? await agendaClipboard.copy(item) : await agendaClipboard.paste(item, action === 'replace', working)
+    const result = action === 'copy' ? await agendaClipboard.copy(item) : await agendaClipboard.paste(item, action, working)
     if (!result) {
       return
     }
     const { undo } = result
+    if (action !== 'copy' && action.send) {
+      queueSend(item.id)
+    }
     tell(result.message, result.severity, undo && {
       label: 'Annuler',
       async run() {

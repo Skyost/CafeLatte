@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { ClipboardCopy, ClipboardPaste, Replace } from '@lucide/vue'
+import { ClipboardCopy } from '@lucide/vue'
 import ContextMenu from 'openvue/contextmenu'
-import { journalIsReadOnly } from '#shared/teacher-journal'
+import { canSendJournal, journalIsReadOnly } from '#shared/teacher-journal'
 import type { PlannerItem } from '#shared/planner'
-import { copiedEvent } from '~/utils/event-clipboard'
+import { copiedEvent, pasteMenuItems } from '~/utils/event-clipboard'
 import type { EventClipboardAction } from '~/utils/event-content'
 
 const emit = defineEmits<{ action: [PlannerItem, EventClipboardAction] }>()
 const menu = useTemplateRef('menu')
 const lesson = shallowRef<PlannerItem>()
+const { mode } = useWorkspace()
 let trigger: HTMLElement | undefined
 const canPaste = computed(() => copiedEvent.value && !journalIsReadOnly(lesson.value?.data.journalAccess))
 function choose(action: EventClipboardAction) {
@@ -18,8 +19,7 @@ function choose(action: EventClipboardAction) {
 }
 const actions = computed(() => [
   { label: 'Copier', command: () => choose('copy'), glyph: ClipboardCopy },
-  { label: 'Coller', command: () => choose('append'), glyph: ClipboardPaste, disabled: !canPaste.value },
-  { label: 'Coller et remplacer', command: () => choose('replace'), glyph: Replace, disabled: !canPaste.value }
+  ...pasteMenuItems('Coller', !canPaste.value, mode.value === 'account' && canSendJournal(lesson.value?.data), choose)
 ])
 
 /** Anchor keyboard invocations to the lesson and mouse invocations to the pointer. */

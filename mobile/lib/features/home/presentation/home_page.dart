@@ -179,7 +179,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     if (!mounted || workspace.session != session) {
       return;
     }
-    final LessonClipboardAction? action = await showLessonClipboard(context, entry, workspace.eventClipboard);
+    final LessonClipboardAction? action = await showLessonClipboard(context, entry, workspace.eventClipboard, connected: session?.local == false);
     if (!mounted || workspace.session != session || action == null) {
       return;
     }

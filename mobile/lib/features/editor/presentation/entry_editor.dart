@@ -17,6 +17,7 @@ import 'package:cafe_latte/features/editor/domain/due_date.dart';
 import 'package:cafe_latte/features/editor/domain/event_content.dart';
 import 'package:cafe_latte/features/editor/domain/lesson_draft_update.dart';
 import 'package:cafe_latte/features/editor/domain/repeat.dart';
+import 'package:cafe_latte/features/editor/presentation/lesson_clipboard_actions.dart';
 import 'package:cafe_latte/features/editor/presentation/lesson_document.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
 import 'package:cafe_latte/features/holidays/domain/school_holidays_providers.dart';
@@ -162,14 +163,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
   late bool hasDeadline = widget.entry == null || widget.entry!.start != null;
 
   /// Whether the lesson is linked to a school and stored in an account, so that it can be published in PRONOTE.
-  bool get canPublish =>
-      kind == 'lesson' &&
-      !journal.readOnly &&
-      old['sourceStatus'] != 'absent' &&
-      old['sourceStatus'] != 'cancelled' &&
-      old['schoolId'] is String &&
-      (old['schoolId'] as String).isNotEmpty &&
-      ref.read(workspaceProvider).session?.local == false;
+  bool get canPublish => kind == 'lesson' && canSendJournal(old) && ref.read(workspaceProvider).session?.local == false;
 
   @override
   void initState() {
@@ -181,7 +175,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
     if (widget.pasteAction case final LessonClipboardAction action) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          pasteContent(replace: action == LessonClipboardAction.replace);
+          pasteContent(action);
         }
       });
     }
@@ -475,16 +469,17 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
     }
   }
 
-  /// Pastes into the draft, leaving saving and publication to the teacher.
-  Future<void> pasteContent({bool replace = false}) async {
+  /// Publishes only when explicitly requested and after the current copy has been applied.
+  Future<void> pasteContent(LessonClipboardAction action) async {
     final EventContent? copied = await ref.read(workspaceProvider).eventClipboard.current();
-    if (!mounted || copied == null || saving || fileBusy || (kind == 'lesson' && journal.readOnly)) {
+    if (!mounted || copied == null || saving || fileBusy || (kind == 'lesson' && journal.readOnly) || (action.sends && !canPublish)) {
       return;
     }
     if (kind == 'lesson' && copied.schoolFiles && copied.schoolId != old['schoolId']) {
       setState(() => clipboardNotice = translations.editor.librarySameSchool);
       return;
     }
+    final bool replace = action.replaces;
     setState(() {
       if (kind == 'lesson') {
         journal.paste(copied, replace: replace);
@@ -493,6 +488,13 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
       }
       clipboardNotice = replace ? translations.editor.contentReplaced : translations.editor.contentPasted;
     });
+    if (action.sends) {
+      // Validate the pasted fields, not controllers removed by a replacement.
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted && canPublish) {
+        await save(publish: true);
+      }
+    }
   }
 
   /// Open a new editor prefilled with this entry, to be saved as a separate one.
@@ -628,8 +630,8 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
         source: copied?.source,
         notice: clipboardNotice,
         onCopy: saving || fileBusy ? null : copyContent,
+        canSend: canPublish,
         onPaste: copied == null || saving || fileBusy ? null : pasteContent,
-        onReplace: copied == null || saving || fileBusy ? null : () => pasteContent(replace: true),
       ),
     );
     return SubPage(

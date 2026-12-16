@@ -1,10 +1,10 @@
 import type { LessonLibrary } from '#shared/document-library'
-import { journalIsReadOnly } from '#shared/teacher-journal'
+import { canSendJournal, journalIsReadOnly } from '#shared/teacher-journal'
 import { timetableTitle } from '#shared/planner'
 import { selectedCategory } from '#shared/course-library'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { clearEventClipboard, copiedEvent, copyEvent } from '~/utils/event-clipboard'
-import { eventContent, pastedEntry } from '~/utils/event-content'
+import { eventContent, pastedEntry, type EventPasteAction } from '~/utils/event-content'
 import { downloadPastedDocuments, storePastedFiles } from '~/utils/lesson-files'
 
 /** Outcome of a clipboard command, shown as a notice. */
@@ -20,7 +20,7 @@ export interface ClipboardResult {
  * version saved in the notebook; the internal clipboard never touches the system one.
  */
 export function useAgendaClipboard() {
-  const { mode, save, accountRequest, notebookSession } = useWorkspace()
+  const { mode, save, readLesson, accountRequest, notebookSession } = useWorkspace()
 
   async function copy(item: PlannerItem): Promise<ClipboardResult | undefined> {
     const { check } = notebookSession()
@@ -65,15 +65,30 @@ export function useAgendaClipboard() {
    * @param progress - Shows each PRONOTE document being downloaded for the destination.
    * @throws If nothing is copied, the journal is locked, documents would change school or the save fails.
    */
-  async function paste(item: PlannerItem, replace: boolean, progress?: (text: string) => void): Promise<ClipboardResult> {
+  async function paste(item: PlannerItem, { replace, send }: EventPasteAction, progress?: (text: string) => void): Promise<ClipboardResult> {
     const copied = copiedEvent.value
     if (!copied) {
       throw new Error('Copiez d’abord le contenu d’un événement.')
     }
+    const { check } = notebookSession()
+    // A calendar import alone may not contain the existing blocks or their identities.
+    // Append to the freshly read lesson and replace only blocks of this destination.
+    if (send) {
+      if (mode.value !== 'account' || !canSendJournal(item.data)) {
+        throw new Error('Cette séance ne peut pas être envoyée vers PRONOTE.')
+      }
+      const current = await readLesson(item.id)
+      check()
+      if (current.journalMissing || journalIsReadOnly(current.journalAccess)
+        || !current.item || current.item.id !== item.id || current.item.deleted
+        || current.item.data.schoolId !== item.data.schoolId || !canSendJournal(current.item.data)) {
+        throw new Error('Impossible de modifier ce cahier dans PRONOTE. Ouvrez la séance pour vérifier son état.')
+      }
+      item = current.item
+    }
     if (item.data.kind === 'lesson' && journalIsReadOnly(item.data.journalAccess)) {
       throw new Error('La saisie est indisponible dans PRONOTE pour ce créneau.')
     }
-    const { check } = notebookSession()
     // PRONOTE documents that the destination cannot reference travel as links or notebook files.
     const { content, files } = item.data.kind === 'lesson' && mode.value === 'account'
       ? await downloadPastedDocuments(copied.content, item.data.schoolId, accountRequest, progress)
@@ -83,6 +98,11 @@ export function useAgendaClipboard() {
     await storePastedFiles(new Map([...copied.files, ...files]), mode.value === 'local', accountRequest)
     check()
     const stored = await save(data, item.id, item.revision)
+    check()
+    if (send) {
+      // Local undo cannot retract a publication. The publication queue reports the outcome.
+      return { message: 'Contenu collé. Envoi vers PRONOTE…', severity: 'info' }
+    }
     const target = [timetableTitle(item.data), item.data.group].filter(Boolean).join(' · ')
     return {
       message: (replace ? 'Contenu remplacé dans « ' : 'Contenu collé dans « ') + target + ' ».',

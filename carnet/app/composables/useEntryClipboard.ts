@@ -140,6 +140,7 @@ export function useEntryClipboard(form: ClipboardForm) {
         content.value = replace ? snapshot.notes : [content.value, snapshot.notes].filter(Boolean).join('\n\n')
       }
       notice.value = replace ? 'Contenu remplacé dans le brouillon.' : 'Contenu ajouté au brouillon.'
+      return true
     }
     catch (issue) { notice.value = errorText(issue) }
     finally { trackTransfer(false) }

@@ -2115,7 +2115,7 @@ test('le contenu d’un cours verrouillé se colle à la suite dans un autre év
 test('le menu des séances copie les types et remplace le cahier sans ouvrir la séance', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
-  const page = await browser.newPage({ viewport: { width: 1100, height: 850 } })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   const start = new Date()
   start.setHours(8, 0, 0, 0)
   const shared = { kind: 'lesson', start: start.toISOString(), end: new Date(+start + 3600000).toISOString() }
@@ -2147,15 +2147,16 @@ test('le menu des séances copie les types et remplace le cahier sans ouvrir la 
   await dialog.waitFor()
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
+  await page.getByRole('button', { name: 'Saisie du cahier' }).click()
   await source.click({ button: 'right' })
   assert.equal(await replace.isDisabled(), true)
+  assert.equal(await menu.getByRole('menuitem', { name: /envoyer/ }).count(), 0)
   await menu.getByRole('menuitem', { name: 'Copier', exact: true }).click()
   await page.getByText('Contenu de « Angles » copié.').waitFor()
   assert.equal(await dialog.count(), 0)
-  await page.getByRole('button', { name: 'Semaine', exact: true }).click()
   await page.locator('[data-lesson-id="menu-2"]').click({ button: 'right' })
   assert.equal(await replace.isDisabled(), true)
-  await page.keyboard.press('Escape')
+  await menu.press('Escape')
   await target.focus()
   await target.press('Shift+F10')
   await replace.click()
@@ -2262,6 +2263,104 @@ test('la saisie du cahier enregistre en changeant de séance et le menu agit sur
   await page.getByRole('button', { name: 'Terminer la saisie' }).click()
   await page.getByRole('button', { name: 'Semaine', exact: true }).waitFor()
   assert.equal(await page.getByRole('button', { name: 'Saisie du cahier' }).isVisible(), false)
+})
+
+test('coller et envoyer relit la cible, ajoute ou remplace puis envoie une seule fois après la sauvegarde', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, timezoneId: 'Europe/Paris' })
+  await page.clock.setFixedTime(new Date('2026-12-14T18:00:00+01:00'))
+  const items = ['Source', 'Destination', 'Verrouillée'].map((title, i) => ({
+    id: 'paste-' + i, revision: 1, deleted: false, data: {
+      kind: 'lesson', title, schoolId: 'college', fromFeed: true,
+      journalAccess: i === 2 ? 'locked' : 'editable',
+      start: '2026-12-14T1' + i + ':00:00+01:00', end: '2026-12-14T1' + i + ':50:00+01:00',
+      content: i ? 'Avant' : 'Construire.', homework: i ? 'Lire.' : 'Tracer.'
+    }
+  }))
+  const target = items[1]!
+  const calls: string[] = []
+  let reject = false
+  await page.route(new URL('/api/**', origin).href, (route) => {
+    const request = route.request(), path = new URL(request.url()).pathname
+    const reply = (json: unknown) => route.fulfill({ json })
+    if (path === '/api/items/paste-1') {
+      calls.push('save')
+      if (reject) {
+        return route.fulfill({ status: 400, json: { data: { message: 'Enregistrement refusé.' } } })
+      }
+      target.data = request.postDataJSON().data
+      target.revision++
+      return reply({ item: target })
+    }
+    if (path === '/api/integrations/teacher' && request.method() === 'POST') {
+      const { action, itemId, preferCalendar, field } = request.postDataJSON()
+      if (action === 'warm') {
+        return reply({})
+      }
+      assert.equal(itemId, target.id)
+      if (preferCalendar) {
+        if (target.revision === 1) {
+          target.data.content = 'Consigne relue.'
+          target.revision++
+        }
+        return reply({ fields: {}, item: target })
+      }
+      if (action === 'write') {
+        calls.push(field)
+      }
+      return reply({
+        provider: 'device', key: 'version', automaticPublication: true, published: action === 'write', remote: {},
+        fields: { content: { state: field ? 'equal' : 'write' }, homework: { state: field === 'homework' ? 'equal' : 'write' } }
+      })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items },
+      '/api/integrations/teacher': { schools: [] }, '/api/integrations/pronote': { connected: false }
+    }
+    return reply(responses[path] ?? {})
+  })
+  await page.goto(origin + '/carnet')
+  await page.getByRole('button', { name: 'Saisie du cahier' }).click()
+  const contextMenu = async (id: number) => {
+    await page.locator('[data-lesson-id="paste-' + id + '"]').click({ button: 'right' })
+    const menu = page.getByRole('menubar', { name: 'Actions de la séance' })
+    await menu.waitFor()
+    return menu
+  }
+  const send = { name: 'Coller et envoyer', exact: true }
+  const empty = await contextMenu(1)
+  assert.ok(await empty.getByRole('menuitem', send).isDisabled())
+  await empty.press('Escape')
+  await (await contextMenu(0)).getByRole('menuitem', { name: 'Copier' }).click()
+  await page.getByText('Contenu de « Source » copié.').waitFor()
+  const locked = await contextMenu(2)
+  assert.equal(await locked.getByRole('menuitem', send).count(), 0)
+  await locked.press('Escape')
+  await (await contextMenu(1)).getByRole('menuitem', send).click()
+  await page.getByText('Séance envoyée vers PRONOTE.').waitFor()
+  assert.deepEqual(calls, ['save', 'content', 'homework'])
+  assert.equal(target.data.content, 'Consigne relue.')
+  assert.equal(target.data.homework, 'Lire.\n\nTracer.')
+  await page.getByRole('button', { name: 'Terminer la saisie' }).click()
+  await page.locator('[data-lesson-id="paste-1"]').click()
+  const replace = async () => {
+    const options = page.getByRole('button', { name: 'Options de collage' })
+    await options.evaluate(button => button.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await options.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await options.click()
+    await page.getByRole('menuitem', { name: 'Coller, remplacer et envoyer' }).click()
+  }
+  reject = true
+  await replace()
+  await page.getByRole('dialog').getByText('Enregistrement refusé.').first().waitFor()
+  assert.deepEqual(calls, ['save', 'content', 'homework', 'save'])
+  reject = false
+  await replace()
+  await page.getByRole('dialog', { name: 'Envoyer vers PRONOTE' }).getByText('Séance envoyée vers PRONOTE.').waitFor()
+  assert.deepEqual(calls, ['save', 'content', 'homework', 'save', 'save', 'content', 'homework'])
+  assert.equal(target.data.content, 'Construire.')
+  assert.equal(target.data.homework, 'Tracer.')
 })
 
 test('en saisie du cahier, la corbeille reste près de l’enregistrement avec ou sans envoi automatique', async (t) => {

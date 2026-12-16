@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import Menu from 'openvue/menu'
-import { ChevronDown, ClipboardCopy, ClipboardPaste, Replace } from '@lucide/vue'
+import { ChevronDown, ClipboardCopy, ClipboardPaste } from '@lucide/vue'
+import { pasteMenuItems } from '~/utils/event-clipboard'
+import type { EventPasteAction } from '~/utils/event-content'
 
 const props = defineProps<{
   source?: string
   readOnly: boolean
+  canSend?: boolean
   disabled: boolean
   feedback: string
 }>()
-const emit = defineEmits<{ copy: [], paste: [replace: boolean] }>()
+const emit = defineEmits<{ copy: [], paste: [action: EventPasteAction] }>()
 const options = useTemplateRef('options')
 const optionsId = useId()
 const expanded = ref(false)
 const pasteDisabled = computed(() => props.readOnly || props.disabled || props.source === undefined)
-const choices = computed(() => [
-  { label: 'Coller à la suite', glyph: ClipboardPaste, disabled: pasteDisabled.value, command: () => emit('paste', false) },
-  { label: 'Coller et remplacer', glyph: Replace, disabled: pasteDisabled.value, command: () => emit('paste', true) }
-])
+const choices = computed(() => pasteMenuItems('Coller à la suite', pasteDisabled.value, !!props.canSend, action => emit('paste', action)))
 const pasteHint = computed(() => {
   if (props.source === undefined) {
     return 'Copiez d’abord le contenu d’un événement'
@@ -50,7 +50,7 @@ const pasteHint = computed(() => {
             aria-label="Coller le contenu"
             :title="pasteHint"
             :disabled="pasteDisabled"
-            @click="emit('paste', false)"
+            @click="emit('paste', { replace: false, send: false })"
           >
             <ClipboardPaste :size="15" />Coller
           </Button>

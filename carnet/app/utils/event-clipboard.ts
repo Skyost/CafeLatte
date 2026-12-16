@@ -1,5 +1,21 @@
 import { computed, shallowRef } from 'vue'
-import type { EventContent } from './event-content'
+import { ClipboardPaste, Replace, Send } from '@lucide/vue'
+import type { EventContent, EventPasteAction } from './event-content'
+
+/** Keep plain pastes separate from explicit PRONOTE sends in both OpenVue menus. */
+export function pasteMenuItems(appendLabel: string, disabled: boolean, canSend: boolean, choose: (action: EventPasteAction) => void) {
+  return [
+    { label: appendLabel, glyph: ClipboardPaste, disabled, command: () => choose({ replace: false, send: false }) },
+    { label: 'Coller et remplacer', glyph: Replace, disabled, command: () => choose({ replace: true, send: false }) },
+    ...canSend
+      ? [
+          { separator: true },
+          { label: 'Coller et envoyer', glyph: Send, disabled, command: () => choose({ replace: false, send: true }) },
+          { label: 'Coller, remplacer et envoyer', glyph: Send, disabled, command: () => choose({ replace: true, send: true }) }
+        ]
+      : []
+  ]
+}
 
 interface EventCopy {
   content: EventContent
