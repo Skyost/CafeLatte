@@ -1,5 +1,17 @@
 # Versions du carnet
 
+## [0.2.3](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.2.2...carnet-v0.2.3) (2026-12-16)
+
+### Nouveautés
+
+* **agenda:** Navigation par semaine scolaire pendant la saisie du cahier de textes. ([26cf96e](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/26cf96ebb078eed23cc7418ac077156bfc9b4c16))
+* **pronote:** Choix de la visibilité du cahier sur le web et sur mobile avec le réglage de PRONOTE par défaut. ([5d6de1a](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/5d6de1ac4bb4aed00e2d90ca7f0a14fb84880351))
+
+### Corrections
+
+* **agenda:** Masquage des séances disparues sans préparation personnelle et priorité aux cours maintenus. ([32f7753](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/32f7753223f5f16e0e6ca465f974ab5c6f0f0a32))
+* **pronote:** Préservation des brouillons lors du renouvellement des identifiants du cahier de textes. ([0194fed](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/0194fede14b36c6c66514de80b747eb6b2cc0109))
+
 ## [0.2.2](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.2.1...carnet-v0.2.2) (2026-12-15)
 
 ### Nouveautés
