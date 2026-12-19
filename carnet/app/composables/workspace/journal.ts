@@ -61,12 +61,12 @@ async function loadJournalState(generation: number) {
     return
   }
   const result = state.conflicts
-    ? await api<{ conflicts: JournalConflict[] }>('integrations/journal/conflicts')
-    : { conflicts: [] }
+    ? await api<{ conflicts: JournalConflict[], version?: string }>('integrations/journal/conflicts')
+    : { conflicts: [], version: undefined }
   if (generation !== ticket.generation) {
     return
   }
-  journalState.value = state
+  journalState.value = { ...state, conflictsVersion: result.version }
   conflicts.value = result.conflicts
   await loadRemote()
 }
@@ -154,6 +154,22 @@ export function resolveConflict(conflict: Pick<JournalConflict, 'itemId' | 'revi
       remoteVersion: conflict.remoteVersion,
       choice
     })
+    await syncJournalNow()
+  })
+}
+
+/** Submit the reviewed version once. A changed list requires another explicit choice. */
+export function resolveAllConflicts(version: string, choice: 'local' | 'remote') {
+  return action(async () => {
+    try {
+      await api('integrations/journal/resolve-all', 'POST', { version, choice })
+    }
+    catch (error) {
+      if (error instanceof ApiError && error.status === 409 && !isJournalBusy(error)) {
+        await syncJournalNow()
+      }
+      throw error
+    }
     await syncJournalNow()
   })
 }

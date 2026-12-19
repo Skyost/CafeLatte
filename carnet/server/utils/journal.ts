@@ -1,5 +1,5 @@
 import type { Assignment } from '../../shared/assignments'
-import { validateItem, type PlannerItem } from '../../shared/planner'
+import { validateItem, type ItemData, type PlannerItem } from '../../shared/planner'
 import {
   journalText,
   type JournalComparison,
@@ -7,7 +7,7 @@ import {
   type JournalField
 } from '../../shared/journal'
 import { journalDifferences } from '../pronote/journal-differences'
-import type { Database } from './platform-types'
+import type { Database, Val } from './platform-types'
 
 interface Link {
   item_id: string
@@ -86,8 +86,8 @@ export async function journalComparison(db: Database, email: string, itemId: str
     })
   }
 }
-/** Collect unresolved local and provider snapshots grouped by lesson. */
-export async function journalConflicts(db: Database, email: string) {
+/** Include both sections in the version, even if only one of them is disputed. */
+async function conflictSnapshot(db: Database, email: string) {
   const links = await db.rows<Link & { data: string, revision: number }>(
     `SELECT l.*, i.data, i.revision FROM journal_links l
     JOIN items i ON i.email=l.email AND i.id=l.item_id
@@ -106,28 +106,57 @@ export async function journalConflicts(db: Database, email: string) {
       grouped.set(row.item_id, [row])
     }
   }
-  const result: JournalConflict[] = []
-  for (const [id, rows] of grouped) {
-    const item = { data: JSON.parse(rows[0]!.data), revision: rows[0]!.revision }
-    const local = journalText(item.data),
+  const lessons = await Promise.all(Array.from(grouped, async ([itemId, rows]) => ({
+    itemId, rows, revision: rows[0]!.revision, remoteVersion: await versionOf(rows)
+  })))
+  // The SQL order is stable. A new conflict, an edit or a resolution invalidates the whole choice.
+  const version = await digest(JSON.stringify([email, lessons.map(l => [l.itemId, l.revision, l.remoteVersion])]))
+  return { lessons, version }
+}
+
+/** Collect unresolved local and provider snapshots grouped by lesson. */
+export async function journalConflicts(db: Database, email: string) {
+  const { lessons, version } = await conflictSnapshot(db, email)
+  const conflicts: JournalConflict[] = lessons.map(({ itemId, rows, revision, remoteVersion }) => {
+    const data: ItemData = JSON.parse(rows[0]!.data)
+    const local = journalText(data),
       remote = { ...local }
     for (const row of rows) {
       if (row.conflict) {
         remote[row.field] = row.native_observed ? nativeSummary(row.field, JSON.parse(row.native_observed)) : row.observed
         if (row.native_observed) {
-          local[row.field] = nativeSummary(row.field, localParts(item.data, row.field))
+          local[row.field] = nativeSummary(row.field, localParts(data, row.field))
         }
       }
     }
-    result.push({
-      itemId: id,
-      revision: item.revision,
-      remoteVersion: await versionOf(rows),
-      local,
-      remote
-    })
+    return { itemId, revision, remoteVersion, local, remote }
+  })
+  return { conflicts, version }
+}
+
+/** Replace only the selected sections, retaining private notes and independent drafts. */
+function restoreSections(original: ItemData, fields: Link[]) {
+  const data = { ...original }
+  for (const row of fields) {
+    const observed = observedParts(row)
+    if (observed) {
+      installParts(data, row.field, JSON.parse(observed))
+      continue
+    }
+    data[row.field] = row.observed
+    if (row.field === 'homework') {
+      data.assignments = row.assignments
+        ? JSON.parse(row.assignments)
+        : row.observed
+          ? [{ text: row.observed }]
+          : []
+    }
   }
-  return result
+  const issue = validateItem(data)
+  if (issue) {
+    problem(422, issue)
+  }
+  return data
 }
 /** Resolve only conflicts, or explicitly restore every displayed section of one lesson. */
 export async function resolveJournal(
@@ -152,48 +181,70 @@ export async function resolveJournal(
     problem(409, 'La séance a changé. Comparez à nouveau les versions.')
   }
   if (restore || input.choice === 'remote') {
-    const data = { ...item.data }
-    for (const row of fields) {
-      const observed = observedParts(row)
-      if (observed) {
-        installParts(data, row.field, JSON.parse(observed))
-        continue
-      }
-      data[row.field] = row.observed
-      if (row.field === 'homework') {
-        data.assignments = row.assignments
-          ? JSON.parse(row.assignments)
-          : row.observed
-            ? [{ text: row.observed }]
-            : []
-      }
-    }
-    const issue = validateItem(data)
-    if (issue) {
-      problem(422, issue)
-    }
-    await storeItem(db, email, item.id, item.revision, false, data)
+    await storeItem(db, email, item.id, item.revision, false, restoreSections(item.data, fields))
   }
+  await db.batch(resolutionStatements(email, item.id, fields))
+}
+
+/** Advance the common baseline without sending anything to the teacher service. */
+function resolutionStatements(email: string, id: string, fields: Link[]) {
+  const statements: { sql: string, args: Val[] }[] = []
   for (const row of fields) {
     if (row.field === 'homework' && row.assignments) {
       const tasks: Assignment[] = JSON.parse(row.assignments)
-      await db.run(
-        'UPDATE journal_links SET assignment_base=? WHERE email=? AND item_id=? AND field=?',
-        JSON.stringify(tasks.map(t => t.text)),
-        email,
-        item.id,
-        row.field
-      )
+      statements.push({
+        sql: 'UPDATE journal_links SET assignment_base=? WHERE email=? AND item_id=? AND field=?',
+        args: [JSON.stringify(tasks.map(t => t.text)), email, id, row.field]
+      })
     }
   }
   // A concurrent local edit stays pending against the last read provider text.
-  await db.run(
-    `UPDATE journal_links SET base=observed,native_base=coalesce(native_observed,native_base),checked_revision=0,native_pending=0,conflict=0
+  statements.push({
+    sql: `UPDATE journal_links SET base=observed,native_base=coalesce(native_observed,native_base),checked_revision=0,native_pending=0,conflict=0
      WHERE email=? AND item_id=? AND field IN (${fields.map(() => '?').join(',')})`,
-    email,
-    item.id,
-    ...fields.map(row => row.field)
-  )
+    args: [email, id, ...fields.map(row => row.field)]
+  })
+  return statements
+}
+
+/**
+ * Resolve a confirmed list under the journal lock. Ordinary agenda edits do not
+ * take that lock, so check their revisions again inside the atomic SQLite/D1 batch.
+ */
+export async function resolveAllJournals(db: Database, email: string, expected: string, choice: 'local' | 'remote') {
+  const { lessons, version } = await conflictSnapshot(db, email)
+  const stale = 'La liste des séances a changé. Vérifiez les versions avant de réessayer.'
+  if (expected !== version || lessons.length < 2) {
+    problem(409, stale)
+  }
+  const statements: { sql: string, args: Val[] }[] = [{
+    sql: `INSERT INTO notebook_write_guard SELECT 1 FROM json_each(?) j
+      WHERE NOT EXISTS (SELECT 1 FROM items i WHERE i.email=? AND i.id=json_extract(j.value,'$[0]')
+        AND i.deleted=0 AND i.revision=json_extract(j.value,'$[1]')) LIMIT 1`,
+    args: [JSON.stringify(lessons.map(l => [l.itemId, l.revision])), email]
+  }]
+  const updates: Pick<PlannerItem, 'id' | 'data'>[] = []
+  for (const { itemId, rows } of lessons) {
+    const fields = rows.filter(row => row.conflict)
+    if (choice === 'remote') {
+      updates.push({ id: itemId, data: restoreSections(JSON.parse(rows[0]!.data), fields) })
+    }
+    statements.push(...resolutionStatements(email, itemId, fields))
+  }
+  await classifyAbsentLessons(db, email, updates.filter(({ data }) => data.fromFeed && data.sourceStatus === 'absent'))
+  for (const { id, data } of updates) {
+    statements.push({ sql: 'UPDATE items SET data=?,revision=revision+1 WHERE email=? AND id=?', args: [JSON.stringify(data), email, id] })
+  }
+  try {
+    await db.batch(statements)
+  }
+  catch (error) {
+    if ((await conflictSnapshot(db, email)).version !== expected) {
+      problem(409, stale)
+    }
+    throw error
+  }
+  return { resolved: lessons.length }
 }
 /** Update pending journal state and report outstanding conflicts for this account. */
 export async function syncJournal(db: Database, email: string) {

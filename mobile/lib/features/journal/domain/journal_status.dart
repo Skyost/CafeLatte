@@ -14,18 +14,23 @@ class JournalStatus extends ChangeNotifier {
   /// Lessons whose PRONOTE version differs from the notebook.
   List<JournalConflict> conflicts = const [];
 
+  /// Identifies the whole reviewed list. Older instances only support individual choices.
+  String? version;
+
   /// Why the last synchronization with PRONOTE failed.
   String? notice;
 
   /// Records the conflicts returned by a successful synchronization.
-  void report(List<JournalConflict> found) {
+  void report(List<JournalConflict> found, {String? version}) {
     conflicts = List.unmodifiable(found);
+    this.version = version;
     notice = null;
     notifyListeners();
   }
 
   /// Records that PRONOTE could not be reached, keeping the known conflicts.
   void fail(String message) {
+    version = null;
     notice = message;
     notifyListeners();
   }
@@ -33,6 +38,7 @@ class JournalStatus extends ChangeNotifier {
   /// Forgets the state of the previous notebook.
   void clear() {
     conflicts = const [];
+    version = null;
     notice = null;
     notifyListeners();
   }

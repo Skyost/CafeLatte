@@ -133,7 +133,7 @@ class AgendaApi {
   }
 
   /// Refresh journal state, pull resulting edits and return unresolved conflicts.
-  Future<List<JournalConflict>> syncJournal(
+  Future<({List<JournalConflict> conflicts, String? version})> syncJournal(
     AgendaStore store,
     Session session,
   ) async {
@@ -145,23 +145,37 @@ class AgendaApi {
       body: {},
     );
     if (result['status'] == 'disabled') {
-      return [];
+      return (conflicts: const <JournalConflict>[], version: null);
     }
     if (result['status'] != 'ready') {
       throw FormatException(translations.notebook.unknownPronoteState);
     }
     await pull(store, session);
     if (result['conflicts'] == 0) {
-      return [];
+      return (conflicts: const <JournalConflict>[], version: null);
     }
     final Json issues = await call(
       session.origin,
       'integrations/journal/conflicts',
       token: session.token,
     );
-    return [
-      for (final item in issues['conflicts'] as List) JournalConflict.fromJson(item as Json),
-    ];
+    return (
+      conflicts: [
+        for (final item in issues['conflicts'] as List) JournalConflict.fromJson(item as Json),
+      ],
+      version: issues['version'] as String?,
+    );
+  }
+
+  /// Resolve only the disputed sections from one server snapshot, without publishing any lesson.
+  Future<void> chooseAllJournals(Session session, String version, {required bool useRemote}) async {
+    await call(
+      session.origin,
+      'integrations/journal/resolve-all',
+      method: 'POST',
+      token: session.token,
+      body: {'version': version, 'choice': useRemote ? 'remote' : 'local'},
+    );
   }
 
   /// Submit the teacher's choice against the two versions shown by the conflict dialog.

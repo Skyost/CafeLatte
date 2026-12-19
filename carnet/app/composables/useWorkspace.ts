@@ -1,7 +1,7 @@
 import { action, acknowledgeError, api } from './workspace/api'
 import { connectFeed, disconnectFeed, refreshFeed } from './workspace/feed'
 import { linkCourse, remove, save, saveSeries, setLessonTypeHidden, setPreparationDone, undoRemove } from './workspace/items'
-import { previewLesson, readLesson, resolveConflict, syncJournalNow } from './workspace/journal'
+import { previewLesson, readLesson, resolveAllConflicts, resolveConflict, syncJournalNow } from './workspace/journal'
 import { loadRemote } from './workspace/remote'
 import { checkConnection, eraseNotebook, init, loadLocal, logout, refresh, requestCode, restoreSession, verifyCode } from './workspace/session'
 import {
@@ -70,6 +70,7 @@ export function useWorkspace() {
     journalState,
     conflicts,
     resolveConflict,
+    resolveAllConflicts,
     syncJournal: () => action(syncJournalNow),
     verifyJournal: () => action(() => syncJournalNow(true)),
     feedConnected,

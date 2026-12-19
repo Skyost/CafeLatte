@@ -1,5 +1,6 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/navigation_tile.dart';
@@ -31,12 +32,47 @@ class JournalConflictLink extends ConsumerWidget with FTileMixin {
   }
 }
 
+/// Compares the unresolved lessons in the current notebook.
 class _JournalConflicts extends ConsumerWidget {
   const _JournalConflicts();
+
+  /// Keep the reviewed count and version even if synchronization finishes while the dialog is open.
+  Future<void> _keepAll(
+    BuildContext context,
+    Workspace workspace,
+    String version,
+    int count, {
+    required bool useRemote,
+  }) async {
+    final String source = useRemote ? 'PRONOTE' : translations.common.appName;
+    final String effect = useRemote ? translations.journal.confirmRemote : translations.journal.confirmLocal;
+    final bool confirmed = await confirmAction(
+      context,
+      title: translations.journal.confirmAll(source: source, count: count),
+      text: '$effect\n\n${translations.journal.confirmScope}',
+      confirm: useRemote ? translations.journal.keepPronote : translations.journal.keepCafeLatte,
+      destructive: useRemote,
+    );
+    if (!confirmed || !context.mounted) {
+      return;
+    }
+    try {
+      await workspace.resolveAllJournals(version, useRemote: useRemote);
+      if (context.mounted) {
+        feedback(context, translations.journal.resolvedAll(source: source, count: count));
+      }
+    } catch (e) {
+      if (context.mounted) {
+        feedback(context, message(e));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final Workspace w = ref.watch(workspaceProvider);
     final JournalStatus journal = ref.watch(journalStatusProvider);
+    final int count = journal.conflicts.length;
     return SubPage(
       title: translations.journal.title,
       children: [
@@ -46,6 +82,36 @@ class _JournalConflicts extends ConsumerWidget {
             child: NotebookAlert(journal.notice!, icon: FLucideIcons.info),
           ),
         if (journal.conflicts.isEmpty && journal.notice == null) PaperPanel(child: Text(translations.journal.upToDate)),
+        if (journal.version case final String version when count > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: LatteSpace.lg),
+            child: PaperPanel(
+              color: context.palette.foam,
+              child: Column(
+                crossAxisAlignment: .stretch,
+                children: [
+                  CardTitle(
+                    text: translations.journal.conflictCount(count: count),
+                    icon: FLucideIcons.gitCompareArrows,
+                  ),
+                  const SizedBox(height: LatteSpace.xs),
+                  for (final bool useRemote in [false, true]) ...[
+                    const SizedBox(height: LatteSpace.sm),
+                    FButton(
+                      variant: FButtonVariant.outline,
+                      onPress: w.syncing ? null : () => _keepAll(context, w, version, count, useRemote: useRemote),
+                      child: Flexible(
+                        child: Text(
+                          translations.journal.keepAll(source: useRemote ? 'PRONOTE' : translations.common.appName),
+                          textAlign: .center,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         for (final conflict in journal.conflicts)
           Padding(
             padding: const EdgeInsets.only(bottom: LatteSpace.lg),

@@ -25,6 +25,7 @@ export const journalState = ref<{
   pending: number
   pendingItems?: string[]
   conflicts: number
+  conflictsVersion?: string
 }>()
 export const conflicts = ref<JournalConflict[]>([])
 export const pending = ref(0)

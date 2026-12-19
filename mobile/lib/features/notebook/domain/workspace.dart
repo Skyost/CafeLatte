@@ -445,9 +445,9 @@ class Workspace extends ChangeNotifier {
             await api.pull(store, active);
           }
         }
-        final List<JournalConflict> issues = await api.syncJournal(store, active);
+        final (:List<JournalConflict> conflicts, :String? version) = await api.syncJournal(store, active);
         if (session == active) {
-          journal.report(issues);
+          journal.report(conflicts, version: version);
         }
       } catch (_) {
         if (session == active) {
@@ -476,25 +476,45 @@ class Workspace extends ChangeNotifier {
   Future<void> resolveJournal(
     JournalConflict conflict, {
     required bool useRemote,
-  }) async {
+  }) => _resolveJournals(
+    [conflict],
+    (active) => api.chooseJournal(active, conflict, useRemote: useRemote),
+  );
+
+  /// Reject a confirmation if another sync has already replaced the displayed list.
+  Future<void> resolveAllJournals(String version, {required bool useRemote}) async {
+    if (version != journal.version || journal.conflicts.length < 2) {
+      throw StateError(translations.journal.listChanged);
+    }
+    await _resolveJournals(
+      journal.conflicts,
+      (active) => api.chooseAllJournals(active, version, useRemote: useRemote),
+    );
+  }
+
+  /// Protect unsent phone edits and refresh the notebook once for the entire choice.
+  Future<void> _resolveJournals(
+    List<JournalConflict> conflicts,
+    Future<void> Function(Session) submit,
+  ) async {
     final Session? active = session;
     if (syncing || active == null || active.local) {
-      return;
+      throw StateError(translations.notebook.syncBeforeChoosing);
     }
-    final Entry? entry = store.get(active.scope, conflict.itemId);
-    if (entry?.dirty == true) {
-      throw StateError(
-        translations.notebook.syncBeforeChoosing,
-      );
+    for (final JournalConflict conflict in conflicts) {
+      final Entry? entry = store.get(active.scope, conflict.itemId);
+      if (entry?.dirty == true || entry?.conflict != null) {
+        throw StateError(translations.notebook.syncBeforeChoosing);
+      }
     }
     syncing = true;
     notifyListeners();
     try {
-      await api.chooseJournal(active, conflict, useRemote: useRemote);
+      await submit(active);
     } on ApiException catch (e) {
       if (e.status == 409) {
         throw StateError(
-          translations.notebook.lessonChanged,
+          conflicts.length > 1 ? translations.journal.listChanged : translations.notebook.lessonChanged,
         );
       }
       rethrow;

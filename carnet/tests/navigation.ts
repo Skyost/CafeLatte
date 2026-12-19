@@ -2896,6 +2896,67 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   assert.equal(calendars, 1)
 })
 
+test('la résolution groupée du cahier confirme le nombre de conflits et recharge une liste périmée', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const portal = 'https://college.example.invalid/pronote/professeur.html'
+  const items = ['6e 2', '4D', '5e 1', '3e A'].map((group, i) => ({
+    id: 'lesson-' + i, revision: 3, deleted: false,
+    data: { kind: 'lesson', title: 'Mathématiques', group, schoolId: 'college', schoolPortal: portal, start: new Date(2026, 10, 9 + i, 9, 15).toISOString() }
+  }))
+  const resolutions: unknown[] = []
+  let count = 2
+  await page.route(new URL('/api/**', origin).href, async (route) => {
+    const request = route.request(), path = new URL(request.url()).pathname
+    if (path.endsWith('/journal/resolve-all')) {
+      resolutions.push(request.postDataJSON())
+      if (count === 2) {
+        count = 3
+        return route.fulfill({ status: 409, json: { data: { message: 'La liste des séances a changé.' } } })
+      }
+      count = 0
+      return route.fulfill({ json: { resolved: 3 } })
+    }
+    const responses: Record<string, unknown> = {
+      '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items },
+      '/api/integrations/teacher': { native: true, schools: [{ portal, label: 'Collège' }], portal },
+      '/api/integrations/pronote': { connected: true, linkedSchool: true, lastRefresh: Date.now() },
+      '/api/integrations/journal/sync': { status: 'ready', pending: 1, pendingItems: ['lesson-3'], conflicts: count },
+      '/api/integrations/journal/conflicts': {
+        version: 'v' + count,
+        conflicts: items.slice(0, count).map(item => ({ itemId: item.id, revision: 3, remoteVersion: 'reviewed', local: {}, remote: {} }))
+      }
+    }
+    return route.fulfill({ json: responses[path] ?? {} })
+  })
+  await page.goto(origin + '/carnet/pronote')
+  const remote = page.getByRole('button', { name: 'Garder PRONOTE pour tous' })
+  const local = page.getByRole('button', { name: 'Garder Café Latte pour tous' })
+  await page.getByText('2 séances à départager').waitFor()
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: 900 })
+    const bounds = (await remote.boundingBox())!
+    assert.ok(bounds.x > 0 && bounds.x + bounds.width < width)
+    assert.equal((await local.boundingBox())!.width, bounds.width)
+  }
+  await remote.click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByText('Garder PRONOTE pour les 2 séances ?').waitFor()
+  await dialog.getByRole('button', { name: 'Annuler' }).click()
+  assert.deepEqual(resolutions, [])
+  await remote.click()
+  await dialog.getByRole('button', { name: 'Garder PRONOTE' }).click()
+  await page.getByText('3 séances à départager').waitFor()
+  await page.getByRole('alert').filter({ hasText: 'La liste des séances a changé.' }).waitFor()
+  await local.click()
+  await dialog.getByRole('button', { name: 'Garder Café Latte' }).click()
+  await page.getByText('Version Café Latte conservée pour 3 séances.').waitFor()
+  assert.deepEqual(resolutions, [{ version: 'v2', choice: 'remote' }, { version: 'v3', choice: 'local' }])
+  assert.equal(await remote.count(), 0)
+  assert.equal(await page.getByRole('button', { name: /Modification locale/ }).count(), 1)
+})
+
 test('le cahier affiche le bilan avant les séances et rétablit uniquement la version confirmée', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())

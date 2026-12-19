@@ -561,6 +561,71 @@ for (const paid of [false, true]) {
         })
       }
       if (!paid) {
+        await t.test('le choix groupé ne tranche que les conflits confirmés, ensemble et pour un seul compte', async () => {
+          const db = new DatabaseSync(join(dir, 'db'))
+          const email = 'enseignant@example.invalid', other = 'collegue@example.invalid'
+          const a = randomUUID(), b = randomUUID(), draft = randomUUID()
+          const local = { kind: 'lesson', title: 'Maths', start: '2026-11-18T10:00:00Z', content: 'Local', homework: 'Préparer', todos: [{ id: 'todo', text: 'Imprimer', done: false }] }
+          const read = async (auth = teacher) => (await api('integrations/journal/conflicts', 'GET', undefined, auth)).json()
+          const resolve = (version: string, choice: string, auth = teacher) => api('integrations/journal/resolve-all', 'POST', { version, choice }, auth)
+          const item = (id: string) => JSON.parse(String(db.prepare('SELECT data FROM items WHERE email=? AND id=?').get(email, id)!.data))
+          try {
+            const add = db.prepare('INSERT INTO items(email,id,revision,data) VALUES(?,?,3,?)')
+            const link = db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,conflict)
+              VALUES(?,?,?,'Avant',?,?)`)
+            for (const owner of [email, other]) {
+              for (const id of [a, b, draft]) {
+                add.run(owner, id, JSON.stringify(local))
+                link.run(owner, id, 'content', 'Distant', Number(id !== draft))
+                link.run(owner, id, 'homework', 'Relire', Number(id === b))
+              }
+            }
+            const first = await read()
+            assert.equal(first.conflicts.length, 2)
+            assert.equal((await resolve(first.version, 'restore')).status, 400)
+            assert.equal((await resolve(first.version, 'remote', second)).status, 409)
+            db.prepare('UPDATE items SET revision=revision+1 WHERE email=? AND id=?').run(email, b)
+            assert.equal((await resolve(first.version, 'remote')).status, 409)
+            const revised = await read()
+            db.prepare('UPDATE journal_links SET observed=\'Corrigé\' WHERE email=? AND item_id=? AND field=\'content\'').run(email, b)
+            assert.equal((await resolve(revised.version, 'remote')).status, 409)
+            assert.deepEqual(item(a), local)
+            assert.equal((await read()).conflicts.length, 2)
+            const attachments = [{ label: 'Plan.pdf', providerName: 'Plan.pdf', libraryId: 'plan' }]
+            const ops = [{ insert: 'Distant\n' }]
+            const native = [{ id: 'bloc', title: 'Angles', ops, attachments }]
+            db.prepare(`UPDATE journal_links SET native_base='[]',native_observed=? WHERE email=? AND item_id=? AND field='content'`)
+              .run(JSON.stringify(native), email, a)
+            const current = await read()
+            const markDraft = db.prepare(`UPDATE journal_links SET conflict=? WHERE email=? AND item_id=? AND field='content'`)
+            markDraft.run(1, email, draft)
+            assert.equal((await resolve(current.version, 'local')).status, 409)
+            assert.equal((await read()).conflicts.length, 3)
+            markDraft.run(0, email, draft)
+            assert.deepEqual(await (await resolve(current.version, 'remote')).json(), { resolved: 2 })
+            assert.deepEqual(item(a), {
+              ...local, content: 'Distant', contentId: 'bloc', lessonTitle: 'Angles', contentOps: ops, attachments, additionalContents: []
+            })
+            assert.deepEqual(item(b), { ...local, content: 'Corrigé', homework: 'Relire', assignments: [{ text: 'Relire' }] })
+            assert.deepEqual(item(draft), local)
+            assert.equal((await resolve(current.version, 'remote')).status, 409)
+            assert.equal((await read()).conflicts.length, 0)
+            const remaining = await read(second)
+            assert.equal(remaining.conflicts.length, 2)
+            assert.deepEqual(await (await resolve(remaining.version, 'local', second)).json(), { resolved: 2 })
+            const state = await (await api('integrations/journal/sync', 'POST', {}, second)).json()
+            assert.equal(state.conflicts, 0)
+            assert.ok(state.pendingItems.includes(a) && state.pendingItems.includes(b))
+            assert.deepEqual(JSON.parse(String(db.prepare('SELECT data FROM items WHERE email=? AND id=?').get(other, b)!.data)), local)
+          }
+          finally {
+            for (const id of [a, b, draft]) {
+              db.prepare('DELETE FROM journal_links WHERE item_id=?').run(id)
+              db.prepare('DELETE FROM items WHERE id=?').run(id)
+            }
+            db.close()
+          }
+        })
         await t.test('les anciens imports incomplets récupèrent uniquement les documents manquants au premier passage', async () => {
           const db = new DatabaseSync(join(dir, 'db'))
           const email = 'enseignant@example.invalid'

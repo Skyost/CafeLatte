@@ -6,16 +6,21 @@ import { isJournalBusy } from '~/utils/api-response'
 import { errorText, formatDate, hour } from '~/utils/planner'
 
 defineEmits<{ open: [item: PlannerItem] }>()
-const { items, journalState, conflicts, accountRequest, verifyJournal, resolveConflict, acknowledgeError } = useWorkspace()
+const { items, journalState, conflicts, accountRequest, verifyJournal, resolveConflict, resolveAllConflicts, acknowledgeError } = useWorkspace()
 const { ask } = useAsk()
 const message = ref(''), failed = ref(false), working = ref(false)
 const selected = ref(''), comparison = shallowRef<JournalComparison>(), readError = ref('')
 const hasConflict = computed(() => comparison.value?.sections.some(section => section.conflict))
 const hasDraft = computed(() => comparison.value?.sections.some(section => !section.conflict))
 const feedbackItem = ref('')
+const resolvingAll = ref(false)
+const canResolveAll = computed(() => conflicts.value.length > 1 && journalState.value?.conflictsVersion)
 const progress = computed(() => {
   if (!working.value) {
     return ''
+  }
+  if (resolvingAll.value) {
+    return 'Mise à jour des séances…'
   }
   return feedbackItem.value ? 'Mise à jour de la séance…' : 'Actualisation du cahier…'
 })
@@ -89,6 +94,35 @@ function keep(choice: 'local' | 'remote') {
   }
 }
 
+/** Capture the count and version together, before the confirmation dialog opens. */
+async function keepAll(choice: 'local' | 'remote') {
+  const version = journalState.value?.conflictsVersion
+  const count = conflicts.value.length
+  if (!version || count < 2 || working.value) {
+    return
+  }
+  const remote = choice === 'remote'
+  const source = remote ? 'PRONOTE' : 'Café Latte'
+  if (await ask({
+    title: `Garder ${source} pour les ${count} séances ?`,
+    message: (remote
+      ? 'Dans les rubriques à départager, la dernière version lue dans PRONOTE remplacera vos modifications locales, y compris les documents et les liens.'
+      : 'Dans les rubriques à départager, vos modifications resteront dans le carnet. Vous pourrez les envoyer plus tard.')
+    + '\n\nLes autres rubriques resteront intactes. Rien ne sera envoyé à PRONOTE.',
+    confirm: 'Garder ' + source,
+    danger: remote,
+    focusCancel: true
+  })) {
+    resolvingAll.value = true
+    try {
+      await run(() => resolveAllConflicts(version, choice), () => `Version ${source} conservée pour ${count} séances.`)
+    }
+    finally {
+      resolvingAll.value = false
+    }
+  }
+}
+
 /** Keep the reviewed revision through confirmation so the server can reject any intervening edit. */
 async function restore(item?: PlannerItem) {
   const shown = comparison.value
@@ -144,14 +178,14 @@ const listId = useId()
           type="button"
           variant="link"
           :disabled="working"
-          :aria-busy="working && !feedbackItem"
+          :aria-busy="working && !feedbackItem && !resolvingAll"
           @click="run(verifyJournal, notice => notice || (rows.length ? 'Les différences à examiner figurent ci-dessous.' : 'Votre cahier est à jour avec PRONOTE.'))"
         >
           <RefreshCw :size="15" />Actualiser le cahier
         </Button>
       </div>
       <p
-        v-if="rows.length"
+        v-if="rows.length && !canResolveAll"
         class="journal-intro"
       >
         Comparez vos modifications à la dernière version lue dans PRONOTE.
@@ -163,6 +197,32 @@ const listId = useId()
       :progress="progress"
       :failed="failed"
     />
+    <div
+      v-if="canResolveAll"
+      class="review-bulk"
+      role="group"
+      :aria-labelledby="listId"
+    >
+      <strong :id="listId">{{ conflicts.length }} séances à départager</strong>
+      <div class="bulk-actions">
+        <Button
+          type="button"
+          variant="outlined"
+          :disabled="working"
+          @click="keepAll('local')"
+        >
+          Garder Café Latte pour tous
+        </Button>
+        <Button
+          type="button"
+          variant="outlined"
+          :disabled="working"
+          @click="keepAll('remote')"
+        >
+          Garder PRONOTE pour tous
+        </Button>
+      </div>
+    </div>
     <div
       v-if="rows.length"
       class="review-list"
@@ -317,6 +377,28 @@ const listId = useId()
   .review-list {
     display: grid;
     gap: var(--space-2);
+  }
+}
+
+.review-bulk {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--panel-tint);
+  border-radius: var(--radius-lg);
+
+  .bulk-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-2);
+
+    @container (width < 36rem) {
+      width: 100%;
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }
 
