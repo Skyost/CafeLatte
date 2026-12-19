@@ -1,9 +1,9 @@
-/** Prepare the local notebook only. The worker stores public assets, never account data. */
+/** Install the public shell for both modes. Only a local notebook can open offline. */
 export function useOfflineNotebook(mode: Ref<string>) {
   const availability = ref('Sur cet appareil')
   if (import.meta.client && !import.meta.dev) {
     async function prepare() {
-      if (mode.value !== 'local') {
+      if (mode.value !== 'local' && mode.value !== 'account') {
         return
       }
       availability.value = 'Préparation hors ligne…'

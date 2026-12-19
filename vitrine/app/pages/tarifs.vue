@@ -11,10 +11,11 @@ const comparison: {
 }[] = [
   { label: 'Agenda, cahier de textes et pense-bête', values: [true, true, true] },
   { label: 'Écran de classe et export PDF', values: [true, true, true] },
-  { label: 'Import d’un fichier iCal', values: [true, true, true] },
+  { label: 'Import iCal et export d’un événement', values: [true, true, true] },
   { label: 'Synchronisation web et téléphone', values: [false, true, true] },
   { label: 'Fichiers et liens joints aux séances', values: [true, true, true] },
-  { label: 'Actualisation d’un calendrier par lien iCal', values: [false, true, true] },
+  { label: 'Actualisation de l’emploi du temps PRONOTE', values: [false, true, true] },
+  { label: 'Lien privé pour votre calendrier', values: [false, true, true] },
   { label: 'Échanges avec le cahier de textes PRONOTE', values: [false, 'Liaison facultative', 'Liaison facultative'] },
   { label: 'Où sont les données', values: ['Ce navigateur', 'Le serveur Café Latte', 'Votre serveur'] },
   { label: 'Ce qu’il faut fournir', values: ['Rien', 'Une adresse e-mail', 'Un serveur et une messagerie'] }
@@ -52,7 +53,7 @@ usePublicPageSeo({
           <ul>
             <li><Check />Agenda, cahier de textes et pense-bête</li>
             <li><Check />Écran de classe et export PDF</li>
-            <li><Check />Import d’un fichier iCal</li>
+            <li><Check />Import iCal et export d’un événement</li>
             <li><Check />Aucun compte, données dans ce navigateur</li>
           </ul>
           <Button
@@ -86,7 +87,7 @@ usePublicPageSeo({
             <li><Check />Données hébergées</li>
             <li><Check />Accès rapide depuis le navigateur</li>
             <li><Check />Connexion par code e-mail</li>
-            <li><Check />Application mobile facultative avec rappels</li>
+            <li><Check />Lien privé pour votre calendrier</li>
           </ul>
           <p
             v-if="notice"

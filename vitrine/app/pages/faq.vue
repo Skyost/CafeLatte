@@ -31,7 +31,7 @@ const groups: {
         q: 'Faut-il créer un compte ?',
         a: [
           'Non. Le carnet local s’ouvre sans compte et conserve tout dans le navigateur. Il convient pour essayer Café Latte ou pour un ordinateur personnel.',
-          'Un compte devient utile pour retrouver le même carnet sur plusieurs appareils, utiliser l’application mobile synchronisée et relier votre compte professeur PRONOTE.'
+          'Un compte devient utile pour retrouver le même carnet sur plusieurs appareils, suivre vos cours dans un autre calendrier et relier votre compte professeur PRONOTE.'
         ],
         link: {
           to: '/tarifs',
@@ -116,7 +116,7 @@ const groups: {
         id: 'ent',
         q: 'Comment faire si mon établissement passe par un ENT ?',
         a: [
-          'Sur le web comme sur mobile, choisissez « QR code », puis ouvrez « Où trouver mon QR code ? ». Vous pouvez y sélectionner votre ENT ou ouvrir votre portail habituel dans votre navigateur.',
+          'Sur ordinateur comme sur téléphone, choisissez « QR code », puis ouvrez « Où trouver mon QR code ? ». Vous pouvez y sélectionner votre ENT ou ouvrir votre portail habituel dans votre navigateur.',
           'Identifiez-vous sur votre ENT et ouvrez PRONOTE. Dans l’Espace Professeurs, générez le QR d’ajout de compte mobile, puis revenez le scanner ou l’importer dans Café Latte avec son code à quatre chiffres.'
         ]
       },
@@ -198,36 +198,43 @@ const groups: {
     questions: [
       {
         id: 'telecharger-application',
-        q: 'Où télécharger Café Latte pour Android ou iPhone ?',
+        q: 'Comment installer Café Latte sur Android ou iPhone ?',
         a: [
-          'Les boutons Google Play pour Android et App Store pour iPhone se trouvent dans la section « Retrouver sa journée » de la page d’accueil. La mention « Bientôt disponible » indique que le téléchargement sera proposé dès la publication sur la boutique.',
-          'En attendant, vous pouvez ouvrir votre carnet dans le navigateur de votre téléphone. Utilisez la même adresse de carnet et le même compte que sur votre ordinateur pour retrouver vos séances.'
-        ],
-        link: {
-          to: '/#application-mobile',
-          label: 'Voir les boutiques de téléchargement'
-        }
+          'Ouvrez le carnet dans le navigateur de votre téléphone. Dans Mon compte, touchez « Installer Café Latte » si le bouton apparaît.',
+          'Sur iPhone, dans Safari, choisissez « Partager », puis « Sur l’écran d’accueil ». Sur Android, cherchez « Ajouter à l’écran d’accueil » dans le menu du navigateur.',
+          'Pour retrouver vos fiches, connectez-vous à la même adresse de carnet avec le même compte que sur votre ordinateur.'
+        ]
       },
       {
         id: 'mobile',
         q: 'Puis-je travailler hors ligne sur téléphone ?',
         a: [
-          'Le compagnon pour Android et iOS conserve une copie du carnet sur le téléphone. Chaque modification est d’abord enregistrée sur l’appareil, puis envoyée quand la connexion revient.'
+          'Oui, avec le carnet local. Ouvrez-le une première fois en ligne et attendez la mention « Disponible hors ligne » dans le menu. Vos fiches restent dans ce navigateur, sur cet appareil. Pensez à les sauvegarder.',
+          'Le carnet synchronisé nécessite une connexion, même après installation.'
         ]
       },
       {
         id: 'deux-appareils',
         q: 'Que se passe-t-il si je modifie la même fiche sur deux appareils ?',
         a: [
-          'Les deux versions apparaissent dans Paramètres → Synchronisation, sur le téléphone, même si l’une a été supprimée. Choisissez celle à garder, puis synchronisez.',
-          'Le nettoyage annuel fait exception. Si une fiche effacée avait des modifications en attente, vous pouvez copier leur texte ou exporter la fiche depuis Synchronisation. La copie reste sur ce téléphone jusqu’à sa suppression et ne recrée pas la fiche sur le serveur.'
+          'Si une fiche a changé depuis son ouverture, Café Latte vous prévient avant de remplacer la version enregistrée. Vérifiez la dernière version et reprenez vos modifications avant de les enregistrer.'
+        ]
+      },
+      {
+        id: 'calendrier-prive',
+        q: 'Comment suivre mon agenda dans un autre calendrier ?',
+        a: [
+          'Avec un carnet synchronisé, ouvrez Mon compte → Abonnement au calendrier. Cochez les catégories souhaitées et créez un lien privé. Touchez « S’abonner » pour ouvrir votre application de calendrier. Si rien ne s’ouvre, copiez le lien et ajoutez un abonnement par URL dans votre calendrier.',
+          'Les modifications se font dans Café Latte. Le calendrier externe décide quand les récupérer. Le lien donne accès aux horaires, titres, classes, lieux et rappels des fiches visibles sélectionnées. Gardez-le confidentiel. Vous pouvez le révoquer dans Mon compte.',
+          'Pour un seul événement, même avec le carnet local, ouvrez « Calendrier et rappel » dans la fiche et ajoutez-la à votre calendrier. Ouvrez le fichier .ics téléchargé pour importer cette copie. Elle ne suivra pas les changements.'
         ]
       },
       {
         id: 'rappels',
         q: 'Comment fonctionnent les rappels ?',
         a: [
-          'Choisissez un délai dans la fiche, de quelques minutes à plusieurs jours, puis autorisez les notifications. Le téléphone programme lui-même les rappels à partir du dernier agenda synchronisé ; sur Android, le mode économie d’énergie peut les retarder.'
+          'Dans « Calendrier et rappel », choisissez le délai et enregistrez la fiche. Le rappel accompagne le fichier .ics et l’abonnement au calendrier.',
+          'Les notifications dépendent de votre calendrier. Vérifiez ses réglages et ses autorisations, car certaines applications ignorent les rappels importés.'
         ]
       }
     ]
@@ -339,7 +346,7 @@ watch(() => route.hash, openHash, { immediate: true })
 usePublicPageSeo({
   title: 'Questions fréquentes · Café Latte',
   description:
-    'Les réponses aux questions sur les comptes, PRONOTE, la projection, l’application mobile, les données et l’auto-hébergement de Café Latte.'
+    'Les réponses aux questions sur les comptes, PRONOTE, la projection, le carnet sur téléphone, les données et l’auto-hébergement de Café Latte.'
 })
 </script>
 

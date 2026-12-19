@@ -14,6 +14,7 @@ export default defineNuxtConfig({
   extends: ['@cafe-latte/web'],
   app: {
     head: {
+      link: [{ rel: 'manifest', href: '/manifest.webmanifest' }],
       script: [{
         // Apply the appearance chosen in Mon compte before the first paint. See useTheme.
         innerHTML: 'try{var t=localStorage.getItem("cafe-latte.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}'

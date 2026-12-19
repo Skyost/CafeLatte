@@ -1284,7 +1284,7 @@ test('la fiche distingue le créneau PRONOTE, le cahier et la préparation perso
   for (const title of ['Lié', 'Verrouillé', 'Local']) {
     await page.getByRole('button', { name: new RegExp(title) }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByText('Rappel', { exact: true }).click()
+    await dialog.getByText('Calendrier et rappel', { exact: true }).click()
     const locked = title === 'Verrouillé'
     assert.equal(await dialog.getByLabel('Titre de la séance').isEditable(), !locked)
     assert.equal(await dialog.getByRole('combobox', { name: 'Type de contenu' }).isEnabled(), !locked)
@@ -1307,7 +1307,7 @@ test('la fiche distingue le créneau PRONOTE, le cahier et la préparation perso
       assert.equal(await dialog.locator('input[type="datetime-local"]').count(), 0)
       assert.deepEqual(await dialog.locator('dl dd').allTextContents().then(values => values.slice(-2)), ['4D', 'B12'])
       await dialog.getByLabel('Tâche à préparer').fill('Prendre les compas')
-      await choose(dialog, 'Rappel sur le téléphone', '15 minutes avant')
+      await choose(dialog, 'Rappel du calendrier', '15 minutes avant')
     }
     await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
     await dialog.waitFor({ state: 'hidden' })
@@ -3268,8 +3268,8 @@ for (const openReminder of [false, true]) {
     const dialog = page.getByRole('dialog')
     const text = dialog.getByRole('textbox', { name: 'Contenu de la séance' })
     assert.equal(await text.innerText(), 'Avant')
-    const disclosure = dialog.getByText('Rappel', { exact: true })
-    const reminder = dialog.getByRole('combobox', { name: 'Rappel sur le téléphone' })
+    const disclosure = dialog.getByText('Calendrier et rappel', { exact: true })
+    const reminder = dialog.getByRole('combobox', { name: 'Rappel du calendrier' })
     if (openReminder) {
       await disclosure.click()
       await reminder.focus()
@@ -3998,4 +3998,98 @@ test('un import iCal local écrit le lot une seule fois ou laisse le carnet inta
   await upload('B')
   await page.getByText(/Stockage saturé|espace de stockage|stockage du navigateur/i).waitFor()
   assert.deepEqual(await snapshot(), original)
+})
+
+test('calendrier sur téléphone, ajout depuis le carnet local et retour à la fiche', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 } })
+  await page.goto(origin + '/connexion?carnet=local')
+  assert.equal(await page.locator('link[rel="manifest"]').getAttribute('href'), '/manifest.webmanifest')
+  await page.getByRole('button', { name: 'Ouvrir le carnet local' }).click()
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Matière ou intitulé du cours').fill('Sciences')
+  await dialog.getByText('Calendrier et rappel', { exact: true }).click()
+  await choose(dialog, 'Rappel du calendrier', '15 minutes avant')
+  const download = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Enregistrer et ajouter au calendrier' }).click()
+  const file = await download
+  assert.match(file.suggestedFilename(), /\.ics$/)
+  const calendar = (await readFile(await file.path(), 'utf8')).replace(/\r\n /g, '')
+  assert.match(calendar, /SUMMARY:Sciences/)
+  assert.match(calendar, /TRIGGER:-PT15M/)
+  const url = calendar.match(/^URL:(.+)$/m)![1]!
+  assert.ok(url.startsWith(origin + '/carnet?evenement='))
+  await page.goto(url)
+  await dialog.getByRole('button', { name: 'Ajouter à mon calendrier', exact: true }).waitFor()
+  assert.equal(await dialog.getByLabel('Matière ou intitulé du cours').inputValue(), 'Sciences')
+  await page.goto(origin + '/carnet/notes')
+  await page.getByRole('button', { name: 'Tâche', exact: true }).click()
+  await dialog.getByLabel('Titre', { exact: true }).fill('Corriger les copies')
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await page.getByRole('button', { name: 'Corriger les copies', exact: true }).click()
+  await dialog.locator('input[type="datetime-local"]').fill('2027-01-19T10:00')
+  await dialog.getByText('Calendrier et rappel', { exact: true }).click()
+  const task = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Enregistrer et ajouter au calendrier' }).click()
+  assert.match(await readFile(await (await task).path(), 'utf8'), /SUMMARY:Corriger les copies/)
+  await page.goto(origin + '/carnet/compte')
+  await page.getByRole('heading', { name: 'Sauvegarde du carnet' }).waitFor()
+  assert.equal(await page.getByRole('heading', { name: 'Abonnement au calendrier' }).count(), 0)
+})
+
+test('calendrier privé, connexion et retour à la fiche de la dernière page, création et révocation', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 320, height: 700 } })
+  const email = await mockSignIn(page, 'free')
+  const id = '384ae4c7-fba5-487d-b41b-4a32b81cff35'
+  await page.route('**/api/items?after=*', (route) => {
+    const more = route.request().url().endsWith('after=0')
+    const data = { kind: 'meeting', title: 'Rentrée', start: '2027-09-01T10:00:00Z', end: '2027-09-01T12:00:00Z' }
+    return route.fulfill({ json: { more, cursor: more ? 1 : 2, items: more ? [] : [{ id, revision: 1, data }] } })
+  })
+  let kinds: string[] = []
+  await page.route('**/api/calendar', (route) => {
+    const request = route.request()
+    if (request.method() === 'PUT') {
+      kinds = request.postDataJSON().kinds
+    }
+    else if (request.method() === 'DELETE') {
+      kinds = []
+    }
+    return route.fulfill({ json: { kinds, id: kinds.length ? 'test' : null, path: kinds.length ? '/api/calendar.ics?key=test' : null } })
+  })
+  await page.goto(origin + '/carnet?evenement=' + id)
+  await page.getByLabel('Adresse e-mail').fill(email)
+  await page.getByRole('button', { name: 'Recevoir un code' }).click()
+  await page.getByLabel('Code de connexion').fill('123456')
+  await page.getByRole('button', { name: 'Vérifier le code' }).click()
+  assert.equal(await page.getByRole('dialog').getByLabel('Titre', { exact: true }).inputValue(), 'Rentrée')
+  await page.goto(origin + '/carnet/compte')
+  await page.getByRole('checkbox', { name: 'Événements' }).check()
+  await page.getByRole('button', { name: 'Créer un lien privé' }).click()
+  const revoke = page.getByRole('button', { name: 'Révoquer le lien' })
+  await revoke.waitFor()
+  assert.deepEqual(kinds, ['lesson', 'meeting'])
+  assert.ok(await page.locator('.calendar-subscription').evaluate(el => el.scrollWidth <= el.clientWidth))
+  const copy = page.getByRole('button', { name: 'Copier le lien privé' })
+  const subscribe = page.getByRole('link', { name: 'S’abonner', exact: true })
+  assert.equal(await subscribe.getAttribute('href'), origin.replace(/^https?:/, 'webcal:') + '/api/calendar.ics?key=test')
+  await page.getByRole('checkbox', { name: 'Cours', exact: true }).uncheck()
+  assert.equal(await copy.isDisabled(), true)
+  assert.equal(await subscribe.count(), 0)
+  await page.getByRole('button', { name: 'Enregistrer la sélection' }).click()
+  await page.getByText('Sélection enregistrée. Le lien reste le même.').waitFor()
+  assert.deepEqual(kinds, ['meeting'])
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await copy.click()
+  assert.equal(await page.getByLabel('Lien privé', { exact: true }).inputValue(), origin + '/api/calendar.ics?key=test')
+  await revoke.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click()
+  await revoke.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Révoquer le lien' }).click()
+  await page.getByText('Lien révoqué.').waitFor()
+  assert.deepEqual(kinds, [])
 })

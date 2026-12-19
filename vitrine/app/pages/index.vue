@@ -23,8 +23,8 @@ const scenes = [
     time: '17 h 30',
     title: 'Retrouver sa journée',
     mobile: true,
-    text: 'Le carnet vous suit sur le téléphone, même sans réseau, avec un rappel avant chaque rendez-vous.',
-    tags: ['Android et iOS', 'Hors ligne', 'Rappels', 'Export PDF'],
+    text: 'Ouvrez le carnet sur votre téléphone et ajoutez un rendez-vous à votre calendrier. Avec un compte, suivez aussi les changements de votre emploi du temps.',
+    tags: ['Android et iOS', 'Calendrier iCal', 'Rappels'],
     art: resolveComponent('ScenePhone')
   }
 ]
@@ -123,7 +123,14 @@ usePublicPageSeo({
                 {{ tag }}
               </li>
             </ul>
-            <MobileStoreButtons v-if="scene.mobile" />
+            <Button
+              v-if="scene.mobile"
+              :as="NuxtLink"
+              to="/faq#telecharger-application"
+              variant="link"
+            >
+              Installer le carnet sur téléphone<ArrowRight :size="16" />
+            </Button>
           </div>
         </article>
       </div>

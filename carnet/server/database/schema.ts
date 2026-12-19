@@ -264,5 +264,9 @@ WHERE conflict=1 AND native_pending=0 AND base='' AND native_base='[]'
   AND native_observed IS NOT NULL AND native_observed<>'[]'
   AND EXISTS (SELECT 1 FROM items i WHERE i.email=journal_links.email AND i.id=journal_links.item_id
     AND i.deleted=0 AND i.revision=journal_links.checked_revision);
+` },
+  { name: '0024_calendar_export.sql', sql: `ALTER TABLE notebook_accounts ADD COLUMN calendar_id TEXT;
+ALTER TABLE notebook_accounts ADD COLUMN calendar_kinds TEXT;
+CREATE UNIQUE INDEX notebook_calendar_id ON notebook_accounts(calendar_id) WHERE calendar_id IS NOT NULL;
 ` }
 ] as const

@@ -72,8 +72,8 @@ usePublicPageSeo({
           <h2>Abonnement</h2>
           <p>
             L’abonnement contribue aux frais d’hébergement de votre carnet et de synchronisation entre vos
-            appareils. Il ne confère aucun droit d’accès à PRONOTE. Le prix et la périodicité sont affichés lors de l’inscription et confirmés avant le paiement dans la boutique choisie. L’abonnement se renouvelle automatiquement ;
-            vous pouvez le résilier à tout moment auprès du service utilisé pour souscrire (portail web, App Store ou Google Play).
+            appareils. Il ne confère aucun droit d’accès à PRONOTE. Le prix et la périodicité sont affichés lors de l’inscription et confirmés avant le paiement.
+            L’abonnement se renouvelle automatiquement. Vous pouvez le résilier depuis « Mon compte ».
           </p>
           <p>
             L’exploitant peut offrir la synchronisation à votre compte. Dans les autres cas,
@@ -129,7 +129,7 @@ usePublicPageSeo({
         </section>
 
         <p class="legal-updated">
-          Mis à jour le 21 novembre 2026.
+          Mis à jour le 20 décembre 2026.
         </p>
       </article>
     </div>

@@ -80,6 +80,10 @@ ${moduleTints.map(({ types, surface }) => `  ${types.map(dartString).join(' || '
   _ => palette.page,
 };`)
 output('packages/web/app/assets/styles/_palette.scss', 'palette.ts', scss.join('\n\n'))
+// The suspended companion is regenerated explicitly when native work resumes.
+if (!process.argv.includes('--mobile')) {
+  process.exit(0)
+}
 output('mobile/lib/design/theme/palette.g.dart', 'palette.ts', dart.join('\n\n'))
 
 const zones = holidayZones.map(zone => '  ' + dartString(zone) + ',')

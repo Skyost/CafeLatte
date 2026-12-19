@@ -17,7 +17,7 @@ La navigation publique utilise les pages de découverte de la vitrine quand le c
 
 Le carnet fournit les fiches et les actions d’édition aux composants d’agenda. Le [hero de la vitrine](../../vitrine/app/components/public/CarnetPreview.vue) les utilise avec une semaine fictive. Pour faire évoluer le rendu commun, modifiez le composant du socle. La vitrine statique intègre la modification à sa prochaine génération.
 
-Après une modification du socle, lancez `pnpm typecheck` et `pnpm build` à la racine pour vérifier les deux applications, comme dans les [vérifications du dépôt](../../README.md#vérifier-une-modification). Si vous modifiez les SVG de la marque, `node dev/scripts/brand-assets.ts` régénère les visuels dérivés du web et du mobile avec `rsvg-convert`, ImageMagick (`magick`) et le compilateur vectoriel du compagnon (après `flutter pub get` dans `mobile`).
+Après une modification du socle, lancez `pnpm typecheck` et `pnpm build` à la racine pour vérifier les deux applications, comme dans les [vérifications du dépôt](../../README.md#vérifier-une-modification). Si vous modifiez les SVG de la marque, `node dev/scripts/brand-assets.ts` régénère les visuels web et les icônes du carnet avec `rsvg-convert` et ImageMagick (`magick`).
 
 ## Note sur l’utilisation des agents de code
 

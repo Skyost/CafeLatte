@@ -1,5 +1,7 @@
 # Compagnon mobile
 
+> Le développement et la publication du compagnon Flutter sont en pause. Le tag Git `mobile-pause` conserve le projet avant cette transition. Sur téléphone, ouvrez le [carnet web](../carnet/README.md#installer-le-carnet) pour installer le carnet et suivre vos événements. Les instructions ci-dessous documentent la version Flutter conservée dans ce dépôt.
+
 L’application Flutter pour Android et iOS permet de consulter son agenda hors ligne, de préparer une séance et d’ouvrir sa fiche depuis un rappel. Elle se connecte à toute instance Café Latte, y compris à un [carnet auto-hébergé](../carnet/AUTO-HEBERGEMENT.md).
 
 <a href="screenshot.webp"><img src="screenshot.webp" width="960" alt="Agenda du jour, fiche d’une séance ouverte depuis l’agenda, puis paramètres de l’appareil et du carnet."></a>

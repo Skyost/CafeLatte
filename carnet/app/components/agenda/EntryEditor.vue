@@ -1,14 +1,15 @@
 <script setup lang="ts">
+import { activeCalendarEntry, exportCalendar } from '#shared/calendar-export'
 import { hiddenInAgenda } from '#shared/lesson-visibility'
 import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
 import { entryFields, entryData, isScheduled } from '~/utils/entry-form'
 import { archiveFiles } from '#shared/notebook-archive'
 import { copiedEvent } from '~/utils/event-clipboard'
 import type { EventClipboardAction, EventPasteAction } from '~/utils/event-content'
-import { clearDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
+import { clearDraftFiles, saveBlob, uploadDraftFiles } from '~/utils/lesson-files'
 import { hasPronoteTimetable, timetableNotice, timetableTitle } from '#shared/planner'
 import { canSendJournal, journalIsReadOnly } from '#shared/teacher-journal'
-import { CalendarClock, Check, Copy, Eye, NotebookPen, Plus, Send, Users } from '@lucide/vue'
+import { CalendarClock, CalendarPlus, Check, Copy, Eye, NotebookPen, Plus, Send, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { compareSchedule, dateKey, errorText, formatDate, hour, kindNames, localInput } from '~/utils/planner'
 import { copyOfEntry, defaultRepeatEnd } from '~/utils/repeat'
@@ -124,7 +125,7 @@ defineExpose({
   hasActiveDraft: () => composing.value || draft.dirty.value || fileBusy.value || working.value || pendingRule.value !== undefined || !!props.addHomework,
   snapshot: draft.snapshot,
   /** Save before another lesson opens. False when the form stays open with a message. */
-  submit: () => persist(false, sendsOnSave.value),
+  submit: () => persist(sendsOnSave.value ? 'publish' : 'save'),
   /** Apply a context-menu command to the visible draft, unsaved edits included. Its notice shows in the form. */
   clipboard: (action: EventClipboardAction) => action === 'copy' ? copyContent() : applyPaste(action)
 })
@@ -146,7 +147,7 @@ async function applyPaste({ replace, send }: EventPasteAction) {
     return
   }
   if (await pasteContent(replace) && send) {
-    await persist(false, true)
+    await persist('publish')
   }
 }
 // A context-menu action uses the same recovered draft and PRONOTE read as opening the lesson.
@@ -192,13 +193,13 @@ function resolveDraft(restore: boolean) {
   draft.resolve(restore)
   editorVersion.value++
   if (restore && props.resumeSave) {
-    void persist(false, props.resumeSave === 'publish')
+    void persist(props.resumeSave)
   }
 }
 // A save interrupted by a newer revision continues on it, unless both versions changed the same field.
 onMounted(() => {
   if (props.resumeSave && !draft.conflicting.value) {
-    void persist(false, props.resumeSave === 'publish')
+    void persist(props.resumeSave)
   }
 })
 const lastLesson = computed(() => {
@@ -232,8 +233,22 @@ function startChanged(value: string) {
     end.value = localInput(new Date(Date.parse(value) + Math.max(60000, duration)))
   }
 }
+const saveBeforeExport = computed(() => !props.item || draft.dirty.value)
+function downloadEvent(item: PlannerItem) {
+  const calendar = exportCalendar([item], window.location.origin)
+  saveBlob(new Blob([calendar], { type: 'text/calendar;charset=utf-8' }), 'cafe-latte-' + dateKey(item.data.start!) + '.ics')
+}
+function addToCalendar(event: MouseEvent) {
+  if (props.item && !saveBeforeExport.value) {
+    downloadEvent(props.item)
+  }
+  else if ((event.currentTarget as HTMLButtonElement).form?.reportValidity()) {
+    void persist('calendar')
+  }
+}
 /** Save, delete or save and send the entry. Resolves true once the change is stored or handed to the updated revision. */
-async function persist(deleting = false, exchange = false): Promise<boolean> {
+async function persist(action: 'save' | 'delete' | 'publish' | 'calendar'): Promise<boolean> {
+  const deleting = action === 'delete', exchange = action === 'publish'
   if (exchange && !canPublish.value) {
     message.value = 'Cette séance ne peut plus être envoyée vers PRONOTE.'
     return false
@@ -289,6 +304,9 @@ async function persist(deleting = false, exchange = false): Promise<boolean> {
       const stored = repeats.value.length
         ? await saveSeries(draft.id, data, repeats.value)
         : await save(data, draft.id, props.item?.revision ?? 0)
+      if (action === 'calendar') {
+        downloadEvent(stored)
+      }
       if (exchange) {
         finishDraft()
         emit('close')
@@ -381,7 +399,7 @@ const inlineSchedule = computed(() => {
       class="entry-form"
       @compositionstart="composing = true"
       @compositionend="composing = false"
-      @submit.prevent="persist(false, ($event as SubmitEvent).submitter?.getAttribute('value') === 'publish')"
+      @submit.prevent="persist(($event as SubmitEvent).submitter?.getAttribute('value') === 'publish' ? 'publish' : 'save')"
     >
       <LatteMessage
         v-if="updated"
@@ -670,7 +688,7 @@ const inlineSchedule = computed(() => {
         @busy="trackTransfer"
       />
       <details
-        v-if="(scheduled || kind === 'task') && start"
+        v-if="(scheduled || kind === 'task') && start && (!item || activeCalendarEntry(item.data))"
         class="event-details"
         :open="initiallyOpen.reminder"
       >
@@ -678,13 +696,24 @@ const inlineSchedule = computed(() => {
           <CalendarClock
             :size="17"
             aria-hidden="true"
-          />Rappel
+          />Calendrier et rappel
         </summary>
         <div class="event-fields">
           <ReminderField
             :key="original.reminderMinutes ?? 'none'"
             v-model="reminder"
           />
+          <div class="calendar-copy">
+            <Button
+              type="button"
+              variant="outlined"
+              :disabled="working || fileBusy || updated || draft.conflicting.value || pendingRule !== undefined || repeatFields?.loading"
+              @click="addToCalendar"
+            >
+              <CalendarPlus :size="16" />{{ saveBeforeExport ? 'Enregistrer et ajouter au calendrier' : 'Ajouter à mon calendrier' }}
+            </Button>
+            <small>Ouvrez le fichier .ics dans votre calendrier. Cette copie ne sera pas mise à jour.<template v-if="repeats.length"> Seule la première date sera exportée.</template></small>
+          </div>
         </div>
       </details>
       <details
@@ -735,7 +764,7 @@ const inlineSchedule = computed(() => {
         <EntryDeleteButton
           v-if="item && !inline"
           :disabled="working || fileBusy"
-          @click="persist(true)"
+          @click="persist('delete')"
         />
         <Button
           v-if="item && !linkedTimetable && kind !== 'board' && kind !== 'link'"
@@ -762,7 +791,7 @@ const inlineSchedule = computed(() => {
           <EntryDeleteButton
             v-if="item && inline"
             :disabled="working || fileBusy"
-            @click="persist(true)"
+            @click="persist('delete')"
           />
           <Button
             type="submit"
@@ -922,6 +951,17 @@ const inlineSchedule = computed(() => {
   .event-fields {
     gap: var(--space-5);
     padding-bottom: var(--space-4);
+  }
+}
+
+.calendar-copy {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+
+  small {
+    color: var(--muted);
+    line-height: 1.5;
   }
 }
 

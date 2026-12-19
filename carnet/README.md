@@ -1,6 +1,6 @@
 # Carnet
 
-Le carnet réunit l’agenda et le cahier de textes dans une même interface. Chaque séance regroupe le cours, les devoirs, les documents et la préparation. Le serveur Nitro synchronise ces fiches, les pense-bêtes, les écrans de classe et les liens avec le compagnon mobile.
+Le carnet réunit l’agenda et le cahier de textes dans une même interface. Chaque séance regroupe le cours, les devoirs, les documents et la préparation. Le serveur Nitro synchronise ces fiches, les pense-bêtes, les écrans de classe et les liens entre vos appareils.
 
 **Pour installer votre propre instance**, suivez le [guide d’auto-hébergement](AUTO-HEBERGEMENT.md). Il couvre la messagerie, le stockage et les sauvegardes.
 
@@ -9,6 +9,19 @@ Le carnet réunit l’agenda et le cahier de textes dans une même interface. Ch
 Depuis la racine du dépôt, `pnpm dev` ouvre le serveur sur le port 3000 (voir [Essayer en local](../README.md#essayer-en-local)). Le carnet local permet de préparer une séance dans ce navigateur. Pour essayer la synchronisation, inscrivez-vous, créez une fiche et connectez un second appareil avec la même adresse.
 
 Dans l’agenda, l’icône PDF exporte la sélection affichée. La vue **Jour** détaille le contenu et les devoirs en portrait. La vue **Semaine** présente les créneaux en paysage. Si vous fermez une fiche en cours de saisie, rouvrez-la pour reprendre le brouillon. Pour un nouvel événement, revenez au même jour.
+
+## Installer le carnet
+
+Ouvrez le carnet dans votre navigateur, puis **Mon compte → Installer le carnet**. Utilisez le bouton d’installation si le navigateur le propose. Sur iPhone et iPad, choisissez **Partager → Sur l’écran d’accueil** dans Safari. Sur Android, recherchez **Ajouter à l’écran d’accueil** dans le menu du navigateur.
+
+Le raccourci ouvre `/carnet`. Avec un compte, connectez-vous au même serveur avec la même adresse e-mail. Pour un carnet local, sauvegardez vos fiches avant de changer de navigateur ou d’environnement de stockage.
+
+## Ajouter des événements à son calendrier
+
+- **Une seule date** — Dans une fiche datée, ouvrez **Calendrier et rappel**. Choisissez éventuellement un rappel, puis ajoutez la fiche à votre calendrier. Ouvrez le fichier `.ics` téléchargé. Cette copie fonctionne aussi avec le carnet local et ne suit pas les modifications ultérieures.
+- **Un agenda actualisé** — Avec un compte, ouvrez **Mon compte → Abonnement au calendrier**. Choisissez les types de fiches, créez un lien privé, puis touchez **S’abonner** pour ouvrir votre application de calendrier. Si rien ne s’ouvre, copiez le lien et ajoutez-y un abonnement par URL. Vous pouvez modifier la sélection en gardant la même adresse ou révoquer le lien pour tous les lecteurs.
+
+Les événements renvoient à leur fiche dans le carnet. Le calendrier externe choisit la fréquence de mise à jour et peut ignorer les rappels. Le flux écarte les fiches masquées, les séances annulées ou absentes et les tâches terminées. Toute personne disposant du lien peut consulter les événements sélectionnés. Les contenus des cours, devoirs et pièces jointes restent dans le carnet.
 
 ## Rouvrir le carnet local sans connexion
 
@@ -33,7 +46,7 @@ Pour cette relecture, le serveur garde l’emploi du temps de la semaine en mém
 
 ## Emporter son carnet
 
-Sur le web, ouvrez **Mon compte → Sauvegarde du carnet**. Sur le téléphone, ouvrez **Paramètres → Sauvegarde du carnet**. Choisissez **Sauvegarder**. Le fichier JSON contient les fiches et les documents déposés dans Café Latte. Conservez-le dans un emplacement privé. Les connexions, les jetons et les brouillons en cours de saisie sont exclus de l’archive. Les documents hébergés chez PRONOTE nécessitent de relier à nouveau l’établissement sur le carnet de destination.
+Ouvrez **Mon compte → Sauvegarde du carnet**. Choisissez **Sauvegarder**. Le fichier JSON contient les fiches et les documents déposés dans Café Latte. Conservez-le dans un emplacement privé. Les connexions, les jetons et les brouillons en cours de saisie sont exclus de l’archive. Les documents hébergés chez PRONOTE nécessitent de relier à nouveau l’établissement sur le carnet de destination.
 
 Sur le web ou le téléphone, ouvrez la même rubrique et choisissez votre sauvegarde. Vérifiez le nombre de fiches et de fichiers, puis confirmez. La restauration ajoute les fiches manquantes, rétablit les fiches supprimées et conserve les versions déjà présentes. Vous pouvez reprendre un import interrompu avec le même fichier.
 
@@ -54,7 +67,7 @@ L’interface Vue est dans [app/](app/), l’API et les adaptateurs SQLite et D1
 
 ## Publier une version sur La Forge
 
-Le carnet suit ses propres tags `carnet-vX.Y.Z`. Le même tag donne accès aux sources de [la vitrine](../vitrine/README.md), à compiler avec les adresses de votre instance. Le compagnon conserve sa numérotation sur les stores.
+Le carnet suit ses propres tags `carnet-vX.Y.Z`. Le même tag donne accès aux sources de [la vitrine](../vitrine/README.md), à compiler avec les adresses de votre instance.
 
 Depuis la racine du dépôt, sur `main`, commencez par ces deux commandes locales. Elles fonctionnent sans jeton.
 

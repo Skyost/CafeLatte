@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
-import { ArrowRight, BookOpen, Check, Copy, HardDrive, LogOut, School, Smartphone } from '@lucide/vue'
+import { ArrowRight, BookOpen, Check, HardDrive, LogOut, School, Smartphone } from '@lucide/vue'
 
 defineProps<{
   schools?: {
@@ -21,21 +21,7 @@ const themes = [
   { label: 'Clair', value: 'light' },
   { label: 'Sombre', value: 'dark' }
 ]
-const url = useRequestURL()
-const origin = url.origin
-const loopback = ['localhost', '[::1]'].includes(url.hostname) || url.hostname.startsWith('127.')
-const copyNotice = ref('')
 const hostOf = (portal: string) => new URL(portal).host
-
-async function copyOrigin() {
-  try {
-    await navigator.clipboard.writeText(origin)
-    copyNotice.value = 'Adresse copiée.'
-  }
-  catch {
-    copyNotice.value = 'Sélectionnez l’adresse pour la copier.'
-  }
-}
 </script>
 
 <template>
@@ -158,7 +144,7 @@ async function copyOrigin() {
         <p>Avec un compte Café Latte, vos fiches vous suivent d’un appareil à l’autre. Le carnet local reste distinct.</p>
         <ul class="account-perks">
           <li><Check :size="15" />Le même agenda sur ordinateur et sur téléphone</li>
-          <li><Check :size="15" />Des rappels avant vos cours dans l’application mobile</li>
+          <li><Check :size="15" />Un lien privé pour suivre vos cours dans votre calendrier</li>
           <li><Check :size="15" />La liaison facultative avec le cahier de textes PRONOTE</li>
         </ul>
         <template
@@ -185,36 +171,11 @@ async function copyOrigin() {
       </AccountActionRow>
     </section>
 
-    <section
+    <CalendarSubscription
       v-if="online"
-      class="account-card instance-address"
-    >
-      <AccountActionRow>
-        <h2><Smartphone :size="20" />Connecter l’application mobile</h2>
-        <p v-if="loopback">
-          Cette adresse est locale à l’ordinateur. Pour connecter un téléphone, le serveur doit aussi disposer d’une adresse accessible depuis ce téléphone.
-        </p>
-        <p v-else>
-          Dans l’application, indiquez cette adresse de serveur et votre e-mail de connexion.
-        </p>
-        <code>{{ origin }}</code>
-        <template
-          v-if="!loopback"
-          #actions
-        >
-          <Button
-            variant="outlined"
-            @click="copyOrigin"
-          >
-            <Copy :size="16" />Copier l’adresse
-          </Button>
-        </template>
-      </AccountActionRow>
-      <small
-        v-if="copyNotice"
-        role="status"
-      >{{ copyNotice }}</small>
-    </section>
+      :key="email"
+    />
+    <InstallNotebook />
     <NotebookBackup />
     <AccountDeletion />
   </div>
@@ -363,12 +324,6 @@ async function copyOrigin() {
   margin: 0;
   padding-inline-start: var(--space-5);
   overflow-wrap: anywhere;
-}
-
-.instance-address code {
-  justify-self: start;
-  user-select: all;
-  color: var(--espresso);
 }
 
 @container (width >= 50rem) {

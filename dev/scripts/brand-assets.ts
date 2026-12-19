@@ -3,7 +3,7 @@
  * Run after editing the source art to update the platform assets together.
  */
 // Regenerate the platform assets from the two approved SVGs with node dev/scripts/brand-assets.ts.
-// Requires rsvg-convert, ImageMagick and the Flutter companion’s Dart dependencies.
+// Requires rsvg-convert and ImageMagick. Pass --mobile to also rebuild native assets.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -49,8 +49,8 @@ const favicon = icon.replace('  <g id="tasse">', `  <style>
   <g id="tasse">`)
 save('packages/web/public/favicon.svg', favicon)
 save(brand + '/logo-reversed.svg', inverse)
-// Recompile the vector graphics displayed by the Flutter companion from the new SVGs.
-execFileSync('node', [join(root, 'dev/scripts/shared-assets.ts')], { stdio: 'inherit' })
+const mobile = process.argv.includes('--mobile')
+execFileSync('node', [join(root, 'dev/scripts/shared-assets.ts'), ...(mobile ? ['--mobile'] : [])], { stdio: 'inherit' })
 const tabIcon = 'packages/web/public/icon-32.png'
 png(icon, 32, tabIcon)
 execFileSync('magick', [
@@ -61,6 +61,26 @@ const appIcon = (corner: number) => canvas(512, 512,
   `<rect width="512" height="512" rx="${corner}" fill="${paper}"/>` + image(icon, 52, 52, 408, 408))
 const square = appIcon(0)
 png(square, 180, webBrand + '/apple-touch-icon.png')
+for (const size of [192, 512]) {
+  png(square, size, 'carnet/public/icon-' + size + '.png')
+}
+
+// A notebook margin and ruled edges frame the logo outside the central crop.
+const share = canvas(1200, 630, `
+  <defs><pattern id="rules" width="1200" height="40" patternUnits="userSpaceOnUse">
+    <path d="M0 .5H1200" fill="none" stroke="#E8DCCD"/>
+  </pattern></defs>
+  <rect width="1200" height="630" fill="${paper}"/>
+  <path d="M0 0H1200V116H0ZM0 518H1200V630H0Z" fill="url(#rules)"/>
+  <path d="M70 0V630M77 0V630" fill="none" stroke="#C59248" stroke-width="2"/>
+  ${image(signature, 222, 172, 780, 191.7)}
+  <text x="612" y="412" fill="#64483A" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="34">Les cours au clair, le café encore chaud.</text>
+`)
+png(share, 1200, webBrand + '/share.png')
+
+if (!mobile) {
+  process.exit(0)
+}
 const catalog: {
   images: {
     size: string
@@ -99,16 +119,3 @@ save(android + '/drawable/cafe_latte.xml', vector(120, shapes.join('\n')))
 // System notifications and themed launchers use alpha only. Cut the book out of the silhouette.
 const stencil = `        <clip-path android:fillType="evenOdd" android:pathData="M12 23h364v364H12Z${paths[3][2]}"/>`
 save(android + '/drawable/ic_reminder.xml', vector(24, [stencil, ...shapes.slice(0, 3)].join('\n')))
-
-// A notebook margin and ruled edges frame the logo outside the central crop.
-const share = canvas(1200, 630, `
-  <defs><pattern id="rules" width="1200" height="40" patternUnits="userSpaceOnUse">
-    <path d="M0 .5H1200" fill="none" stroke="#E8DCCD"/>
-  </pattern></defs>
-  <rect width="1200" height="630" fill="${paper}"/>
-  <path d="M0 0H1200V116H0ZM0 518H1200V630H0Z" fill="url(#rules)"/>
-  <path d="M70 0V630M77 0V630" fill="none" stroke="#C59248" stroke-width="2"/>
-  ${image(signature, 222, 172, 780, 191.7)}
-  <text x="612" y="412" fill="#64483A" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="34">Les cours au clair, le café encore chaud.</text>
-`)
-png(share, 1200, webBrand + '/share.png')

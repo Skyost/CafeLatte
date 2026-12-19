@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { calendarEntryId, calendarKinds } from '#shared/calendar-export'
 import { NuxtLink } from '#components'
 import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
 import type { EventClipboardAction } from '~/utils/event-content'
@@ -12,6 +13,7 @@ import { errorText, type Section, sectionNames, sectionPaths as paths } from '~/
 
 const {
   mode,
+  timetableLoaded,
   email,
   items,
   busy,
@@ -212,7 +214,11 @@ watch(
     editor.value = undefined
     const query = new URLSearchParams(window.location.search)
     if (mode.value === 'signed-out') {
-      void navigateTo({ path: signIn, query: section.value === 'agenda' ? {} : { suivant: paths[section.value] } }, { replace: true })
+      const evenement = query.get('evenement')
+      const destination = section.value !== 'agenda'
+        ? { suivant: paths[section.value] }
+        : calendarEntryId(evenement) ? { evenement } : {}
+      void navigateTo({ path: signIn, query: destination }, { replace: true })
       return
     }
     if (mode.value === 'account' && query.has('subscription') && section.value !== 'account') {
@@ -222,6 +228,20 @@ watch(
   },
   { immediate: true }
 )
+// Wait for every page of the account before resolving a link from an external calendar.
+watch([() => route.query.evenement, mode, timetableLoaded], ([id, current, loaded]) => {
+  if (section.value !== 'agenda' || !calendarEntryId(id) || !(current === 'local' || (current === 'account' && loaded))) {
+    return
+  }
+  const item = visibleItems.value.find(row => row.id === id && calendarKinds.some(kind => kind === row.data.kind))
+  void navigateTo(paths.agenda, { replace: true })
+  if (item) {
+    void reveal(item)
+  }
+  else {
+    tell('Fiche introuvable. Vérifiez que vous avez ouvert le bon carnet.', 'info')
+  }
+}, { immediate: true })
 let pendingOpen: (() => void) | undefined
 /**
  * In the journal editing layout, opening another entry first saves the one being written.

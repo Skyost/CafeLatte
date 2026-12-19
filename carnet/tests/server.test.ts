@@ -253,6 +253,7 @@ for (const paid of [false, true]) {
       }
       if (paid) {
         assert.equal((await api(path, 'PUT', create, teacher)).status, 402)
+        assert.equal((await api('calendar', 'PUT', { id: null, kinds: ['lesson'] }, teacher)).status, 402)
         const checkout = await (await api('billing/checkout', 'POST', {}, teacher)).json()
         assert.match(checkout.appUserId, /^[a-f0-9-]{36}$/)
         assert.equal(checkout.webKey, 'rcb_fixture')
@@ -989,6 +990,68 @@ for (const paid of [false, true]) {
         assert.match((await revived.json()).message, /changement d’année scolaire/)
         assert.equal((await api('items/restore', 'POST', { items: archive.items }, second)).status, 400)
       }
+      let calendarPath = ''
+      await t.test('lien iCal privé, choix des catégories, actualisation, masquage et révocation', async () => {
+        async function billing(active: boolean) {
+          if (paid) {
+            await writeFile(statusFile, active ? 'active' : 'inactive')
+            assert.equal((await (await api('billing/refresh', 'POST', {}, teacher)).json()).active, active)
+          }
+        }
+        await billing(true)
+        const save = (kinds: string[], id: string | null = null) => api('calendar', 'PUT', { id, kinds }, teacher)
+        assert.equal((await api('calendar')).status, 401)
+        assert.equal((await api('calendar.ics', 'GET', undefined, teacher)).status, 404)
+        for (const kinds of [[], ['note'], ['task', 'task']]) {
+          assert.equal((await save(kinds)).status, 400)
+        }
+        const data = {
+          kind: 'lesson', title: 'Géométrie privée', start: '2027-01-08T10:00:00Z',
+          reminderMinutes: 5, content: 'Ne pas diffuser'
+        }
+        const route = 'items/' + randomUUID()
+        assert.equal((await api(route, 'PUT', { ...create, data }, teacher)).status, 200)
+        if (!paid) {
+          const other = { ...data, title: 'Autre carnet' }
+          assert.equal((await api('items/' + randomUUID(), 'PUT', { ...create, data: other }, second)).status, 200)
+        }
+        const created = await save(['task'])
+        assert.equal(created.status, 200)
+        const link = await created.json()
+        assert.match(link.path, /^\/api\/calendar\.ics\?key=[a-f0-9]{32}\.[a-f0-9]{64}$/)
+        assert.deepEqual(await (await api('calendar', 'GET', undefined, teacher)).json(), link)
+        assert.equal((await (await api('calendar', 'GET', undefined, second)).json()).path, null)
+        const url = appOrigin + link.path
+        assert.equal((await fetch(url.slice(0, -1) + (url.endsWith('a') ? 'b' : 'a'))).status, 404)
+        const empty = await fetch(url)
+        assert.equal(empty.status, 200)
+        assert.match(empty.headers.get('content-type')!, /^text\/calendar/)
+        assert.match(empty.headers.get('cache-control')!, /no-store/)
+        assert.doesNotMatch(await empty.text(), /Géométrie privée/)
+        assert.equal((await (await save(['lesson'], link.id)).json()).path, link.path)
+        const result = await fetch(url, { headers: { 'If-None-Match': empty.headers.get('etag')! } })
+        assert.equal(result.status, 200)
+        const file = await result.text()
+        assert.match(file, /SUMMARY:Géométrie privée/)
+        assert.match(file, /TRIGGER:-PT5M/)
+        assert.doesNotMatch(file, /Ne pas diffuser|Autre carnet|key=|enseignant@example/)
+        const headers = { 'If-None-Match': result.headers.get('etag')! }
+        assert.equal((await fetch(url, { headers })).status, 304)
+        const moved = { ...data, start: '2027-01-09T10:00:00Z' }
+        assert.equal((await api(route, 'PUT', { ...create, data: moved, baseRevision: 1 }, teacher)).status, 200)
+        assert.match(await (await fetch(url, { headers })).text(), /DTSTART:20270109T100000Z/)
+        const rule = { kind: 'lessonVisibility', title: data.title, visibilitySchool: '' }
+        assert.equal((await api('items/' + randomUUID(), 'PUT', { ...create, data: rule }, teacher)).status, 200)
+        assert.doesNotMatch(await (await fetch(url)).text(), /Géométrie privée/)
+        assert.equal((await api('calendar', 'DELETE', { id: link.id }, second)).status, 409)
+        await billing(false)
+        assert.equal((await api('calendar', 'DELETE', { id: link.id }, teacher)).status, 200)
+        await billing(true)
+        assert.equal((await save(['lesson'], link.id)).status, 409)
+        calendarPath = (await (await save(['lesson'])).json()).path
+        assert.notEqual(calendarPath, link.path)
+        assert.equal((await fetch(url, { headers })).status, 404)
+      })
       await t.test('la suppression révoque les sessions, efface les données et isole les autres carnets', async () => {
         const owner = 'enseignant@example.invalid'
         const original = (await (await api('auth/me', 'GET', undefined, teacher)).json()).accountId
@@ -1017,6 +1080,9 @@ for (const paid of [false, true]) {
           }
           assert.ok(db.prepare('SELECT 1 FROM lesson_files WHERE object_key=?').get('another-key'))
           const fresh = await login(owner, false)
+          if (calendarPath) {
+            assert.equal((await fetch(appOrigin + calendarPath)).status, 404)
+          }
           assert.notEqual((await (await api('auth/me', 'GET', undefined, fresh)).json()).accountId, original)
           assert.deepEqual((await (await api('items', 'GET', undefined, fresh)).json()).items, [])
           assert.equal((await erase(owner, phone)).status, 410)

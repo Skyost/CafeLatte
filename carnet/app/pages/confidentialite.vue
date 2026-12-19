@@ -37,7 +37,7 @@ usePublicPageSeo({
       >
         <h2>Où se trouve mon carnet ?</h2>
         <ul>
-          <li>Le carnet local conserve les fiches et leurs pièces jointes sur votre appareil. Vous pouvez choisir de copier des événements dans le calendrier du téléphone.</li>
+          <li>Le carnet local conserve les fiches et leurs pièces jointes sur votre appareil. Vous pouvez choisir de copier des événements dans un calendrier externe.</li>
           <li>Avec un compte, le serveur reçoit votre adresse e-mail et héberge les fiches du carnet synchronisé.</li>
           <li>Vous choisissez de relier ou non votre Espace Professeurs PRONOTE.</li>
         </ul>
@@ -57,7 +57,7 @@ usePublicPageSeo({
           <p>
             Sur le web, les fiches et les fichiers joints sont enregistrés dans le stockage de votre
             navigateur. Toute personne qui utilise le même profil peut y accéder. Effacer les données du
-            site efface le carnet local. Sur téléphone, le carnet local se trouve dans le stockage de l’application.
+            site efface le carnet local.
           </p>
         </section>
         <section id="durees">
@@ -69,7 +69,7 @@ usePublicPageSeo({
             Cette protection relève de son intérêt légitime à sécuriser le serveur.
           </p>
           <p v-if="instance?.turnstileSiteKey">
-            Pour demander un code depuis le carnet ou son compagnon, votre navigateur contacte Cloudflare Turnstile.
+            Pour demander un code depuis le carnet, votre navigateur contacte Cloudflare Turnstile.
             Cloudflare traite notamment votre adresse IP et des caractéristiques du navigateur pour détecter les demandes automatisées.
             Le carnet reçoit un jeton temporaire et le vérifie avant d’envoyer le code.
             <a
@@ -91,7 +91,7 @@ usePublicPageSeo({
               <template v-if="rememberDays">
                 Si vous choisissez de rester connecté sur votre appareil personnel, elle dure {{ durationLabel(rememberDays, 'day') }}.
               </template>
-              Sur mobile, elle dure {{ durationLabel(durations.mobileSessionDays, 'day') }}. Vous pouvez vous déconnecter à tout moment. Le serveur conserve une empreinte du jeton de session.
+              Vous pouvez vous déconnecter à tout moment. Le serveur conserve une empreinte du jeton de session.
               Le navigateur utilise le cookie de connexion <code>cafe_session</code>.
             </dd>
             <dt>Demandes de code</dt>
@@ -117,20 +117,27 @@ usePublicPageSeo({
             Chaque 30 août, le serveur efface les anciennes séances, réunions, conseils et tâches datées,
             ainsi que les fichiers devenus inutilisés. La bibliothèque « Mes séances », ses documents et les autres
             ressources permanentes restent disponibles. Vous pouvez sauvegarder votre carnet depuis « Mon compte ».
-            Si une fiche effacée comporte des modifications en attente sur un téléphone, le compagnon en conserve
-            une copie locale dans « Synchronisation ». Vous pouvez y copier le texte, exporter la fiche ou supprimer
-            la copie. Le compagnon ne la renvoie pas au serveur.
           </p>
           <p>
-            Un fichier joint qui n’est plus utilisé par une fiche est effacé lors d’un nettoyage<span v-if="durations">, au plus tôt {{ durationLabel(durations.unusedFileHours, 'hour') }} après son dernier envoi</span>. L’application mobile garde une copie du carnet
-            pour le travail hors ligne. Se déconnecter conserve cette copie sur le téléphone. Les rappels
-            sont programmés sur l’appareil.
+            Un fichier joint qui n’est plus utilisé par une fiche est effacé lors d’un nettoyage<span v-if="durations">, au plus tôt {{ durationLabel(durations.unusedFileHours, 'hour') }} après son dernier envoi</span>.
+          </p>
+        </section>
+        <section id="calendrier">
+          <h2>Utiliser un autre calendrier</h2>
+          <p>
+            Lorsque vous importez un fichier .ics ou ajoutez un abonnement, votre calendrier reçoit le titre,
+            la classe, le lieu, les horaires, le rappel éventuel et un lien vers la fiche. Le contenu des cours,
+            les devoirs et les pièces jointes restent dans le carnet. Pour ouvrir la fiche, il faut avoir accès au carnet.
           </p>
           <p>
-            Si vous activez le calendrier du téléphone, le compagnon y copie le titre, les horaires, la
-            classe, le lieu, le statut et une référence des événements choisis. Le service associé au
-            calendrier du téléphone peut synchroniser ces copies sur vos autres appareils. Pour les
-            retirer, décochez leurs types dans les réglages du compagnon.
+            Si vous créez un lien privé dans <strong>Mon compte → Abonnement au calendrier</strong>, le serveur
+            conserve son identifiant et votre sélection. Toute personne ou tout service disposant du lien peut
+            consulter les événements correspondants sans se connecter. Gardez ce lien confidentiel.
+          </p>
+          <p>
+            Révoquer le lien ou supprimer votre compte coupe cet accès. Votre service de calendrier peut
+            conserver les copies déjà reçues. Pour les effacer, retirez aussi l’abonnement ou les événements
+            importés dans ce service.
           </p>
         </section>
         <section id="diagnostics">
@@ -148,10 +155,6 @@ usePublicPageSeo({
             Le réglage de ce serveur s’affiche lorsque le carnet est joignable.
           </p>
           <p>
-            Sur téléphone, ce réglage dépend de la version installée et s’applique aussi au carnet local.
-            Vous pouvez vérifier son état dans <strong>Paramètres → Rapports d’erreur</strong>.
-          </p>
-          <p>
             Ces rapports servent à localiser et corriger les pannes. Ils contiennent la date, le type d’erreur
             et son emplacement dans le code. Le contenu des fiches, les fichiers, les identifiants, les codes
             de connexion et les captures d’écran en sont exclus. Le service qui reçoit le rapport voit
@@ -159,8 +162,7 @@ usePublicPageSeo({
           </p>
           <p>
             La durée de conservation et le lieu de traitement dépendent du projet Sentry configuré.
-            Pour le carnet web, les précisions de l’exploitant figurent ci-dessous. Sur mobile,
-            l’application indique le domaine destinataire lorsque les rapports sont activés.
+            Les précisions de l’exploitant figurent ci-dessous.
           </p>
         </section>
         <section id="pronote">
@@ -204,7 +206,7 @@ usePublicPageSeo({
               Si votre compte est dispensé de paiement, le serveur vérifie votre adresse dans la liste privée de l’exploitant.
               Pour les comptes soumis à l’abonnement, RevenueCat reçoit un identifiant aléatoire et les informations d’achat nécessaires
               pour vérifier votre droit à la synchronisation. Lors d’un achat web, votre adresse e-mail sert à la
-              facturation et Stripe traite le paiement. Sur mobile, Apple ou Google traite l’achat.
+              facturation et Stripe traite le paiement.
               Le serveur conserve l’identifiant et met en cache l’état de votre abonnement pendant cinq minutes.
             </li>
             <li>
@@ -214,9 +216,7 @@ usePublicPageSeo({
             <li>
               L’agenda consulte calendrier.api.gouv.fr pour les jours fériés du territoire choisi et,
               si vous choisissez une zone de vacances scolaires, data.education.gouv.fr pour ses dates.
-              Sur le web, le serveur Café Latte interroge ces services. Sur mobile, le téléphone les
-              contacte directement et leur communique son adresse IP. Les requêtes portent uniquement
-              sur le calendrier public. Sur le téléphone, vous pouvez désactiver ces affichages dans <strong>Paramètres → Agenda et calendriers → Calendrier scolaire</strong>.
+              Le serveur Café Latte interroge ces services uniquement pour les dates du calendrier public.
             </li>
           </ul>
           <p v-if="instance?.privacy?.providers">
@@ -237,7 +237,7 @@ usePublicPageSeo({
           <p>
             Dans le carnet web, le navigateur conserve vos brouillons de saisie sur cet appareil.
             Les brouillons du compte sont effacés à la déconnexion. Vous pouvez aussi les abandonner dans la fiche.
-            Vous pouvez télécharger vos fiches et fichiers joints dans <strong>Mon compte → Sauvegarde du carnet</strong> sur le web ou <strong>Paramètres → Sauvegarde du carnet</strong> sur le téléphone.
+            Vous pouvez télécharger vos fiches et fichiers joints dans <strong>Mon compte → Sauvegarde du carnet</strong>.
             Cette copie lisible reste à l’emplacement que vous choisissez, sous votre contrôle.
           </p>
           <p>
@@ -256,7 +256,7 @@ usePublicPageSeo({
           </p>
         </section>
         <p class="legal-updated">
-          Mis à jour le 23 novembre 2026.
+          Mis à jour le 20 décembre 2026.
         </p>
       </article>
     </div>

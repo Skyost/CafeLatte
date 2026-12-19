@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { calendarEntryId } from '#shared/calendar-export'
 import { NuxtLink } from '#components'
 import { ArrowLeft, ArrowRight, BookOpen, KeyRound, Mail } from '@lucide/vue'
 import { errorText } from '~/utils/planner'
@@ -100,7 +101,12 @@ async function task(work: () => Promise<unknown>) {
     working.value = false
   }
 }
-const nextPage = computed(() => typeof route.query.suivant === 'string' && /^\/carnet\/(pronote|liens|compte|notes|ecran)$/.test(route.query.suivant) ? route.query.suivant : '/carnet')
+const nextPage = computed(() => {
+  if (calendarEntryId(route.query.evenement)) {
+    return '/carnet?evenement=' + route.query.evenement
+  }
+  return typeof route.query.suivant === 'string' && /^\/carnet\/(pronote|liens|compte|notes|ecran)$/.test(route.query.suivant) ? route.query.suivant : '/carnet'
+})
 watch(
   () => openingCarnet.value && !working.value,
   (ready) => {

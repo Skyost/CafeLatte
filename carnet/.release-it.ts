@@ -59,7 +59,7 @@ async function releaseNotes({ version, changelog, repo, 'dry-run': dryRun }: Not
   const hashes = dryRun
     ? 'Empreintes calculées après la compilation.'
     : `${sha256(bundle)}  ${archive}\n${sha256('setup.mts')}  setup.mts`
-  return `Le carnet réunit l’agenda, le cahier de textes et la préparation des séances. Cette archive contient l’interface web et le serveur de synchronisation pour le compagnon mobile. La liaison avec PRONOTE est facultative.
+  return `Le carnet réunit l’agenda, le cahier de textes et la préparation des séances. Cette archive contient l’interface web et le serveur de synchronisation entre appareils. La liaison avec PRONOTE est facultative.
 
 ## Installer le carnet en une commande
 

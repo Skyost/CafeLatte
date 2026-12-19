@@ -1,6 +1,5 @@
 <script setup lang="ts">
 const minutes = defineModel<number | undefined>()
-const { siteOrigin } = useAppConfig()
 const hintId = useId()
 const choices = [
   [0, 'À l’heure prévue'],
@@ -43,7 +42,7 @@ function select(value: number | string) {
   <div class="reminder-field">
     <LatteSelect
       :model-value="custom ? 'custom' : (minutes ?? '')"
-      label="Rappel sur le téléphone"
+      label="Rappel du calendrier"
       :options="options"
       :describedby="hintId"
       @update:model-value="select"
@@ -72,13 +71,7 @@ function select(value: number | string) {
       :id="hintId"
       class="reminder-hint"
     >
-      Pour recevoir vos rappels, synchronisez votre carnet avec
-      <a
-        v-if="siteOrigin"
-        :href="siteOrigin + '/#application-mobile'"
-        target="_blank"
-        rel="noopener"
-      >l’application mobile Café Latte</a><template v-else>l’application mobile Café Latte</template>.
+      Le rappel accompagne le fichier .ics et le calendrier privé. Certaines applications ignorent les alertes importées.
     </small>
   </div>
 </template>
@@ -92,11 +85,5 @@ function select(value: number | string) {
 .reminder-hint {
   color: var(--muted);
   line-height: 1.5;
-
-  a {
-    color: var(--roast-dark);
-    text-decoration: underline;
-    text-underline-offset: .15em;
-  }
 }
 </style>

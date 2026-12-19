@@ -45,7 +45,10 @@ export default defineEventHandler(async (event) => {
   if (declared > limit) {
     problem(413, 'Le contenu est trop volumineux.')
   }
-  const raw = await limitedText(getRequestWebStream(event), limit)
+  // Nitro’s Worker adapter forwards bodies only for POST, PUT and PATCH. For DELETE the
+  // original Request still owns the stream, and the emulated Node stream never ends.
+  const workerRequest: Request | undefined = event.method === 'DELETE' ? event.context.cloudflare?.request : undefined
+  const raw = await limitedText(workerRequest && !workerRequest.bodyUsed ? workerRequest.body : getRequestWebStream(event), limit)
   try {
     event.context.input = raw ? JSON.parse(raw) : {}
   }

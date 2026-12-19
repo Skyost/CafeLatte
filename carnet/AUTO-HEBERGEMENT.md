@@ -1,6 +1,6 @@
 # Auto-héberger le carnet
 
-Le **carnet** est la seule application à héberger pour utiliser Café Latte avec vos propres comptes. Il sert l’agenda dans le navigateur, envoie les codes de connexion et synchronise les appareils. La synchronisation est gratuite par défaut. Le [compagnon mobile peut rejoindre votre instance](../mobile/README.md#connecter-un-carnet) en HTTPS, ou en HTTP sur un réseau de confiance.
+Le **carnet** est la seule application à héberger pour utiliser Café Latte avec vos propres comptes. Il sert l’agenda dans le navigateur, envoie les codes de connexion et synchronise les appareils. La synchronisation est gratuite par défaut. Les téléphones utilisent le même carnet web.
 
 [Choisir une méthode](#choisir-une-méthode) · [Archive Node](#installer-avec-larchive-node) · [Docker Compose](#installer-avec-docker-compose) · [Sources](#installer-depuis-les-sources) · [Cloudflare Workers](#déployer-sur-cloudflare-workers) · [Configuration](#configurer-linstance) · [Options](#options-avancées)
 
@@ -277,7 +277,7 @@ Avec SimpleMailer en mode modèle, exportez le message français avec `node carn
 ### Vérifier la première connexion
 
 1. Ouvrez `/inscription` sur le domaine du carnet, demandez un code à votre adresse et vérifiez que vous le recevez.
-2. Connectez-vous et créez une fiche. Connectez-vous ensuite à **la même instance avec la même adresse** depuis un autre navigateur ou depuis le compagnon mobile, et vérifiez que la fiche apparaît.
+2. Connectez-vous et créez une fiche. Connectez-vous ensuite à **la même instance avec la même adresse** depuis un autre navigateur ou depuis un téléphone, et vérifiez que la fiche apparaît.
 3. Relisez `/conditions` et `/confidentialite`, qui reprennent l’exploitant, son contact, les prestataires et les durées de conservation configurés.
 
 Si l’inscription est indisponible, ouvrez `/api/instance` et regardez la valeur `emailLogin`. Si elle vaut `false`, vérifiez le secret (au moins 32 caractères) et la configuration de la messagerie. Si elle vaut `true`, le carnet est prêt à envoyer des codes, mais seule la réception d’un code confirme que l’envoi fonctionne vraiment.
@@ -290,15 +290,21 @@ Par défaut, toute personne qui reçoit un code à son adresse peut ouvrir un co
 CAFELATTE_ALLOWED_EMAILS=prof@exemple.fr,collegue@exemple.fr
 ```
 
-Les majuscules et les espaces autour des adresses sont ignorés. Si une personne utilise plusieurs alias, chacun doit figurer dans la liste. Une liste vide ouvre à nouveau le carnet à toutes les adresses. Une adresse retirée de la liste ne reçoit plus de codes et perd son accès dès sa requête suivante, même si une session web ou mobile est déjà ouverte. Ses fiches et les copies déjà présentes sur ses appareils sont conservées.
+Les majuscules et les espaces autour des adresses sont ignorés. Si une personne utilise plusieurs alias, chacun doit figurer dans la liste. Une liste vide ouvre à nouveau le carnet à toutes les adresses. Une adresse retirée de la liste ne reçoit plus de codes et perd son accès dès sa requête suivante, même si une session est déjà ouverte. Ses fiches et les copies déjà présentes sur ses appareils sont conservées.
 
 ### Protéger la demande de code
 
-Cette protection est facultative. Créez un widget **Managed** pour le nom d’hôte du carnet dans [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile). Turnstile fonctionne même si le carnet est hébergé ailleurs que chez Cloudflare. Renseignez ensuite `CAFELATTE_TURNSTILE_SITE_KEY` et la clé secrète `CAFELATTE_TURNSTILE_SECRET_KEY`. Le web et le compagnon mobile utilisent tous les deux la configuration de l’instance. Laissez les deux valeurs vides pour désactiver la protection.
+Cette protection est facultative. Créez un widget **Managed** pour le nom d’hôte du carnet dans [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile). Turnstile fonctionne même si le carnet est hébergé ailleurs que chez Cloudflare. Renseignez ensuite `CAFELATTE_TURNSTILE_SITE_KEY` et la clé secrète `CAFELATTE_TURNSTILE_SECRET_KEY`. Laissez les deux valeurs vides pour désactiver la protection.
 
 ## Options avancées
 
 Le [modèle d’environnement](.env.example) liste toutes les variables. Si vous compilez le carnet vous-même, vous pouvez aussi fixer les réglages dans la [configuration TypeScript](cafe-latte.config.ts). Une valeur explicite dans ce fichier l’emporte sur la variable d’environnement correspondante. Sinon, le carnet applique sa valeur par défaut. Gardez les secrets dans l’environnement du serveur. Les champs, leurs unités et leurs valeurs par défaut sont décrits dans [server/config.ts](server/config.ts).
+
+### Permettre les abonnements au calendrier
+
+Le [lien privé](README.md#ajouter-des-événements-à-son-calendrier) doit être joignable par le lecteur de calendrier, parfois depuis les serveurs de son fournisseur. Configurez `CAFELATTE_PUBLIC_ORIGIN` avec l’adresse HTTPS publique du carnet. Une instance accessible uniquement sur votre réseau local ne sera pas joignable depuis un service distant.
+
+Le lecteur interroge `/api/calendar.ics` avec une clé privée dans la chaîne de requête. Transmettez cette chaîne au carnet, excluez-la des journaux du proxy et ne mettez pas cette route en cache partagé. Le lien donne un accès en lecture seule aux types de fiches choisis. Le retirer dans « Mon compte », supprimer le compte ou changer `CAFELATTE_SECRET` invalide l’ancienne adresse. Après un changement de clé serveur, copiez la nouvelle adresse depuis le carnet.
 
 ### Tâches planifiées
 
@@ -324,7 +330,7 @@ Les enseignants peuvent utiliser le carnet avec les portails déjà pris en char
 
 ### Confidentialité et registre
 
-Pour renseigner la page **Confidentialité**, indiquez dans `CAFELATTE_INSTANCE_PRIVACY_PROVIDERS` votre hébergeur, votre service de messagerie et vos autres prestataires, avec leurs lieux de traitement. Indiquez dans `CAFELATTE_INSTANCE_PRIVACY_RETENTION` les durées réelles de conservation des journaux, des sauvegardes et, le cas échéant, des justificatifs de facturation. Si vous activez Sentry avec `CAFELATTE_SENTRY_DSN`, ajoutez ce prestataire et la durée de conservation des rapports. Le compagnon mobile a son [propre réglage Sentry](../mobile/README.md#rapports-derreur-sentry).
+Pour renseigner la page **Confidentialité**, indiquez dans `CAFELATTE_INSTANCE_PRIVACY_PROVIDERS` votre hébergeur, votre service de messagerie et vos autres prestataires, avec leurs lieux de traitement. Indiquez dans `CAFELATTE_INSTANCE_PRIVACY_RETENTION` les durées réelles de conservation des journaux, des sauvegardes et, le cas échéant, des justificatifs de facturation. Si vous activez Sentry avec `CAFELATTE_SENTRY_DSN`, ajoutez ce prestataire et la durée de conservation des rapports.
 
 Pour tenir le [registre des traitements](https://www.cnil.fr/fr/RGPD-le-registre-des-activites-de-traitement) de votre instance (la CNIL en propose un modèle), distinguez quatre catégories de données : les adresses e-mail et les sessions, les fiches pédagogiques et leurs fichiers, les liaisons PRONOTE, et les données d’abonnement s’il y en a. Pour chacune, notez les destinataires, les durées de conservation et la procédure d’effacement, sauvegardes comprises. Si l’instance est partagée avec un établissement, convenez avec lui des accès autorisés, notamment pour la liaison PRONOTE, dans le respect des [conditions d’Index Éducation](https://www.index-education.com/fr/conditions-generales-de-vente.php). Pour transférer les fiches d’un enseignant vers une autre instance, le carnet propose un [export depuis Mon compte](README.md#emporter-son-carnet).
 
@@ -334,7 +340,7 @@ Gardez `CAFELATTE_BILLING_MODE=free` pour une instance gratuite. Pour proposer u
 
 1. Créez une configuration [**RevenueCat Billing**](https://www.revenuecat.com/docs/web/overview) pour le web et connectez votre compte Stripe. Créez le produit récurrent, un droit d’accès et une offre courante. Associez le produit au droit et au package mensuel (`$rc_monthly`).
 2. Passez `CAFELATTE_BILLING_MODE` à `revenuecat`. Renseignez `CAFELATTE_REVENUECAT_PROJECT_ID` et la clé web publique (`CAFELATTE_REVENUECAT_WEB_KEY`). Renseignez aussi le droit d’accès (`CAFELATTE_REVENUECAT_ENTITLEMENT`, `carnet` par défaut) et la clé serveur v2 (`CAFELATTE_REVENUECAT_SECRET_KEY`), avec la permission de lire les abonnements (`customer_information:subscriptions:read`).
-3. Sur une instance de test, réglez `CAFELATTE_REVENUECAT_ENVIRONMENT=sandbox` avec une clé web de test. Vérifiez l’achat, la synchronisation sur un autre appareil, puis la résiliation et l’expiration. En production, utilisez la clé web de production et l’environnement `production`. Le compagnon mobile s’appuie sur la même offre, avec ses [propres produits de boutique](../mobile/README.md#abonnements).
+3. Sur une instance de test, réglez `CAFELATTE_REVENUECAT_ENVIRONMENT=sandbox` avec une clé web de test. Vérifiez l’achat, la synchronisation sur un autre appareil, puis la résiliation et l’expiration. En production, utilisez la clé web de production et l’environnement `production`.
 
 Pour proposer aussi un paiement annuel, créez un second produit renouvelé chaque année, associez-le au même droit d’accès et ajoutez-le au package annuel (`$rc_annual`) de l’offre courante. Renseignez ensuite `CAFELATTE_BILLING_ANNUAL_PRICE` avec le montant annuel complet et sa devise, par exemple `24 €`. Laissez ce champ vide pour ne proposer que le paiement mensuel sur le web.
 
@@ -344,7 +350,7 @@ Pour offrir la synchronisation à certains comptes, par exemple le vôtre ou ceu
 CAFELATTE_BILLING_EXEMPT_EMAILS=prof@exemple.fr,collegue@exemple.fr
 ```
 
-Si vous limitez aussi les connexions avec `CAFELATTE_ALLOWED_EMAILS`, chaque compte doit figurer dans les deux listes. Une fois l’adresse vérifiée par un code, la rubrique **Abonnement** affiche « Accès offert par cette instance ». Si vous retirez une adresse, la vérification habituelle de l’abonnement s’applique de nouveau. Une personne qui avait déjà souscrit peut résilier le renouvellement auprès de la boutique où elle a payé.
+Si vous limitez aussi les connexions avec `CAFELATTE_ALLOWED_EMAILS`, chaque compte doit figurer dans les deux listes. Une fois l’adresse vérifiée par un code, la rubrique **Abonnement** affiche « Accès offert par cette instance ». Si vous retirez une adresse, la vérification habituelle de l’abonnement s’applique de nouveau. Une personne qui avait déjà souscrit peut résilier le renouvellement depuis « Mon compte ».
 
 ### Ajouter une vitrine
 

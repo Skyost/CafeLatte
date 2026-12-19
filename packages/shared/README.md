@@ -9,7 +9,7 @@ Le carnet, la vitrine et le compagnon mobile lisent ici les éléments qui doive
 | Tasse, logo et logo pour fond sombre | [icon.svg](assets/brand/icon.svg), [logo.svg](assets/brand/logo.svg) et [logo-reversed.svg](assets/brand/logo-reversed.svg) |
 | Cas de test communs au web et au mobile : export PDF, sauvegarde du carnet et bornes des vacances | [fixtures](fixtures/) |
 
-Le web importe ces fichiers par le paquet pnpm `@cafe-latte/shared`. Flutter ne lit pas le TypeScript : `pnpm generate:shared`, à la racine, produit les fichiers dont le compagnon a besoin, ainsi que les variables SCSS du [socle web](../web/README.md).
+Le web importe ces fichiers par le paquet pnpm `@cafe-latte/shared`. La commande `pnpm generate:shared` produit les variables SCSS du [socle web](../web/README.md). Par défaut, `pnpm test` vérifie ces variables sans demander Flutter.
 
 | Source | Fichiers générés |
 | --- | --- |
@@ -17,9 +17,9 @@ Le web importe ces fichiers par le paquet pnpm `@cafe-latte/shared`. Flutter ne 
 | [calendar.ts](calendar.ts) | [calendar.dart](lib/calendar.dart), importé par le compagnon sous `package:cafe_latte_shared/calendar.dart` |
 | [logo.svg](assets/brand/logo.svg) et [logo-reversed.svg](assets/brand/logo-reversed.svg) | Logos compilés du compagnon dans [mobile/assets/brand](../../mobile/assets/brand/) |
 
-Les fichiers générés sont versionnés pour que le compagnon puisse se construire avec Flutter seul. `pnpm test` vérifie qu’ils sont à jour. Seule la recompilation d’un logo demande Dart, après `flutter pub get` dans `mobile`. L’export PDF du compagnon lit directement le SVG d’origine du logo, déclaré dans [pubspec.yaml](pubspec.yaml).
+Pour modifier la marque, changez `icon.svg` ou `logo.svg`, puis lancez `node dev/scripts/brand-assets.ts`. Le script recrée le logo pour fond sombre, les favicons, l’image de partage et les icônes du carnet installé. Terminez par les [vérifications du dépôt](../../README.md#vérifier-une-modification).
 
-Pour modifier la marque, changez `icon.svg` ou `logo.svg`, puis lancez `node dev/scripts/brand-assets.ts`. Le script recrée le logo pour fond sombre, les favicons, l’image de partage et les icônes Android et iOS, puis lance `pnpm generate:shared`. Terminez par les [vérifications du dépôt](../../README.md#vérifier-une-modification).
+Le compagnon Flutter est en pause. Pour le reprendre, lancez `flutter pub get` dans `mobile`, puis `node dev/scripts/brand-assets.ts --mobile` à la racine. Cette option régénère aussi les icônes natives, les fichiers Dart et les logos compilés. Vérifiez les fichiers partagés avec `node dev/scripts/shared-assets.ts --check --mobile`.
 
 ## Note sur l’utilisation des agents de code
 
