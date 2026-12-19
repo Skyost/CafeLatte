@@ -561,6 +561,53 @@ for (const paid of [false, true]) {
         })
       }
       if (!paid) {
+        await t.test('les anciens imports incomplets récupèrent uniquement les documents manquants au premier passage', async () => {
+          const db = new DatabaseSync(join(dir, 'db'))
+          const email = 'enseignant@example.invalid'
+          const source = { kind: 'lesson', title: 'Maths', start: '2026-11-18T10:00:00Z', sourceDescription: 'Classes : 4D' }
+          const local = {
+            ...source, sourceSnapshot: source, fromFeed: true, schoolId: 'college', nativeJournalRead: true,
+            contentId: 'ancien', lessonTitle: 'Angles', content: 'Tracer.', contentOps: [{ insert: 'Tracer.\n' }],
+            attachments: [], additionalContents: [], homework: 'Relire.', assignments: [{ id: 'exo', text: 'Relire.', due: '19/11/2026' }],
+            todos: [{ id: 'papier', text: 'Photocopier', done: false }]
+          }
+          const attachments = [{ label: 'Plan.pdf', providerName: 'Plan.pdf', libraryId: 'plan' }]
+          const content = [{ id: 'nouveau', title: local.lessonTitle, ops: local.contentOps, attachments }]
+          const work = [{ ...local.assignments[0], id: 'nouvel-exo', attachments }]
+          const id = randomUUID(), draft = randomUUID(), known = randomUUID(), unchecked = randomUUID()
+          try {
+            const add = db.prepare('INSERT INTO items(email,id,revision,data) VALUES(?,?,3,?)')
+            const track = db.prepare(`INSERT INTO journal_links(email,item_id,field,base,observed,native_base,native_observed,conflict,checked_revision)
+              VALUES(?,?,?,'',?,?,?,1,?)`)
+            for (const key of [id, draft, known, unchecked]) {
+              add.run(email, key, JSON.stringify(key === draft ? { ...local, lessonTitle: 'Mon titre' } : local))
+              const prior = key === known ? JSON.stringify([{ ...content[0], id: 'initial', title: 'Version précédente' }]) : '[]'
+              track.run(email, key, 'content', local.content, prior, JSON.stringify(content), key === unchecked ? 2 : 3)
+            }
+            track.run(email, id, 'homework', local.homework, '[]', JSON.stringify(work), 3)
+            db.exec(revisions.find(revision => revision.name === '0023_calendar_documents.sql')!.sql)
+            const sync = async () => (await (await api('integrations/journal/sync', 'POST', {}, teacher)).json())
+            const state = await sync()
+            assert.equal(state.conflicts, 3)
+            assert.ok(!state.pendingItems.includes(id))
+            const saved = () => db.prepare('SELECT revision,data FROM items WHERE id=?').get(id)!
+            const item = saved()
+            assert.deepEqual(JSON.parse(String(item.data)), { ...local, contentId: 'nouveau', attachments, assignments: work })
+            assert.equal(db.prepare('SELECT count(*) AS n FROM journal_links WHERE item_id=? AND native_base=native_observed AND conflict=0').get(id)!.n, 2)
+            assert.equal((await sync()).conflicts, 3)
+            assert.deepEqual(saved(), item)
+            for (const key of [draft, known, unchecked]) {
+              assert.equal(db.prepare('SELECT revision FROM items WHERE id=?').get(key)!.revision, 3)
+            }
+          }
+          finally {
+            for (const key of [id, draft, known, unchecked]) {
+              db.prepare('DELETE FROM journal_links WHERE item_id=?').run(key)
+              db.prepare('DELETE FROM items WHERE id=?').run(key)
+            }
+            db.close()
+          }
+        })
         await t.test('les anciens conflits de référence convergent au prochain passage, une seule fois', async () => {
           const id = randomUUID()
           const data = {

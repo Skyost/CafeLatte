@@ -256,5 +256,13 @@ CREATE TRIGGER forget_session_challenge AFTER DELETE ON sessions BEGIN
 END;
 ` },
   { name: '0022_teacher_renewal.sql', sql: `ALTER TABLE teacher_links ADD COLUMN device_rejected INTEGER NOT NULL DEFAULT 0;
+` },
+  { name: '0023_calendar_documents.sql', sql: `-- Recheck incomplete calendar imports once against the last native observation.
+-- Leave revisions with an unchecked local edit, and every established common section, alone.
+UPDATE journal_links SET checked_revision=0
+WHERE conflict=1 AND native_pending=0 AND base='' AND native_base='[]'
+  AND native_observed IS NOT NULL AND native_observed<>'[]'
+  AND EXISTS (SELECT 1 FROM items i WHERE i.email=journal_links.email AND i.id=journal_links.item_id
+    AND i.deleted=0 AND i.revision=journal_links.checked_revision);
 ` }
 ] as const
