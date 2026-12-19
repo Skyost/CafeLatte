@@ -14,7 +14,6 @@
   "homeworkLabel": "Travail à faire   ",
   "options": "Options de l’agenda",
   "morning": "Matinée",
-  "noEvent": "Aucun événement",
   "noEventSentence": "Aucun événement.",
   "noEventThisWeek": "Aucun événement cette semaine.",
   "noGroup": "Aucune classe",
@@ -28,5 +27,17 @@
   "completedTasks": "Tâches terminées ({count})",
   "showAgenda": "Voir l’agenda",
   "weekAgenda": "Agenda de la semaine",
-  "weekTimetable": "Emploi du temps de la semaine"
+  "weekTimetable": "Emploi du temps de la semaine",
+  "now": "En cours",
+  "upNext": "À suivre",
+  "preparations": {
+    "one": "{n} tâche à préparer",
+    "other": "{n} tâches à préparer"
+  },
+  "grid": "Grille",
+  "list": "Liste",
+  "weekDisplay": "Présentation de la semaine",
+  "lastSynced": "Carnet synchronisé à {time}",
+  "lastSyncedOn": "Carnet synchronisé le {date} à {time}",
+  "edit": "Modifier la fiche"
 }

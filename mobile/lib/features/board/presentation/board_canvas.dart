@@ -9,7 +9,7 @@ import 'package:forui/forui.dart';
 /// Displays the same grid or free composition in the editor and on the projector.
 class BoardCanvas extends StatelessWidget {
   /// Allows dragging and resizing when [onPlace] is supplied.
-  const BoardCanvas({super.key, required this.modules, required this.columns, required this.free, required this.builder, this.onPlace, this.snap = true});
+  const BoardCanvas({super.key, required this.modules, required this.columns, required this.free, required this.builder, this.onPlace, this.onSelect, this.selected, this.snap = true});
 
   /// Modules in reading and stacking order.
   final List<BoardModule> modules;
@@ -29,13 +29,19 @@ class BoardCanvas extends StatelessWidget {
   /// Stores the new bounds during a gesture.
   final void Function(BoardModule, Json)? onPlace;
 
+  /// Called as soon as a module is dragged.
+  final ValueChanged<BoardModule>? onSelect;
+
+  /// Module outlined above the others, with the handle that resizes it.
+  final BoardModule? selected;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       if (free) {
         // The editor shows the 16:9 proportions of the projection.
         final Size size = Size(box.maxWidth, box.hasBoundedHeight ? box.maxHeight : box.maxWidth * 9 / 16);
-        return _FreeCanvas(size: size, modules: modules, builder: builder, onPlace: onPlace, snap: snap);
+        return _FreeCanvas(size: size, modules: modules, builder: builder, onPlace: onPlace, onSelect: onSelect, selected: selected, snap: snap);
       }
       final List<BoardCell> cells = gridCells(modules, columns);
       final double unit = (box.maxWidth - 8 * (columns - 1)) / columns;
@@ -66,11 +72,13 @@ class BoardCanvas extends StatelessWidget {
 
 /// Draws transient guides above all modules while the teacher arranges the board.
 class _FreeCanvas extends StatefulWidget {
-  const _FreeCanvas({required this.size, required this.modules, required this.builder, required this.snap, this.onPlace});
+  const _FreeCanvas({required this.size, required this.modules, required this.builder, required this.snap, this.onPlace, this.onSelect, this.selected});
   final Size size;
   final List<BoardModule> modules;
   final Widget Function(BoardModule) builder;
   final void Function(BoardModule, Json)? onPlace;
+  final ValueChanged<BoardModule>? onSelect;
+  final BoardModule? selected;
   final bool snap;
 
   @override
@@ -94,7 +102,19 @@ class _FreeCanvasState extends State<_FreeCanvas> {
       size: size,
       child: Stack(
         children: [
-          for (final BoardModule module in widget.modules) _placed(module, size),
+          for (final BoardModule module in widget.modules) _placed(module, size, widget.onPlace == null ? widget.builder(module) : _handle(module, size, resize: false, child: widget.builder(module))),
+          // Above its neighbours, so that the corner stays reachable under an overlapping module.
+          if (widget.selected case final BoardModule module when widget.onPlace != null) ...[
+            _placed(module, size, const _Outline()),
+            _placed(
+              module,
+              size,
+              Align(
+                alignment: Alignment.bottomRight,
+                child: _handle(module, size, resize: true, child: const _Corner()),
+              ),
+            ),
+          ],
           if (widget.snap && widget.onPlace != null) ...[
             if (guides.x case final double x) Positioned(left: x * size.width / 1000, top: 0, bottom: 0, width: 1, child: const _Guide()),
             if (guides.y case final double y) Positioned(top: y * size.height / 1000, left: 0, right: 0, height: 1, child: const _Guide()),
@@ -105,36 +125,76 @@ class _FreeCanvasState extends State<_FreeCanvas> {
   }
 
   /// Scales a saved rectangle to the current board size.
-  Widget _placed(BoardModule module, Size size) {
+  Widget _placed(BoardModule module, Size size, Widget child) {
     final Rect frame = boardFrame(module);
     return Positioned(
-      key: ValueKey(module.id),
       left: frame.left * size.width / 1000,
       top: frame.top * size.height / 1000,
       width: frame.width * size.width / 1000,
       height: frame.height * size.height / 1000,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          widget.builder(module),
-          if (widget.onPlace case final place?)
-            for (final bool resize in [false, true])
-              Align(
-                alignment: resize ? Alignment.bottomRight : Alignment.topLeft,
-                child: _Handle(
-                  frame: frame,
-                  canvas: size,
-                  resize: resize,
-                  snap: widget.snap,
-                  targets: () => alignmentTargets(widget.modules.where((other) => other.id != module.id).map(boardFrame)),
-                  onGuides: showGuides,
-                  onChange: (value) => place(module, value),
-                ),
-              ),
-        ],
-      ),
+      child: child,
     );
   }
+
+  /// Makes [child] move or resize [module].
+  Widget _handle(BoardModule module, Size size, {required bool resize, required Widget child}) => _Handle(
+    frame: boardFrame(module),
+    canvas: size,
+    resize: resize,
+    snap: widget.snap,
+    targets: () => alignmentTargets(widget.modules.where((other) => other.id != module.id).map(boardFrame)),
+    onStart: () => widget.onSelect?.call(module),
+    onGuides: showGuides,
+    onChange: (value) => widget.onPlace!(module, value),
+    child: child,
+  );
+}
+
+/// Double line around the selected module, visible over a photograph and a pale card alike.
+class _Outline extends StatelessWidget {
+  const _Outline();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(LatteRadius.md),
+        border: Border.all(color: LattePalette.light.roast, width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(LatteRadius.md - 2),
+            border: Border.all(color: LattePalette.light.page, width: 2),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Resize grip, with a touch target larger than its drawing.
+class _Corner extends StatelessWidget {
+  const _Corner();
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 44,
+    child: Align(
+      alignment: Alignment.bottomRight,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: LattePalette.light.roast,
+          borderRadius: const BorderRadius.only(topLeft: Radius.circular(LatteRadius.md), bottomRight: Radius.circular(LatteRadius.md)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(7),
+          child: Icon(FLucideIcons.scaling, size: 16, color: LattePalette.light.page),
+        ),
+      ),
+    ),
+  );
 }
 
 /// High-contrast guide over both photographs and solid backgrounds.
@@ -152,9 +212,25 @@ class _Guide extends StatelessWidget {
   );
 }
 
-/// Touch handle that measures the gesture from its origin, independently of rebuilds.
+/// Touch surface that measures the gesture from its origin, independently of rebuilds.
 class _Handle extends StatefulWidget {
-  const _Handle({required this.frame, required this.canvas, required this.resize, required this.snap, required this.targets, required this.onGuides, required this.onChange});
+  const _Handle({
+    required this.frame,
+    required this.canvas,
+    required this.resize,
+    required this.snap,
+    required this.targets,
+    required this.onStart,
+    required this.onGuides,
+    required this.onChange,
+    required this.child,
+  });
+
+  /// What the finger grabs: a whole module, or its corner.
+  final Widget child;
+
+  /// Called when the finger starts moving.
+  final VoidCallback onStart;
   final bool snap;
   final BoardTargets Function() targets;
   final ValueChanged<BoardGuides> onGuides;
@@ -195,6 +271,7 @@ class _HandleState extends State<_Handle> {
         start = widget.frame;
         origin = event.globalPosition;
         targets = widget.targets();
+        widget.onStart();
       },
       onPanUpdate: (event) {
         if (start case final frame?) {
@@ -216,20 +293,7 @@ class _HandleState extends State<_Handle> {
         }
         end();
       },
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: LattePalette.light.page,
-            borderRadius: BorderRadius.circular(LatteRadius.sm),
-            border: Border.all(color: LattePalette.light.line),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(LatteSpace.sm),
-            child: Icon(widget.resize ? FLucideIcons.scaling : FLucideIcons.move, size: 15, color: LattePalette.light.roast),
-          ),
-        ),
-      ),
+      child: widget.child,
     ),
   );
 }

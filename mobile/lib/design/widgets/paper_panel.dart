@@ -34,6 +34,42 @@ class PaperPanel extends StatelessWidget {
   );
 }
 
+/// A card of the settings: what it changes, then the controls themselves.
+class SettingPanel extends StatelessWidget {
+  /// Creates the card of the setting named [title].
+  const SettingPanel({super.key, required this.title, this.hint, required this.children});
+
+  /// Name of the setting.
+  final String title;
+
+  /// What the setting changes.
+  final String? hint;
+
+  /// Controls, stacked under the explanation.
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => PaperPanel(
+    child: Column(
+      crossAxisAlignment: .stretch,
+      spacing: LatteSpace.md,
+      children: [
+        Column(
+          crossAxisAlignment: .start,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(title, style: const TextStyle(fontWeight: LatteWeight.semibold)),
+            ),
+            if (hint case final String text) Text(text, style: TextStyle(color: context.palette.muted)),
+          ],
+        ),
+        ...children,
+      ],
+    ),
+  );
+}
+
 /// A card explaining an empty collection and how to add its first item.
 class EmptyPanel extends StatelessWidget {
   /// Creates an empty state with an [icon], a [title] and guidance in [text].

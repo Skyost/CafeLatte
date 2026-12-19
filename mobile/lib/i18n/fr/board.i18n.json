@@ -38,7 +38,6 @@
   "familyTime": "Temps",
   "formGroups": "Former les groupes",
   "free": "Placement libre",
-  "freeHint": "Utilisez les poignées pour déplacer et redimensionner les modules.",
   "grid": "Grille",
   "groupBy": "Former",
   "groupByCount": "un nombre de groupes",
@@ -113,12 +112,32 @@
   "timerAdd": "Ajouter {amount}",
   "timerRemove": "Retirer {amount}",
   "timerRemaining": "Temps restant",
-  "timerHourStep": {"one": "{n} heure", "other": "{n} heures"},
-  "timerMinuteStep": {"one": "{n} minute", "other": "{n} minutes"},
-  "timerSecondStep": {"one": "{n} seconde", "other": "{n} secondes"},
+  "timerHourStep": {
+    "one": "{n} heure",
+    "other": "{n} heures"
+  },
+  "timerMinuteStep": {
+    "one": "{n} minute",
+    "other": "{n} minutes"
+  },
+  "timerSecondStep": {
+    "one": "{n} seconde",
+    "other": "{n} secondes"
+  },
   "timerRange": "Choisissez une durée entre 1 seconde et 4 heures, avec 0 à 59 secondes.",
   "today": "Aujourd’hui",
   "voice": "Niveau de voix",
   "whisper": "Chuchotement",
-  "width": "Largeur du module"
+  "width": "Largeur du module",
+  "arrange": "Disposer les modules",
+  "position": "Position",
+  "size": "Taille",
+  "toLeft": "Vers la gauche",
+  "toRight": "Vers la droite",
+  "toTop": "Vers le haut",
+  "toBottom": "Vers le bas",
+  "narrower": "Moins large",
+  "wider": "Plus large",
+  "shorter": "Moins haut",
+  "taller": "Plus haut"
 }

@@ -20,6 +20,64 @@ class LatteSheet extends StatelessWidget {
   final List<Widget> children;
 
   @override
+  Widget build(BuildContext context) => _SheetSurface(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: LatteSpace.xl, vertical: LatteSpace.md),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CardTitle(
+            text: title,
+            icon: icon,
+            trailing: IconAction(icon: FLucideIcons.x, label: translations.common.done, onPress: () => Navigator.pop(context)),
+          ),
+          const SizedBox(height: LatteSpace.sm),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
+/// Compact sheet for choices that may wrap on small phones; its heading scrolls along with them.
+class LatteActionSheet extends StatelessWidget {
+  /// Creates a sheet headed by [title].
+  const LatteActionSheet({super.key, required this.title, this.icon, required this.children});
+
+  /// Identifies the sheet for sighted and screen reader users.
+  final String title;
+
+  /// Pictogram beside the heading.
+  final IconData? icon;
+
+  /// Choices and their explanations, evenly spaced.
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => _SheetSurface(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(LatteSpace.lg),
+      child: Column(
+        crossAxisAlignment: .stretch,
+        spacing: LatteSpace.md,
+        children: [
+          CardTitle(text: title, icon: icon),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
+/// Opaque background and safe area shared by the notebook sheets.
+class _SheetSurface extends StatelessWidget {
+  const _SheetSurface({required this.child});
+
+  /// The sheet contents, including their own padding.
+  final Widget child;
+
+  @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: context.palette.page,
@@ -27,22 +85,7 @@ class LatteSheet extends StatelessWidget {
     ),
     child: SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: LatteSpace.xl, vertical: LatteSpace.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CardTitle(
-              text: title,
-              icon: icon,
-              trailing: IconAction(icon: FLucideIcons.x, label: translations.common.done, onPress: () => Navigator.pop(context)),
-            ),
-            const SizedBox(height: LatteSpace.sm),
-            ...children,
-          ],
-        ),
-      ),
+      child: child,
     ),
   );
 }

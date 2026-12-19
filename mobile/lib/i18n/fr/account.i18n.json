@@ -32,15 +32,15 @@
   "reminderMinutes": "Rappel à {reminderMinutes} min",
   "reminders": "Rappels",
   "remindersHint": "Une notification avant les événements qui ont un rappel.",
-  "remindersOn": "Autorisés sur ce téléphone",
+  "remindersOn": "Autorisés sur ce téléphone.",
   "remindersOnHint": "Pour les couper, passez par les réglages du téléphone.",
   "savedOnDevice": "Enregistré sur cet appareil.",
-  "schoolsHint": "Vos établissements, l’emploi du temps et le cahier de textes.",
   "signInToServer": "Se connecter à ce serveur",
   "signOut": "Se déconnecter",
   "syncNow": "Synchroniser maintenant",
   "syncedNotebook": "Carnet synchronisé",
   "synchronisation": "Synchronisation",
   "synchronising": "Synchronisation…",
-  "twoVersionsOf": "Deux versions de « {title} »"
+  "twoVersionsOf": "Deux versions de « {title} »",
+  "remindersTitle": "Rappels des événements"
 }

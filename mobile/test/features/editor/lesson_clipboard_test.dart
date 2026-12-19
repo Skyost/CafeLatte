@@ -6,7 +6,6 @@ import 'package:cafe_latte/features/notebook/data/agenda_api.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/school/presentation/journal_publication_page.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -84,10 +83,17 @@ void main() {
       );
       final Finder target = find.text('Destination').first;
       if (replace) {
+        tester.view.physicalSize = const Size(320, 640);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
         await tester.tap(target);
         await tester.pumpAndSettle();
-        final Finder menu = find.bySemanticsLabel('Options de collage').first;
-        await tester.scrollUntilVisible(menu, 250, scrollable: find.byType(Scrollable).first);
+        final Finder menu = find.bySemanticsLabel('Coller').first;
+        await tester.ensureVisible(find.text('Enregistrer et publier dans PRONOTE'));
+        await tester.pumpAndSettle();
+        expect(find.text('Enregistrer').hitTestable(), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel('Aller au cahier de textes').first);
         await tester.pumpAndSettle();
         await tester.tap(menu);
       } else {

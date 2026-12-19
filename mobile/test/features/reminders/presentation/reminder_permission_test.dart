@@ -35,6 +35,6 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     check(find.text('Autoriser les rappels')).findsNothing();
-    check(find.text('Autorisés sur ce téléphone')).findsOne();
+    check(find.textContaining('Autorisés sur ce téléphone')).findsOne();
   });
 }

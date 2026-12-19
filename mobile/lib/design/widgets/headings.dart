@@ -101,19 +101,22 @@ class ServiceHeading extends StatelessWidget {
   );
 }
 
-/// A section heading inside a form.
+/// A section heading inside a form, with the same height whether or not it carries actions.
 class SectionLabel extends StatelessWidget {
   /// Creates a form section heading.
-  const SectionLabel({super.key, required this.text});
+  const SectionLabel({super.key, required this.text, this.trailing});
 
   /// Heading text.
   final String text;
+
+  /// Actions of the section, or the chevron that folds it.
+  final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: LatteSpace.xxl, bottom: LatteSpace.md),
-    child: Text(
-      text,
-      style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
+    padding: const EdgeInsets.only(top: LatteSpace.lg, bottom: LatteSpace.xs),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: CardTitle(text: text, trailing: trailing),
     ),
   );
 }

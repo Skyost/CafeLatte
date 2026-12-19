@@ -59,25 +59,48 @@ class SearchResult {
   /// Matching entry.
   final Entry entry;
 
-  /// Short extract around the first match in the body, when the title alone does not match.
+  /// Short extract from the most relevant line when the title alone does not match.
   final String? excerpt;
 }
 
+/// Keep the passage on one line of the source. A homework containing “page 59”
+/// is more relevant than the first “page” in the lesson above it.
 String? _excerpt(String body, List<String> words) {
-  final String folded = fold(body);
-  final List<int> positions = [
-    for (final word in words)
-      if (folded.indexOf(word) case final at when at >= 0) at,
-  ];
-  if (positions.isEmpty) {
+  String best = '';
+  int count = 0;
+  int at = 0;
+  for (final String line in body.split('\n')) {
+    final String folded = fold(line);
+    final List<int> positions = [
+      for (final word in words)
+        if (folded.indexOf(word) case final index when index >= 0) index,
+    ];
+    if (positions.length > count) {
+      best = line;
+      count = positions.length;
+      at = positions.reduce((a, b) => a < b ? a : b);
+      if (count == words.length) {
+        break;
+      }
+    }
+  }
+  if (best.isEmpty) {
     return null;
   }
   // Folding can lengthen ligatures, so clamp the window to the original text.
-  final int at = positions.reduce((a, b) => a < b ? a : b).clamp(0, body.length);
-  final int from = (at - 40).clamp(0, body.length);
-  final int to = (from + 140).clamp(0, body.length);
-  final String text = body.substring(from, to).replaceAll(RegExp(r'\s+'), ' ').trim();
-  return '${from > 0 ? '…' : ''}$text${to < body.length ? '…' : ''}';
+  final int from = (at - 24).clamp(0, best.length);
+  final int to = (from + 140).clamp(0, best.length);
+  final String text = best.substring(from, to).replaceAll(RegExp(r'\s+'), ' ').trim();
+  return '${from > 0 ? '…' : ''}$text${to < best.length ? '…' : ''}';
+}
+
+/// Include attached documents in the same passage as their lesson or homework.
+Iterable<String> _documentNames(Map<dynamic, dynamic> data) sync* {
+  for (final Map<dynamic, dynamic> file in (data['attachments'] as List? ?? []).whereType<Map<dynamic, dynamic>>()) {
+    if (file['label'] case final String label) {
+      yield label;
+    }
+  }
 }
 
 /// Search titles first, then classes, rooms, lesson content, homework, checklists and links.
@@ -106,7 +129,12 @@ List<SearchResult> searchNotebook(
     ].whereType<String>().where((s) => s.isNotEmpty).join(' ');
     final String body = [
       if (entry.kind == 'lesson' || entry.kind == 'course') lessonBody(data) else data['content'],
-      data['homework'],
+      ..._documentNames(data),
+      for (final block in (data['additionalContents'] as List? ?? []).whereType<Map<dynamic, dynamic>>()) ..._documentNames(block),
+      for (final assignment in courseAssignments(data)) ...[
+        assignment.text,
+        ..._documentNames(assignment),
+      ],
       for (final todo in data['todos'] as List? ?? [])
         if (todo is Map) todo['text'],
       data['url'],
@@ -116,13 +144,13 @@ List<SearchResult> searchNotebook(
     if (!words.every(all.contains)) {
       continue;
     }
-    final bool inHeading = words.every(foldedHeading.contains);
+    final List<String> bodyWords = words.where((word) => !foldedHeading.contains(word)).toList();
     // Closer dates come first among equally relevant results.
     final DateTime? start = entry.start;
     final double distance = start == null ? 365.0 : (start.difference(reference).inHours.abs() / 24).clamp(0, 999).toDouble();
     scored.add((
-      (inHeading ? 0 : 1000) + distance,
-      SearchResult(entry: entry, excerpt: inHeading ? null : _excerpt(body, words)),
+      (bodyWords.isEmpty ? 0 : 1000) + distance,
+      SearchResult(entry: entry, excerpt: bodyWords.isEmpty ? null : _excerpt(body, bodyWords)),
     ));
   }
   scored.sort((a, b) => a.$1.compareTo(b.$1));

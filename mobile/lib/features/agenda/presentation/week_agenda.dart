@@ -38,6 +38,8 @@ class AgendaTile extends StatelessWidget with FTileMixin {
     this.onLongPress,
     this.showDate = false,
     this.showSchool = false,
+    this.status,
+    this.selected = false,
   });
 
   /// Entry shown in the row.
@@ -48,6 +50,12 @@ class AgendaTile extends StatelessWidget with FTileMixin {
 
   /// Opens clipboard actions when this is a lesson in the editable agenda.
   final VoidCallback? onLongPress;
+
+  /// Current or upcoming lesson, when viewing today.
+  final String? status;
+
+  /// Whether this row is open in the adjacent detail pane.
+  final bool selected;
 
   /// Whether the date precedes the details, for lists that span several days.
   final bool showDate;
@@ -66,11 +74,14 @@ class AgendaTile extends StatelessWidget with FTileMixin {
       if (entry.data['group'] case final String group when group.isNotEmpty) group,
       if (entry.data['location'] case final String room when room.isNotEmpty) room,
     ].join(' · ');
+    final int remaining = (entry.data['todos'] as List? ?? []).whereType<Map<dynamic, dynamic>>().where((task) => task['done'] != true).length;
     final List<String> extra = [
       if (entry.hidden) translations.agenda.hiddenLesson,
+      if (remaining > 0 && entry.data['sourceStatus'] != 'cancelled') translations.agenda.preparations(n: remaining),
       if (entry.data['lessonTitle'] case final String title when title.isNotEmpty) title,
     ];
     return FTile(
+      selected: selected,
       onPress: onPress,
       onLongPress: onLongPress,
       onSecondaryPress: onLongPress,
@@ -88,14 +99,24 @@ class AgendaTile extends StatelessWidget with FTileMixin {
                 ),
               ),
       ),
-      title: Text(
-        entry.timetableTitle,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: entry.data['sourceStatus'] == 'cancelled' ? const TextStyle(decoration: TextDecoration.lineThrough) : null,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (status != null)
+            Text(
+              status!,
+              style: TextStyle(color: context.palette.crema, fontSize: LatteTextSize.sm, fontWeight: LatteWeight.bold),
+            ),
+          Text(
+            entry.timetableTitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: entry.data['sourceStatus'] == 'cancelled' ? const TextStyle(decoration: TextDecoration.lineThrough) : null,
+          ),
+        ],
       ),
       subtitle: Text([details, ...extra].join('\n'), softWrap: true, overflow: TextOverflow.visible),
-      suffix: const Icon(FLucideIcons.chevronRight),
+      suffix: Icon(selected ? FLucideIcons.bookOpen : FLucideIcons.chevronRight),
     );
   }
 }
@@ -187,6 +208,13 @@ class WeekAgenda extends StatefulWidget {
   /// Opens the journal actions for a long-pressed lesson.
   final ValueChanged<Entry>? onActions;
 
+  /// Shares the vertical position only with the pinned headings. Horizontal scroll stays native.
+  Widget asSliver() => SliverLayoutBuilder(
+    builder: (_, constraints) => SliverToBoxAdapter(
+      child: _HeaderOffset(offset: constraints.scrollOffset, child: this),
+    ),
+  );
+
   @override
   State<WeekAgenda> createState() => _WeekAgendaState();
 }
@@ -242,7 +270,9 @@ class _WeekAgendaState extends State<WeekAgenda> {
     final int last = (all.fold(18 * 60, (latest, slot) => max(latest, slot.end)) / 60).ceil();
     final List<AgendaHoliday> holidays = [for (final DateTime day in widget.days) widget.holidayFor(day)];
     // Headings grow with the text size chosen on the phone.
-    final double textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final double textScale = max(1.0, MediaQuery.textScalerOf(context).scale(14) / 14);
+    final double axis = _axisWidth * textScale;
+    final double hour = _hourHeight * textScale;
     final double headHeight = (holidays.any((holiday) => holiday.label.isNotEmpty) ? 78 : 56) * textScale;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -254,11 +284,15 @@ class _WeekAgendaState extends State<WeekAgenda> {
         borderRadius: BorderRadius.circular(LatteRadius.lg - 1),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            columnWidth = max(_minimumColumnWidth, (constraints.maxWidth - _axisWidth) / widget.days.length);
+            final double width = max(_minimumColumnWidth * textScale, (constraints.maxWidth - axis) / widget.days.length);
+            if (width != columnWidth) {
+              columnWidth = width;
+              WidgetsBinding.instance.addPostFrameCallback((_) => showSelectedDay());
+            }
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _HourAxis(first: first, last: last, headHeight: headHeight),
+                _HourAxis(first: first, last: last, headHeight: headHeight, width: axis, hour: hour),
                 Expanded(
                   child: Semantics(
                     label: translations.agenda.weekTimetable,
@@ -273,6 +307,7 @@ class _WeekAgendaState extends State<WeekAgenda> {
                             _DayColumn(
                               day: day,
                               width: columnWidth,
+                              hour: hour,
                               headHeight: headHeight,
                               first: first,
                               last: last,
@@ -297,9 +332,52 @@ class _WeekAgendaState extends State<WeekAgenda> {
   }
 }
 
+/// Offset of the timetable within the surrounding vertical agenda.
+class _HeaderOffset extends InheritedWidget {
+  const _HeaderOffset({required this.offset, required super.child});
+
+  /// Amount of the timetable already scrolled above the viewport.
+  final double offset;
+
+  @override
+  bool updateShouldNotify(_HeaderOffset oldWidget) => offset != oldWidget.offset;
+}
+
+/// A day heading and its track share the same horizontal scroll and hit testing.
+class _PinnedTrack extends StatelessWidget {
+  const _PinnedTrack({required this.header, required this.headHeight, required this.body});
+
+  /// Column heading.
+  final Widget header;
+
+  /// Height reserved for the heading when fully visible.
+  final double headHeight;
+
+  /// Hours or periods below the heading.
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.passthrough,
+    children: [
+      Padding(
+        padding: EdgeInsets.only(top: headHeight),
+        child: body,
+      ),
+      Positioned(left: 0, right: 0, top: context.dependOnInheritedWidgetOfExactType<_HeaderOffset>()?.offset ?? 0, height: headHeight, child: header),
+    ],
+  );
+}
+
 /// The hour labels beside the day columns, which stay in place while the days scroll.
 class _HourAxis extends StatelessWidget {
-  const _HourAxis({required this.first, required this.last, required this.headHeight});
+  const _HourAxis({required this.first, required this.last, required this.headHeight, required this.width, required this.hour});
+
+  /// Scaled axis width.
+  final double width;
+
+  /// Height per hour, including the text size preference.
+  final double hour;
 
   /// First hour shown.
   final int first;
@@ -318,31 +396,32 @@ class _HourAxis extends StatelessWidget {
         border: Border(right: BorderSide(color: palette.line)),
       ),
       child: SizedBox(
-        width: _axisWidth,
-        child: Column(
-          children: [
-            SizedBox(
-              height: headHeight,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: palette.line)),
-                ),
-                child: const SizedBox.expand(),
-              ),
+        width: width,
+        child: _PinnedTrack(
+          headHeight: headHeight,
+          header: DecoratedBox(
+            decoration: BoxDecoration(
+              color: palette.page,
+              border: Border(bottom: BorderSide(color: palette.line)),
             ),
-            for (int hour = first; hour < last; hour++)
-              SizedBox(
-                height: _hourHeight,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: LatteSpace.xs),
-                  child: Text(
-                    '$hour h',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: LatteTextSize.xs, color: palette.muted, fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (int label = first; label < last; label++)
+                SizedBox(
+                  height: hour,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: LatteSpace.xs),
+                    child: Text(
+                      '$label h',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: LatteTextSize.xs, color: palette.muted, fontFeatures: const [FontFeature.tabularFigures()]),
+                    ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -354,6 +433,7 @@ class _DayColumn extends StatelessWidget {
   const _DayColumn({
     required this.day,
     required this.width,
+    required this.hour,
     required this.headHeight,
     required this.first,
     required this.last,
@@ -367,6 +447,9 @@ class _DayColumn extends StatelessWidget {
 
   /// Date of the column.
   final DateTime day;
+
+  /// Scaled height per hour.
+  final double hour;
 
   /// Column width.
   final double width;
@@ -401,7 +484,9 @@ class _DayColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final LattePalette palette = context.palette;
-    final bool today = DateUtils.isSameDay(day, clock.now());
+    final DateTime now = clock.now();
+    final bool today = DateUtils.isSameDay(day, now);
+    final double time = now.hour + now.minute / 60;
     final Color track = holiday.vacation
         ? palette.vacationSurface
         : holiday.label.isNotEmpty
@@ -415,90 +500,107 @@ class _DayColumn extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(left: BorderSide(color: palette.line)),
         ),
-        child: Column(
-          children: [
-            FTappable(
-              semanticsLabel: [capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)), if (holiday.label.isNotEmpty) holiday.label].join(' — '),
-              onPress: onDay,
-              child: Container(
-                height: headHeight,
-                decoration: BoxDecoration(
-                  color: selected ? palette.foam : palette.page,
-                  border: Border(
-                    bottom: selected ? BorderSide(color: palette.espresso, width: 2) : BorderSide(color: palette.line),
-                  ),
+        child: _PinnedTrack(
+          headHeight: headHeight,
+          header: FTappable(
+            semanticsLabel: [capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)), if (holiday.label.isNotEmpty) holiday.label].join(' — '),
+            onPress: onDay,
+            child: Container(
+              height: headHeight,
+              decoration: BoxDecoration(
+                color: selected ? palette.foam : palette.page,
+                border: Border(
+                  bottom: selected ? BorderSide(color: palette.espresso, width: 2) : BorderSide(color: palette.line),
                 ),
-                clipBehavior: Clip.hardEdge,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (selected)
-                      const Positioned(
-                        top: 0,
-                        right: 10,
-                        child: ExcludeSemantics(child: Bookmark(width: 11, height: 26)),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(LatteSpace.md, LatteSpace.sm, LatteSpace.xxl, LatteSpace.sm),
-                      child: ExcludeSemantics(
-                        child: OverflowBox(
-                          alignment: Alignment.topLeft,
-                          maxHeight: double.infinity,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                capitalized(DateFormat('EEE', 'fr_FR').format(day).replaceAll('.', '')),
-                                style: TextStyle(fontSize: LatteTextSize.xs, color: palette.muted),
-                              ),
-                              Text(
-                                '${day.day}',
-                                style: display.copyWith(fontSize: LatteTextSize.title, height: 1, color: today ? palette.crema : palette.espresso),
-                              ),
-                              if (holiday.label.isNotEmpty) ...[
-                                const SizedBox(height: LatteSpace.xs),
-                                AgendaHolidayBadge(holiday: holiday, compact: true),
-                              ],
+              ),
+              clipBehavior: Clip.hardEdge,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (selected)
+                    const Positioned(
+                      top: 0,
+                      right: 10,
+                      child: ExcludeSemantics(child: Bookmark(width: 11, height: 26)),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(LatteSpace.md, LatteSpace.sm, LatteSpace.xxl, LatteSpace.sm),
+                    child: ExcludeSemantics(
+                      child: OverflowBox(
+                        alignment: Alignment.topLeft,
+                        maxHeight: double.infinity,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              capitalized(DateFormat('EEE', 'fr_FR').format(day).replaceAll('.', '')),
+                              style: TextStyle(fontSize: LatteTextSize.xs, color: palette.muted),
+                            ),
+                            Text(
+                              '${day.day}',
+                              style: display.copyWith(fontSize: LatteTextSize.title, height: 1, color: today ? palette.crema : palette.espresso),
+                            ),
+                            if (holiday.label.isNotEmpty) ...[
+                              const SizedBox(height: LatteSpace.xs),
+                              AgendaHolidayBadge(holiday: holiday, compact: true),
                             ],
-                          ),
+                          ],
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            SizedBox(
-              height: (last - first) * _hourHeight,
-              child: LayoutBuilder(
-                builder: (context, constraints) => Stack(
-                  children: [
-                    Column(
-                      children: [
-                        for (int hour = first; hour < last; hour++)
-                          Container(
-                            height: _hourHeight,
-                            decoration: BoxDecoration(
-                              color: track,
-                              border: Border(bottom: BorderSide(color: palette.line)),
-                            ),
+          ),
+          body: SizedBox(
+            height: (last - first) * hour,
+            child: LayoutBuilder(
+              builder: (context, constraints) => Stack(
+                children: [
+                  Column(
+                    children: [
+                      for (int label = first; label < last; label++)
+                        Container(
+                          height: hour,
+                          decoration: BoxDecoration(
+                            color: track,
+                            border: Border(bottom: BorderSide(color: palette.line)),
                           ),
-                      ],
+                        ),
+                    ],
+                  ),
+                  for (final TimetableSlot slot in slots)
+                    Positioned(
+                      top: (slot.start / 60 - first) * hour,
+                      height: (slot.end - slot.start) / 60 * hour,
+                      left: slot.lane * constraints.maxWidth / slot.lanes,
+                      width: constraints.maxWidth / slot.lanes,
+                      child: _Period(entry: slot.entry, onPress: () => onEdit(slot.entry), onLongPress: onActions != null && slot.entry.kind == 'lesson' ? () => onActions!(slot.entry) : null),
                     ),
-                    for (final TimetableSlot slot in slots)
-                      Positioned(
-                        top: (slot.start / 60 - first) * _hourHeight,
-                        height: (slot.end - slot.start) / 60 * _hourHeight,
-                        left: slot.lane * constraints.maxWidth / slot.lanes,
-                        width: constraints.maxWidth / slot.lanes,
-                        child: _Period(entry: slot.entry, onPress: () => onEdit(slot.entry), onLongPress: onActions != null && slot.entry.kind == 'lesson' ? () => onActions!(slot.entry) : null),
+                  if (today && time >= first && time < last)
+                    Positioned(
+                      top: (time - first) * hour - 3,
+                      left: 0,
+                      right: 0,
+                      child: IgnorePointer(
+                        child: Row(
+                          key: const ValueKey('agenda-now'),
+                          children: [
+                            DecoratedBox(
+                              decoration: BoxDecoration(color: palette.crema, shape: BoxShape.circle),
+                              child: const SizedBox.square(dimension: 6),
+                            ),
+                            Expanded(child: Container(height: 1, color: palette.crema.withValues(alpha: .65))),
+                          ],
+                        ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -579,6 +681,13 @@ class _Period extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: small.copyWith(fontWeight: LatteWeight.bold),
                       ),
+                    if (place.isNotEmpty && entry.kind == 'lesson')
+                      Text(
+                        place,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: small.copyWith(fontWeight: LatteWeight.bold),
+                      ),
                     Text(
                       entry.timetableTitle,
                       maxLines: 1,
@@ -593,7 +702,7 @@ class _Period extends StatelessWidget {
                     ),
                     Text(hours, maxLines: 1, softWrap: false, style: small),
                     if (entry.hidden) Text(translations.agenda.hiddenLesson, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
-                    if (place.isNotEmpty) Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                    if (place.isNotEmpty && entry.kind != 'lesson') Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
                   ],
                 ),
               ),

@@ -286,7 +286,6 @@ class _EditorField extends StatelessWidget {
   const _EditorField({
     required this.controller,
     required this.label,
-    this.lines = 1,
     this.readOnly = false,
     this.hint,
   });
@@ -297,9 +296,6 @@ class _EditorField extends StatelessWidget {
   /// Field label.
   final String label;
 
-  /// Number of lines shown; more than one allows line breaks.
-  final int lines;
-
   /// Whether the text can only be read.
   final bool readOnly;
 
@@ -309,21 +305,13 @@ class _EditorField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: LatteSpace.lg),
-    child: lines == 1
-        ? FTextField(
-            control: FTextFieldControl.managed(controller: controller),
-            readOnly: readOnly,
-            label: Text(label),
-            hint: hint,
-            textCapitalization: TextCapitalization.sentences,
-          )
-        : FTextField.multiline(
-            control: FTextFieldControl.managed(controller: controller),
-            readOnly: readOnly,
-            label: Text(label),
-            hint: hint,
-            minLines: lines,
-          ),
+    child: FTextField(
+      control: FTextFieldControl.managed(controller: controller),
+      readOnly: readOnly,
+      label: Text(label),
+      hint: hint,
+      textCapitalization: TextCapitalization.sentences,
+    ),
   );
 }
 
@@ -420,20 +408,20 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
             }),
           ),
         if (!readOnly)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
+          Padding(
+            padding: const EdgeInsets.only(top: LatteSpace.lg),
             child: FButton(
-              variant: FButtonVariant.ghost,
-              mainAxisSize: MainAxisSize.min,
+              variant: FButtonVariant.outline,
               prefix: const Icon(FLucideIcons.plus),
               onPress: () => setState(() => draft.extraContents.add(_BlockDraft(row: {}, locked: false))),
-              child: Text(translations.editor.addContent),
+              child: Flexible(child: Text(translations.editor.addContent, textAlign: TextAlign.center)),
             ),
           ),
         SectionLabel(text: translations.common.homework),
-        for (final task in draft.assignments)
+        for (final (index, task) in draft.assignments.indexed)
           _AssignmentEditor(
             key: ObjectKey(task),
+            number: index + 1,
             task: task,
             loadLibrary: draft.libraryFor(workspace, widget.itemId),
             readOnly: readOnly,
@@ -451,7 +439,7 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
             onPress: () => setState(
               () => draft.assignments.add(Assignment.empty()),
             ),
-            child: Text(translations.editor.addAssignment),
+            child: Flexible(child: Text(translations.editor.addAssignment, textAlign: TextAlign.center)),
           ),
       ],
     );
@@ -538,6 +526,7 @@ class _JournalContent extends StatelessWidget {
           label: Text(multiple ? translations.editor.contentTextNumber(index: index + 1) : translations.common.lessonContent),
           child: LessonBodyEditor(controller: block.body),
         ),
+        const SizedBox(height: LatteSpace.lg),
         LessonFiles(rows: block.attachments, loadLibrary: draft.libraryFor(workspace, itemId), workspace: workspace, itemId: itemId, readOnly: draft.readOnly, onBusy: onBusy),
         if (multiple && !draft.readOnly)
           Align(
@@ -612,6 +601,7 @@ class _AssignmentEditor extends StatefulWidget {
   /// Creates the editor of [task].
   const _AssignmentEditor({
     super.key,
+    required this.number,
     required this.task,
     required this.loadLibrary,
     required this.readOnly,
@@ -625,13 +615,16 @@ class _AssignmentEditor extends StatefulWidget {
   /// Reads the catalogue shared by the open lesson.
   final LibraryAccess? loadLibrary;
 
+  /// Position among the homework of the lesson, from 1.
+  final int number;
+
   /// Homework, edited in place.
   final Assignment task;
 
   /// Whether PRONOTE refuses edits for this lesson.
   final bool readOnly;
 
-  /// Optional agenda date used when proposing a homework deadline.
+  /// Agenda date of the lesson; reusable plans have none, and their homework no deadline.
   final DateTime? start;
 
   /// Entry the documents belong to.
@@ -651,71 +644,64 @@ class _AssignmentEditor extends StatefulWidget {
 }
 
 class _AssignmentEditorState extends State<_AssignmentEditor> {
-  /// Asks for the due date, starting from the current one or the lesson day.
-  Future<void> chooseDue() async {
-    final DateTime? picked = await pickDate(
-      context,
-      parseDueDate(widget.task.due) ?? widget.start!,
-    );
-    if (picked != null && mounted) {
-      setState(() => widget.task.due = DateFormat('dd/MM/yyyy').format(picked));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final Assignment task = widget.task;
     final bool readOnly = widget.readOnly;
+    final DateTime? due = parseDueDate(task.due);
     return Padding(
       padding: const EdgeInsets.only(bottom: LatteSpace.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      // The card keeps the instructions, the date and the documents of one homework together.
+      child: PaperPanel(
+        // The height of the removal button already spaces the heading.
+        padding: EdgeInsets.fromLTRB(LatteSpace.lg, readOnly ? LatteSpace.lg : LatteSpace.xs, LatteSpace.lg, LatteSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: LatteSpace.md,
+          children: [
+            Row(
               children: [
-                FTextField.multiline(
-                  control: FTextFieldControl.managed(
-                    initial: TextEditingValue(text: task.text),
-                    onChange: (v) => task.text = v.text,
+                Expanded(
+                  child: Text(
+                    translations.editor.assignmentNumber(number: widget.number),
+                    style: const TextStyle(fontWeight: LatteWeight.semibold),
                   ),
-                  readOnly: readOnly,
-                  minLines: 2,
-                  label: Text(translations.editor.assignmentText),
-                  description: !readOnly || task.due == null ? null : Text(translations.editor.dueOn(due: dueLabel(task.due!))),
                 ),
-                if (!readOnly && widget.start != null)
-                  FButton(
-                    variant: FButtonVariant.ghost,
-                    onPress: chooseDue,
-                    child: Text(
-                      task.due == null ? translations.editor.chooseDue : translations.editor.dueOn(due: dueLabel(task.due!)),
-                    ),
-                  ),
-                if (!readOnly || task.attachments.isNotEmpty)
-                  LessonFiles(
-                    heading: translations.editor.homeworkDocuments,
-                    rows: task.attachments,
-                    loadLibrary: widget.loadLibrary,
-                    workspace: widget.workspace,
-                    itemId: widget.itemId,
-                    readOnly: readOnly,
-                    onBusy: widget.onBusy,
-                  ),
+                if (!readOnly) IconAction(icon: FLucideIcons.x, label: translations.editor.removeAssignment, onPress: widget.onRemove),
               ],
             ),
-          ),
-          if (!readOnly)
-            Padding(
-              padding: const EdgeInsets.only(top: LatteSpace.xxl),
-              child: IconAction(
-                icon: FLucideIcons.x,
-                label: translations.editor.removeAssignment,
-                onPress: widget.onRemove,
+            FTextField.multiline(
+              control: FTextFieldControl.managed(
+                initial: TextEditingValue(text: task.text),
+                onChange: (v) => task.text = v.text,
               ),
+              readOnly: readOnly,
+              minLines: 2,
+              label: Text(translations.editor.assignmentText),
+              description: !readOnly || task.due == null ? null : Text(translations.editor.dueOn(due: dueLabel(task.due!))),
             ),
-        ],
+            if (!readOnly && widget.start != null)
+              DayField(
+                label: translations.editor.due,
+                value: due,
+                hint: translations.editor.chooseDue,
+                // A calendar feed can supply a deadline written in plain words.
+                description: due == null && task.due != null ? task.due : null,
+                onChanged: (day) => setState(() => task.due = DateFormat('dd/MM/yyyy').format(day)),
+                onCleared: () => setState(() => task.due = null),
+              ),
+            if (!readOnly || task.attachments.isNotEmpty)
+              LessonFiles(
+                heading: translations.editor.homeworkDocuments,
+                rows: task.attachments,
+                loadLibrary: widget.loadLibrary,
+                workspace: widget.workspace,
+                itemId: widget.itemId,
+                readOnly: readOnly,
+                onBusy: widget.onBusy,
+              ),
+          ],
+        ),
       ),
     );
   }

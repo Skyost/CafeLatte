@@ -101,38 +101,43 @@ void main() {
       check(find.text('Serveur du carnet').hitTestable()).findsNothing();
       await tester.tap(find.text('Paramètres avancés'));
       await tester.pumpAndSettle();
+      final Finder address = find.byType(EditableText).at(1);
       check(find.text(defaultInstance)).findsOne();
-      Future<void> edit() async {
-        await tester.tap(find.text('Serveur du carnet'));
+      check(find.text('Enregistrer')).findsNothing();
+
+      Future<void> press(String text) async {
+        await tester.ensureVisible(find.text(text));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(text));
         await tester.pumpAndSettle();
       }
 
-      await edit();
-      final int defaultHint = Uri.parse(defaultInstance).isScheme('http') ? 1 : 0;
-      check(find.textContaining('circulent en clair')).findsExactly(defaultHint);
-      await tester.enterText(find.byType(EditableText), '$custom/connexion');
-      await tester.pump();
-      check(find.textContaining('circulent en clair')).findsOne();
-      await tester.tap(find.text('Enregistrer'));
+      await tester.enterText(address, '$custom/connexion');
       await tester.pumpAndSettle();
+      check(find.textContaining('circulent en clair')).findsOne();
+      await press('Enregistrer');
       check(find.textContaining('sans chemin')).findsOne();
       check(w.preferredInstance).equals(defaultInstance);
-      await tester.enterText(find.byType(EditableText), '$custom/');
-      await tester.tap(find.text('Enregistrer'));
-      await tester.pumpAndSettle();
+      await tester.enterText(address, '$custom/');
+      await press('Enregistrer');
       check(find.text(custom)).findsOne();
-      await edit();
-      await tester.tap(find.text('Rétablir l’adresse par défaut'));
-      await tester.pump();
-      check(find.textContaining('circulent en clair')).findsExactly(defaultHint);
-      await tester.tap(find.bySemanticsLabel('Retour'));
-      await tester.pumpAndSettle();
       check(w.preferredInstance).equals(custom);
-      await edit();
-      await tester.tap(find.text('Rétablir l’adresse par défaut'));
-      await tester.tap(find.text('Enregistrer'));
-      await tester.pumpAndSettle();
+      check(find.text('Enregistrer')).findsNothing();
+      await press('Rétablir l’adresse par défaut');
       check(find.text(defaultInstance)).findsOne();
+      check(w.preferredInstance).equals(defaultInstance);
+
+      // An address typed without being saved is checked, then used, when asking for the code.
+      await tester.enterText(address, '$custom/connexion');
+      await press('Recevoir mon code');
+      check(find.textContaining('sans chemin')).findsExactly(2);
+      check(w.preferredInstance).equals(defaultInstance);
+      await tester.ensureVisible(address);
+      await tester.tap(address);
+      await tester.pumpAndSettle();
+      await tester.enterText(address, custom);
+      await press('Recevoir mon code');
+      check(w.preferredInstance).equals(custom);
     },
   );
 
@@ -199,6 +204,7 @@ void main() {
       await tester.pumpAndSettle();
       final Finder action = find.text(local ? 'Supprimer le carnet local' : 'Supprimer mon compte');
       await tester.ensureVisible(action);
+      await tester.pumpAndSettle();
       await tester.tap(action);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Annuler'));
@@ -276,11 +282,9 @@ void main() {
         220,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(find.text('Serveur du carnet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Serveur du carnet'));
-      await tester.pumpAndSettle();
       await tester.enterText(find.byType(EditableText), custom);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Enregistrer'));
       await tester.tap(find.text('Enregistrer'));
       await tester.pumpAndSettle();
       check(w.session).identicalTo(old);
@@ -296,7 +300,7 @@ void main() {
       check(requests.single.headers['Authorization']).equals('Bearer ancien');
       // The account action leads straight to the form, the welcome screen waiting underneath.
       check(find.text('Ouvrir mon carnet')).findsOne();
-      await tester.enterText(find.byType(EditableText), old.email);
+      await tester.enterText(find.byType(EditableText).first, old.email);
       await tester.ensureVisible(find.text('Recevoir mon code'));
       await tester.tap(find.text('Recevoir mon code'));
       await tester.pumpAndSettle();

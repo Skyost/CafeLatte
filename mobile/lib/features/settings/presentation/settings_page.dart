@@ -78,7 +78,7 @@ class _DevicePreferences extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       ServiceHeading(text: translations.account.onThisDevice, first: true),
-      const PaperPanel(child: ThemeSetting()),
+      const ThemeSetting(),
       const SizedBox(height: LatteSpace.sm),
       FTileGroup(
         children: [
@@ -148,7 +148,7 @@ class ReminderSettingsPage extends ConsumerWidget {
     final String? scope = ref.watch(workspaceProvider.select((w) => w.session?.scope));
     return SubPage(
       title: translations.account.reminders,
-      children: [if (scope != null) PaperPanel(child: ReminderPermission(scope: scope))],
+      children: [if (scope != null) ReminderPermission(scope: scope)],
     );
   }
 }
@@ -164,28 +164,24 @@ class _CalendarPage extends ConsumerWidget {
     return SubPage(
       title: translations.settings.calendars,
       children: [
-        PaperPanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(translations.common.agendaView, style: context.theme.typography.body.md.copyWith(fontWeight: LatteWeight.semibold)),
-              Text(translations.account.agendaViewHint),
-              const SizedBox(height: LatteSpace.sm),
-              Segmented<bool>(
-                expand: true,
-                minimumChoiceWidth: 90,
-                label: translations.common.agendaView,
-                values: {false: translations.common.day, true: translations.common.week},
-                value: ref.watch(weeklyAgendaProvider),
-                onChanged: (weekly) => ref.read(weeklyAgendaProvider.notifier).choose(weekly: weekly),
-              ),
-            ],
-          ),
+        SettingPanel(
+          title: translations.common.agendaView,
+          hint: translations.account.agendaViewHint,
+          children: [
+            Segmented<bool>(
+              expand: true,
+              minimumChoiceWidth: 90,
+              label: translations.common.agendaView,
+              values: {false: translations.common.day, true: translations.common.week},
+              value: ref.watch(weeklyAgendaProvider),
+              onChanged: (weekly) => ref.read(weeklyAgendaProvider.notifier).choose(weekly: weekly),
+            ),
+          ],
         ),
         const SizedBox(height: LatteSpace.md),
         const CalendarSettings(),
         const SizedBox(height: LatteSpace.md),
-        if (scope != null) PaperPanel(child: DeviceCalendarSetting(key: ValueKey(scope))),
+        if (scope != null) const DeviceCalendarSetting(),
       ],
     );
   }

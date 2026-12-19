@@ -2,12 +2,14 @@ import 'dart:convert';
 
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
-import 'package:cafe_latte/design/widgets/date_sheet.dart';
+import 'package:cafe_latte/design/widgets/day_field.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/form_validation.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
+import 'package:cafe_latte/design/widgets/latte_sheet.dart';
+import 'package:cafe_latte/design/widgets/navigation_tile.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
@@ -41,6 +43,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 part 'entry_editor_sections.dart';
+part 'entry_navigation.dart';
 part 'entry_repeats.dart';
 part 'lesson_clipboard.dart';
 part 'refreshing_lesson_editor.dart';
@@ -106,7 +109,15 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
 
   /// Normalized values as first displayed, before any text controller receives input.
   late final Json initialForm;
+
+  /// Guards asynchronous saves against a change of account.
   late final Session? notebookAtOpen;
+
+  /// Target of the journal shortcut even when the keyboard is open.
+  final GlobalKey journalAnchor = GlobalKey();
+
+  /// Prevents overlapping exit prompts during a fast double tap.
+  bool leaving = false;
 
   /// Whether a file transfer is running, which blocks saving.
   bool fileBusy = false;
@@ -160,7 +171,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
   }
 
   bool get linkedTimetable => old['fromFeed'] == true || old['schoolId'] != null || old['teacherSubject'] != null || (old['sourceId'] != null && old['sourceSnapshot'] == null);
-  late bool hasDeadline = widget.entry == null || widget.entry!.start != null;
+  late bool hasDeadline = widget.entry?.start != null || widget.template?['start'] != null;
 
   /// Whether the lesson is linked to a school and stored in an account, so that it can be published in PRONOTE.
   bool get canPublish => kind == 'lesson' && canSendJournal(old) && ref.read(workspaceProvider).session?.local == false;
@@ -169,9 +180,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
   void initState() {
     super.initState();
     notebookAtOpen = ref.read(workspaceProvider).session;
-    if (widget.reconcileRead) {
-      initialForm = jsonDecode(jsonEncode(lessonForm())) as Json;
-    }
+    initialForm = jsonDecode(jsonEncode(formData())) as Json;
     if (widget.pasteAction case final LessonClipboardAction action) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -185,34 +194,75 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
     }
   }
 
-  /// Includes local controls and the journal in the same representation used on save.
-  Json lessonForm() {
-    final Json data = {...old, 'hidden': hidden, 'todos': todos};
-    if (courseId.isEmpty) {
-      data.remove('courseId');
-    } else {
-      data['courseId'] = courseId;
+  /// Use the same values for saving, detecting changes and duplicating an unfinished entry.
+  Json formData({bool validate = false}) {
+    if (kind == 'course') {
+      final Json course = {...old, 'kind': 'course', 'title': title.text.trim()};
+      if (levelId.isEmpty) {
+        course.remove('levelId');
+      } else {
+        course['levelId'] = levelId;
+      }
+      if (chapterId.isEmpty) {
+        course.remove('chapterId');
+      } else {
+        course['chapterId'] = chapterId;
+      }
+      journal.write(course, validate: validate);
+      return course;
     }
-    if (minutes == null) {
+    final Json data = {
+      ...old,
+      'kind': kind,
+      'title': linkedTimetable ? old['title'] : title.text.trim(),
+      if (kind != 'lesson') 'content': content.text.trim(),
+    };
+    if (dated) {
+      if (!linkedTimetable) {
+        data['start'] = start.toUtc().toIso8601String();
+        if (kind != 'task') {
+          data['end'] = end.toUtc().toIso8601String();
+        }
+        data['group'] = group.text.trim();
+        data['location'] = location.text.trim();
+      }
+      if (minutes != null) {
+        data['reminderMinutes'] = minutes;
+      } else {
+        data.remove('reminderMinutes');
+      }
+    }
+    if (kind == 'task' && !hasDeadline) {
+      data.remove('start');
+      data.remove('end');
       data.remove('reminderMinutes');
-    } else {
-      data['reminderMinutes'] = minutes;
     }
-    if (!journal.readOnly) {
-      journal.write(data, validate: false);
+    if (['lesson', 'meeting', 'council'].contains(kind)) {
+      data['todos'] = todos;
+    }
+    if (kind == 'lesson') {
+      if (courseId.isEmpty) {
+        data.remove('courseId');
+      } else {
+        data['courseId'] = courseId;
+      }
+      data['hidden'] = hidden;
+    }
+    if (kind == 'lesson' && !journal.readOnly) {
+      journal.write(data, validate: validate);
       writeVisibility(data);
+    }
+    if (kind == 'task' || kind == 'note') {
+      data['done'] = done;
     }
     return data;
   }
 
+  /// A pending task and repeat choices also matter before the first save.
+  bool get changed => todoText.text.trim().isNotEmpty || (canRepeat && repeatEvery > 0) || !const DeepCollectionEquality().equals(initialForm, formData());
+
   /// In-progress transfers, focused inputs and unfinished drafts keep their mounted controls.
-  bool get hasActiveLessonDraft =>
-      saving ||
-      fileBusy ||
-      todoText.text.isNotEmpty ||
-      ModalRoute.of(context)?.isCurrent == false ||
-      FocusScope.of(context).focusedChild != null ||
-      !const DeepCollectionEquality().equals(initialForm, lessonForm());
+  bool get hasActiveLessonDraft => saving || fileBusy || ModalRoute.of(context)?.isCurrent == false || FocusScope.of(context).focusedChild != null || changed;
 
   bool get dated => timedKinds.contains(kind) && (kind != 'task' || hasDeadline);
   @override
@@ -265,67 +315,12 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
       if (w.session != notebookAtOpen) {
         throw StateError(translations.common.notebookChanged);
       }
+      addTodo();
+      final Json data = formData(validate: true);
       if (kind == 'course') {
-        final Json course = {...old, 'kind': 'course', 'title': title.text.trim()};
-        if (levelId.isEmpty) {
-          course.remove('levelId');
-        } else {
-          course['levelId'] = levelId;
-        }
-        if (chapterId.isEmpty) {
-          course.remove('chapterId');
-        } else {
-          course['chapterId'] = chapterId;
-        }
-        journal.write(course);
-        w.save(widget.entry?.id ?? const Uuid().v4(), course, before: widget.entry);
+        w.save(widget.entry?.id ?? const Uuid().v4(), data, before: widget.entry);
         Navigator.pop(context);
         return;
-      }
-      addTodo();
-      final Json data = {
-        ...old,
-        'kind': kind,
-        'title': linkedTimetable ? old['title'] : title.text.trim(),
-        if (kind != 'lesson') 'content': content.text.trim(),
-      };
-      if (dated) {
-        if (!linkedTimetable) {
-          data['start'] = start.toUtc().toIso8601String();
-          if (kind != 'task') {
-            data['end'] = end.toUtc().toIso8601String();
-          }
-          data['group'] = group.text.trim();
-          data['location'] = location.text.trim();
-        }
-        if (minutes != null) {
-          data['reminderMinutes'] = minutes;
-        } else {
-          data.remove('reminderMinutes');
-        }
-      }
-      if (kind == 'task' && !hasDeadline) {
-        data.remove('start');
-        data.remove('end');
-        data.remove('reminderMinutes');
-      }
-      if (['lesson', 'meeting', 'council'].contains(kind)) {
-        data['todos'] = todos;
-      }
-      if (kind == 'lesson') {
-        if (courseId.isEmpty) {
-          data.remove('courseId');
-        } else {
-          data['courseId'] = courseId;
-        }
-        data['hidden'] = hidden;
-      }
-      if (kind == 'lesson' && !journal.readOnly) {
-        journal.write(data);
-        writeVisibility(data);
-      }
-      if (kind == 'task' || kind == 'note') {
-        data['done'] = done;
       }
       bool permission = true;
       if (dated && minutes != null && (widget.entry == null || minutes != old['reminderMinutes'])) {
@@ -419,6 +414,12 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
   }
 
   Future<void> remove() async {
+    if (changed && !await confirmAction(context, title: translations.editor.deleteDraft, confirm: translations.editor.delete)) {
+      return;
+    }
+    if (!mounted || ref.read(workspaceProvider).session != notebookAtOpen) {
+      return;
+    }
     final Workspace w = ref.read(workspaceProvider);
     final String id = widget.entry!.id;
     try {
@@ -497,14 +498,71 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
     }
   }
 
-  /// Open a new editor prefilled with this entry, to be saved as a separate one.
-  void duplicate() => Navigator.pushReplacement(
-    context,
-    MaterialPageRoute<void>(
-      builder: (_) => EntryEditor(
-        initialKind: kind == 'council' ? 'meeting' : kind,
-        day: start,
-        template: copyOfEntry(old),
+  /// A separate route keeps the original form intact when the copy closes.
+  Future<void> duplicate() async {
+    final Json data = formData();
+    if (todoText.text.trim().isNotEmpty) {
+      data['todos'] = [
+        ...todos,
+        {'text': todoText.text.trim()},
+      ];
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => EntryEditor(
+          initialKind: kind == 'council' ? 'meeting' : kind,
+          day: start,
+          template: copyOfEntry(data),
+        ),
+      ),
+    );
+  }
+
+  /// The exit prompt only offers a local save. Publication always needs its own action.
+  Future<void> leave() async {
+    if (leaving || saving) {
+      return;
+    }
+    if (fileBusy) {
+      feedback(context, translations.editor.transferBusy);
+      return;
+    }
+    if (!changed) {
+      Navigator.pop(context);
+      return;
+    }
+    leaving = true;
+    try {
+      FocusScope.of(context).unfocus();
+      final _ExitChoice? choice = await showFSheet<_ExitChoice>(
+        context: context,
+        side: .btt,
+        mainAxisMaxRatio: .9,
+        builder: (_) => const _ExitSheet(),
+      );
+      if (!mounted) {
+        return;
+      }
+      if (choice == _ExitChoice.save) {
+        await save();
+      } else if (choice == _ExitChoice.discard) {
+        Navigator.pop(context);
+      }
+    } finally {
+      leaving = false;
+    }
+  }
+
+  /// Stays in reach while the journal scrolls.
+  Widget get saveBar => SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: LatteSpace.lg, vertical: LatteSpace.sm),
+      child: FButton(
+        onPress: saving || fileBusy ? null : save,
+        prefix: const Icon(FLucideIcons.check),
+        child: Flexible(child: Text(translations.common.save)),
       ),
     ),
   );
@@ -551,59 +609,64 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
 
   /// A freestanding course shares the full agenda journal editor and file controls.
   Widget _courseForm(List<Entry> entries) => SubPage(
+    footer: saveBar,
     formKey: form,
     title: widget.entry == null ? translations.courses.newCourse : translations.courses.editCourse,
-    actions: [if (widget.entry != null) IconAction(icon: FLucideIcons.trash2, label: translations.courses.delete, onPress: remove)],
+    actions: [if (widget.entry != null) IconAction(icon: FLucideIcons.trash2, label: translations.courses.delete, onPress: saving || fileBusy ? null : remove)],
     formFields: [_titleField(translations.courses.courseTitle)],
     children: [
-      PaperPanel(
-        child: Column(
-          spacing: 12,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CourseSelect(
-              label: translations.courses.level,
-              empty: translations.courses.unclassified,
-              rows: entries.where((e) => !e.deleted && e.kind == 'courseLevel').toList(),
-              value: levelId,
-              onChanged: (id) => setState(() {
-                levelId = id;
-                chapterId = '';
-              }),
+      Column(
+        spacing: LatteSpace.lg,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CourseSelect(
+            label: translations.courses.level,
+            empty: translations.courses.unclassified,
+            rows: entries.where((e) => !e.deleted && e.kind == 'courseLevel').toList(),
+            value: levelId,
+            onChanged: (id) => setState(() {
+              levelId = id;
+              chapterId = '';
+            }),
+          ),
+          CourseSelect(
+            label: translations.courses.chapter,
+            empty: translations.courses.noChapter,
+            rows: entries.where((e) => !e.deleted && e.kind == 'courseChapter' && e.data['levelId'] == levelId).toList(),
+            value: chapterId,
+            onChanged: (id) => setState(() => chapterId = id),
+          ),
+          if (widget.entry case final Entry sheet)
+            NavigationTile(
+              icon: FLucideIcons.calendarDays,
+              title: translations.courses.sessionLinks,
+              onPress: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CourseSessionLinks(courseId: sheet.id))),
             ),
-            CourseSelect(
-              label: translations.courses.chapter,
-              empty: translations.courses.noChapter,
-              rows: entries.where((e) => !e.deleted && e.kind == 'courseChapter' && e.data['levelId'] == levelId).toList(),
-              value: chapterId,
-              onChanged: (id) => setState(() => chapterId = id),
-            ),
-          ],
-        ),
+        ],
       ),
-      const SizedBox(height: LatteSpace.lg),
-      if (widget.entry case final Entry sheet)
-        FButton(
-          variant: FButtonVariant.outline,
-          prefix: const Icon(FLucideIcons.calendarDays),
-          onPress: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CourseSessionLinks(courseId: sheet.id))),
-          child: Text(translations.courses.sessionLinks),
-        ),
-      const SizedBox(height: LatteSpace.sm),
       _LessonJournalSection(
         draft: journal,
-        heading: SectionLabel(text: translations.common.lessonContent),
+        heading: SectionLabel(text: translations.common.journal),
         start: null,
         itemId: null,
         onBusy: (v) => setState(() => fileBusy = v),
       ),
-      const SizedBox(height: LatteSpace.md),
-      FButton(onPress: fileBusy || saving ? null : save, prefix: const Icon(FLucideIcons.check), child: Text(translations.common.save)),
     ],
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope<void>(
+    canPop: false,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) {
+        leave();
+      }
+    },
+    child: _page(),
+  );
+
+  /// Builds both standalone plans and dated notebook entries behind the same exit guard.
+  Widget _page() {
     final Workspace workspace = ref.watch(workspaceProvider);
     final List<Entry> entries = workspace.entries;
     if (kind == 'course') {
@@ -634,23 +697,84 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
         onPaste: copied == null || saving || fileBusy ? null : pasteContent,
       ),
     );
+    final List<Widget> schedule = [
+      if (!linkedTimetable)
+        _ScheduleFields(
+          kind: kind,
+          start: start,
+          end: end,
+          groups: groups,
+          group: group,
+          location: location,
+          onStart: moveStart,
+          onEnd: (next) => setState(() => end = next),
+        ),
+      if (canRepeat) ...[
+        _RepeatFields(
+          kind: kind,
+          every: repeatEvery,
+          until: repeatUntil,
+          occurrences: repeats,
+          clashes: clashes,
+          avoidHolidays: avoidHolidays,
+          holidayState: holidayState,
+          onEvery: (every) => setState(() => repeatEvery = every),
+          onUntil: (until) => setState(() => repeatUntil = until),
+          onZone: chooseHolidayZone,
+          onAvoidHolidays: (avoid) => setState(() => avoidHolidays = avoid),
+        ),
+        const SizedBox(height: LatteSpace.lg),
+      ],
+      FSelect<int>(
+        key: ValueKey((minutes, reminderKey)),
+        label: linkedTimetable ? null : Text(translations.editor.reminder),
+        items: {
+          translations.editor.noReminder: -1,
+          for (final n in choices) reminderLabel(n): n,
+          translations.editor.customDelay: -2,
+        },
+        control: FSelectControl.managed(
+          initial: minutes ?? -1,
+          onChange: (v) {
+            if (v == -2) {
+              customReminder();
+            } else {
+              setState(() => minutes = v == null || v == -1 ? null : v);
+            }
+          },
+        ),
+      ),
+    ];
     return SubPage(
+      footer: saveBar,
       formKey: form,
       scrollController: widget.scrollController,
       title: widget.entry == null ? (widget.template == null ? translations.editor.newEntry : translations.editor.copy) : kinds[kind]!,
       actions: [
+        if (kind == 'lesson')
+          IconAction(
+            icon: FLucideIcons.notebookPen,
+            label: translations.editor.jumpJournal,
+            onPress: () {
+              FocusScope.of(context).unfocus();
+              final BuildContext? anchor = journalAnchor.currentContext;
+              if (anchor != null) {
+                Scrollable.ensureVisible(anchor, duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220), curve: Curves.easeOut);
+              }
+            },
+          ),
         if (widget.entry != null && !linkedTimetable && kind != 'board')
           IconAction(
             icon: FLucideIcons.copy,
             label: translations.editor.duplicate,
-            onPress: duplicate,
+            onPress: saving || fileBusy ? null : duplicate,
           ),
         if (widget.entry != null)
           IconAction(
             icon: FLucideIcons.trash2,
             label: translations.editor.delete,
             color: context.palette.danger,
-            onPress: remove,
+            onPress: saving || fileBusy ? null : remove,
           ),
       ],
       formFields: [
@@ -703,7 +827,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
                         draft.dispose();
                       }
                     },
-              child: Text(translations.courses.useContent),
+              child: Flexible(child: Text(translations.courses.useContent)),
             ),
           const SizedBox(height: LatteSpace.lg),
         ],
@@ -720,111 +844,46 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
           _titleField(translations.editor.title, hint: kind == 'lesson' ? translations.editor.titleHint : null),
       ],
       children: [
-        if (['lesson', 'meeting', 'council'].contains(kind)) ...[
-          SectionLabel(text: translations.editor.toPrepare),
-          _TodoList(
-            todos: todos,
-            input: todoText,
-            onToggle: (todo, done) => setState(() => todo['done'] = done),
-            onRemove: (todo) => setState(() => todos.remove(todo)),
-            onAdd: () => setState(addTodo),
+        if (['lesson', 'meeting', 'council'].contains(kind))
+          _EditorSection(
+            key: const ValueKey('preparation'),
+            title: translations.editor.toPrepare,
+            children: [
+              _TodoList(
+                todos: todos,
+                input: todoText,
+                onToggle: (todo, done) => setState(() => todo['done'] = done),
+                onRemove: (todo) => setState(() => todos.remove(todo)),
+                onAdd: () => setState(addTodo),
+              ),
+            ],
           ),
-        ],
         if (kind == 'task') ...[
-          const SizedBox(height: LatteSpace.sm),
           FCheckbox(
             label: Text(translations.editor.addDue),
             value: hasDeadline,
             onChange: (v) => setState(() => hasDeadline = v),
           ),
-        ],
-        if (dated) ...[
-          SectionLabel(
-            text: linkedTimetable
-                ? translations.editor.reminder
-                : kind == 'task'
-                ? translations.editor.dueAndReminder
-                : translations.editor.scheduleDetails,
+          if (hasDeadline) ...[const SizedBox(height: LatteSpace.lg), ...schedule],
+        ] else if (dated)
+          _EditorSection(
+            key: const ValueKey('schedule'),
+            title: linkedTimetable ? translations.editor.reminder : translations.editor.scheduleDetails,
+            children: schedule,
           ),
-          if (!linkedTimetable)
-            _ScheduleFields(
-              kind: kind,
-              start: start,
-              end: end,
-              groups: groups,
-              group: group,
-              location: location,
-              onStart: moveStart,
-              onEnd: (next) => setState(() => end = next),
-            ),
-          if (canRepeat) ...[
-            _RepeatFields(
-              kind: kind,
-              every: repeatEvery,
-              until: repeatUntil,
-              occurrences: repeats,
-              clashes: clashes,
-              avoidHolidays: avoidHolidays,
-              holidayState: holidayState,
-              onEvery: (every) => setState(() => repeatEvery = every),
-              onUntil: (until) => setState(() => repeatUntil = until),
-              onZone: chooseHolidayZone,
-              onAvoidHolidays: (avoid) => setState(() => avoidHolidays = avoid),
-            ),
-            const SizedBox(height: LatteSpace.lg),
-          ],
-          FSelect<int>(
-            key: ValueKey((minutes, reminderKey)),
-            label: linkedTimetable ? null : Text(translations.editor.reminder),
-            items: {
-              translations.editor.noReminder: -1,
-              for (final n in choices) reminderLabel(n): n,
-              translations.editor.customDelay: -2,
-            },
-            control: FSelectControl.managed(
-              initial: minutes ?? -1,
-              onChange: (v) {
-                if (v == -2) {
-                  customReminder();
-                } else {
-                  setState(() => minutes = v == null || v == -1 ? null : v);
-                }
-              },
-            ),
-          ),
-        ],
         if (widget.entry?.timetableNotice case final String notice) ...[
           const SizedBox(height: LatteSpace.lg),
           NotebookAlert(notice, icon: old['sourceStatus'] == 'cancelled' ? FLucideIcons.calendarX : FLucideIcons.calendarDays),
         ],
         if (kind != 'lesson') ...[
-          const SizedBox(height: LatteSpace.lg),
-          if (dated) ...[
-            contentHeading,
-            Semantics(
-              label: translations.common.notes,
-              child: FTextField.multiline(control: FTextFieldControl.managed(controller: content), minLines: 4),
-            ),
-          ] else
-            _EditorField(controller: content, label: translations.common.notes, lines: 4),
+          contentHeading,
+          Semantics(
+            label: translations.common.notes,
+            child: FTextField.multiline(control: FTextFieldControl.managed(controller: content), minLines: 4),
+          ),
         ],
         if (kind == 'lesson') ...[
-          _LessonJournalSection(
-            draft: journal,
-            heading: contentHeading,
-            start: start,
-            itemId: widget.entry?.id,
-            onBusy: (busy) => setState(() => fileBusy = busy),
-          ),
-          if (canPublish) ...[
-            const SizedBox(height: LatteSpace.lg),
-            _PublicationVisibility(
-              value: visibility,
-              start: start,
-              onChanged: (choice) => setState(() => visibility = choice),
-            ),
-          ],
-          const SizedBox(height: LatteSpace.xl),
+          const SizedBox(height: LatteSpace.lg),
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: group,
             builder: (context, value, _) => PreviousLesson(
@@ -834,57 +893,87 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
               schoolId: old['schoolId'] as String?,
             ),
           ),
-          FCheckbox(
-            label: Text(translations.editor.hideLesson),
-            description: Text(
-              translations.editor.hideLessonHint,
-            ),
-            value: hidden,
-            onChange: (v) => setState(() => hidden = v),
+          _LessonJournalSection(
+            draft: journal,
+            heading: KeyedSubtree(key: journalAnchor, child: contentHeading),
+            start: start,
+            itemId: widget.entry?.id,
+            onBusy: (busy) => setState(() => fileBusy = busy),
           ),
-          if (current != null) ...[
-            const SizedBox(height: LatteSpace.sm),
-            FCheckbox(
-              label: Text(
-                current.timetableTitle == current.title
-                    ? translations.editor.hideLessonType(title: current.title)
-                    : translations.editor.hideLessonTypeForGroup(title: current.timetableTitle, group: current.data['group'] as String),
+          _EditorSection(
+            key: const ValueKey('visibility'),
+            title: translations.editor.visibility,
+            // A connected lesson chooses here when its pupils see it.
+            initiallyOpen: canPublish,
+            children: [
+              if (canPublish) ...[
+                _PublicationVisibility(
+                  value: visibility,
+                  start: start,
+                  onChanged: (choice) => setState(() => visibility = choice),
+                ),
+                const SizedBox(height: LatteSpace.lg),
+              ],
+              FLabel(
+                layout: .vertical,
+                label: Text(translations.editor.visibilityInAgenda),
+                child: Column(
+                  crossAxisAlignment: .stretch,
+                  children: [
+                    FCheckbox(
+                      label: Text(translations.editor.hideLesson),
+                      description: Text(
+                        translations.editor.hideLessonHint,
+                      ),
+                      value: hidden,
+                      onChange: (v) => setState(() => hidden = v),
+                    ),
+                    if (current != null) ...[
+                      const SizedBox(height: LatteSpace.sm),
+                      FCheckbox(
+                        label: Text(
+                          current.timetableTitle == current.title
+                              ? translations.editor.hideLessonType(title: current.title)
+                              : translations.editor.hideLessonTypeForGroup(title: current.timetableTitle, group: current.data['group'] as String),
+                        ),
+                        description: Text(
+                          switch (current.data['schoolPortal']) {
+                            final String portal => translations.editor.hideLessonTypeSchool(school: Uri.tryParse(portal)?.host ?? portal),
+                            _ => translations.editor.hideLessonTypeHint,
+                          },
+                        ),
+                        value: current.hiddenByRule,
+                        onChange: (value) {
+                          try {
+                            workspace.setLessonTypeHidden(current, hidden: value);
+                          } catch (error) {
+                            feedback(context, message(error));
+                          }
+                        },
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              description: Text(
-                switch (current.data['schoolPortal']) {
-                  final String portal => translations.editor.hideLessonTypeSchool(school: Uri.tryParse(portal)?.host ?? portal),
-                  _ => translations.editor.hideLessonTypeHint,
-                },
-              ),
-              value: current.hiddenByRule,
-              onChange: (value) {
-                try {
-                  workspace.setLessonTypeHidden(current, hidden: value);
-                } catch (error) {
-                  feedback(context, message(error));
-                }
-              },
-            ),
-          ],
+            ],
+          ),
+          _PublicationActions(
+            enabled: !saving && !fileBusy,
+            portal: switch (Uri.tryParse(old['schoolPortal']?.toString() ?? '')) {
+              final Uri portal when portal.scheme == 'https' && portal.host.isNotEmpty && portal.userInfo.isEmpty => portal,
+              _ => null,
+            },
+            onPublish: canPublish ? () => save(publish: true) : null,
+          ),
         ],
         if (kind == 'task' || kind == 'note') ...[
-          const SizedBox(height: LatteSpace.sm),
+          const SizedBox(height: LatteSpace.lg),
           FCheckbox(
             label: Text(translations.common.done),
             value: done,
             onChange: (v) => setState(() => done = v),
           ),
         ],
-        const SizedBox(height: LatteSpace.xxl),
-        _SaveActions(
-          enabled: !saving && !fileBusy,
-          portal: switch (Uri.tryParse(old['schoolPortal']?.toString() ?? '')) {
-            final Uri portal when portal.scheme == 'https' && portal.host.isNotEmpty && portal.userInfo.isEmpty => portal,
-            _ => null,
-          },
-          onSave: save,
-          onPublish: canPublish ? () => save(publish: true) : null,
-        ),
       ],
     );
   }

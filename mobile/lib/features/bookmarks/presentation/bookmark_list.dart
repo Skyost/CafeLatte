@@ -18,6 +18,22 @@ import 'package:simple_secure_storage/simple_secure_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
+/// Opens a link in the browser.
+Future<void> openBookmark(BuildContext context, Entry e) async {
+  try {
+    if (!await launchUrl(
+      bookmarkUri(e.data['url'] as String)!,
+      mode: LaunchMode.externalApplication,
+    )) {
+      throw StateError('navigation');
+    }
+  } catch (_) {
+    if (context.mounted) {
+      feedback(context, translations.bookmarks.openFailed);
+    }
+  }
+}
+
 /// The links the teacher opens in class.
 class BookmarkList extends ConsumerStatefulWidget {
   /// Creates the link list.
@@ -101,22 +117,6 @@ class BookmarkListState extends ConsumerState<BookmarkList> {
     }
   }
 
-  /// Opens a link in the browser.
-  Future<void> open(Entry e) async {
-    try {
-      if (!await launchUrl(
-        bookmarkUri(e.data['url'] as String)!,
-        mode: LaunchMode.externalApplication,
-      )) {
-        throw StateError('navigation');
-      }
-    } catch (_) {
-      if (mounted) {
-        feedback(context, translations.bookmarks.openFailed);
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final List<Entry> list =
@@ -140,7 +140,7 @@ class BookmarkListState extends ConsumerState<BookmarkList> {
             children: [
               for (final e in list)
                 FTile(
-                  onPress: () => open(e),
+                  onPress: () => openBookmark(context, e),
                   prefix: const Icon(FLucideIcons.link2),
                   title: Text(e.title),
                   subtitle: Text(bookmarkUri(e.data['url'] as String)!.host),

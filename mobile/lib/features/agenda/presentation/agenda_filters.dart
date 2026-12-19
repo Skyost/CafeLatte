@@ -1,4 +1,5 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/command_menu.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/latte_sheet.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -25,9 +26,6 @@ List<String> agendaClasses(Iterable<Entry> entries, String? school) =>
         .toList()
       ..sort();
 
-/// One command available for the current agenda view.
-typedef AgendaCommand = ({IconData icon, String label, VoidCallback? onPress});
-
 /// Range selector with contextual actions and responsive school and class filters.
 class AgendaToolbar extends StatelessWidget {
   /// Creates the toolbar for the displayed day, week or history.
@@ -46,7 +44,7 @@ class AgendaToolbar extends StatelessWidget {
   final Widget range;
 
   /// Commands available for this view and notebook.
-  final List<AgendaCommand> commands;
+  final List<MenuCommand> commands;
 
   /// Schools found in the notebook.
   final List<String> schools;
@@ -125,8 +123,9 @@ class AgendaToolbar extends StatelessWidget {
       final bool inline = box.maxWidth >= 480;
       final bool hasFilters = schools.length > 1 || classesFor(null).isNotEmpty;
       final String summary = [if (school case final String portal) agendaSchoolName(portal), ?group].join(' · ');
-      final List<AgendaCommand> actions = [
-        if (!inline && hasFilters) (icon: FLucideIcons.listFilter, label: translations.agenda.filters, onPress: () => _choose(context)),
+      final bool direct = !inline && hasFilters && box.maxWidth >= 340;
+      final List<MenuCommand> actions = [
+        if (!inline && !direct && hasFilters) (icon: FLucideIcons.listFilter, label: translations.agenda.filters, onPress: () => _choose(context)),
         ...commands,
       ];
       return Column(
@@ -135,34 +134,9 @@ class AgendaToolbar extends StatelessWidget {
           Row(
             children: [
               Expanded(child: range),
-              if (actions.isNotEmpty) ...[
-                const SizedBox(width: LatteSpace.sm),
-                FPopoverMenu.tiles(
-                  menuAnchor: AlignmentDirectional.topEnd,
-                  childAnchor: AlignmentDirectional.bottomEnd,
-                  menuBuilder: (_, controller, _) => [
-                    FTileGroup(
-                      children: [
-                        for (final action in actions)
-                          FTile(
-                            prefix: Icon(action.icon),
-                            title: Text(action.label),
-                            enabled: action.onPress != null,
-                            onPress: action.onPress == null
-                                ? null
-                                : () async {
-                                    await controller.hide();
-                                    if (context.mounted) {
-                                      action.onPress?.call();
-                                    }
-                                  },
-                          ),
-                      ],
-                    ),
-                  ],
-                  builder: (_, controller, _) => IconAction(icon: FLucideIcons.ellipsis, label: translations.agenda.options, onPress: controller.toggle),
-                ),
-              ],
+              if (direct || actions.isNotEmpty) const SizedBox(width: LatteSpace.sm),
+              if (direct) IconAction(icon: FLucideIcons.listFilter, label: translations.agenda.filters, onPress: () => _choose(context)),
+              if (actions.isNotEmpty) CommandMenu(label: translations.agenda.options, commands: actions),
             ],
           ),
           if (hasFilters && inline) ...[

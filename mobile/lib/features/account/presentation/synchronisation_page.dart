@@ -7,7 +7,6 @@ import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/journal/domain/journal_status.dart';
-import 'package:cafe_latte/features/journal/presentation/journal_conflicts.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
@@ -122,7 +121,6 @@ class SynchronisationPage extends ConsumerWidget {
                   w.pending == 0 ? translations.account.noPendingChanges : translations.account.pendingChanges(n: w.pending),
                   style: TextStyle(color: context.palette.muted),
                 ),
-                if (journal.conflicts.isNotEmpty) const JournalConflictLink(),
                 const SizedBox(height: LatteSpace.lg),
                 FButton(
                   onPress: w.syncing ? null : w.sync,

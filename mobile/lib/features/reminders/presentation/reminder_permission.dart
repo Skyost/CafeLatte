@@ -1,5 +1,5 @@
-import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/reminders/domain/reminder_scheduler.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -59,43 +59,16 @@ class _ReminderPermissionState extends ConsumerState<ReminderPermission> with Wi
 
   @override
   Widget build(BuildContext context) {
-    final LattePalette palette = context.palette;
     final bool allowed = ref.watch(reminderSchedulerProvider.select((r) => r.allowed)) ?? false;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return SettingPanel(
+      title: translations.account.remindersTitle,
+      hint: translations.account.remindersHint,
       children: [
-        Text(translations.account.remindersHint, style: TextStyle(color: palette.muted)),
-        const SizedBox(height: LatteSpace.sm),
         if (allowed)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 10,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Icon(FLucideIcons.bellRing, size: 18, color: palette.vacationMark),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      translations.account.remindersOn,
-                      style: TextStyle(color: palette.vacationMark, fontWeight: LatteWeight.semibold),
-                    ),
-                    Text(
-                      translations.account.remindersOnHint,
-                      style: TextStyle(color: palette.muted, fontSize: LatteTextSize.sm),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          )
+          Text('${translations.account.remindersOn} ${translations.account.remindersOnHint}')
         else
           FButton(
             variant: FButtonVariant.outline,
-            mainAxisSize: MainAxisSize.min,
             prefix: const Icon(FLucideIcons.bell),
             onPress: allow,
             child: Flexible(child: Text(translations.account.allowReminders)),

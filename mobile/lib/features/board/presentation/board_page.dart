@@ -15,6 +15,7 @@ import 'package:cafe_latte/features/board/domain/board_lesson_provider.dart';
 import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/board/presentation/board_activities.dart';
 import 'package:cafe_latte/features/board/presentation/board_analog_clock.dart';
+import 'package:cafe_latte/features/board/presentation/board_arrange.dart';
 import 'package:cafe_latte/features/board/presentation/board_background.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/board/presentation/board_module_dialog.dart';
@@ -213,6 +214,19 @@ class _BoardPageState extends ConsumerState<BoardPage> {
     }
   }
 
+  /// Arranges the modules on the whole display, where a finger has room to move them.
+  Future<void> arrange() async {
+    final BoardLayout? arranged = await Navigator.push<BoardLayout>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BoardArrange(layout: layout, modules: modules, origin: origin),
+      ),
+    );
+    if (mounted) {
+      setState(() => layout = arranged ?? layout);
+    }
+  }
+
   void move(BoardModule m, int offset) => setState(() {
     final int i = modules.indexOf(m);
     modules
@@ -240,7 +254,7 @@ class _BoardPageState extends ConsumerState<BoardPage> {
         modules: modules,
         origin: origin,
         onProject: project,
-        onPlace: (module, frame) => setState(() => module['frame'] = frame),
+        onArrange: arrange,
         onConfigure: (module) => configure(module.type, module),
       ),
       const SizedBox(height: LatteSpace.lg),
@@ -278,7 +292,7 @@ class _BoardPreview extends StatelessWidget {
     required this.modules,
     required this.origin,
     required this.onProject,
-    required this.onPlace,
+    required this.onArrange,
     required this.onConfigure,
   });
 
@@ -297,8 +311,8 @@ class _BoardPreview extends StatelessWidget {
   /// Opens the projection.
   final VoidCallback onProject;
 
-  /// Stores the frame of a module moved or resized on the board.
-  final void Function(BoardModule module, Json frame) onPlace;
+  /// Opens the page that moves and resizes the modules of a free screen.
+  final VoidCallback onArrange;
 
   /// Opens the settings of a module.
   final void Function(BoardModule module) onConfigure;
@@ -349,11 +363,8 @@ class _BoardPreview extends StatelessWidget {
                 modules: modules,
                 columns: layout.columns,
                 free: layout.free,
-                snap: layout.snap,
-                onPlace: onPlace,
-                builder: (module) => _ModuleChip(
+                builder: (module) => BoardModuleChip(
                   module: module,
-                  placing: layout.free,
                   cardOpacity: layout.cardOpacity,
                   showModuleTitles: layout.showModuleTitles,
                   onPress: () => onConfigure(module),
@@ -361,8 +372,13 @@ class _BoardPreview extends StatelessWidget {
               ),
             if (layout.free && modules.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: LatteSpace.sm),
-                child: BoardCaption(translations.board.freeHint),
+                padding: const EdgeInsets.only(top: LatteSpace.md),
+                child: FButton(
+                  variant: FButtonVariant.secondary,
+                  onPress: onArrange,
+                  prefix: const Icon(FLucideIcons.move),
+                  child: Flexible(child: Text(translations.board.arrange)),
+                ),
               ),
           ],
         ),
@@ -427,14 +443,7 @@ class _BoardSettings extends StatelessWidget {
           onChanged: (free) => onChanged(layout.copyWith(free: free)),
         ),
         const SizedBox(height: LatteSpace.lg),
-        if (layout.free) ...[
-          FCheckbox(
-            label: Text(translations.board.snap),
-            value: layout.snap,
-            onChange: (snap) => onChanged(layout.copyWith(snap: snap)),
-          ),
-          const SizedBox(height: LatteSpace.lg),
-        ] else ...[
+        if (!layout.free) ...[
           Text(
             translations.board.columns,
             style: const TextStyle(fontWeight: LatteWeight.semibold),
@@ -583,7 +592,7 @@ class _ModuleList extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   prefix: Icon(moduleIcons[type]),
                   onPress: () => onConfigure(type),
-                  child: Text(moduleNames[type]!),
+                  child: Flexible(child: Text(moduleNames[type]!, textAlign: TextAlign.center)),
                 ),
             ],
           ),
@@ -603,16 +612,21 @@ final StreamProvider<int> _previewTick = StreamProvider.autoDispose<int>((ref) =
 /// Displays the configured clock precision in the editor and in projection.
 String clockTime(BoardModule module) => DateFormat(module.showSeconds ? 'HH:mm:ss' : 'HH:mm', 'fr_FR').format(clock.now());
 
-class _ModuleChip extends ConsumerWidget {
-  const _ModuleChip({required this.module, required this.placing, required this.cardOpacity, required this.showModuleTitles, required this.onPress});
+/// A module drawn on the preview of the screen and on the page that arranges it.
+class BoardModuleChip extends ConsumerWidget {
+  /// Draws [module] with its current value.
+  const BoardModuleChip({super.key, required this.module, required this.cardOpacity, required this.showModuleTitles, required this.onPress});
+
+  /// Module settings.
   final BoardModule module;
 
-  /// Keeps the content clear of the placement handles in the corners.
-  final bool placing;
+  /// Percentage of the card surface that covers the background.
   final int cardOpacity;
 
   /// Includes the visual heading above each module.
   final bool showModuleTitles;
+
+  /// Configures the module, or selects it.
   final VoidCallback onPress;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -625,7 +639,7 @@ class _ModuleChip extends ConsumerWidget {
       onPress: onPress,
       semanticsLabel: moduleNames[module.type],
       child: Container(
-        padding: placing ? const EdgeInsets.symmetric(horizontal: 36, vertical: LatteSpace.sm) : const EdgeInsets.all(LatteSpace.sm),
+        padding: const EdgeInsets.all(LatteSpace.sm),
         decoration: BoxDecoration(
           color: modulePaper(module.type, cardOpacity),
           borderRadius: BorderRadius.circular(LatteRadius.md),

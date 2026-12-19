@@ -45,5 +45,10 @@
   "delete": "Supprimer",
   "summer": "Pensez à sauvegarder votre année",
   "summerHint": "Le {date}, les séances et tâches datées de l’année écoulée seront effacées. Vos fiches de séance et leurs documents seront conservés.",
-  "more": "Afficher la suite"
+  "more": "Afficher la suite",
+  "order": "Ordre des séances",
+  "newestFirst": "Plus récentes",
+  "oldestFirst": "Plus anciennes",
+  "noLessonWithContent": "Les séances de l’agenda apparaîtront ici dès que leur cahier de textes sera rempli.",
+  "listOptions": "Exporter ou importer"
 }

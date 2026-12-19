@@ -19,6 +19,7 @@ import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/features/account/presentation/synchronisation_page.dart';
 import 'package:cafe_latte/features/agenda/domain/agenda_pdf.dart';
 import 'package:cafe_latte/features/agenda/domain/agenda_range.dart';
+import 'package:cafe_latte/features/agenda/domain/lesson_time.dart';
 import 'package:cafe_latte/features/agenda/domain/week_days.dart';
 import 'package:cafe_latte/features/agenda/presentation/agenda_filters.dart';
 import 'package:cafe_latte/features/agenda/presentation/lesson_clipboard_sheet.dart';
@@ -37,6 +38,7 @@ import 'package:cafe_latte/features/journal/presentation/journal_conflicts.dart'
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/notebook/presentation/notebook_split.dart';
 import 'package:cafe_latte/features/reminders/data/reminders.dart';
 import 'package:cafe_latte/features/reminders/domain/reminder_scheduler.dart';
 import 'package:cafe_latte/features/search/presentation/search_page.dart';
@@ -48,7 +50,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:intl/intl.dart';
-import 'package:material_ui/material_ui.dart' show DateUtils, MaterialPageRoute;
+import 'package:material_ui/material_ui.dart' show DateUtils, MaterialPageRoute, RefreshIndicator;
 
 part 'home_widgets.dart';
 
@@ -82,6 +84,28 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
   String? group;
   bool history = false;
   bool exporting = false;
+
+  /// Choice of weekly layout, independent of the selected date and filters.
+  bool weekList = false;
+
+  /// Selection in the wide day and memo lists.
+  String? selectedId;
+
+  /// Keeps the time marker current while leaving the agenda open.
+  Timer? minuteTimer;
+
+  /// Recompute on minute boundaries without triggering network requests.
+  void trackMinute() {
+    minuteTimer?.cancel();
+    final DateTime now = clock.now();
+    minuteTimer = Timer(Duration(seconds: 60 - now.second, milliseconds: -now.millisecond), () {
+      if (tab == 0 && !history && ModalRoute.of(context)?.isCurrent == true) {
+        setState(() {});
+      }
+      trackMinute();
+    });
+  }
+
   late final Reminders reminders;
   bool handlingReminder = false;
 
@@ -89,6 +113,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    trackMinute();
     reminders = ref.read(workspaceProvider).reminders.reminders;
     reminders.opened.addListener(queueReminder);
     queueReminder();
@@ -97,6 +122,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
   @override
   void dispose() {
     reminders.opened.removeListener(queueReminder);
+    minuteTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -153,13 +179,13 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
-      // A local notebook can resume on a different day without a sync to rebuild the agenda.
-      if (selectedDay == null) {
-        setState(() {});
-      }
+      trackMinute();
+      setState(() {});
       final Workspace w = ref.read(workspaceProvider);
       runInBackground(w.refreshDeviceAgenda, name: 'device-agenda');
       runInBackground(w.sync, name: 'sync');
+    } else {
+      minuteTimer?.cancel();
     }
   }
 
@@ -300,10 +326,6 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
       );
       return;
     }
-    if (entry.kind == 'link') {
-      setState(() => tab = 3);
-      return;
-    }
     final DateTime? start = entry.start;
     setState(() {
       if (entry.kind == 'board') {
@@ -390,9 +412,12 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
     bool matchesAgendaFilters(Entry e) => (portal == null || e.data['schoolPortal'] == portal) && (filter == null || e.kind == 'lesson' && e.data['group'] == filter);
     final bool weekly = ref.watch(weeklyAgendaProvider);
     final bool showWeek = tab == 0 && weekly && !history;
+    final DateTime now = clock.now();
+    final bool split = (tab == 1 || tab == 0 && !showWeek && !history) && NotebookSplit.fits(context);
     final bool hideEmptyWeekends = showWeek && w.store.hideEmptyWeekends;
-    final DateTime day = selectedDay ?? firstVisibleAgendaDay(clock.now(), entries, hideEmptyWeekends: hideEmptyWeekends);
-    final DateTime cutoff = shift(day, 1);
+    final DateTime day = selectedDay ?? firstVisibleAgendaDay(now, entries, hideEmptyWeekends: hideEmptyWeekends);
+    final DateTime monday = shift(day, 1 - day.weekday);
+    final DateTime cutoff = showWeek ? shift(monday, 7) : shift(day, 1);
     final List<Entry> visible =
         entries.where((entry) {
           if (tab == 1) {
@@ -406,7 +431,8 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
             return false;
           }
           if (showWeek) {
-            return timedKinds.contains(entry.kind);
+            // Include overnight events starting before Monday.
+            return timedKinds.contains(entry.kind) && start.isBefore(cutoff) && (!start.isBefore(monday) || occursOn(entry, monday));
           }
           return history ? entry.kind == 'lesson' && start.isBefore(cutoff) : occursOn(entry, day);
         }).toList()..sort((a, b) {
@@ -424,7 +450,6 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           }
           return chronology;
         });
-    final DateTime monday = shift(day, 1 - day.weekday);
     final List<DateTime> weekColumns = showWeek ? weekDays(monday, entries, hideEmptyWeekends: hideEmptyWeekends) : [];
     final String? zone = tab == 0 && !history ? ref.watch(holidayZoneProvider) : null;
     final List<SchoolHoliday> vacations = zone == null ? [] : ref.watch(schoolHolidaysProvider(zone)).asData?.value ?? [];
@@ -444,6 +469,41 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
 
     /// Opens preparation for the displayed week and the active class and school.
     Future<void> prepareWeek() => showWeekPreparation(context, monday: monday, showHidden: showHidden, matches: matchesAgendaFilters);
+
+    final bool showTimes = tab == 0 && !history && (!showWeek || weekList);
+    final ({Entry? current, Entry? next}) times = showTimes ? lessonTimes(visible, now) : (current: null, next: null);
+    final Entry? selected = !split ? null : visible.where((e) => e.id == selectedId).firstOrNull ?? times.current ?? times.next ?? visible.firstOrNull;
+    final DateTime? lastSync = local || tab != 0 ? null : w.store.lastSync(w.session!.scope);
+
+    /// Selecting a row on a tablet previews its current local contents.
+    void select(Entry entry) {
+      if (split) {
+        setState(() => selectedId = entry.id);
+      } else {
+        edit(entry);
+      }
+    }
+
+    /// The daily and weekly lists share the same actions and time indicators.
+    AgendaTile tile(Entry entry, DateTime date) => AgendaTile(
+      entry: entry,
+      selected: selected?.id == entry.id,
+      status: !DateUtils.isSameDay(now, date)
+          ? null
+          : times.current?.id == entry.id
+          ? translations.agenda.now
+          : times.next?.id == entry.id
+          ? translations.agenda.upNext
+          : null,
+      showSchool: schools.length > 1,
+      onLongPress: entry.kind == 'lesson' ? () => lessonActions(entry) : null,
+      onPress: () => select(entry),
+    );
+
+    void showDay(DateTime date) => setState(() {
+      selectedDay = date;
+      ref.read(weeklyAgendaProvider.notifier).choose(weekly: false);
+    });
 
     final List<Widget> content = [
       _NoticeBanner(notes: notes),
@@ -492,6 +552,16 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
             if (!local) (icon: FLucideIcons.refreshCw, label: translations.home.sync, onPress: w.syncing ? null : () => w.sync(refreshCourses: true)),
           ],
         ),
+        if (lastSync != null)
+          Padding(
+            padding: const EdgeInsets.only(top: LatteSpace.xs),
+            child: Text(
+              DateUtils.isSameDay(now, lastSync)
+                  ? translations.agenda.lastSynced(time: DateFormat.Hm('fr_FR').format(lastSync))
+                  : translations.agenda.lastSyncedOn(date: DateFormat.yMd('fr_FR').format(lastSync), time: DateFormat.Hm('fr_FR').format(lastSync)),
+              style: TextStyle(color: context.palette.muted, fontSize: LatteTextSize.xs),
+            ),
+          ),
         const SizedBox(height: LatteSpace.md),
         _WeekStrip(
           day: day,
@@ -505,13 +575,35 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           onShift: (offset) => setState(() => selectedDay = shift(day, offset)),
           onPick: () => pickDay(day),
         ),
-        if (!showWeek || selectedDay != null) const SizedBox(height: LatteSpace.lg),
-        if (showWeek && selectedDay != null)
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: FButton(variant: .outline, size: .sm, mainAxisSize: .min, onPress: () => setState(() => selectedDay = null), child: Text(translations.common.today)),
+        const SizedBox(height: LatteSpace.md),
+        if (showWeek)
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: LatteSpace.xs,
+            children: [
+              SizedBox(
+                width: MediaQuery.textScalerOf(context).scale(188),
+                child: Segmented<bool>(
+                  expand: true,
+                  label: translations.agenda.weekDisplay,
+                  icons: const {false: FLucideIcons.calendarDays, true: FLucideIcons.list},
+                  values: {false: translations.agenda.grid, true: translations.agenda.list},
+                  value: weekList,
+                  onChanged: (value) => setState(() => weekList = value),
+                ),
+              ),
+              if (selectedDay != null)
+                FButton(
+                  variant: .outline,
+                  size: .sm,
+                  mainAxisSize: .min,
+                  onPress: () => setState(() => selectedDay = null),
+                  child: Flexible(child: Text(translations.common.today)),
+                ),
+            ],
           )
-        else if (!showWeek)
+        else
           _DayHeading(
             title: history ? translations.home.lessonsOn(day: DateFormat('d MMMM', 'fr_FR').format(day)) : capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)),
             count: (history ? translations.home.lessonCount : translations.home.eventCount)(n: visible.length),
@@ -521,18 +613,27 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
         const SizedBox(height: LatteSpace.md),
       ],
       if (showWeek) ...[
-        WeekAgenda(
-          days: weekColumns,
-          selected: day,
-          holidayFor: holidayFor,
-          entries: visible,
-          onEdit: edit,
-          onActions: lessonActions,
-          onDay: (date) => setState(() {
-            selectedDay = date;
-            ref.read(weeklyAgendaProvider.notifier).choose(weekly: false);
-          }),
-        ),
+        if (weekList)
+          for (final date in weekColumns)
+            _WeekDayList(
+              date: date,
+              holiday: holidayFor(date),
+              onDay: () => showDay(date),
+              rows: [
+                for (final entry in visible)
+                  if (occursOn(entry, date)) tile(entry, date),
+              ],
+            )
+        else
+          WeekAgenda(
+            days: weekColumns,
+            selected: day,
+            holidayFor: holidayFor,
+            entries: visible,
+            onEdit: edit,
+            onActions: lessonActions,
+            onDay: showDay,
+          ),
         const SizedBox(height: LatteSpace.md),
         NavigationTile(
           icon: FLucideIcons.clipboardCheck,
@@ -577,13 +678,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           ServiceHeading(text: name, first: index == 0),
           FTileGroup(
             children: [
-              for (final e in list)
-                AgendaTile(
-                  entry: e,
-                  showSchool: schools.length > 1,
-                  onLongPress: e.kind == 'lesson' ? () => lessonActions(e) : null,
-                  onPress: () => edit(e),
-                ),
+              for (final e in list) tile(e, day),
             ],
           ),
         ]
@@ -591,7 +686,8 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
         _NotesAndTasks(
           entries: visible,
           details: noteDetails,
-          onEdit: edit,
+          onEdit: select,
+          selectedId: selected?.id,
           onToggle: toggleDone,
         ),
       ] else
@@ -608,21 +704,37 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
         ),
     ];
 
-    final Widget contentView = _HomeBody(showLinks: tab == 3, bookmarks: bookmarks, agenda: tab == 0, children: content);
-    final Widget body = w.syncing
-        ? Column(
-            children: [
-              const FProgress(),
-              Expanded(child: contentView),
-            ],
-          )
-        : contentView;
+    Widget contentView = _HomeBody(showLinks: tab == 3, bookmarks: bookmarks, agenda: tab == 0, children: content);
+    if (tab == 0 && !local) {
+      contentView = RefreshIndicator(
+        onRefresh: () => w.sync(refreshCourses: true),
+        color: context.palette.espresso,
+        backgroundColor: context.palette.page,
+        child: contentView,
+      );
+    }
+    if (tab == 0 && !showWeek && !history) {
+      contentView = _SwipeDay(onShift: (offset) => setState(() => selectedDay = shift(day, offset)), child: contentView);
+    }
+    if (selected != null) {
+      contentView = NotebookSplit(
+        list: contentView,
+        entry: selected,
+        onEdit: () => edit(selected),
+      );
+    }
+    final Widget body = Column(
+      children: [
+        if (w.syncing) const FProgress(),
+        Expanded(child: contentView),
+      ],
+    );
     return FScaffold(
       header: FHeader(
         style: headerStyle,
-        title: Text(tabs[tab]),
+        title: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(tabs[tab])),
         suffixes: [
-          if (tab == 0) _HeaderAction(icon: FLucideIcons.plus, label: translations.home.add, onPress: () => edit(null, day)),
+          if (tab == 0 || split) _HeaderAction(icon: FLucideIcons.plus, label: translations.home.add, onPress: () => edit(null, day)),
           _HeaderAction(icon: FLucideIcons.search, label: translations.common.search, onPress: search),
           _HeaderAction(
             icon: FLucideIcons.settings,
@@ -648,7 +760,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
       ),
       child: tab == 4
           ? const CourseLibraryView()
-          : tab == 0
+          : tab == 0 || split
           ? body
           : NotebookTabBody(
               addLabel: switch (tab) {

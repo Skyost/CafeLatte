@@ -26,91 +26,45 @@ class _EventContentHeading extends StatelessWidget {
   /// Whether this lesson offers explicit publication after pasting.
   final bool canSend;
 
+  /// Offers every way to paste, as a long press on the agenda does.
+  Future<void> choosePaste(BuildContext context) async {
+    final LessonClipboardAction? action = await showPasteOptions(context, source: source, canSend: canSend);
+    if (context.mounted && action != null) {
+      onPaste?.call(action);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: LatteSpace.xl, bottom: LatteSpace.sm),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SectionLabel(
+        text: label,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              label,
-              style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
-            ),
-            Wrap(
-              spacing: 2,
-              children: [
-                FButton(
-                  variant: FButtonVariant.ghost,
-                  size: FButtonSizeVariant.sm,
-                  mainAxisSize: MainAxisSize.min,
-                  prefix: const Icon(FLucideIcons.clipboardCopy),
-                  onPress: onCopy,
-                  child: Text(translations.editor.copyAction),
-                ),
-                if (writable)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FTooltip(
-                        tipBuilder: (context, _) => Text(switch (source) {
-                          null => translations.editor.copyFirst,
-                          '' => translations.editor.pasteContent,
-                          final String title => translations.editor.pasteFrom(source: title),
-                        }),
-                        child: FButton(
-                          variant: .ghost,
-                          size: .sm,
-                          mainAxisSize: MainAxisSize.min,
-                          prefix: const Icon(FLucideIcons.clipboardPaste),
-                          onPress: onPaste == null ? null : () => onPaste?.call(.append),
-                          child: Text(translations.editor.pasteAction),
-                        ),
-                      ),
-                      Container(width: 1, height: 16, color: context.palette.line),
-                      FPopoverMenu.tiles(
-                        menuAnchor: AlignmentDirectional.topEnd,
-                        childAnchor: AlignmentDirectional.bottomEnd,
-                        semanticsLabel: translations.editor.pasteOptions,
-                        menuBuilder: (_, controller, _) => lessonClipboardGroups(
-                          canPaste: onPaste != null,
-                          canSend: canSend,
-                          onSelect: (action) async {
-                            await controller.hide();
-                            if (context.mounted) {
-                              onPaste?.call(action);
-                            }
-                          },
-                        ),
-                        builder: (_, controller, _) => IconAction(
-                          label: translations.editor.pasteOptions,
-                          icon: FLucideIcons.chevronDown,
-                          onPress: onPaste == null ? null : controller.toggle,
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
+            IconAction(icon: FLucideIcons.clipboardCopy, label: translations.editor.copyAction, onPress: onCopy),
+            if (writable)
+              IconAction(
+                icon: FLucideIcons.clipboardPaste,
+                label: source == null ? translations.editor.copyFirst : translations.editor.pasteAction,
+                onPress: onPaste == null ? null : () => choosePaste(context),
+              ),
           ],
         ),
-        if (notice.isNotEmpty)
-          Semantics(
-            liveRegion: true,
-            child: Padding(
-              padding: const EdgeInsets.only(top: LatteSpace.xs),
-              child: Text(
-                notice,
-                style: TextStyle(fontSize: LatteTextSize.sm, color: context.palette.muted),
-              ),
+      ),
+      if (notice.isNotEmpty)
+        Semantics(
+          liveRegion: true,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: LatteSpace.md),
+            child: Text(
+              notice,
+              style: TextStyle(fontSize: LatteTextSize.sm, color: context.palette.muted),
             ),
           ),
-      ],
-    ),
+        ),
+    ],
   );
 }
 
@@ -338,16 +292,10 @@ class _ScheduleFields extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      FDateField.calendar(
-        label: Text(kind == 'task' ? translations.editor.due : translations.editor.date),
-        selectionControl: FDateSelectionControl.managedSingle(
-          initial: DateTime.utc(start.year, start.month, start.day),
-          onChange: (d) {
-            if (d != null) {
-              onStart(DateTime(d.year, d.month, d.day, start.hour, start.minute));
-            }
-          },
-        ),
+      DayField(
+        label: kind == 'task' ? translations.editor.due : translations.editor.date,
+        value: start,
+        onChanged: (day) => onStart(DateTime(day.year, day.month, day.day, start.hour, start.minute)),
       ),
       const SizedBox(height: LatteSpace.lg),
       Row(
@@ -404,7 +352,7 @@ class _ScheduleFields extends StatelessWidget {
                       size: FButtonSizeVariant.xs,
                       mainAxisSize: MainAxisSize.min,
                       onPress: () => group.text = g,
-                      child: Text(g),
+                      child: Flexible(child: Text(g)),
                     ),
                 ],
               ),
@@ -509,17 +457,7 @@ class _RepeatFields extends ConsumerWidget {
         ),
         if (every > 0) ...[
           const SizedBox(height: LatteSpace.lg),
-          FDateField.calendar(
-            label: Text(translations.editor.repeatUntil),
-            selectionControl: FDateSelectionControl.managedSingle(
-              initial: DateTime.utc(until.year, until.month, until.day),
-              onChange: (d) {
-                if (d != null) {
-                  onUntil(DateTime(d.year, d.month, d.day));
-                }
-              },
-            ),
-          ),
+          DayField(label: translations.editor.repeatUntil, value: until, onChanged: onUntil),
           const SizedBox(height: LatteSpace.lg),
           FSelect<String>(
             label: Text(translations.editor.holidays),
@@ -550,13 +488,12 @@ class _RepeatFields extends ConsumerWidget {
   }
 }
 
-/// The save button, and a link to the school's PRONOTE.
-class _SaveActions extends StatelessWidget {
+/// Publication and a link to the school's PRONOTE.
+class _PublicationActions extends StatelessWidget {
   /// Creates the actions.
-  const _SaveActions({
+  const _PublicationActions({
     required this.enabled,
     required this.portal,
-    required this.onSave,
     required this.onPublish,
   });
 
@@ -566,9 +503,6 @@ class _SaveActions extends StatelessWidget {
   /// PRONOTE portal of the school, when it is a safe HTTPS address.
   final Uri? portal;
 
-  /// Saves the entry.
-  final VoidCallback onSave;
-
   /// Saves and publishes an editable PRONOTE lesson.
   final VoidCallback? onPublish;
 
@@ -576,18 +510,13 @@ class _SaveActions extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      FButton(
-        onPress: enabled ? onSave : null,
-        prefix: const Icon(FLucideIcons.check),
-        child: Text(translations.common.save),
-      ),
       if (onPublish != null) ...[
         const SizedBox(height: LatteSpace.sm),
         FButton(
           variant: .outline,
           prefix: const Icon(FLucideIcons.send),
           onPress: enabled ? onPublish : null,
-          child: Text(translations.editor.saveAndPublish, textAlign: TextAlign.center),
+          child: Flexible(child: Text(translations.editor.saveAndPublish, textAlign: TextAlign.center)),
         ),
       ],
       if (portal case final Uri portal) ...[
@@ -633,15 +562,6 @@ class _PublicationVisibility extends StatelessWidget {
   /// Records a change without sending it to the provider.
   final ValueChanged<String> onChanged;
 
-  /// Edits an existing date without resetting it when the picker is cancelled.
-  Future<void> chooseDate(BuildContext context) async {
-    final DateTime now = DateTime.now();
-    final DateTime? day = await pickDate(context, parseDueDate(value) ?? (start.isAfter(now) ? start : now));
-    if (day != null && context.mounted) {
-      onChanged(DateFormat('yyyy-MM-dd').format(day));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final DateTime? day = parseDueDate(value);
@@ -649,8 +569,8 @@ class _PublicationVisibility extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FSelect<String>(
-          key: ValueKey(value),
-          label: Text(translations.editor.journalVisibility),
+          key: ValueKey(day == null ? value : 'scheduled'),
+          label: Text(translations.editor.visibilityInPronote),
           description: value == 'automatic' ? Text(translations.editor.visibilityHint) : null,
           items: {
             translations.editor.visibilityAutomatic: 'automatic',
@@ -670,12 +590,8 @@ class _PublicationVisibility extends StatelessWidget {
           ),
         ),
         if (day != null) ...[
-          const SizedBox(height: LatteSpace.sm),
-          FButton(
-            variant: FButtonVariant.outline,
-            onPress: () => chooseDate(context),
-            child: Text(translations.editor.visibilityDate(date: DateFormat('dd/MM/yyyy').format(day))),
-          ),
+          const SizedBox(height: LatteSpace.lg),
+          DayField(label: translations.editor.visibilityDate, value: day, onChanged: (day) => onChanged(DateFormat('yyyy-MM-dd').format(day))),
         ],
       ],
     );

@@ -125,7 +125,7 @@ class BoardPhotoSurface extends StatelessWidget {
 
 /// A neutral high-contrast caption on a plain or illustrated board.
 class BoardCaption extends StatelessWidget {
-  /// Creates a caption for a photo credit or a placement hint.
+  /// Creates a caption for a photo credit.
   const BoardCaption(this.text, {super.key});
 
   /// Text displayed over the board.

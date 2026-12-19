@@ -95,6 +95,38 @@ void main() {
     check(searchNotebook(entries, '')).isEmpty;
   });
 
+  test('la recherche retrouve les devoirs structurés et les noms de documents du cours et des devoirs', () {
+    final Entry lesson = entry('a', {
+      'kind': 'lesson',
+      'title': 'Mathématiques',
+      'content': 'Exercices page 58',
+      'attachments': [
+        {'label': 'Plan.pdf'},
+      ],
+      'additionalContents': [
+        {
+          'attachments': [
+            {'label': 'Corrigé.pdf'},
+          ],
+        },
+      ],
+      'assignments': [
+        {
+          'text': 'Compléter le tableau page 59',
+          'attachments': [
+            {'label': 'Exercices.pdf'},
+          ],
+        },
+      ],
+    });
+    check(searchNotebook([lesson], 'math page 59').single.excerpt).equals('Compléter le tableau page 59');
+    for (final String phrase in ['completer le tableau', 'plan.pdf', 'corrige.pdf', 'exercices.pdf']) {
+      final SearchResult match = searchNotebook([lesson], 'math $phrase').single;
+      check(match.entry).equals(lesson);
+      check(fold(match.excerpt!)).contains(phrase);
+    }
+  });
+
   test('la répétition garde l’heure, saute les vacances et s’arrête à la date choisie', () {
     final first = DateTime(2026, 12, 10, 8);
     final List<SchoolHoliday> holidays = readHolidays([

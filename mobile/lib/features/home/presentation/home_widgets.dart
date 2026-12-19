@@ -90,6 +90,8 @@ class _WeekStrip extends StatelessWidget {
                             alignment: Alignment.bottomCenter,
                             children: [
                               Container(
+                                // The stack would otherwise shrink the surface to the width of its text.
+                                width: double.infinity,
                                 margin: const EdgeInsets.symmetric(horizontal: 2),
                                 padding: const EdgeInsets.symmetric(vertical: LatteSpace.sm),
                                 decoration: BoxDecoration(
@@ -115,6 +117,8 @@ class _WeekStrip extends StatelessWidget {
                                       fit: BoxFit.scaleDown,
                                       child: Text(
                                         '${d.day}',
+                                        // Keep adjacent two-digit dates separated at large text sizes.
+                                        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: box.maxWidth / (7 * 30)),
                                         style: display.copyWith(
                                           fontSize: LatteTextSize.title,
                                           color: color,
@@ -274,10 +278,13 @@ class _DayHeading extends StatelessWidget {
 /// The tasks, then the notes, each under its own title.
 class _NotesAndTasks extends StatelessWidget {
   /// Creates the lists of [entries].
-  const _NotesAndTasks({required this.entries, required this.details, required this.onEdit, required this.onToggle});
+  const _NotesAndTasks({required this.entries, required this.details, required this.selectedId, required this.onEdit, required this.onToggle});
 
   /// Tasks and notes to show.
   final List<Entry> entries;
+
+  /// Entry shown alongside this list on wide layouts.
+  final String? selectedId;
 
   /// Line shown under the title of an entry.
   final String Function(Entry) details;
@@ -303,16 +310,33 @@ class _NotesAndTasks extends StatelessWidget {
             children: [
               for (final e in list)
                 FTile(
+                  selected: e.id == selectedId,
+                  // The 48 px hit target already includes the space around the checkbox.
+                  style: kind == 'task' ? const .delta(contentStyle: .delta(suffixedPadding: .value(EdgeInsetsDirectional.fromSTEB(1, 7, 13, 7)), prefixIconSpacing: 2)) : const .context(),
                   onPress: () => onEdit(e),
                   prefix: kind == 'task'
-                      ? FCheckbox(
-                          semanticsLabel: e.data['done'] == true ? translations.home.markTodo : translations.home.markDone,
-                          value: e.data['done'] == true,
-                          onChange: (_) => onToggle(e),
+                      ? FTappable(
+                          semanticsButton: false,
+                          semanticsChecked: e.data['done'] == true,
+                          semanticsLabel: '${e.data['done'] == true ? translations.home.markTodo : translations.home.markDone} · ${e.title}',
+                          onPress: () => onToggle(e),
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: Center(
+                              child: ExcludeSemantics(
+                                child: ExcludeFocus(
+                                  child: IgnorePointer(child: FCheckbox(value: e.data['done'] == true)),
+                                ),
+                              ),
+                            ),
+                          ),
                         )
                       : const Icon(FLucideIcons.fileText),
                   title: Text(
                     e.title,
+                    maxLines: 3,
+                    softWrap: true,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       decoration: e.data['done'] == true ? TextDecoration.lineThrough : null,
                       color: e.data['done'] == true ? context.palette.muted : null,
@@ -325,7 +349,7 @@ class _NotesAndTasks extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                  suffix: const Icon(FLucideIcons.chevronRight),
+                  suffix: Icon(e.id == selectedId ? FLucideIcons.bookOpen : FLucideIcons.chevronRight),
                 ),
             ],
           ),
@@ -358,8 +382,83 @@ class _HomeBody extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(0, LatteSpace.xs, 0, 96),
           child: BookmarkList(key: bookmarks),
         )
-      : ListView(
-          padding: EdgeInsets.fromLTRB(0, LatteSpace.xs, 0, agenda ? LatteSpace.md : 96),
-          children: children,
+      : CustomScrollView(
+          key: ValueKey(agenda),
+          physics: agenda ? const AlwaysScrollableScrollPhysics() : null,
+          slivers: [
+            const SliverToBoxAdapter(child: SizedBox(height: LatteSpace.xs)),
+            for (final child in children)
+              if (child is WeekAgenda) child.asSliver() else SliverToBoxAdapter(child: child),
+            SliverToBoxAdapter(child: SizedBox(height: agenda ? LatteSpace.md : 96)),
+          ],
         );
+}
+
+/// Swiping the daily agenda moves by one calendar day, even across a weekend.
+class _SwipeDay extends StatefulWidget {
+  const _SwipeDay({required this.onShift, required this.child});
+
+  /// Called with one day in either direction.
+  final ValueChanged<int> onShift;
+
+  /// Scrollable day list, including its date selector.
+  final Widget child;
+
+  @override
+  State<_SwipeDay> createState() => _SwipeDayState();
+}
+
+class _SwipeDayState extends State<_SwipeDay> {
+  /// Only horizontal drags past the threshold change the day.
+  double distance = 0;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.translucent,
+    excludeFromSemantics: true,
+    onHorizontalDragStart: (_) => distance = 0,
+    onHorizontalDragUpdate: (details) => distance += details.delta.dx,
+    onHorizontalDragEnd: (details) {
+      if (distance.abs() >= 48 || (details.primaryVelocity ?? 0).abs() >= 350) {
+        widget.onShift(distance < 0 ? 1 : -1);
+      }
+    },
+    child: widget.child,
+  );
+}
+
+/// One chronological section of the weekly list, including holidays and empty days.
+class _WeekDayList extends StatelessWidget {
+  const _WeekDayList({required this.date, required this.holiday, required this.onDay, required this.rows});
+
+  /// Date opened by the heading.
+  final DateTime date;
+
+  /// School and public holiday annotations.
+  final AgendaHoliday holiday;
+
+  /// Switch to the corresponding daily view.
+  final VoidCallback onDay;
+
+  /// Schedule ordered by start time.
+  final List<AgendaTile> rows;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: LatteSpace.md),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FTappable(
+          onPress: onDay,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: CardTitle(text: capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(date)), trailing: const Icon(FLucideIcons.chevronRight, size: 18)),
+          ),
+        ),
+        if (holiday.label.isNotEmpty) AgendaHolidayBadge(holiday: holiday),
+        if (rows.isEmpty) Text(translations.agenda.noEventSentence, style: TextStyle(color: context.palette.muted)) else FTileGroup(children: rows),
+      ],
+    ),
+  );
 }

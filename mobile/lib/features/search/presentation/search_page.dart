@@ -1,6 +1,7 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
+import 'package:cafe_latte/features/bookmarks/presentation/bookmark_list.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/search/domain/notebook_search.dart';
@@ -91,7 +92,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 children: [
                   for (final result in results)
                     FTile(
-                      onPress: () => Navigator.pop(context, result.entry),
+                      onPress: result.entry.kind == 'link' ? () => openBookmark(context, result.entry) : () => Navigator.pop(context, result.entry),
                       prefix: Icon(
                         _icons[result.entry.kind] ?? FLucideIcons.fileText,
                       ),
@@ -106,7 +107,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      suffix: const Icon(FLucideIcons.chevronRight),
+                      suffix: Icon(result.entry.kind == 'link' ? FLucideIcons.externalLink : FLucideIcons.chevronRight),
                     ),
                 ],
               )

@@ -53,23 +53,20 @@ class SubPage extends StatelessWidget {
     footer: footer,
     child: formKey == null
         ? ListView(controller: scrollController, padding: const EdgeInsets.fromLTRB(LatteSpace.xs, LatteSpace.sm, LatteSpace.xs, LatteSpace.xxxl), children: children)
-        : CustomScrollView(
+        // Editors keep the whole draft mounted, including destinations of shortcuts.
+        : SingleChildScrollView(
             controller: scrollController,
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(LatteSpace.xs, LatteSpace.sm, LatteSpace.xs, 0),
-                sliver: SliverToBoxAdapter(
-                  child: Form(
-                    key: formKey,
-                    child: Column(crossAxisAlignment: .stretch, children: formFields),
-                  ),
+            padding: const EdgeInsets.fromLTRB(LatteSpace.xs, LatteSpace.sm, LatteSpace.xs, LatteSpace.xxxl),
+            child: Column(
+              crossAxisAlignment: .stretch,
+              children: [
+                Form(
+                  key: formKey,
+                  child: Column(crossAxisAlignment: .stretch, children: formFields),
                 ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(LatteSpace.xs, 0, LatteSpace.xs, LatteSpace.xxxl),
-                sliver: SliverList.list(children: children),
-              ),
-            ],
+                ...children,
+              ],
+            ),
           ),
   );
 }

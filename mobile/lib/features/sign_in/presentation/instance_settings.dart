@@ -1,7 +1,4 @@
-import 'package:cafe_latte/design/theme/app_theme.dart';
-import 'package:cafe_latte/design/widgets/navigation_tile.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
-import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -9,100 +6,92 @@ import 'package:flutter/services.dart' show TextInputAction;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
 
-/// Opens the device's instance setting from sign-in or account preferences.
-class InstanceSetting extends ConsumerWidget {
-  /// Creates the server setting.
-  const InstanceSetting({super.key, this.enabled = true});
+/// The server used for the next sign-in, edited in place in the settings, the account and the sign-in form.
+class InstanceSetting extends ConsumerStatefulWidget {
+  /// Creates the server setting, followed by the [children] that depend on it.
+  const InstanceSetting({super.key, this.enabled = true, this.children = const []});
 
   /// Prevent changing the destination while requesting a sign-in code.
   final bool enabled;
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final String origin = ref.watch(
-      workspaceProvider.select((w) => w.preferredInstance),
-    );
-    return NavigationTile(
-      icon: FLucideIcons.server,
-      title: translations.signIn.serverSetting,
-      subtitle: origin,
-      onPress: enabled
-          ? () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const _InstancePage()),
-            )
-          : null,
-    );
-  }
-}
-
-class _InstancePage extends ConsumerStatefulWidget {
-  const _InstancePage();
+  /// Actions on the saved server.
+  final List<Widget> children;
 
   @override
-  ConsumerState<_InstancePage> createState() => _InstancePageState();
+  ConsumerState<InstanceSetting> createState() => InstanceSettingState();
 }
 
-class _InstancePageState extends ConsumerState<_InstancePage> {
-  late final address = TextEditingController(
-    text: ref.read(workspaceProvider).preferredInstance,
-  );
-  String? error;
+/// Lets the sign-in form commit an address the teacher typed without saving it.
+class InstanceSettingState extends ConsumerState<InstanceSetting> {
+  late final TextEditingController _address = TextEditingController(text: ref.read(workspaceProvider).preferredInstance);
+
+  /// Reason why the address cannot be used.
+  String? _error;
 
   @override
   void dispose() {
-    address.dispose();
+    _address.dispose();
     super.dispose();
   }
 
-  void save() {
+  /// Saves the typed address, or returns the reason why it cannot be used.
+  String? save() {
+    String? problem;
     try {
-      ref.read(workspaceProvider).setPreferredInstance(address.text);
-      Navigator.pop(context);
+      final Workspace workspace = ref.read(workspaceProvider)..setPreferredInstance(_address.text);
+      _address.text = workspace.preferredInstance;
     } on FormatException catch (e) {
-      setState(() => error = e.message);
+      problem = e.message;
     }
+    setState(() => _error = problem);
+    return problem;
   }
 
   @override
-  Widget build(BuildContext context) => SubPage(
-    title: translations.signIn.serverSetting,
-    children: [
-      PaperPanel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) {
+    final String saved = ref.watch(workspaceProvider.select((w) => w.preferredInstance));
+    return ValueListenableBuilder(
+      valueListenable: _address,
+      builder: (context, value, _) {
+        final bool edited = value.text.trim() != saved;
+        return SettingPanel(
+          title: translations.signIn.serverSetting,
+          hint: translations.signIn.serverHint,
           children: [
             FTextField(
-              control: FTextFieldControl.managed(controller: address),
+              control: FTextFieldControl.managed(controller: _address),
+              enabled: widget.enabled,
               label: Text(translations.signIn.serverAddress),
-              description: ValueListenableBuilder(
-                valueListenable: address,
-                builder: (context, value, _) => Text(
-                  value.text.trimLeft().toLowerCase().startsWith('http://') ? translations.signIn.httpWarning : translations.signIn.serverHint,
-                ),
-              ),
-              error: error == null ? null : Text(error!),
+              description: value.text.trimLeft().toLowerCase().startsWith('http://') ? Text(translations.signIn.httpWarning) : null,
+              error: _error == null ? null : Text(_error!),
               keyboardType: TextInputType.url,
               autocorrect: false,
               textInputAction: TextInputAction.done,
               onSubmit: (_) => save(),
             ),
-            const SizedBox(height: LatteSpace.xl),
-            FButton(onPress: save, prefix: const Icon(FLucideIcons.check), child: Text(translations.common.save)),
-            const SizedBox(height: LatteSpace.sm),
-            FButton(
-              variant: FButtonVariant.ghost,
-              onPress: () => setState(() {
-                address.text = defaultInstance;
-                error = null;
-              }),
-              child: Text(translations.signIn.resetServer),
-            ),
+            if (edited)
+              FButton(
+                onPress: widget.enabled ? save : null,
+                prefix: const Icon(FLucideIcons.check),
+                child: Text(translations.common.save),
+              )
+            else
+              ...widget.children,
+            if (value.text.trim() != defaultInstance)
+              FButton(
+                variant: FButtonVariant.ghost,
+                onPress: widget.enabled
+                    ? () {
+                        _address.text = defaultInstance;
+                        save();
+                      }
+                    : null,
+                child: Flexible(child: Text(translations.signIn.resetServer)),
+              ),
           ],
-        ),
-      ),
-    ],
-  );
+        );
+      },
+    );
+  }
 }

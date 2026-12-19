@@ -179,6 +179,7 @@ void main() {
               columns: 2,
               free: true,
               builder: (_) => const SizedBox.expand(key: ValueKey('content')),
+              selected: edit ? modules.first : null,
               onPlace: edit ? (module, frame) => setState(() => module['frame'] = frame) : null,
             ),
           ),
@@ -188,7 +189,7 @@ void main() {
     await tester.pumpWidget(canvas(edit: true));
     final Finder content = find.byKey(const ValueKey('content'));
     final Rect initial = tester.getRect(content);
-    await tester.drag(find.byIcon(FLucideIcons.move), const Offset(60, 45));
+    await tester.drag(content, const Offset(60, 45), warnIfMissed: false);
     await tester.pump();
     final Rect moved = tester.getRect(content);
     check(moved.left).isGreaterThan(initial.left);
@@ -199,7 +200,7 @@ void main() {
     check(resized.width).isGreaterThan(moved.width);
     await tester.pumpWidget(canvas(edit: false));
     check(tester.getRect(content)).equals(resized);
-    check(find.byIcon(FLucideIcons.move).evaluate().isEmpty).isTrue;
+    check(find.byIcon(FLucideIcons.scaling).evaluate().isEmpty).isTrue;
   });
 
   testWidgets('un écran du carnet se projette dans le compagnon avec son minuteur actif', (tester) async {
@@ -261,6 +262,19 @@ void main() {
     );
     await tester.pumpAndSettle();
     check(tester.takeException()).isNull;
+    // The modules are arranged on a page of their own, where the fine controls act on the selected one.
+    check(find.byIcon(FLucideIcons.scaling).evaluate()).isEmpty;
+    await tester.tap(find.text('Disposer les modules'));
+    await tester.pumpAndSettle();
+    check(find.byIcon(FLucideIcons.scaling).evaluate().length).equals(1);
+    final Rect before = tester.getRect(find.byIcon(FLucideIcons.scaling));
+    await tester.tap(find.bySemanticsLabel('Moins large'));
+    await tester.pumpAndSettle();
+    check(tester.getRect(find.byIcon(FLucideIcons.scaling)).left).isLessThan(before.left);
+    await tester.tap(find.bySemanticsLabel('Plus large'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terminé'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Projeter'));
     await tester.pumpAndSettle();
     check(tester.takeException()).isNull;

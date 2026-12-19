@@ -1,10 +1,13 @@
+import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/headings.dart';
+import 'package:cafe_latte/design/widgets/latte_sheet.dart';
 import 'package:cafe_latte/features/editor/domain/event_content.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
 /// Groups local actions separately from PRONOTE sends in the agenda and editor.
-List<FTileGroup> lessonClipboardGroups({
+List<Widget> lessonClipboardGroups({
   required bool canPaste,
   required bool canSend,
   required ValueChanged<LessonClipboardAction> onSelect,
@@ -15,13 +18,14 @@ List<FTileGroup> lessonClipboardGroups({
     final bool enabled = canPaste || action == LessonClipboardAction.copy;
     return FTile(
       prefix: Icon(icon),
-      title: Text(title),
+      title: Text(title, softWrap: true, maxLines: 5, overflow: TextOverflow.visible),
       enabled: enabled,
       onPress: enabled ? () => onSelect(action) : null,
     );
   }
 
   return [
+    if (canSend) ServiceHeading(text: translations.editor.localPaste, first: true),
     FTileGroup(
       children: [
         if (includeCopy) tile(translations.editor.copyAction, FLucideIcons.clipboardCopy, .copy),
@@ -29,12 +33,33 @@ List<FTileGroup> lessonClipboardGroups({
         tile(translations.editor.pasteReplace, FLucideIcons.replace, .replace),
       ],
     ),
-    if (canSend)
+    if (canSend) ...[
+      ServiceHeading(text: translations.editor.sendPaste, first: true),
       FTileGroup(
         children: [
           tile(translations.editor.pasteAndSend, FLucideIcons.send, .appendAndSend),
           tile(translations.editor.pasteReplaceAndSend, FLucideIcons.send, .replaceAndSend),
         ],
       ),
+    ],
   ];
 }
+
+/// Full-width actions keep the publication verb readable on small phones.
+Future<LessonClipboardAction?> showPasteOptions(BuildContext context, {required String? source, required bool canSend}) => showFSheet<LessonClipboardAction>(
+  context: context,
+  side: .btt,
+  mainAxisMaxRatio: .9,
+  builder: (context) => LatteActionSheet(
+    title: translations.editor.pasteAction,
+    icon: FLucideIcons.clipboardPaste,
+    children: [
+      if (source case final String title when title.isNotEmpty)
+        Text(
+          translations.editor.pasteFrom(source: title),
+          style: TextStyle(color: context.palette.muted),
+        ),
+      ...lessonClipboardGroups(canPaste: true, canSend: canSend, onSelect: (action) => Navigator.pop(context, action)),
+    ],
+  ),
+);

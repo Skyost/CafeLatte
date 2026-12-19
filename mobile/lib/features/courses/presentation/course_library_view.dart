@@ -1,29 +1,32 @@
 import 'dart:typed_data';
 
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/command_menu.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
-import 'package:cafe_latte/design/widgets/icon_action.dart';
+import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/notebook_tab_body.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
-import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/backup/data/notebook_archive.dart';
 import 'package:cafe_latte/features/courses/domain/course_library.dart';
 import 'package:cafe_latte/features/courses/domain/course_pdf.dart';
 import 'package:cafe_latte/features/courses/presentation/course_classification.dart';
 import 'package:cafe_latte/features/courses/presentation/course_select.dart';
+import 'package:cafe_latte/features/courses/presentation/lesson_picker.dart';
 import 'package:cafe_latte/features/editor/presentation/entry_editor.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
+import 'package:cafe_latte/features/notebook/presentation/notebook_split.dart';
+import 'package:cafe_latte/features/search/domain/notebook_search.dart' show fold;
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:clock/clock.dart';
+import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
 
 /// Library of deliberately saved lesson plans, independent of their scheduled uses.
@@ -36,6 +39,9 @@ class CourseLibraryView extends ConsumerStatefulWidget {
 
 class _CourseLibraryState extends ConsumerState<CourseLibraryView> {
   String level = '';
+
+  /// Previewed course in the current landscape view.
+  String? selectedId;
   bool busy = false;
   int limit = 40;
   Future<void> edit([Entry? row]) => Navigator.push(
@@ -96,178 +102,179 @@ class _CourseLibraryState extends ConsumerState<CourseLibraryView> {
     final List<Entry> levels = all.where((e) => e.kind == 'courseLevel').toList();
     final Entry? current = levels.where((e) => e.id == level).firstOrNull;
     final List<Entry> selection = libraryRows(all, current?.id ?? '');
-    final List<Entry> courses = selection.where((e) => e.kind == 'course').toList();
-    final bool hasCourses = all.any((e) => e.kind == 'course');
-    final bool showFilters = hasCourses || levels.isNotEmpty;
-    final String title = current?.title ?? translations.courses.all;
+    // Reading order: by level when all are shown, then by chapter, with unclassified plans last.
     final Map<String, String> names = {for (final e in all) e.id: e.title};
-    return NotebookTabBody(
-      addLabel: translations.courses.newCourse,
-      onAdd: edit,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(0, LatteSpace.xs, 0, 96),
-        children: [
-          if (!hasCourses) ...[
-            EmptyPanel(icon: FLucideIcons.bookOpen, title: translations.courses.emptyLibrary, text: translations.courses.emptyHint),
-            const SizedBox(height: LatteSpace.lg),
+    String heading(Entry course) => names[course.data[current == null ? 'levelId' : 'chapterId']] ?? '';
+    final List<Entry> courses = selection.where((e) => e.kind == 'course').toList();
+    mergeSort(courses, compare: (a, b) => _unclassifiedLast(names[a.data['chapterId']] ?? '', names[b.data['chapterId']] ?? ''));
+    mergeSort(courses, compare: (a, b) => _unclassifiedLast(heading(a), heading(b)));
+    final bool hasCourses = all.any((e) => e.kind == 'course');
+    final String title = current?.title ?? translations.courses.all;
+    final Entry? selected = !NotebookSplit.fits(context) ? null : courses.take(limit).where((entry) => entry.id == selectedId).firstOrNull ?? courses.firstOrNull;
+    final Map<String, List<Entry>> groups = courses.take(limit).groupListsBy(heading);
+    final Widget list = ListView(
+      padding: const EdgeInsets.fromLTRB(0, LatteSpace.xs, 0, 96),
+      children: [
+        if (!hasCourses) ...[
+          EmptyPanel(icon: FLucideIcons.bookOpen, title: translations.courses.emptyLibrary, text: translations.courses.emptyHint),
+          const SizedBox(height: LatteSpace.lg),
+        ],
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FButton(
+              variant: FButtonVariant.outline,
+              mainAxisSize: MainAxisSize.min,
+              onPress: () async {
+                final Entry? row = await Navigator.push<Entry>(context, MaterialPageRoute(builder: (_) => const _AgendaImport()));
+                if (row != null && mounted) {
+                  await edit(row);
+                }
+              },
+              prefix: const Icon(FLucideIcons.calendarPlus),
+              child: Flexible(child: Text(translations.courses.fromAgenda, textAlign: TextAlign.center)),
+            ),
+            FButton(
+              variant: FButtonVariant.outline,
+              mainAxisSize: MainAxisSize.min,
+              onPress: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CourseClassification())),
+              prefix: const Icon(FLucideIcons.listTree),
+              child: Flexible(child: Text(translations.courses.organization, textAlign: TextAlign.center)),
+            ),
+            if (!hasCourses)
+              FButton(
+                variant: .outline,
+                mainAxisSize: .min,
+                onPress: busy ? null : () => transfer('import', selection, title),
+                prefix: const Icon(FLucideIcons.upload),
+                child: Flexible(child: Text(translations.courses.importArchive, textAlign: TextAlign.center)),
+              ),
           ],
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+        ),
+        if (hasCourses) ...[
+          const SizedBox(height: LatteSpace.lg),
+          Row(
+            crossAxisAlignment: .end,
+            spacing: LatteSpace.sm,
             children: [
-              FButton(
-                variant: FButtonVariant.outline,
-                mainAxisSize: MainAxisSize.min,
-                onPress: () async {
-                  final Entry? row = await Navigator.push<Entry>(context, MaterialPageRoute(builder: (_) => const _AgendaImport()));
-                  if (row != null && mounted) {
-                    await edit(row);
-                  }
-                },
-                prefix: const Icon(FLucideIcons.calendarPlus),
-                child: Text(translations.courses.fromAgenda),
-              ),
-              FButton(
-                variant: FButtonVariant.outline,
-                mainAxisSize: MainAxisSize.min,
-                onPress: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CourseClassification())),
-                prefix: const Icon(FLucideIcons.listTree),
-                child: Text(translations.courses.organization),
-              ),
-              if (!showFilters)
-                FButton(
-                  variant: .outline,
-                  mainAxisSize: .min,
-                  onPress: busy ? null : () => transfer('import', selection, title),
-                  prefix: const Icon(FLucideIcons.upload),
-                  child: Text(translations.courses.importArchive),
-                ),
-            ],
-          ),
-          if (showFilters) ...[
-            const SizedBox(height: LatteSpace.lg),
-            PaperPanel(
-              child: Column(
-                spacing: 8,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  CourseSelect(
-                    label: translations.courses.level,
-                    empty: translations.courses.all,
-                    rows: levels,
-                    value: current?.id ?? '',
-                    onChanged: (v) => setState(() {
-                      level = v;
-                      limit = 40;
-                    }),
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      for (final (ext, icon, label) in [
-                        ('pdf', FLucideIcons.fileText, translations.courses.pdf),
-                        ('json', FLucideIcons.archive, translations.courses.archive),
-                        ('import', FLucideIcons.upload, translations.courses.importArchive),
-                      ])
-                        IconAction(icon: icon, label: label, onPress: busy || ext != 'import' && courses.isEmpty ? null : () => transfer(ext, selection, title)),
-                    ],
-                  ),
-                  if (hasCourses && courses.isEmpty)
-                    Semantics(
-                      container: true,
-                      liveRegion: true,
-                      child: Column(
-                        crossAxisAlignment: .start,
-                        spacing: 4,
-                        children: [
-                          Text(translations.courses.empty, style: context.theme.typography.body.sm.copyWith(fontWeight: .w600)),
-                          Text(translations.courses.emptyHint, style: context.theme.typography.body.xs.copyWith(color: context.theme.colors.mutedForeground)),
-                        ],
+              Expanded(
+                child: levels.isEmpty
+                    ? const SizedBox.shrink()
+                    : CourseSelect(
+                        label: translations.courses.level,
+                        empty: translations.courses.all,
+                        rows: levels,
+                        value: current?.id ?? '',
+                        onChanged: (v) => setState(() {
+                          level = v;
+                          limit = 40;
+                        }),
                       ),
-                    ),
-                  if (courses.isNotEmpty)
-                    FTileGroup(
-                      style: const .delta(decoration: .value(BoxDecoration())),
-                      children: [
-                        for (final row in courses.take(limit))
-                          FTile(
-                            onPress: () => edit(row),
-                            title: Text(row.title),
-                            subtitle: row.data['levelId'] == null && row.data['chapterId'] == null ? null : Text([?names[row.data['levelId']], ?names[row.data['chapterId']]].join(' · ')),
-                            suffix: const Icon(FLucideIcons.chevronRight),
-                          ),
-                      ],
-                    ),
-                  if (courses.length > limit) FButton(variant: FButtonVariant.outline, onPress: () => setState(() => limit += 40), child: Text(translations.courses.more)),
+              ),
+              CommandMenu(
+                label: translations.courses.listOptions,
+                commands: [
+                  for (final (extension, icon, label) in [
+                    ('pdf', FLucideIcons.fileText, translations.courses.pdf),
+                    ('json', FLucideIcons.archive, translations.courses.archive),
+                    ('import', FLucideIcons.upload, translations.courses.importArchive),
+                  ])
+                    (icon: icon, label: label, onPress: busy || extension != 'import' && courses.isEmpty ? null : () => transfer(extension, selection, title)),
                 ],
               ),
+            ],
+          ),
+          if (courses.isEmpty) ...[
+            const SizedBox(height: LatteSpace.lg),
+            Semantics(
+              container: true,
+              liveRegion: true,
+              child: EmptyPanel(icon: FLucideIcons.bookOpen, title: translations.courses.empty, text: translations.courses.emptyHint),
+            ),
+          ],
+          for (final MapEntry(key: name, value: rows) in groups.entries) ...[
+            // A single unnamed group needs no heading.
+            if (groups.length > 1 || name.isNotEmpty)
+              ServiceHeading(text: name.isNotEmpty ? name : (current == null ? translations.courses.unclassified : translations.courses.noChapter))
+            else
+              const SizedBox(height: LatteSpace.lg),
+            FTileGroup(
+              children: [
+                for (final row in rows)
+                  FTile(
+                    selected: selected?.id == row.id,
+                    onPress: selected == null ? () => edit(row) : () => setState(() => selectedId = row.id),
+                    prefix: Icon(FLucideIcons.bookOpen, color: context.palette.roast),
+                    title: Text(row.title, maxLines: 3, softWrap: true, overflow: TextOverflow.ellipsis),
+                    subtitle: current == null && names[row.data['chapterId']] != null ? Text(names[row.data['chapterId']]!) : null,
+                    suffix: const Icon(FLucideIcons.chevronRight),
+                  ),
+              ],
+            ),
+          ],
+          if (courses.length > limit) ...[
+            const SizedBox(height: LatteSpace.lg),
+            FButton(
+              variant: FButtonVariant.outline,
+              onPress: () => setState(() => limit += 40),
+              child: Flexible(child: Text(translations.courses.more, textAlign: .center)),
             ),
           ],
         ],
-      ),
+      ],
     );
+    final Widget library = NotebookTabBody(
+      addLabel: translations.courses.newCourse,
+      onAdd: edit,
+      child: list,
+    );
+    return selected == null ? library : NotebookSplit(list: library, entry: selected, onEdit: () => edit(selected));
   }
 }
 
-/// Explicit selection keeps timetable entries out of the library until requested.
-class _AgendaImport extends ConsumerStatefulWidget {
-  const _AgendaImport();
-  @override
-  ConsumerState<_AgendaImport> createState() => _AgendaImportState();
-}
+/// Alphabetical order that leaves the plans without a level or chapter at the end.
+int _unclassifiedLast(String a, String b) => a.isEmpty == b.isEmpty ? fold(a).compareTo(fold(b)) : (a.isEmpty ? 1 : -1);
 
-class _AgendaImportState extends ConsumerState<_AgendaImport> {
-  String query = '';
-  int limit = 30;
+/// Explicit selection keeps timetable entries out of the library until requested.
+class _AgendaImport extends ConsumerWidget {
+  /// Returns the created or already linked plan to the library.
+  const _AgendaImport();
+
+  /// Copies [lesson] and its documents, then closes the page.
+  Future<void> import(BuildContext context, Workspace workspace, Entry lesson) async {
+    try {
+      final Entry course = await runWithProgress(context, label: translations.courses.importing, task: () => importCourse(workspace, lesson));
+      if (context.mounted) {
+        Navigator.pop(context, course);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        feedback(context, message(e));
+      }
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final Workspace w = ref.watch(workspaceProvider);
-    final List<Entry> lessons =
-        w.entries.where((e) => !e.deleted && e.kind == 'lesson' && [e.title, e.data['lessonTitle'], e.data['group'], e.data['start']].join(' ').toLowerCase().contains(query.toLowerCase())).toList()
-          ..sort((a, b) => b.start!.compareTo(a.start!));
     final Set<String> ids = w.entries.where((e) => !e.deleted && e.kind == 'course').map((e) => e.id).toSet();
     return SubPage(
       title: translations.courses.chooseLesson,
       children: [
-        FTextField(
-          label: Text(translations.courses.searchLessons),
-          control: FTextFieldControl.managed(
-            onChange: (v) => setState(() {
-              query = v.text;
-              limit = 30;
-            }),
-          ),
+        LessonPicker(
+          lessons: w.entries.where((e) => !e.deleted && e.start != null && hasReusableContent(e.data)),
+          empty: translations.courses.noLessonWithContent,
+          tile: (row, details) {
+            final bool linked = ids.contains(row.data['courseId']);
+            return FTile(
+              title: Text(row.lessonHeading, maxLines: 3, overflow: TextOverflow.ellipsis),
+              subtitle: Text([details, if (linked) translations.courses.linked].join(' · '), maxLines: 2, overflow: TextOverflow.ellipsis),
+              suffix: Icon(linked ? FLucideIcons.check : FLucideIcons.plus),
+              onPress: linked ? null : () => import(context, w, row),
+            );
+          },
         ),
-        const SizedBox(height: LatteSpace.md),
-        if (lessons.isEmpty) SearchResultMessage(translations.courses.emptyLessons),
-        if (lessons.isNotEmpty)
-          FTileGroup(
-            children: [
-              for (final row in lessons.take(limit))
-                FTile(
-                  title: Text(row.lessonHeading),
-                  subtitle: Text(
-                    [DateFormat.yMMMd('fr').add_Hm().format(row.start!), row.data['group'], if (ids.contains(row.data['courseId'])) translations.courses.linked].whereType<String>().join(' · '),
-                  ),
-                  suffix: Icon(ids.contains(row.data['courseId']) ? FLucideIcons.check : FLucideIcons.plus),
-                  onPress: ids.contains(row.data['courseId'])
-                      ? null
-                      : () async {
-                          try {
-                            final Entry course = await runWithProgress(context, label: translations.courses.importing, task: () => importCourse(w, row));
-                            if (context.mounted) {
-                              Navigator.pop(context, course);
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              feedback(context, message(e));
-                            }
-                          }
-                        },
-                ),
-            ],
-          ),
-        if (lessons.length > limit) FButton(variant: FButtonVariant.outline, onPress: () => setState(() => limit += 30), child: Text(translations.courses.more)),
       ],
     );
   }

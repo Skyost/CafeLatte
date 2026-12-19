@@ -120,23 +120,17 @@ void main() {
       });
     await tester.pumpWidget(ProviderScope(overrides: [workspaceProvider.overrideWith((_) => w)], child: const LatteApp()));
     await tester.pumpAndSettle();
-    final Finder choose = find.text('Choisir ma zone de vacances');
-    check(choose).findsNothing();
     await tester.tap(find.bySemanticsLabel('Paramètres'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Agenda et calendriers'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(choose, 220, scrollable: find.byType(Scrollable).first);
-    await tester.ensureVisible(choose);
+    check(find.text('Calendrier scolaire')).findsOne();
+    final Finder off = find.text('Ne pas afficher').first;
+    await tester.ensureVisible(off);
     await tester.pumpAndSettle();
-    await tester.tap(choose);
-    await tester.pumpAndSettle();
-    check(find.text('Vacances scolaires')).findsOne();
-    await tester.tap(find.text('Ne pas afficher').first);
+    await tester.tap(off);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Zone B').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Terminé'));
     await tester.pumpAndSettle();
     check(w.store.holidayZone).equals('Zone B');
     check(find.text('Zone B')).findsOne();
@@ -386,6 +380,7 @@ void main() {
         'Mathématiques',
       );
       tester.testTextInput.hide();
+      await tester.pumpAndSettle();
       final Finder repetition = find.ancestor(
         of: find.text('Une seule fois'),
         matching: find.byWidgetPredicate((w) => w is FSelect<int>),
@@ -567,9 +562,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Retour').first);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('Options de l’agenda'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Filtres'));
+      await tester.tap(find.bySemanticsLabel('Filtres'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Toutes les classes'));
       await tester.pumpAndSettle();
@@ -623,9 +616,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Options de l’agenda'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Filtres'));
+      await tester.tap(find.bySemanticsLabel('Filtres'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tous les établissements'));
       await tester.pumpAndSettle();
@@ -784,24 +775,31 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    final Finder paste = find.widgetWithText(FButton, 'Coller');
+    final Finder copy = find.bySemanticsLabel('Copier');
+    final Finder paste = find.bySemanticsLabel('Coller');
+    final Finder nothingToPaste = find.bySemanticsLabel('Copiez d’abord le contenu d’un événement.');
     await press('Atelier destinataire');
-    await tester.scrollUntilVisible(find.text('Coller'), 320, scrollable: find.byType(Scrollable).first);
-    check(tester.widget<FButton>(paste).onPress).isNull;
+    await tester.scrollUntilVisible(nothingToPaste, 320, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.bySemanticsLabel('Retour').first);
     await tester.pumpAndSettle();
     await press('Atelier source');
-    await press('Copier');
+    await tester.scrollUntilVisible(copy, 320, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(copy.first);
+    await tester.pumpAndSettle();
+    await tester.tap(copy.first);
+    await tester.pumpAndSettle();
     check(w.eventClipboard.value!.notes).contains('Exercice 3 · lundi 7 décembre');
     check(w.eventClipboard.value!.omitted).isTrue;
-    check(find.text('Coller')).findsNothing();
+    check(paste).findsNothing();
+    check(nothingToPaste).findsNothing();
     await tester.tap(find.bySemanticsLabel('Retour').first);
     await tester.pumpAndSettle();
     await press('Atelier destinataire');
-    await tester.scrollUntilVisible(find.text('Coller'), 320, scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(paste, 320, scrollable: find.byType(Scrollable).first);
     check(find.text('Coller et remplacer')).findsNothing();
-    final Finder options = find.bySemanticsLabel('Options de collage').first;
-    await tester.tap(options);
+    await tester.ensureVisible(paste.first);
+    await tester.pumpAndSettle();
+    await tester.tap(paste.first);
     await tester.pumpAndSettle();
     check(find.text('Coller et remplacer')).findsOne();
     await press('Coller à la suite');
@@ -809,7 +807,8 @@ void main() {
     marker = 'autre copie';
     await messenger.handlePlatformMessage(channel.name, const StandardMethodCodec().encodeMethodCall(const MethodCall('changed')), null);
     await tester.pumpAndSettle();
-    check(tester.widget<FButton>(paste).onPress).isNull;
+    check(paste).findsNothing();
+    check(nothingToPaste.evaluate()).isNotEmpty;
     check(w.eventClipboard.value).isNull;
     await press('Enregistrer');
     final Json data = w.store.get(scope, 'target')!.data;
@@ -837,7 +836,8 @@ void main() {
     await press('Copier');
     await press('Semaine');
     final Finder targetPeriod = find.descendant(of: find.byType(WeekAgenda), matching: find.bySemanticsLabel(RegExp('Atelier destinataire'))).first;
-    await tester.ensureVisible(targetPeriod);
+    // Early hours would otherwise stop under the fixed header of the week.
+    await Scrollable.ensureVisible(tester.element(targetPeriod), alignment: .5);
     await tester.pumpAndSettle();
     await tester.longPress(targetPeriod);
     await tester.pumpAndSettle();

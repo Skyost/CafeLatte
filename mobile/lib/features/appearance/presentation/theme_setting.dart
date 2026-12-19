@@ -1,4 +1,4 @@
-import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/features/appearance/domain/theme_preference.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
@@ -11,12 +11,10 @@ class ThemeSetting extends ConsumerWidget {
   const ThemeSetting({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context, WidgetRef ref) => SettingPanel(
+    title: translations.appearance.title,
+    hint: translations.appearance.hint,
     children: [
-      Text(translations.appearance.title, style: const TextStyle(fontWeight: LatteWeight.semibold)),
-      Text(translations.appearance.hint, style: TextStyle(color: context.palette.muted)),
-      const SizedBox(height: LatteSpace.sm),
       Segmented<ThemePreference>(
         label: translations.appearance.title,
         expand: true,

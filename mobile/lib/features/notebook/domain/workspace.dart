@@ -423,6 +423,7 @@ class Workspace extends ChangeNotifier {
       if (session != active) {
         return;
       }
+      store.recordSync(active.scope);
       notice = null;
       notifyListeners();
       try {

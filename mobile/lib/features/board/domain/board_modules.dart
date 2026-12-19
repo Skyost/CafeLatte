@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:cafe_latte/core/utils/json.dart';
+import 'package:cafe_latte/features/agenda/domain/lesson_time.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 
 /// Modules of a class screen, in the order the editor offers them.
@@ -103,23 +104,9 @@ String formatDay(DateTime day) => '${day.year.toString().padLeft(4, '0')}-${day.
 /// Whole days from the local day of [now] to [day], negative once the day has passed.
 int daysUntil(DateTime day, DateTime now) => DateTime.utc(day.year, day.month, day.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
 
-/// The lesson in progress, otherwise the next one of the day, skipping hidden and cancelled lessons.
+/// The class screen follows the current lesson before suggesting the next one.
 ({Entry entry, bool current})? lessonOfDay(List<Entry> entries, DateTime now) {
-  final midnight = DateTime(now.year, now.month, now.day + 1);
-  ({Entry entry, bool current, DateTime start})? best;
-  for (final Entry entry in entries) {
-    final DateTime? start = entry.start;
-    if (entry.kind != 'lesson' || entry.deleted || entry.hidden || entry.data['sourceStatus'] == 'cancelled' || start == null) {
-      continue;
-    }
-    final DateTime end = DateTime.tryParse(entry.data['end'] as String? ?? '')?.toLocal() ?? start.add(const Duration(hours: 1));
-    final bool current = !start.isAfter(now) && now.isBefore(end);
-    if (!current && (start.isBefore(now) || !start.isBefore(midnight))) {
-      continue;
-    }
-    if (best == null || (current && !best.current) || (current == best.current && start.isBefore(best.start))) {
-      best = (entry: entry, current: current, start: start);
-    }
-  }
-  return best == null ? null : (entry: best.entry, current: best.current);
+  final ({Entry? current, Entry? next}) lessons = lessonTimes(entries, now);
+  final Entry? entry = lessons.current ?? lessons.next;
+  return entry == null ? null : (entry: entry, current: lessons.current != null);
 }

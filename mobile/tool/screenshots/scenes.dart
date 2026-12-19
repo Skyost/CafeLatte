@@ -127,6 +127,9 @@ Future<void> _week(WidgetTester tester) => _tap(tester, find.text('Semaine'));
 /// Opens the featured lesson and scrolls to its content.
 Future<void> _lesson(WidgetTester tester) async {
   await _tap(tester, find.textContaining(DemoNotebook.featuredLessonTitle, findRichText: true));
+  if (find.text('Modifier la fiche').evaluate().isNotEmpty) {
+    await _tap(tester, find.text('Modifier la fiche'));
+  }
   // The form is built lazily: scroll down until the journal heading exists, then bring it to the top.
   final Finder heading = find.text('Cahier de textes');
   for (int attempt = 0; heading.evaluate().isEmpty && attempt < 10; attempt++) {

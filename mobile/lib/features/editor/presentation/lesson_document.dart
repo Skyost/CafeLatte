@@ -4,7 +4,6 @@ import 'package:cafe_latte/core/network/api_exception.dart';
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
-import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
@@ -100,7 +99,7 @@ class LessonFiles extends StatefulWidget {
     required this.onBusy,
   });
 
-  /// Section title when these documents belong to a homework assignment.
+  /// Field label when these documents belong to a homework assignment.
   final String? heading;
 
   /// Reads the shared provider catalogue when this lesson is linked.
@@ -310,77 +309,86 @@ class _LessonFilesState extends State<LessonFiles> {
   );
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SectionLabel(text: widget.heading ?? translations.editor.documents),
-      if (reconnectPortal case final String school) ...[
-        NotebookAlert(translations.editor.pronoteReconnectDocument, title: translations.common.pronoteReconnect, icon: FLucideIcons.triangleAlert),
-        const SizedBox(height: LatteSpace.sm),
-        FButton(
-          variant: FButtonVariant.outline,
-          onPress: busy
-              ? null
-              : () => run(() async {
-                  final bool restored = await reconnectTeacher(
-                    context,
-                    widget.workspace,
-                    school,
-                  );
-                  if (context.mounted && restored) {
-                    reconnectPortal = null;
-                    feedback(
+  Widget build(BuildContext context) => FLabel(
+    layout: .vertical,
+    label: Text(widget.heading ?? translations.editor.documents),
+    child: Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        if (reconnectPortal case final String school) ...[
+          NotebookAlert(translations.editor.pronoteReconnectDocument, title: translations.common.pronoteReconnect, icon: FLucideIcons.triangleAlert),
+          const SizedBox(height: LatteSpace.sm),
+          FButton(
+            variant: FButtonVariant.outline,
+            onPress: busy
+                ? null
+                : () => run(() async {
+                    final bool restored = await reconnectTeacher(
                       context,
-                      translations.editor.reconnectedDocument,
+                      widget.workspace,
+                      school,
                     );
-                  }
-                }),
-          prefix: const Icon(FLucideIcons.rotateCw),
-          child: Text(translations.common.renewConnection),
-        ),
-        const SizedBox(height: LatteSpace.md),
-      ],
-      if (widget.readOnly && widget.rows.isNotEmpty)
-        FTileGroup(
-          children: [
-            for (final row in widget.rows) _ReadOnlyDocument(row: row, onOpen: openAction(row)),
-          ],
-        )
-      else
-        for (final row in widget.rows)
-          _EditableDocument(
-            key: ObjectKey(row),
-            row: row,
-            busy: busy,
-            onOpen: openAction(row),
-            onRemove: () => setState(() => widget.rows.remove(row)),
-            onUrlChanged: () => setState(() {}),
-            onReplaceWithFile: () => run(() => pick(widget.rows.indexOf(row))),
-            onReplaceWithLink: () => useLink(row),
+                    if (context.mounted && restored) {
+                      reconnectPortal = null;
+                      feedback(
+                        context,
+                        translations.editor.reconnectedDocument,
+                      );
+                    }
+                  }),
+            prefix: const Icon(FLucideIcons.rotateCw),
+            child: Flexible(child: Text(translations.common.renewConnection, textAlign: TextAlign.center)),
           ),
-      if (widget.readOnly && widget.rows.isEmpty) Text(translations.editor.noDocument, style: TextStyle(color: context.palette.muted)),
-      if (!widget.readOnly)
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FButton(
-              variant: FButtonVariant.outline,
-              mainAxisSize: MainAxisSize.min,
-              onPress: busy || widget.rows.length >= 100 ? null : () => run(() => choose(links: false)),
-              prefix: const Icon(FLucideIcons.plus),
-              child: Text(translations.editor.attachFile),
+          const SizedBox(height: LatteSpace.md),
+        ],
+        if (widget.readOnly && widget.rows.isNotEmpty)
+          FTileGroup(
+            children: [
+              for (final row in widget.rows) _ReadOnlyDocument(row: row, onOpen: openAction(row)),
+            ],
+          )
+        else
+          for (final row in widget.rows)
+            _EditableDocument(
+              key: ObjectKey(row),
+              row: row,
+              busy: busy,
+              onOpen: openAction(row),
+              onRemove: () => setState(() => widget.rows.remove(row)),
+              onUrlChanged: () => setState(() {}),
+              onReplaceWithFile: () => run(() => pick(widget.rows.indexOf(row))),
+              onReplaceWithLink: () => useLink(row),
             ),
-            FButton(
-              variant: FButtonVariant.outline,
-              mainAxisSize: MainAxisSize.min,
-              onPress: busy || widget.rows.length >= 100 ? null : () => run(() => choose(links: true)),
-              prefix: const Icon(FLucideIcons.plus),
-              child: Text(translations.common.addLink),
-            ),
-          ],
-        ),
-    ],
+        if (widget.readOnly && widget.rows.isEmpty) Text(translations.editor.noDocument, style: TextStyle(color: context.palette.muted)),
+        if (!widget.readOnly)
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FButton(
+                variant: FButtonVariant.outline,
+                size: FButtonSizeVariant.sm,
+                mainAxisSize: MainAxisSize.min,
+                onPress: busy || widget.rows.length >= 100 ? null : () => run(() => choose(links: false)),
+                prefix: const Icon(FLucideIcons.paperclip),
+                child: Flexible(
+                  child: Text(translations.editor.file, semanticsLabel: translations.editor.attachFile, textAlign: TextAlign.center),
+                ),
+              ),
+              FButton(
+                variant: FButtonVariant.outline,
+                size: FButtonSizeVariant.sm,
+                mainAxisSize: MainAxisSize.min,
+                onPress: busy || widget.rows.length >= 100 ? null : () => run(() => choose(links: true)),
+                prefix: const Icon(FLucideIcons.link2),
+                child: Flexible(
+                  child: Text(translations.editor.link, semanticsLabel: translations.common.addLink, textAlign: TextAlign.center),
+                ),
+              ),
+            ],
+          ),
+      ],
+    ),
   );
 }
 
@@ -419,7 +427,7 @@ class _ReadOnlyDocument extends StatelessWidget with FTileMixin {
 }
 
 /// A document of a lesson, with its name, its address and the actions that replace it.
-class _EditableDocument extends StatelessWidget {
+class _EditableDocument extends StatefulWidget {
   /// Creates the editor of [row].
   const _EditableDocument({
     super.key,
@@ -454,12 +462,42 @@ class _EditableDocument extends StatelessWidget {
   final VoidCallback onReplaceWithLink;
 
   @override
+  State<_EditableDocument> createState() => _EditableDocumentState();
+}
+
+class _EditableDocumentState extends State<_EditableDocument> {
+  /// New links need their fields immediately. Existing documents start as a single row.
+  late bool expanded = widget.row.label.isEmpty || widget.row.url == '';
+
+  @override
   Widget build(BuildContext context) {
+    final LessonFile row = widget.row;
+    final bool busy = widget.busy;
     final String openLabel = row.providerName != null
         ? translations.editor.viewInPronote
         : row.fileId != null
         ? translations.editor.download
         : translations.editor.openLink;
+    if (!expanded) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: LatteSpace.sm),
+        child: FTileGroup(
+          children: [
+            FTile(
+              onPress: widget.onOpen,
+              prefix: Icon(_documentIcon(row)),
+              title: Text(row.label, maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Text(_documentKind(row)),
+              suffix: IconAction(
+                icon: FLucideIcons.pencil,
+                label: translations.editor.editDocument(name: row.label),
+                onPress: busy ? null : () => setState(() => expanded = true),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: LatteSpace.md),
       child: PaperPanel(
@@ -478,22 +516,28 @@ class _EditableDocument extends StatelessWidget {
                     style: TextStyle(color: context.palette.muted, fontSize: LatteTextSize.sm),
                   ),
                 ),
+                if (row.label.isNotEmpty && row.url != '')
+                  IconAction(
+                    icon: FLucideIcons.chevronUp,
+                    label: translations.editor.closeDocument(name: row.label),
+                    onPress: () => setState(() => expanded = false),
+                  ),
                 IconAction(
                   icon: _openIcon(row),
                   label: openLabel,
-                  onPress: onOpen,
+                  onPress: widget.onOpen,
                 ),
                 IconAction(
                   icon: FLucideIcons.x,
                   label: translations.editor.removeDocument,
-                  onPress: busy ? null : onRemove,
+                  onPress: busy ? null : widget.onRemove,
                 ),
               ],
             ),
             FTextField(
               control: FTextFieldControl.managed(
                 initial: TextEditingValue(text: row.label),
-                onChange: (v) => row.label = v.text,
+                onChange: (v) => setState(() => row.label = v.text),
               ),
               readOnly: row.libraryId != null,
               label: Text(translations.editor.documentName),
@@ -505,7 +549,7 @@ class _EditableDocument extends StatelessWidget {
                   initial: TextEditingValue(text: row.url ?? ''),
                   onChange: (v) {
                     row.url = v.text.trim();
-                    onUrlChanged();
+                    widget.onUrlChanged();
                   },
                 ),
                 readOnly: row.libraryId != null,
@@ -522,18 +566,18 @@ class _EditableDocument extends StatelessWidget {
                   variant: FButtonVariant.outline,
                   size: FButtonSizeVariant.sm,
                   mainAxisSize: MainAxisSize.min,
-                  onPress: busy ? null : onReplaceWithFile,
+                  onPress: busy ? null : widget.onReplaceWithFile,
                   prefix: const Icon(FLucideIcons.paperclip),
-                  child: Text(translations.editor.replaceWithFile),
+                  child: Flexible(child: Text(translations.editor.replaceWithFile, textAlign: TextAlign.center)),
                 ),
                 if (row.url == null)
                   FButton(
                     variant: FButtonVariant.outline,
                     size: FButtonSizeVariant.sm,
                     mainAxisSize: MainAxisSize.min,
-                    onPress: busy ? null : onReplaceWithLink,
+                    onPress: busy ? null : widget.onReplaceWithLink,
                     prefix: const Icon(FLucideIcons.link2),
-                    child: Text(translations.editor.replaceWithLink),
+                    child: Flexible(child: Text(translations.editor.replaceWithLink, textAlign: TextAlign.center)),
                   ),
               ],
             ),

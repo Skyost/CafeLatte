@@ -37,7 +37,7 @@ class _LatteAppState extends ConsumerState<LatteApp> {
         FlutterQuillLocalizations.delegate,
       ],
       supportedLocales: FLocalizations.supportedLocales,
-      // Only the rich-text editor still draws Material widgets; they take the same tokens.
+      // The rich-text editor and pull-to-refresh indicator share the notebook colors.
       theme: _materialTheme(LattePalette.light),
       darkTheme: _materialTheme(LattePalette.dark),
       themeMode: ref.watch(themePreferenceProvider).mode,
@@ -69,7 +69,7 @@ class _LatteAppState extends ConsumerState<LatteApp> {
   }
 }
 
-/// Material theme of [palette], for the few Material widgets drawn by the rich-text editor.
+/// Material theme of [palette], shared by the rich-text editor and pull-to-refresh indicator.
 ThemeData _materialTheme(LattePalette palette) => ThemeData(
   useMaterial3: true,
   brightness: palette.brightness,

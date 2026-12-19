@@ -39,6 +39,12 @@ class AgendaStore {
   /// Bind this cache to a registration independently of its email address.
   void bindAccount(String scope, String id) => db.execute('INSERT OR REPLACE INTO preferences VALUES(?,?)', ['account.id.$scope', id]);
 
+  /// Time of the last successful exchange with this notebook, even after reopening it.
+  DateTime? lastSync(String scope) => DateTime.tryParse(db.select('SELECT value FROM preferences WHERE key=?', ['sync.time.$scope']).firstOrNull?['value'] as String? ?? '')?.toLocal();
+
+  /// Record a successful notebook sync separately from any PRONOTE publication.
+  void recordSync(String scope) => db.execute('INSERT OR REPLACE INTO preferences VALUES(?,?)', ['sync.time.$scope', clock.now().toUtc().toIso8601String()]);
+
   /// Erase this notebook's rows, pending uploads and preferences together.
   void eraseNotebook(String scope) {
     db.execute('BEGIN IMMEDIATE');
@@ -46,7 +52,7 @@ class AgendaStore {
       for (final table in ['entries', 'lesson_files', 'sync_positions', 'annual_copies']) {
         db.execute('DELETE FROM $table WHERE scope=?', [scope]);
       }
-      db.execute('DELETE FROM preferences WHERE key IN (?,?,?)', ['account.id.$scope', 'calendar.types.$scope', 'calendar.warning.$scope']);
+      db.execute('DELETE FROM preferences WHERE key IN (?,?,?,?)', ['sync.time.$scope', 'account.id.$scope', 'calendar.types.$scope', 'calendar.warning.$scope']);
       db.execute('COMMIT');
     } catch (_) {
       db.execute('ROLLBACK');

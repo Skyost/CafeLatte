@@ -130,21 +130,15 @@ class AccountPage extends ConsumerWidget {
             session: s,
             apiKey: SubscriptionPanel.keyFor(s),
           ),
-        PaperPanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const InstanceSetting(),
-              if (s.local || w.preferredInstance != s.origin) ...[
-                const SizedBox(height: LatteSpace.sm),
-                FButton(
-                  variant: FButtonVariant.outline,
-                  onPress: w.syncing ? null : () => leave(signIn: true),
-                  child: Text(translations.account.signInToServer),
-                ),
-              ],
-            ],
-          ),
+        InstanceSetting(
+          children: [
+            if (s.local || w.preferredInstance != s.origin)
+              FButton(
+                variant: FButtonVariant.outline,
+                onPress: w.syncing ? null : () => leave(signIn: true),
+                child: Text(translations.account.signInToServer),
+              ),
+          ],
         ),
         const SizedBox(height: LatteSpace.lg),
         PaperPanel(

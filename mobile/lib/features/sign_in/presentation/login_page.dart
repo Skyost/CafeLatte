@@ -39,7 +39,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   String get origin => widget.reconnect ? widget.initialInstance : ref.read(workspaceProvider).preferredInstance;
   late final email = TextEditingController(text: widget.initialEmail);
   final code = TextEditingController();
+  final server = GlobalKey<InstanceSettingState>();
   bool waiting = false;
+
+  /// Keeps the server field in sight while its error is displayed.
+  bool advanced = false;
   String? codeOrigin;
   String? error;
   bool get sent => codeOrigin != null;
@@ -55,6 +59,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
+    // An address typed in the advanced settings applies even without saving it first.
+    if (server.currentState?.save() case final String problem) {
+      setState(() {
+        error = problem;
+        advanced = true;
+      });
+      return;
+    }
     setState(() {
       waiting = true;
       error = null;
@@ -202,7 +214,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                 ] else ...[
                   const SizedBox(height: 36),
-                  if (!widget.reconnect) _AdvancedSettings(enabled: !waiting),
+                  if (!widget.reconnect) _AdvancedSettings(server: server, enabled: !waiting, expanded: advanced, onExpanded: (value) => setState(() => advanced = value)),
                   const SizedBox(height: LatteSpace.xl),
                   _PrivacyFooter(onOpen: waiting ? null : openPrivacy),
                 ],
@@ -217,7 +229,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
 /// The server choice, folded away since most teachers keep the default one.
 class _AdvancedSettings extends StatelessWidget {
-  const _AdvancedSettings({required this.enabled});
+  const _AdvancedSettings({required this.server, required this.enabled, required this.expanded, required this.onExpanded});
+
+  /// Whether the server field is shown.
+  final bool expanded;
+
+  /// Called when the teacher folds or unfolds the settings.
+  final ValueChanged<bool> onExpanded;
+
+  /// Gives the form access to an address typed without being saved.
+  final GlobalKey<InstanceSettingState> server;
 
   /// Whether the server can be changed, which it cannot while a code is requested.
   final bool enabled;
@@ -228,6 +249,7 @@ class _AdvancedSettings extends StatelessWidget {
       border: Border(top: BorderSide(color: context.palette.line)),
     ),
     child: FAccordion(
+      control: FAccordionControl.lifted(expanded: (_) => expanded, onChange: (_, value) => onExpanded(value)),
       children: [
         FAccordionItem(
           icon: const Icon(FLucideIcons.chevronDown),
@@ -238,7 +260,7 @@ class _AdvancedSettings extends StatelessWidget {
               Flexible(child: Text(translations.signIn.advanced)),
             ],
           ),
-          child: InstanceSetting(enabled: enabled),
+          child: InstanceSetting(key: server, enabled: enabled),
         ),
       ],
     ),

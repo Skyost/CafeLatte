@@ -8,6 +8,8 @@ import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/service_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
+import 'package:cafe_latte/features/journal/domain/journal_status.dart';
+import 'package:cafe_latte/features/journal/presentation/journal_conflicts.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/school/data/teacher_qr.dart';
@@ -302,6 +304,10 @@ class _TeacherPortalState extends ConsumerState<TeacherPortal> {
     return SubPage(
       title: 'PRONOTE',
       children: [
+        if (ref.watch(journalStatusProvider.select((j) => j.conflicts.isNotEmpty))) ...[
+          const JournalConflictLink(),
+          const SizedBox(height: LatteSpace.lg),
+        ],
         if (native) ...[
           if (options.isNotEmpty) ...[
             FSelect<String>(

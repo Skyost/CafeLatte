@@ -20,6 +20,9 @@ String agendaLessonTitle(Entry lesson) {
   return heading.isEmpty ? lesson.title : heading;
 }
 
+/// Whether a lesson holds something to keep in the library: content, a document or homework.
+bool hasReusableContent(Json data) => data['kind'] == 'lesson' && (hasLessonContent(data) || courseAssignments(data).isNotEmpty);
+
 /// A class label is unique within one school.
 String courseClassKey(Json data) => jsonEncode([visibilitySchool(data), (data[data['kind'] == 'courseClass' ? 'title' : 'group'] as String? ?? '').trim()]);
 
