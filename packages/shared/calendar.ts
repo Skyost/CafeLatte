@@ -1,7 +1,7 @@
 /**
- * Source of truth for school-calendar selections on the web and in generated
- * Dart data. These strings are also ministry query values. Preserve the dataset
- * spelling when changing a display label elsewhere.
+ * Source of truth for school-calendar selections. These strings are
+ * also ministry query values. Preserve the dataset spelling when changing a
+ * display label elsewhere.
  */
 export const holidayZones = [
   'Zone A', 'Zone B', 'Zone C', 'Corse', 'Guadeloupe', 'Guyane', 'Martinique', 'Mayotte',

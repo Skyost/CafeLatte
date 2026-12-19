@@ -1550,7 +1550,7 @@ test('une règle masque les séances du même intitulé dans un seul établissem
   assert.equal(await lessons.count(), 2)
 })
 
-test('une sauvegarde mobile se restaure en local et se télécharge avec ses documents', async (t) => {
+test('une sauvegarde se restaure en local et se télécharge avec ses documents', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
   const page = await browser.newPage()
@@ -1561,7 +1561,7 @@ test('une sauvegarde mobile se restaure en local et se télécharge avec ses doc
   await page.getByRole('link', { name: /Carnet local/ }).click()
   const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Sauvegarde du carnet' }) }).last()
   const input = panel.locator('input[type=file]')
-  const buffer = await readFile(new URL('../../packages/shared/fixtures/notebook-v1.json', import.meta.url))
+  const buffer = await readFile(new URL('./fixtures/notebook-v1.json', import.meta.url))
   const file = { name: 'archive.json', mimeType: 'application/json', buffer }
   const archive = JSON.parse(buffer.toString())
   const damaged = { ...archive, files: {} }
@@ -1584,7 +1584,7 @@ test('la restauration ignore les fichiers des séances effacées en fin d’ann�
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
   const page = await browser.newPage()
-  const buffer = await readFile(new URL('../../packages/shared/fixtures/notebook-v1.json', import.meta.url))
+  const buffer = await readFile(new URL('./fixtures/notebook-v1.json', import.meta.url))
   const archive = JSON.parse(buffer.toString())
   const cleared = { id: archive.items[0].id, revision: 3, deleted: true, data: { kind: 'note', title: 'Fiche effacée', annualReset: true } }
   let uploads = 0
@@ -2049,7 +2049,7 @@ test('le contenu d’un cours verrouillé se colle à la suite dans un autre év
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
-  const source = JSON.parse(await readFile(new URL('../../packages/shared/fixtures/event-content.json', import.meta.url), 'utf8'))
+  const source = JSON.parse(await readFile(new URL('./fixtures/event-content.json', import.meta.url), 'utf8'))
   await page.addInitScript((sample) => {
     const start = new Date()
     start.setHours(10, 0, 0, 0)
@@ -3398,7 +3398,7 @@ test('un enregistrement interrompu par une relecture reprend sur la version actu
   assert.equal(writes[0]?.data.lessonTitle, 'Mes figures')
 })
 
-test('le carnet attend le jeton et le compagnon reçoit uniquement la preuve de vérification', async (t) => {
+test('la demande de code attend le jeton anti-robot', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
   const page = await browser.newPage()
@@ -3421,18 +3421,6 @@ test('le carnet attend le jeton et le compagnon reçoit uniquement la preuve de 
   await submit.click()
   assert.deepEqual((await request).postDataJSON(), { email, challengeToken: 'test-proof' })
   await page.getByLabel('Code de connexion').waitFor()
-  await page.addInitScript(() => {
-    Object.assign(window, {
-      CafeLatteChallenge: {
-        postMessage: (token: string) => {
-          document.title = token
-        }
-      }
-    })
-  })
-  await page.goto(origin + '/verification-mobile')
-  await page.getByRole('button', { name: 'Valider le test' }).click()
-  assert.equal(await page.title(), 'test-proof')
 })
 
 test('une erreur de sauvegarde de fiche reste dans son formulaire', async (t) => {

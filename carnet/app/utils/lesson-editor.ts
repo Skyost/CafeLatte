@@ -50,7 +50,7 @@ function blockStyle(node: DocNode) {
   return node.attrs.align === 'left' ? {} : { style: 'text-align: ' + node.attrs.align }
 }
 
-/** Only expose HTML structures that the notebook and the native companion can exchange. */
+/** Only expose HTML structures that the notebook can store. */
 const schema = new Schema({
   nodes: {
     doc: { content: 'block+' },
@@ -149,7 +149,7 @@ export function lessonDoc(ops: TextOp[]) {
   return nodes.doc.create(null, blocks)
 }
 
-/** The companion stores paragraph attributes on the newline that terminates each line. */
+/** Stored documents keep paragraph attributes on the newline that terminates each line. */
 export function lessonOps(doc: DocNode) {
   const ops: TextOp[] = []
   function append(insert: string, attributes?: TextOp['attributes']) {

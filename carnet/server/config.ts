@@ -54,7 +54,7 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[], exemptEmai
       /** Private Siteverify credential. Never expose it to clients. */
       secretKey: read('TURNSTILE_SECRET_KEY')
     },
-    /** Account access rules shared by the web notebook and mobile companion. */
+    /** Account access rules of the notebook. */
     access: {
       /** Exact email addresses allowed to sign in and synchronize. An empty list opens registration. */
       allowedEmails: readEmailList('CAFELATTE_ALLOWED_EMAILS', allowedEmails ?? env.CAFELATTE_ALLOWED_EMAILS)
@@ -100,8 +100,6 @@ function defaults(env: InstanceEnvironment, allowedEmails?: string[], exemptEmai
       webSessionHours: Number(read('WEB_SESSION_HOURS') || 8),
       /** Days before an explicitly remembered browser sign-in expires. Zero disables the option. */
       rememberedWebSessionDays: Number(read('REMEMBERED_WEB_SESSION_DAYS') || 30),
-      /** Days before a mobile bearer token expires. */
-      mobileSessionDays: Number(read('MOBILE_SESSION_DAYS') || 30),
       /** Minutes allowed to complete a PRONOTE PIN challenge. */
       teacherPinMinutes: Number(read('TEACHER_PIN_MINUTES') || 5),
       /** Minimum age of an unreferenced lesson attachment before removal, in hours. */

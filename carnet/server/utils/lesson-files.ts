@@ -62,7 +62,7 @@ export async function hasLessonFiles(db: Database, email: string, ids: string[])
   return found.length === new Set(ids).size
 }
 
-/** Encode binary attachments in chunks small enough for the JavaScript argument limit. */
+/** Encode bytes in chunks small enough for the JavaScript argument limit. */
 export function base64(bytes: Uint8Array) {
   let binary = ''
   // Spreading a large array into String.fromCharCode overflows the call stack.
@@ -71,7 +71,7 @@ export function base64(bytes: Uint8Array) {
   }
   return btoa(binary)
 }
-/** Decode stored or uploaded attachment data to bytes. */
+/** Decode base64 text to bytes. */
 export function fromBase64(text: string) {
   return Uint8Array.from(atob(text), c => c.charCodeAt(0))
 }

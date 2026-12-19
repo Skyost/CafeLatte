@@ -20,7 +20,6 @@ export async function api<T>(path: string, method = 'GET', body?: unknown, binar
     cache: 'no-store',
     headers: {
       ...(method !== 'GET' && { 'Content-Type': raw ? 'application/octet-stream' : 'application/json' }),
-      ...(binary && { Accept: 'application/octet-stream' }),
       ...(email.value && { 'X-Cafe-Account': email.value })
     },
     ...(method !== 'GET' && { body: raw ? body : JSON.stringify(body ?? {}) })

@@ -5,7 +5,7 @@ export function visibilitySchool(data: ItemData) {
   return data.schoolPortal || data.schoolId || data.visibilitySchool || ''
 }
 
-/** The same title at two different schools represents two independent rules. Shared with the mobile client. */
+/** The same title at two different schools represents two independent rules. */
 export function lessonTypeKey(data: ItemData) {
   return JSON.stringify([visibilitySchool(data), data.title.trim().toLowerCase().replace(/\s+/gu, ' ')])
 }

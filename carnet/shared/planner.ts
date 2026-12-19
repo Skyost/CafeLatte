@@ -11,7 +11,7 @@ import { type Assignment, validAssignments } from './assignments.ts'
 
 /** Item kinds understood by both API validation and the notebook. */
 const kinds = ['lesson', 'meeting', 'council', 'task', 'note', 'board', 'link', 'lessonVisibility', 'course', 'courseLevel', 'courseChapter', 'courseClass'] as const
-/** Editable payload shared by the web client, mobile client and synchronization API. */
+/** Editable payload shared by the notebook and the synchronization API. */
 export interface ItemData {
   /** Selects the editor, calendar behavior and validation rules. */
   kind: (typeof kinds)[number]

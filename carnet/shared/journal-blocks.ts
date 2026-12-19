@@ -102,7 +102,7 @@ const dueFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'nume
 
 /**
  * Display a homework deadline, such as « jeudi 3 décembre ».
- * The web editor stores YYYY-MM-DD while the mobile editor and PRONOTE store DD/MM/YYYY; free text is kept as is.
+ * The editor stores YYYY-MM-DD while PRONOTE and older entries use DD/MM/YYYY; free text is kept as is.
  */
 export function assignmentDue(value?: string) {
   const iso = assignmentDate(value)

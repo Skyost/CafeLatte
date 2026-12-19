@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import examples from '../../packages/shared/fixtures/school-holidays.json' with { type: 'json' }
+import examples from './fixtures/school-holidays.json' with { type: 'json' }
 import { holidayAt, holidayQuery, readHolidays } from '../shared/school-holidays.ts'
 
 test('les vacances des élèves sont lues une fois par période et sans les dates des enseignants', () => {

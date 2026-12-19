@@ -19,7 +19,7 @@ const levels = computed(() => items.value.filter(i => i.data.kind === 'courseLev
 const selected = computed(() => courses.value.filter(i => !filter.value || i.data.levelId === filter.value))
 const label = computed(() => levels.value.find(i => i.id === filter.value)?.data.title || 'Tous les niveaux')
 const chapters = computed(() => new Map(items.value.filter(i => i.data.kind === 'courseChapter').map(i => [i.id, i.data.title])))
-/** The visible plans, under the same headings as in the mobile app. */
+/** The visible plans, grouped under their headings. */
 const groups = computed(() => {
   let left = limit.value
   return courseGroups(items.value, filter.value || undefined).flatMap(({ title, courses: rows }) => {

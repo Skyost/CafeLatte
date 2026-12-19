@@ -2,9 +2,8 @@ import { database } from '#platform'
 import { rememberedWebSessionDays } from '@cafe-latte/web/instance'
 
 /**
- * Consume the email challenge and create its session atomically. Browser
- * clients receive an HTTP-only cookie. A request with `client: 'mobile'`
- * receives the bearer token in the response alongside the notebook account ID.
+ * Consume the email challenge and create its session atomically. The
+ * browser receives an HTTP-only cookie, and the response carries the notebook account ID.
  */
 export default defineEventHandler(async (event) => {
   const body = event.context.input
@@ -19,9 +18,8 @@ export default defineEventHandler(async (event) => {
   const mac = await sign(event, email + ':' + body.code)
   const now = Date.now()
   const token = hex(crypto.getRandomValues(new Uint8Array(32)))
-  const mobile = body.client === 'mobile'
   const durations = instanceConfig(event).durations
-  const days = mobile ? durations.mobileSessionDays : body.rememberMe === true && rememberedWebSessionDays(durations)
+  const days = body.rememberMe === true && rememberedWebSessionDays(durations)
   const maxAge = days ? days * 86400 : durations.webSessionHours * 3600
   const hash = await digest(token)
   const valid = 'FROM challenges WHERE email=? AND digest=? AND attempts<5 AND expires>?'
@@ -33,9 +31,6 @@ export default defineEventHandler(async (event) => {
   if (!account) {
     await db.run('UPDATE challenges SET attempts=attempts+1 WHERE email=? AND digest<>? AND attempts<5 AND expires>?', email, mac, now)
     problem(401, 'Code incorrect ou expiré.')
-  }
-  if (mobile) {
-    return { email, token, accountId: account.id }
   }
   setCookie(event, cookieName, token, {
     httpOnly: true,

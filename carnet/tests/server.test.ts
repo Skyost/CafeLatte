@@ -106,13 +106,14 @@ for (const paid of [false, true]) {
         await delay(50)
       }
       function api(path: string, method = 'GET', body?: unknown, headers: Record<string, string> = {}) {
+        const raw = Buffer.isBuffer(body)
         return fetch(base + path, {
           method,
           headers: {
-            ...(body ? { 'Content-Type': 'application/json' } : {}),
+            ...(body ? { 'Content-Type': raw ? 'application/octet-stream' : 'application/json' } : {}),
             ...headers
           },
-          ...(body ? { body: JSON.stringify(body) } : {})
+          ...(body ? { body: raw ? body : JSON.stringify(body) } : {})
         })
       }
       const instance = await (await api('instance')).json()
@@ -124,7 +125,7 @@ for (const paid of [false, true]) {
       assert.deepEqual(Object.keys(instance).sort(), ['annualReset', 'durations', 'emailLogin', 'emailLoginRestricted', 'offer', 'operator', 'privacy', 'turnstileSiteKey'])
       assert.ok(!JSON.stringify(instance).includes('@example.invalid'))
       if (!paid) {
-        await t.test('une adresse retirée ne reçoit plus de code et perd ses accès web et mobile', async () => {
+        await t.test('une adresse retirée ne reçoit plus de code et perd ses accès', async () => {
           const email = 'enseignant+externe@example.invalid'
           const count = messages.length
           const response = await api('auth/request', 'POST', { email })
@@ -142,11 +143,8 @@ for (const paid of [false, true]) {
             const token = randomBytes(32).toString('hex')
             db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(createHash('sha256').update(token).digest('hex'), email, now + 60_000)
             db.prepare('INSERT INTO feeds(email,url) VALUES(?,?)').run(email, 'previously-linked-feed')
-            for (const client of ['mobile', 'web']) {
-              assert.equal((await api('auth/verify', 'POST', { email, code, client })).status, 401)
-            }
+            assert.equal((await api('auth/verify', 'POST', { email, code })).status, 401)
             assert.equal((await api('auth/me', 'GET', undefined, { Cookie: 'cafe_session=' + token })).status, 401)
-            assert.equal((await api('items', 'GET', undefined, { Authorization: 'Bearer ' + token })).status, 401)
             const cron = { Authorization: 'Bearer ' + 'test-clock-'.repeat(5) }
             assert.deepEqual(await (await api('maintenance/calendar', 'POST', {}, cron)).json(), { processed: 0, failed: 0 })
             assert.equal(db.prepare('SELECT 1 FROM calendar_attempts WHERE email=?').get(email), undefined)
@@ -170,7 +168,7 @@ for (const paid of [false, true]) {
         period: paid ? 'par mois' : null,
         ...(paid && { annualAmount: '27,50 €' })
       })
-      async function login(email: string, mobile: boolean, rememberMe?: boolean) {
+      async function login(email: string, rememberMe?: boolean) {
         const req = await api('auth/request', 'POST', { email })
         assert.equal(req.status, 200, await req.text())
         const db = new DatabaseSync(join(dir, 'db'))
@@ -187,35 +185,33 @@ for (const paid of [false, true]) {
           .match(/^(\d{6})\r?$/m)?.[1]
         assert.ok(code, 'Code reçu par SMTP')
         const before = Date.now()
-        const response = await api('auth/verify', 'POST', { email, code, client: mobile ? 'mobile' : 'web', rememberMe })
+        const response = await api('auth/verify', 'POST', { email, code, rememberMe })
         const after = Date.now()
         assert.equal(response.status, 200)
         const data = await response.json()
         assert.equal(data.email, email)
         assert.equal((await api('auth/verify', 'POST', { email, code })).status, 401)
-        const expectedDays = mobile ? instance.durations.mobileSessionDays : paid && rememberMe && 12
+        const expectedDays = paid && rememberMe && 12
         const maxAge = expectedDays ? expectedDays * 86400 : instance.durations.webSessionHours * 3600
-        const cookie = response.headers.get('set-cookie')?.split(';')[0]
-        const token = mobile ? data.token : cookie?.split('=')[1]
+        const cookie = response.headers.get('set-cookie')!.split(';')[0]!
+        const token = cookie.split('=')[1]!
         const sessions = new DatabaseSync(join(dir, 'db'), { readOnly: true })
         try {
           const row = sessions.prepare('SELECT expires FROM sessions WHERE digest=?').get(createHash('sha256').update(token).digest('hex'))
           assert.ok(row && Number(row.expires) >= before + maxAge * 1000 && Number(row.expires) <= after + maxAge * 1000)
         }
         finally { sessions.close() }
-        if (mobile) {
-          assert.equal(cookie, undefined)
-          return { Authorization: 'Bearer ' + data.token } as Record<string, string>
-        }
         assert.equal(data.token, undefined)
         assert.match(response.headers.get('set-cookie')!, /HttpOnly/i)
         assert.ok(response.headers.get('set-cookie')!.includes('Max-Age=' + maxAge + ';'))
-        return { Cookie: cookie! } as Record<string, string>
+        return { Cookie: cookie } as Record<string, string>
       }
-      const teacher = await login('enseignant@example.invalid', false),
-        second = await login('collegue@example.invalid', true, true)
-      const personal = await login('enseignant@example.invalid', false, true)
+      const teacher = await login('enseignant@example.invalid'),
+        second = await login('collegue@example.invalid', true)
+      const personal = await login('enseignant@example.invalid', true)
       assert.equal((await api('auth/me', 'GET', undefined, personal)).status, 200)
+      // Only the browser cookie opens a session.
+      assert.equal((await api('auth/me', 'GET', undefined, { Authorization: 'Bearer ' + personal.Cookie!.split('=')[1] })).status, 401)
       assert.equal((await api('auth/logout', 'POST', {}, personal)).status, 200)
       assert.equal((await api('auth/me', 'GET', undefined, personal)).status, 401)
       const path = 'items/' + randomUUID(),
@@ -230,7 +226,7 @@ for (const paid of [false, true]) {
       if (paid) {
         await t.test('le compte dispensé synchronise sans achat même si RevenueCat est indisponible', async () => {
           const email = 'offert@example.invalid'
-          const auth = await login(email, true)
+          const auth = await login(email)
           await writeFile(statusFile, 'offline')
           try {
             const expected = { enabled: false, active: true, exempt: true }
@@ -289,13 +285,14 @@ for (const paid of [false, true]) {
           db.prepare('DELETE FROM journal_runs WHERE nonce=?').run('fixture')
           db.close()
         }
-        const bytes = Buffer.alloc(204800, 42).toString('base64')
-        const first = await api('files', 'POST', { bytes }, teacher)
+        const bytes = Buffer.alloc(204800, 42)
+        assert.equal((await api('files', 'POST', { bytes: bytes.toString('base64') }, teacher)).status, 415)
+        const first = await api('files', 'POST', bytes, teacher)
         assert.equal(first.status, 200)
         const { id } = await first.json()
         assert.match(id, /^[a-f0-9]{64}$/)
-        assert.equal((await (await api('files', 'POST', { bytes }, teacher)).json()).id, id)
-        assert.equal((await (await api('files/' + id, 'GET', undefined, teacher)).json()).bytes, bytes)
+        assert.equal((await (await api('files', 'POST', bytes, teacher)).json()).id, id)
+        assert.deepEqual(Buffer.from(await (await api('files/' + id, 'GET', undefined, teacher)).arrayBuffer()), bytes)
         assert.equal((await api('files/' + id, 'GET', undefined, second)).status, 404)
         // Attachments live beside the database, outside of its rows.
         const stored = readdirSync(join(dir, 'files'), { recursive: true }).map(String)
@@ -738,18 +735,17 @@ for (const paid of [false, true]) {
       }
       const shortcut = randomUUID()
       if (!paid) {
-        await t.test('une règle de masquage circule entre le web et le mobile du même carnet', async () => {
-          const mobile = { Authorization: 'Bearer ' + teacher.Cookie!.split('=')[1] }
+        await t.test('une règle de masquage circule dans la synchronisation incrémentale du même carnet', async () => {
           const id = '5c6f0453-c970-8a60-b451-65a7fbcfc7b7'
           const data = { kind: 'lessonVisibility', title: 'Collège Létot - Bayeux', visibilitySchool: 'https://ecole.example/pronote/professeur.html' }
-          const before = await (await api('items?after=0', 'GET', undefined, mobile)).json()
+          const before = await (await api('items?after=0', 'GET', undefined, teacher)).json()
           const rule = await api('items/' + id, 'PUT', { ...create, data }, teacher)
           assert.equal(rule.status, 200)
-          const changes = await (await api('items?after=' + before.cursor, 'GET', undefined, mobile)).json()
+          const changes = await (await api('items?after=' + before.cursor, 'GET', undefined, teacher)).json()
           assert.equal(changes.items.length, 1)
           assert.deepEqual(changes.items[0].data, data)
           assert.equal((await (await api('items', 'GET', undefined, second)).json()).items.some((row: { id: string }) => row.id === id), false)
-          const removal = await api('items/' + id, 'PUT', { data, baseRevision: changes.items[0].revision, deleted: true }, mobile)
+          const removal = await api('items/' + id, 'PUT', { data, baseRevision: changes.items[0].revision, deleted: true }, teacher)
           assert.equal(removal.status, 200)
           const updated = await (await api('items?after=' + changes.cursor, 'GET', undefined, teacher)).json()
           assert.equal(updated.items[0].deleted, true)
@@ -845,7 +841,7 @@ for (const paid of [false, true]) {
             assert.equal((await status()).challenge, challenge)
             const confirm = (auth = teacher) => run('devicePin', { portal, pin: '1234', challenge }, auth)
             assert.equal((await confirm(second)).status, 409)
-            const phone = await login('enseignant@example.invalid', true)
+            const phone = await login('enseignant@example.invalid')
             assert.equal((await status(phone)).challenge, undefined)
             const concurrent = await run('warm', { schoolId: identity }, phone)
             assert.equal(concurrent.status, 409)
@@ -953,11 +949,11 @@ for (const paid of [false, true]) {
         })
       }
       if (!paid) {
-        const archive = JSON.parse(await readFile(new URL('../../packages/shared/fixtures/notebook-v1.json', import.meta.url), 'utf8'))
+        const archive = JSON.parse(await readFile(new URL('./fixtures/notebook-v1.json', import.meta.url), 'utf8'))
         const restore = (items = archive.items) => api('items/restore', 'POST', { items }, teacher)
-        const [fileId, bytes] = Object.entries(archive.files)[0]!
+        const [fileId, encoded] = Object.entries<string>(archive.files)[0]!
         assert.equal((await restore()).status, 400)
-        assert.equal((await api('files', 'POST', { bytes }, teacher)).status, 200)
+        assert.equal((await api('files', 'POST', Buffer.from(encoded, 'base64'), teacher)).status, 200)
         // Client archives must never be allowed to attach an entry to a teacher account.
         archive.items[0].data.schoolId = 'foreign'
         assert.deepEqual(await (await restore()).json(), { restored: 5, erased: 0 })
@@ -1055,7 +1051,7 @@ for (const paid of [false, true]) {
       await t.test('la suppression révoque les sessions, efface les données et isole les autres carnets', async () => {
         const owner = 'enseignant@example.invalid'
         const original = (await (await api('auth/me', 'GET', undefined, teacher)).json()).accountId
-        const phone = await login(owner, true)
+        const phone = await login(owner)
         const erase = (confirmEmail: string, headers = teacher) => api('auth/account', 'DELETE', { confirmEmail }, headers)
         assert.equal((await erase('collegue@example.invalid')).status, 400)
         assert.equal((await erase(owner, {})).status, 401)
@@ -1079,7 +1075,7 @@ for (const paid of [false, true]) {
             }
           }
           assert.ok(db.prepare('SELECT 1 FROM lesson_files WHERE object_key=?').get('another-key'))
-          const fresh = await login(owner, false)
+          const fresh = await login(owner)
           if (calendarPath) {
             assert.equal((await fetch(appOrigin + calendarPath)).status, 404)
           }

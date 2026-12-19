@@ -2,13 +2,10 @@ import type { H3Event } from 'h3'
 import { database } from '#platform'
 import { accountEmail } from '../email/address'
 
-/**
- * Browser session cookie shared by verification, session lookup, sign-out and deletion. The mobile
- * app uses a bearer token.
- */
+/** Browser session cookie shared by verification, session lookup, sign-out and deletion. */
 export const cookieName = 'cafe_session'
 const encoder = new TextEncoder()
-/** Raise an HTTP error with a message consumable by both notebook clients. */
+/** Raise an HTTP error with a message that the notebook can display. */
 export function problem(statusCode: number, message: string): never {
   throw createError({
     statusCode,
@@ -44,7 +41,7 @@ export function secret(event: H3Event) {
   }
   return key
 }
-/** Encode bytes in lowercase hexadecimal for database keys and bearer tokens. */
+/** Encode bytes in lowercase hexadecimal for database keys and session tokens. */
 export function hex(bytes: ArrayBuffer | Uint8Array) {
   return Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2, '0')).join('')
 }
@@ -67,13 +64,9 @@ export async function sign(event: H3Event, text: string) {
   }
   return hex(await crypto.subtle.sign('HMAC', await signingKey.key, encoder.encode(text)))
 }
-/** Read a mobile bearer token or the web session cookie. */
+/** Read the session token from the browser cookie. */
 export function tokenFor(event: H3Event) {
-  return (
-    getHeader(event, 'authorization')?.match(/^Bearer ([0-9a-f]{64})$/)?.[1]
-    || getCookie(event, cookieName)
-    || ''
-  )
+  return getCookie(event, cookieName) || ''
 }
 /** Resolve a live session and detect requests sent from a tab belonging to another account. */
 export async function currentEmail(event: H3Event) {

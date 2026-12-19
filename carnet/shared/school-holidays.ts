@@ -1,7 +1,7 @@
 import { holidayZones } from '@cafe-latte/shared/calendar'
 
 export { holidayZones }
-/** School calendar selection. Its spelling is shared with the mobile app and the ministry dataset. */
+/** School calendar selection. Its spelling is that of the ministry dataset. */
 export type HolidayZone = (typeof holidayZones)[number]
 
 /** A period without lessons. Classes stop at `start` and resume at `end`, both ISO instants. */
@@ -14,7 +14,7 @@ export interface SchoolHoliday {
   end: string
 }
 
-/** Public dataset of school calendars, read by the server and by the mobile application. */
+/** Public dataset of school calendars, read by the server. */
 const holidaySource = 'https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-calendrier-scolaire/records'
 
 /** Address of the ministry's records for one zone, from the school year in progress onwards. */

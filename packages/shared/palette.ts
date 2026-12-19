@@ -77,8 +77,8 @@ const dark = {
 } as const satisfies Record<keyof typeof light, string>
 
 /**
- * Theme colors shared by the web and native notebook. After changing a value,
- * run `pnpm generate:shared` to update the SCSS properties and Dart colors.
+ * Theme colors shared by the web applications and PDF exports. After changing a value,
+ * run `pnpm generate:shared` to update the SCSS properties.
  * Use `pnpm check:shared` to verify the generated files without rewriting them.
  */
 export const palette = { light, dark } as const
@@ -103,7 +103,7 @@ type Tint = TintColor | { mix: TintColor, amount: number, base: TintColor }
 
 /**
  * Surface and label colors of each class screen module, so that a module keeps its tint on the
- * board, in its settings and in the companion. Each module type lists the types sharing its tint.
+ * board and in its settings. Each module type lists the types sharing its tint.
  */
 export const moduleTints: { types: string[], surface: Tint, label: Tint }[] = [
   // Clocks and voice levels mix theme colors rather than the board ones, which stay dark in both themes.

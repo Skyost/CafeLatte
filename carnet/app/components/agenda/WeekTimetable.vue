@@ -29,7 +29,7 @@ function showSelectedDay() {
 onMounted(showSelectedDay)
 watch(() => dateKey(props.selected), showSelectedDay, { flush: 'post' })
 
-// Shortest height given to an entry, so that the title of a task or a brief event fits, as in the mobile timetable.
+// Shortest height given to an entry, so that the title of a task or a brief event fits.
 const minimumSlotMinutes = 30
 
 // Split overlapping periods into lanes. Periods crossing midnight are clipped to each day.

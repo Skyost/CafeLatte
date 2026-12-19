@@ -9,11 +9,11 @@ const fields = [
   'categoryDrafts', 'plannedCategory', 'sourceStatus', 'sourceStatusLabel'
 ] as const
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
-/** Wire format used by both clients. File keys are SHA-256 hex digests. */
+/** Format of the backup file. File keys are SHA-256 hex digests. */
 export interface NotebookArchive {
   /** Archive discriminator checked before parsing imported notebook records. */
   format: 'cafe-latte'
-  /** Wire-format version shared by the browser and the mobile companion. */
+  /** Version of the backup format. */
   version: 1
   /** Notebook IDs and portable data. Destination revisions are assigned during restoration. */
   items: Pick<PlannerItem, 'id' | 'data'>[]

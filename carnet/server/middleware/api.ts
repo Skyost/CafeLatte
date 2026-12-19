@@ -30,7 +30,10 @@ export default defineEventHandler(async (event) => {
     await currentEmail(event)
   }
   const declared = Number(getHeader(event, 'content-length'))
-  if (upload && type.startsWith('application/octet-stream')) {
+  if (upload) {
+    if (!type.startsWith('application/octet-stream')) {
+      problem(415, 'Un fichier binaire est requis.')
+    }
     if (declared > lessonFileLimit) {
       problem(413, 'Le fichier dépasse 8 Mo.')
     }
@@ -41,7 +44,7 @@ export default defineEventHandler(async (event) => {
     problem(415, 'Un corps JSON est requis.')
   }
   // JSON escaping can double the size of a calendar's line breaks.
-  const limit = upload ? 4 * Math.ceil(lessonFileLimit / 3) + 32 : calendar ? 2 * calendarLimit + 1024 : restore ? 320 * 1024 : 96 * 1024
+  const limit = calendar ? 2 * calendarLimit + 1024 : restore ? 320 * 1024 : 96 * 1024
   if (declared > limit) {
     problem(413, 'Le contenu est trop volumineux.')
   }

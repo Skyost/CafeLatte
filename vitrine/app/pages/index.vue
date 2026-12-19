@@ -101,7 +101,6 @@ usePublicPageSeo({
         </h2>
         <article
           v-for="(scene, index) in scenes"
-          :id="scene.mobile ? 'application-mobile' : undefined"
           :key="scene.time"
           ref="sceneElements"
           :data-index="index"

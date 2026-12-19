@@ -191,7 +191,7 @@ export async function readCalendar(text: string, options: CalendarOptions = {}):
 }
 /**
  * A teacher can open a journal entry before subscribing to its timetable.
- * Keep the course ID used by the journal and by offline mobile changes.
+ * Keep the course ID used by the journal.
  */
 export function matchCalendar(entries: ImportedLesson[], saved: PlannerItem[]) {
   const byId = new Map(saved.map(row => [row.id, row]))

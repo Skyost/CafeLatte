@@ -35,18 +35,17 @@ Ouvrez le [carnet local](http://localhost:3000/connexion?carnet=local) pour essa
 | Projet | Ce que vous y trouverez |
 | --- | --- |
 | [Carnet](carnet/README.md) | Agenda, liaison PRONOTE et sauvegardes. Application Nuxt et API Nitro. |
-| [Compagnon mobile](mobile/README.md) | Développement et publication en pause. Le tag `mobile-pause` conserve l’état du projet avant cette décision. |
 | [Vitrine](vitrine/README.md) | Accueil, tarifs et FAQ. Site statique généré par Nuxt. |
 | [Socle web](packages/web/README.md) | Composants Vue, styles et navigation partagés par les deux applications web. |
-| [Ressources communes](packages/shared/README.md) | Palette, logos, zones scolaires et jeux de données de test du web et du mobile. |
+| [Ressources communes](packages/shared/README.md) | Palette, logos et zones scolaires partagés par les applications web. |
 
 ## Vérifier une modification
 
 Depuis la racine, `pnpm lint` et `pnpm typecheck` vérifient le code web. Lancez ensuite `pnpm build` puis `pnpm test` pour tester le carnet et les pages HTML générées. Les versions des bibliothèques partagées sont dans le [catalogue pnpm](pnpm-workspace.yaml).
 
-Après avoir modifié la [palette](packages/shared/palette.ts), lancez `pnpm generate:shared`. Pour les logos et les icônes du carnet installé, utilisez `node dev/scripts/brand-assets.ts`. Les [ressources Flutter](packages/shared/README.md) sont désormais générées sur demande.
+Après avoir modifié la [palette](packages/shared/palette.ts), lancez `pnpm generate:shared`. Pour les logos et les icônes du carnet installé, utilisez `node dev/scripts/brand-assets.ts`.
 
-Pour les parcours navigateur, installez Chromium avec `pnpm --dir carnet exec playwright-core install chromium`, laissez `pnpm dev` ouvert et lancez `pnpm test:navigation` dans un autre terminal. Le compagnon a ses propres [commandes de vérification](mobile/README.md#lancer-en-développement).
+Pour les parcours navigateur, installez Chromium avec `pnpm --dir carnet exec playwright-core install chromium`, laissez `pnpm dev` ouvert et lancez `pnpm test:navigation` dans un autre terminal.
 
 ## Note sur l’utilisation des agents de code
 

@@ -7,8 +7,7 @@ import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces'
 /**
  * Records what the web agenda export prints for shared cases.
  *
- * The mobile app reads the same fixture to check that its own export prints the same text on the
- * same number of sheets. Run with `UPDATE_AGENDA_PDF=1` after an intended change to the web export.
+ * Run with `UPDATE_AGENDA_PDF=1` after an intended change to the web export.
  */
 register('./support/vite-imports.ts', import.meta.url)
 const { createAgendaPdf } = await import('../app/utils/agenda-pdf.ts')
@@ -17,14 +16,14 @@ const recorder = await import('./support/pdfmake-recorder.ts')
 interface AgendaCase {
   name: string
   range: 'day' | 'week'
-  /** Local date, without time zone, so both platforms read the same wall-clock times. */
+  /** Local date, without time zone, to keep the same wall-clock times everywhere. */
   day: string
   filter: string
   items: { id: string, data: Record<string, unknown> }[]
   expected?: { fileName: string, pages: number, texts: string[] }
 }
 
-const fixture = new URL('../../packages/shared/fixtures/agenda-pdf.json', import.meta.url)
+const fixture = new URL('./fixtures/agenda-pdf.json', import.meta.url)
 const cases = JSON.parse(readFileSync(fixture, 'utf8')) as AgendaCase[]
 
 /** List printed strings in reading order, leaving out empty cells. */

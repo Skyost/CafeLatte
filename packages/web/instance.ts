@@ -131,8 +131,6 @@ export interface PublicInstance {
     webSessionHours: number
     /** Lifetime offered when the user explicitly remembers this browser. Zero disables the option. */
     rememberedWebSessionDays: number
-    /** Lifetime of the bearer token issued to the companion after verification. */
-    mobileSessionDays: number
     /** Time allowed to finish a pending PRONOTE verification challenge. */
     teacherPinMinutes: number
     /** Minimum age at which an unreferenced notebook file becomes eligible for cleanup. */

@@ -96,7 +96,7 @@ export function applyLessonCategories(data: ItemData, blocks: LessonCategory[]) 
     if (blocks.filter(b => b.key === block.key).length !== 1) {
       continue
     }
-    // The web editor and the mobile protocol identify content blocks differently.
+    // PRONOTE’s web and mobile protocols identify content blocks differently.
     const old = previous.filter(b => b.title === block.title)
     if (old.length === 1 && blocks.filter(b => b.title === block.title).length === 1) {
       const key = old[0]!.key
