@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:cafe_latte/core/utils/text.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/theme/text_scale.dart';
 import 'package:cafe_latte/design/widgets/bookmark.dart';
 import 'package:cafe_latte/features/agenda/domain/timetable_layout.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -76,9 +77,9 @@ class AgendaTile extends StatelessWidget with FTileMixin {
     ].join(' · ');
     final int remaining = (entry.data['todos'] as List? ?? []).whereType<Map<dynamic, dynamic>>().where((task) => task['done'] != true).length;
     final List<String> extra = [
+      if (entry.data['lessonTitle'] case final String title when title.isNotEmpty) title,
       if (entry.hidden) translations.agenda.hiddenLesson,
       if (remaining > 0 && entry.data['sourceStatus'] != 'cancelled') translations.agenda.preparations(n: remaining),
-      if (entry.data['lessonTitle'] case final String title when title.isNotEmpty) title,
     ];
     return FTile(
       selected: selected,
@@ -87,7 +88,7 @@ class AgendaTile extends StatelessWidget with FTileMixin {
       onSecondaryPress: onLongPress,
       // A fixed column keeps titles aligned whatever the hour.
       prefix: SizedBox(
-        width: MediaQuery.textScalerOf(context).scale(52),
+        width: context.textWidth(52),
         child: start == null
             ? null
             : Text(

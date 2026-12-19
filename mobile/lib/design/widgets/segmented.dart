@@ -1,4 +1,5 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/theme/text_scale.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
@@ -109,8 +110,7 @@ class Segmented<T> extends StatelessWidget {
               ? row
               : LayoutBuilder(
                   // With enlarged type or a narrow screen, each choice gets a full row, as on the web.
-                  builder: (context, box) =>
-                      box.maxWidth < values.length * MediaQuery.textScalerOf(context).scale(minimumWidth) ? Column(mainAxisSize: .min, crossAxisAlignment: .stretch, children: choices) : row,
+                  builder: (context, box) => box.maxWidth < values.length * context.textWidth(minimumWidth) ? Column(mainAxisSize: .min, crossAxisAlignment: .stretch, children: choices) : row,
                 ),
         ),
       ),

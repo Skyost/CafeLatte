@@ -4,11 +4,11 @@ import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/day_field.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
+import 'package:cafe_latte/design/widgets/exit_sheet.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/form_validation.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
-import 'package:cafe_latte/design/widgets/latte_sheet.dart';
 import 'package:cafe_latte/design/widgets/navigation_tile.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
@@ -534,19 +534,13 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
     }
     leaving = true;
     try {
-      FocusScope.of(context).unfocus();
-      final _ExitChoice? choice = await showFSheet<_ExitChoice>(
-        context: context,
-        side: .btt,
-        mainAxisMaxRatio: .9,
-        builder: (_) => const _ExitSheet(),
-      );
+      final ExitChoice? choice = await askExit(context);
       if (!mounted) {
         return;
       }
-      if (choice == _ExitChoice.save) {
+      if (choice == ExitChoice.save) {
         await save();
-      } else if (choice == _ExitChoice.discard) {
+      } else if (choice == ExitChoice.discard) {
         Navigator.pop(context);
       }
     } finally {

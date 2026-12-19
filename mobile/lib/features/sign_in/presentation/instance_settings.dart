@@ -26,8 +26,8 @@ class InstanceSetting extends ConsumerStatefulWidget {
 class InstanceSettingState extends ConsumerState<InstanceSetting> {
   late final TextEditingController _address = TextEditingController(text: ref.read(workspaceProvider).preferredInstance);
 
-  /// Reason why the address cannot be used.
-  String? _error;
+  /// Refused address and its reason, shown until the address changes.
+  ({String address, String reason})? _refused;
 
   @override
   void dispose() {
@@ -44,7 +44,7 @@ class InstanceSettingState extends ConsumerState<InstanceSetting> {
     } on FormatException catch (e) {
       problem = e.message;
     }
-    setState(() => _error = problem);
+    setState(() => _refused = problem == null ? null : (address: _address.text, reason: problem));
     return problem;
   }
 
@@ -54,6 +54,7 @@ class InstanceSettingState extends ConsumerState<InstanceSetting> {
     return ValueListenableBuilder(
       valueListenable: _address,
       builder: (context, value, _) {
+        final String? error = _refused?.address == value.text ? _refused?.reason : null;
         final bool edited = value.text.trim() != saved;
         return SettingPanel(
           title: translations.signIn.serverSetting,
@@ -64,7 +65,7 @@ class InstanceSettingState extends ConsumerState<InstanceSetting> {
               enabled: widget.enabled,
               label: Text(translations.signIn.serverAddress),
               description: value.text.trimLeft().toLowerCase().startsWith('http://') ? Text(translations.signIn.httpWarning) : null,
-              error: _error == null ? null : Text(_error!),
+              error: error == null ? null : Text(error),
               keyboardType: TextInputType.url,
               autocorrect: false,
               textInputAction: TextInputAction.done,

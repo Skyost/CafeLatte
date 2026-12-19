@@ -140,6 +140,11 @@ class LattePalette {
     border: controlBorder,
   );
 
+  /// Leaves air between the lines of details under a tile title.
+  static final FTileStyleDelta _tile = .delta(
+    contentStyle: .delta(subtitleTextStyle: .delta([.all(const .delta(height: 1.45))])),
+  );
+
   /// ForUI theme of this palette.
   FThemeData get theme {
     final FColors colors = this.colors;
@@ -152,6 +157,8 @@ class LattePalette {
       ),
     );
     return base.copyWith(
+      tileStyles: .delta([.all(_tile)]),
+      tileGroupStyle: .delta(tileStyles: .delta([.all(_tile)])),
       buttonStyles: .delta([
         .exact({.outline}, _actionButton(base, fill: foam, active: latte)),
         .exact({.secondary}, _actionButton(base, fill: latte, active: Color.lerp(latte, muted, .22)!)),

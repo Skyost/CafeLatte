@@ -114,6 +114,36 @@ void main() {
     expect(find.text('Toutes les séances sont à jour.'), findsOneWidget);
   });
 
+  testWidgets('une modification non envoyée repart seule au retour du réseau', (tester) async {
+    bool online = false;
+    final w = TestWorkspace(
+      MockClient((request) async {
+        if (!online) {
+          throw http.ClientException('hors ligne');
+        }
+        return switch (request.method) {
+          'GET' => reply({'items': []}),
+          'PUT' => reply({
+            'item': {'id': 'cours', 'revision': 1, 'deleted': false, 'data': jsonDecode(request.body)['data']},
+          }),
+          _ => reply({'conflicts': []}),
+        };
+      }),
+    );
+    addTearDown(w.store.db.close);
+    w.store.edit(w.session!.scope, 'cours', {'kind': 'lesson', 'title': 'Mesures'}, expectedGeneration: null);
+    await w.sync();
+    check(w.entries.single.dirty).equals(true);
+    check(w.notice).isNotNull();
+
+    online = true;
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+
+    check(w.entries.single.dirty).equals(false);
+    check(w.notice).isNull;
+  });
+
   test('une panne PRONOTE laisse le changement disponible sur le serveur Café Latte', () async {
     final calls = <String>[];
     final w = TestWorkspace(

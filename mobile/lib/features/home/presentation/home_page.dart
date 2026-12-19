@@ -6,6 +6,7 @@ import 'package:cafe_latte/core/utils/background.dart';
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/core/utils/text.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/theme/text_scale.dart';
 import 'package:cafe_latte/design/widgets/bookmark.dart';
 import 'package:cafe_latte/design/widgets/date_sheet.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
@@ -583,7 +584,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
             runSpacing: LatteSpace.xs,
             children: [
               SizedBox(
-                width: MediaQuery.textScalerOf(context).scale(188),
+                width: context.textWidth(188),
                 child: Segmented<bool>(
                   expand: true,
                   label: translations.agenda.weekDisplay,

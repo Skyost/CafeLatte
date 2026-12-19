@@ -46,7 +46,7 @@ class _WeekStrip extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: LatteSpace.sm),
                   child: Text(
-                    showDays ? capitalized(DateFormat('MMMM y', 'fr_FR').format(day)) : translations.home.weekOf(monday: DateFormat('d MMMM y', 'fr_FR').format(monday)),
+                    showDays ? capitalized(DateFormat('MMMM y', 'fr_FR').format(day)) : translations.home.weekOf(monday: DateFormat('d MMM y', 'fr_FR').format(monday)),
                     textAlign: TextAlign.center,
                     style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.onChrome),
                   ),
@@ -78,8 +78,10 @@ class _WeekStrip extends StatelessWidget {
                         final bool today = DateUtils.isSameDay(d, clock.now());
                         final AgendaHoliday holiday = holidayFor(d);
                         final bool marked = holiday.label.isNotEmpty;
-                        final Color? holidayInk = marked ? holiday.ink(LattePalette.light) : null;
-                        final Color color = holidayInk ?? (selected ? context.palette.caramel : context.palette.onChrome);
+                        // The cover is dark in both themes, and so are its holidays: the chosen day keeps its caramel ink.
+                        final Color? holidayInk = holiday.vacation ? holiday.ink(LattePalette.dark) : null;
+                        final Color holidaySurface = holiday.vacation ? holiday.surface(LattePalette.dark) : context.palette.chromeRaised;
+                        final Color color = selected ? context.palette.caramel : holidayInk ?? context.palette.onChrome;
                         final Color? todaySurface = today && !selected ? const Color(0x1ff6efe6) : null;
                         return FTappable(
                           selected: selected,
@@ -95,8 +97,8 @@ class _WeekStrip extends StatelessWidget {
                                 margin: const EdgeInsets.symmetric(horizontal: 2),
                                 padding: const EdgeInsets.symmetric(vertical: LatteSpace.sm),
                                 decoration: BoxDecoration(
-                                  color: marked ? holiday.surface(LattePalette.light) : todaySurface,
-                                  border: marked && today && !selected ? Border.all(color: holiday.ink(LattePalette.light)) : null,
+                                  color: marked ? holidaySurface : todaySurface,
+                                  border: marked && (selected || today) ? Border.all(color: color) : null,
                                   borderRadius: BorderRadius.circular(LatteRadius.md),
                                 ),
                                 child: Column(
@@ -104,13 +106,13 @@ class _WeekStrip extends StatelessWidget {
                                     Text(
                                       capitalized(
                                         DateFormat(
-                                          box.maxWidth / 7 < MediaQuery.textScalerOf(context).scale(30) ? 'EEEEE' : 'EEE',
+                                          box.maxWidth / 7 < context.textWidth(30) ? 'EEEEE' : 'EEE',
                                           'fr_FR',
                                         ).format(d).replaceAll('.', ''),
                                       ),
                                       style: TextStyle(
                                         fontSize: LatteTextSize.xs,
-                                        color: holidayInk ?? (selected ? context.palette.caramel : context.palette.onChromeMuted),
+                                        color: selected ? context.palette.caramel : holidayInk ?? context.palette.onChromeMuted,
                                       ),
                                     ),
                                     FittedBox(

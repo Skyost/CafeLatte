@@ -4,6 +4,7 @@ import 'package:checks/checks.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 
 import '../../support/finder_checks.dart';
 import '../../support/local_app.dart';
@@ -45,6 +46,18 @@ void main() {
     await tester.pumpAndSettle();
     check(find.byType(EntryEditor)).findsNothing();
     check(workspace.entries.single.title).equals('Géométrie');
+  });
+
+  testWidgets('ajouter un devoir place le curseur dans sa consigne', (tester) async {
+    await _open(tester);
+    final Finder add = find.text('Ajouter un devoir');
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    final Finder instructions = find.ancestor(of: find.text('Consigne'), matching: find.byType(FTextField)).last;
+    final EditableText field = tester.widget(find.descendant(of: instructions, matching: find.byType(EditableText)));
+    check(field.focusNode.hasFocus).isTrue;
   });
 
   testWidgets('dupliquer conserve le brouillon d’origine et copie aussi la tâche en attente', (tester) async {

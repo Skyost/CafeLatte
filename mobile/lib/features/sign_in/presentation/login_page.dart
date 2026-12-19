@@ -60,10 +60,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
     FocusManager.instance.primaryFocus?.unfocus();
     // An address typed in the advanced settings applies even without saving it first.
-    if (server.currentState?.save() case final String problem) {
+    if (server.currentState?.save() != null) {
+      // The field shows its own error, so it only has to be in view.
       setState(() {
-        error = problem;
+        error = null;
         advanced = true;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (server.currentContext case final BuildContext field) {
+          Scrollable.ensureVisible(field, alignment: .5, duration: const Duration(milliseconds: 200));
+        }
       });
       return;
     }

@@ -463,6 +463,10 @@ class Workspace extends ChangeNotifier {
       }
     } catch (_) {
       notice = translations.notebook.syncUnavailable;
+      // Unsent edits leave on their own once the network is back, without reopening the app.
+      if (session == active && entries.any((entry) => entry.dirty)) {
+        _requestSync(delay: const Duration(seconds: 30));
+      }
     } finally {
       syncing = false;
       notifyListeners();

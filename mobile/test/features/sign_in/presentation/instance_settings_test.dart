@@ -130,12 +130,14 @@ void main() {
       // An address typed without being saved is checked, then used, when asking for the code.
       await tester.enterText(address, '$custom/connexion');
       await press('Recevoir mon code');
-      check(find.textContaining('sans chemin')).findsExactly(2);
+      check(find.textContaining('sans chemin')).findsOne();
       check(w.preferredInstance).equals(defaultInstance);
       await tester.ensureVisible(address);
       await tester.tap(address);
       await tester.pumpAndSettle();
       await tester.enterText(address, custom);
+      await tester.pumpAndSettle();
+      check(find.textContaining('sans chemin')).findsNothing();
       await press('Recevoir mon code');
       check(w.preferredInstance).equals(custom);
     },

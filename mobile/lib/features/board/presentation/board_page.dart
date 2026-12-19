@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/exit_sheet.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/form_validation.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
@@ -106,6 +109,38 @@ class _BoardPageState extends ConsumerState<BoardPage> {
     super.initState();
     if (layout.free) {
       placeModules(modules, layout.columns);
+    }
+    saved = draft;
+  }
+
+  /// Settings at the opening of the editor, compared with [draft] to find unsaved changes.
+  late final String saved;
+
+  /// Everything the save button would write.
+  String get draft => jsonEncode([name.text.trim(), layout.toJson(modules)]);
+
+  /// Keeps a single exit sheet open when the back button is pressed again.
+  bool leaving = false;
+
+  /// Leaves the editor, asking first what to do with unsaved changes.
+  Future<void> leave() async {
+    if (leaving) {
+      return;
+    }
+    if (draft == saved) {
+      Navigator.pop(context);
+      return;
+    }
+    leaving = true;
+    final ExitChoice? choice = await askExit(context);
+    leaving = false;
+    if (!mounted) {
+      return;
+    }
+    if (choice == ExitChoice.save) {
+      save();
+    } else if (choice == ExitChoice.discard) {
+      Navigator.pop(context);
     }
   }
 
@@ -235,52 +270,60 @@ class _BoardPageState extends ConsumerState<BoardPage> {
   });
 
   @override
-  Widget build(BuildContext context) => SubPage(
-    formKey: form,
-    title: widget.entry == null ? translations.common.newBoard : translations.common.classBoard,
-    actions: [
-      if (widget.entry != null)
-        IconAction(
-          icon: FLucideIcons.trash2,
-          label: translations.board.deleteBoard,
-          color: LattePalette.light.danger,
-          onPress: remove,
+  Widget build(BuildContext context) => PopScope<void>(
+    canPop: false,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) {
+        leave();
+      }
+    },
+    child: SubPage(
+      formKey: form,
+      title: widget.entry == null ? translations.common.newBoard : translations.common.classBoard,
+      actions: [
+        if (widget.entry != null)
+          IconAction(
+            icon: FLucideIcons.trash2,
+            label: translations.board.deleteBoard,
+            color: LattePalette.light.danger,
+            onPress: remove,
+          ),
+      ],
+      formFields: [
+        _BoardPreview(
+          title: name.text.trim(),
+          layout: layout,
+          modules: modules,
+          origin: origin,
+          onProject: project,
+          onArrange: arrange,
+          onConfigure: (module) => configure(module.type, module),
         ),
-    ],
-    formFields: [
-      _BoardPreview(
-        title: name.text.trim(),
-        layout: layout,
-        modules: modules,
-        origin: origin,
-        onProject: project,
-        onArrange: arrange,
-        onConfigure: (module) => configure(module.type, module),
-      ),
-      const SizedBox(height: LatteSpace.lg),
-      _BoardSettings(
-        layout: layout,
-        name: name,
-        nameFocus: nameFocus,
-        onNameChanged: () => setState(() {}),
-        onChanged: setLayout,
-      ),
-    ],
-    children: [
-      const SizedBox(height: LatteSpace.lg),
-      _ModuleList(
-        modules: modules,
-        onConfigure: configure,
-        onMoveUp: (module) => move(module, -1),
-        onRemove: (module) => setState(() => modules.remove(module)),
-      ),
-      const SizedBox(height: LatteSpace.xl),
-      FButton(
-        onPress: save,
-        prefix: const Icon(FLucideIcons.check),
-        child: Text(translations.common.save),
-      ),
-    ],
+        const SizedBox(height: LatteSpace.lg),
+        _BoardSettings(
+          layout: layout,
+          name: name,
+          nameFocus: nameFocus,
+          onNameChanged: () => setState(() {}),
+          onChanged: setLayout,
+        ),
+      ],
+      children: [
+        const SizedBox(height: LatteSpace.lg),
+        _ModuleList(
+          modules: modules,
+          onConfigure: configure,
+          onMoveUp: (module) => move(module, -1),
+          onRemove: (module) => setState(() => modules.remove(module)),
+        ),
+        const SizedBox(height: LatteSpace.xl),
+        FButton(
+          onPress: save,
+          prefix: const Icon(FLucideIcons.check),
+          child: Text(translations.common.save),
+        ),
+      ],
+    ),
   );
 }
 
@@ -644,54 +687,57 @@ class BoardModuleChip extends ConsumerWidget {
           color: modulePaper(module.type, cardOpacity),
           borderRadius: BorderRadius.circular(LatteRadius.md),
         ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: SizedBox(
-            width: 130,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (showModuleTitles) ...[
-                  Row(
-                    children: [
-                      Icon(
-                        moduleIcons[module.type] ?? FLucideIcons.layoutGrid,
-                        size: 14,
-                        color: label,
-                      ),
-                      const SizedBox(width: LatteSpace.xs),
-                      Flexible(
-                        child: Text(
-                          moduleNames[module.type] ?? translations.board.module,
-                          style: TextStyle(fontSize: LatteTextSize.xs, color: label),
+        child: LayoutBuilder(
+          builder: (context, box) => FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              // Small cards shrink their content; wide ones give it their whole width.
+              width: box.hasBoundedWidth ? max(130, box.maxWidth) : 130,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (showModuleTitles) ...[
+                    Row(
+                      children: [
+                        Icon(
+                          moduleIcons[module.type] ?? FLucideIcons.layoutGrid,
+                          size: 14,
+                          color: label,
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: LatteSpace.xs),
-                ],
-                if (module.type == 'analog')
-                  Center(
-                    child: BoardAnalogClock(now: clock.now(), seconds: module.showSeconds, diameter: 65),
-                  )
-                else
-                  Text(
-                    (switch (module.type) {
-                      'clock' => clockTime(module),
-                      'timer' => formatTimer(timerSeconds(module)),
-                      'stopwatch' => formatTimer(0),
-                      'instruction' => module['text'] ?? '',
-                      'lesson' => lesson?.entry.lessonHeading ?? translations.board.noLessonShort,
-                      _ => activityValue(module),
-                    }) as String,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: display.copyWith(
-                      fontSize: module.type == 'instruction' ? 16 : 26,
-                      color: LattePalette.light.ink,
+                        const SizedBox(width: LatteSpace.xs),
+                        Flexible(
+                          child: Text(
+                            moduleNames[module.type] ?? translations.board.module,
+                            style: TextStyle(fontSize: LatteTextSize.xs, color: label),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-              ],
+                    const SizedBox(height: LatteSpace.xs),
+                  ],
+                  if (module.type == 'analog')
+                    Center(
+                      child: BoardAnalogClock(now: clock.now(), seconds: module.showSeconds, diameter: 65),
+                    )
+                  else
+                    Text(
+                      (switch (module.type) {
+                        'clock' => clockTime(module),
+                        'timer' => formatTimer(timerSeconds(module)),
+                        'stopwatch' => formatTimer(0),
+                        'instruction' => module['text'] ?? '',
+                        'lesson' => lesson?.entry.lessonHeading ?? translations.board.noLessonShort,
+                        _ => activityValue(module),
+                      }) as String,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: display.copyWith(
+                        fontSize: module.type == 'instruction' ? 16 : 26,
+                        color: LattePalette.light.ink,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

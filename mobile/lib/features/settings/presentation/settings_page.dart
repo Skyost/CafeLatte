@@ -1,5 +1,6 @@
 import 'package:cafe_latte/core/diagnostics/diagnostics.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/theme/text_scale.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/navigation_tile.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
@@ -38,7 +39,7 @@ class SettingsPage extends ConsumerWidget {
       children: [
         LayoutBuilder(
           builder: (context, box) {
-            final bool sideBySide = notebook != null && box.maxWidth >= MediaQuery.textScalerOf(context).scale(720);
+            final bool sideBySide = notebook != null && box.maxWidth >= context.textWidth(720);
             return Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(

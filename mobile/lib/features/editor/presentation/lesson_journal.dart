@@ -346,6 +346,9 @@ class _LessonJournalSection extends ConsumerStatefulWidget {
 }
 
 class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
+  /// Homework just added, whose instructions are ready to be typed.
+  Assignment? added;
+
   /// Keep edits on the same block when a preceding content is removed.
   void removeContent(_BlockDraft block) => setState(() {
     final _LessonJournalDraft draft = widget.draft;
@@ -423,6 +426,7 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
             key: ObjectKey(task),
             number: index + 1,
             task: task,
+            focused: task == added,
             loadLibrary: draft.libraryFor(workspace, widget.itemId),
             readOnly: readOnly,
             start: widget.start,
@@ -437,7 +441,7 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
             variant: FButtonVariant.outline,
             prefix: const Icon(FLucideIcons.plus),
             onPress: () => setState(
-              () => draft.assignments.add(Assignment.empty()),
+              () => draft.assignments.add(added = Assignment.empty()),
             ),
             child: Flexible(child: Text(translations.editor.addAssignment, textAlign: TextAlign.center)),
           ),
@@ -603,6 +607,7 @@ class _AssignmentEditor extends StatefulWidget {
     super.key,
     required this.number,
     required this.task,
+    this.focused = false,
     required this.loadLibrary,
     required this.readOnly,
     required this.start,
@@ -617,6 +622,9 @@ class _AssignmentEditor extends StatefulWidget {
 
   /// Position among the homework of the lesson, from 1.
   final int number;
+
+  /// Whether the instructions take the focus when the homework appears.
+  final bool focused;
 
   /// Homework, edited in place.
   final Assignment task;
@@ -644,6 +652,27 @@ class _AssignmentEditor extends StatefulWidget {
 }
 
 class _AssignmentEditorState extends State<_AssignmentEditor> {
+  final FocusNode instructions = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.focused) {
+      // Another field may still hold the focus, which a plain autofocus would respect.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          instructions.requestFocus();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    instructions.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final Assignment task = widget.task;
@@ -675,6 +704,7 @@ class _AssignmentEditorState extends State<_AssignmentEditor> {
                 initial: TextEditingValue(text: task.text),
                 onChange: (v) => task.text = v.text,
               ),
+              focusNode: instructions,
               readOnly: readOnly,
               minLines: 2,
               label: Text(translations.editor.assignmentText),
