@@ -1,5 +1,16 @@
 # Versions du carnet
 
+## [0.3.0](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.2.4...carnet-v0.3.0) (2026-12-19)
+
+### Nouveautés
+
+* **carnet:** Visibilité et travail à faire regroupés dans l’éditeur, séances classées par niveau et import trié. ([9f09640](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/9f096409d5bafb67626335f24ddd4f5532f725f7))
+* **pronote:** Résolution groupée des conflits du cahier de textes sur le web et sur mobile. ([cc9e004](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/cc9e004a9e909dcc0565484ca33e928b5492fa22))
+
+### Corrections
+
+* **pronote:** Récupération des documents manquants dans les anciens imports du calendrier. ([3243073](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/3243073ee41263d2175496cc76b55c2d3f92f7d0))
+
 ## [0.2.4](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.2.3...carnet-v0.2.4) (2026-12-16)
 
 ### Nouveautés
