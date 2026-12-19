@@ -1,4 +1,5 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/latte_sheet.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_quill/flutter_quill.dart' as q;
@@ -79,87 +80,68 @@ class _ColorSheetState extends State<_ColorSheet> {
       (translations.editor.shades.grey, 0x505967, 0xdce1ea),
     ];
     final Color mixed = Color.fromARGB(255, _channels[0], _channels[1], _channels[2]);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.palette.page,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(LatteRadius.xl)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(LatteSpace.lg),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: LatteSpace.sm,
-                children: [
-                  Text(widget.highlight ? translations.editor.highlight : translations.editor.textColor, style: display.copyWith(fontSize: LatteTextSize.title)),
-                  if (!_custom) ...[
-                    for (final row in [pairs.take(5), pairs.skip(5)])
-                      Row(
-                        spacing: LatteSpace.xs,
-                        children: [
-                          for (final (label, ink, fill) in row)
-                            Expanded(
-                              child: _Swatch(
-                                label: label,
-                                color: Color(0xff000000 | (widget.highlight ? fill : ink)),
-                                current: widget.current,
-                                onChoose: (color) => Navigator.pop(context, _hex(color)),
-                              ),
-                            ),
-                        ],
-                      ),
-                    FButton(
-                      variant: FButtonVariant.outline,
-                      prefix: const Icon(FLucideIcons.palette),
-                      onPress: () => setState(() => _custom = true),
-                      child: Text(translations.editor.customColor),
+    return LatteActionSheet(
+      title: widget.highlight ? translations.editor.highlight : translations.editor.textColor,
+      icon: widget.highlight ? FLucideIcons.highlighter : FLucideIcons.type,
+      children: [
+        if (!_custom) ...[
+          for (final row in [pairs.take(5), pairs.skip(5)])
+            Row(
+              spacing: LatteSpace.xs,
+              children: [
+                for (final (label, ink, fill) in row)
+                  Expanded(
+                    child: _Swatch(
+                      label: label,
+                      color: Color(0xff000000 | (widget.highlight ? fill : ink)),
+                      current: widget.current,
+                      onChoose: (color) => Navigator.pop(context, _hex(color)),
                     ),
-                    FButton(
-                      variant: FButtonVariant.ghost,
-                      prefix: const Icon(FLucideIcons.removeFormatting),
-                      onPress: () => Navigator.pop(context, ''),
-                      child: Text(widget.highlight ? translations.editor.noHighlight : translations.editor.defaultColor),
-                    ),
-                  ] else ...[
-                    Row(
-                      spacing: LatteSpace.sm,
-                      children: [
-                        Expanded(
-                          child: Container(
-                            height: LatteSpace.xxxl,
-                            decoration: BoxDecoration(
-                              color: mixed,
-                              border: Border.all(color: context.palette.line),
-                              borderRadius: BorderRadius.circular(LatteRadius.md),
-                            ),
-                          ),
-                        ),
-                        Text(_hex(mixed).toUpperCase()),
-                      ],
-                    ),
-                    for (final (index, label) in [translations.editor.shades.red, translations.editor.shades.green, translations.editor.shades.blue].indexed)
-                      FSlider(
-                        label: Text('$label  ${_channels[index]}'),
-                        semanticValueFormatterCallback: (value) => (value * 255).round().toString(),
-                        control: .managedContinuous(
-                          initial: FSliderValue(max: _channels[index] / 255),
-                          onChange: (value) => setState(() => _channels[index] = (value.max * 255).round()),
-                        ),
-                      ),
-                    FButton(onPress: () => Navigator.pop(context, _hex(mixed)), child: Text(translations.editor.choose)),
-                    FButton(variant: FButtonVariant.ghost, onPress: () => setState(() => _custom = false), child: Text(translations.common.back)),
-                  ],
-                ],
+                  ),
+              ],
+            ),
+          FButton(
+            variant: FButtonVariant.outline,
+            prefix: const Icon(FLucideIcons.palette),
+            onPress: () => setState(() => _custom = true),
+            child: Text(translations.editor.customColor),
+          ),
+          FButton(
+            variant: FButtonVariant.ghost,
+            prefix: const Icon(FLucideIcons.removeFormatting),
+            onPress: () => Navigator.pop(context, ''),
+            child: Text(widget.highlight ? translations.editor.noHighlight : translations.editor.defaultColor),
+          ),
+        ] else ...[
+          Row(
+            spacing: LatteSpace.sm,
+            children: [
+              Expanded(
+                child: Container(
+                  height: LatteSpace.xxxl,
+                  decoration: BoxDecoration(
+                    color: mixed,
+                    border: Border.all(color: context.palette.line),
+                    borderRadius: BorderRadius.circular(LatteRadius.md),
+                  ),
+                ),
+              ),
+              Text(_hex(mixed).toUpperCase()),
+            ],
+          ),
+          for (final (index, label) in [translations.editor.shades.red, translations.editor.shades.green, translations.editor.shades.blue].indexed)
+            FSlider(
+              label: Text('$label  ${_channels[index]}'),
+              semanticValueFormatterCallback: (value) => (value * 255).round().toString(),
+              control: .managedContinuous(
+                initial: FSliderValue(max: _channels[index] / 255),
+                onChange: (value) => setState(() => _channels[index] = (value.max * 255).round()),
               ),
             ),
-          ),
-        ),
-      ),
+          FButton(onPress: () => Navigator.pop(context, _hex(mixed)), child: Text(translations.editor.choose)),
+          FButton(variant: FButtonVariant.ghost, onPress: () => setState(() => _custom = false), child: Text(translations.common.back)),
+        ],
+      ],
     );
   }
 }

@@ -5,16 +5,13 @@ import 'package:forui/forui.dart';
 /// Keeps the current tab’s creation button within reach while its content scrolls.
 class NotebookTabBody extends StatelessWidget {
   /// Creates a notebook tab with a fixed creation action.
-  const NotebookTabBody({super.key, required this.child, required this.addLabel, required this.onAdd, this.addIcon = FLucideIcons.plus});
+  const NotebookTabBody({super.key, required this.child, required this.addLabel, required this.onAdd});
 
   /// Scrollable content of the current tab.
   final Widget child;
 
   /// Visible label describing what will be created.
   final String addLabel;
-
-  /// Icon beside the label.
-  final IconData addIcon;
 
   /// Opens the creation form for this tab.
   final VoidCallback onAdd;
@@ -26,7 +23,7 @@ class NotebookTabBody extends StatelessWidget {
     final Widget action = FButton(
       mainAxisSize: separate ? MainAxisSize.max : MainAxisSize.min,
       onPress: onAdd,
-      prefix: Icon(addIcon),
+      prefix: const Icon(FLucideIcons.plus),
       child: Flexible(child: Text(addLabel, textAlign: TextAlign.center)),
     );
     if (separate) {

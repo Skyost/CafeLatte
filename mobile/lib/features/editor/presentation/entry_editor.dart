@@ -6,6 +6,7 @@ import 'package:cafe_latte/design/widgets/day_field.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/exit_sheet.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/footer_action.dart';
 import 'package:cafe_latte/design/widgets/form_validation.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
@@ -21,6 +22,7 @@ import 'package:cafe_latte/features/editor/domain/lesson_draft_update.dart';
 import 'package:cafe_latte/features/editor/domain/repeat.dart';
 import 'package:cafe_latte/features/editor/presentation/lesson_clipboard_actions.dart';
 import 'package:cafe_latte/features/editor/presentation/lesson_document.dart';
+import 'package:cafe_latte/features/editor/presentation/renew_connection_notice.dart';
 import 'package:cafe_latte/features/holidays/data/school_holidays.dart';
 import 'package:cafe_latte/features/holidays/domain/school_holidays_providers.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -46,8 +48,8 @@ part 'entry_editor_sections.dart';
 part 'entry_navigation.dart';
 part 'entry_repeats.dart';
 part 'lesson_clipboard.dart';
-part 'refreshing_lesson_editor.dart';
 part 'lesson_journal.dart';
+part 'refreshing_lesson_editor.dart';
 part 'reminder_dialog.dart';
 
 /// Editor of an agenda entry, a task or a note.
@@ -549,17 +551,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
   }
 
   /// Stays in reach while the journal scrolls.
-  Widget get saveBar => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: LatteSpace.lg, vertical: LatteSpace.sm),
-      child: FButton(
-        onPress: saving || fileBusy ? null : save,
-        prefix: const Icon(FLucideIcons.check),
-        child: Flexible(child: Text(translations.common.save)),
-      ),
-    ),
-  );
+  Widget get saveBar => FooterAction.save(onPress: saving || fileBusy ? null : save);
 
   /// Opens the teacher portal to renew the PRONOTE connection.
   Future<void> renewConnection() async {
@@ -606,7 +598,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
     footer: saveBar,
     formKey: form,
     title: widget.entry == null ? translations.courses.newCourse : translations.courses.editCourse,
-    actions: [if (widget.entry != null) IconAction(icon: FLucideIcons.trash2, label: translations.courses.delete, onPress: saving || fileBusy ? null : remove)],
+    actions: [if (widget.entry != null) DeleteAction(label: translations.courses.delete, onPress: saving || fileBusy ? null : remove)],
     formFields: [_titleField(translations.courses.courseTitle)],
     children: [
       Column(
@@ -763,13 +755,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
             label: translations.editor.duplicate,
             onPress: saving || fileBusy ? null : duplicate,
           ),
-        if (widget.entry != null)
-          IconAction(
-            icon: FLucideIcons.trash2,
-            label: translations.editor.delete,
-            color: context.palette.danger,
-            onPress: saving || fileBusy ? null : remove,
-          ),
+        if (widget.entry != null) DeleteAction(label: translations.editor.delete, onPress: saving || fileBusy ? null : remove),
       ],
       formFields: [
         if (widget.notice case final String text) Text(text, style: TextStyle(color: context.palette.muted)),
@@ -877,7 +863,6 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
           ),
         ],
         if (kind == 'lesson') ...[
-          const SizedBox(height: LatteSpace.lg),
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: group,
             builder: (context, value, _) => PreviousLesson(

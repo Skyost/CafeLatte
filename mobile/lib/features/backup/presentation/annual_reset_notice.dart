@@ -38,7 +38,7 @@ class AnnualResetNotice extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: LatteSpace.md),
       child: Column(
-        spacing: 6,
+        spacing: LatteSpace.sm,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           NotebookAlert(

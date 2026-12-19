@@ -142,7 +142,7 @@ class _ChoiceLabel extends StatelessWidget {
     return Row(
       mainAxisSize: .min,
       mainAxisAlignment: .center,
-      spacing: 4,
+      spacing: LatteSpace.xs,
       children: [
         Icon(icon, size: 16, color: color),
         Flexible(child: label),

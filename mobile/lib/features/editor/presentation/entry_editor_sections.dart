@@ -83,19 +83,7 @@ class _ReconnectNotice extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (restored)
-        NotebookAlert(translations.common.reconnected, icon: FLucideIcons.circleCheck)
-      else
-        NotebookAlert(translations.editor.pronoteReconnectJournal, title: translations.common.pronoteReconnect, icon: FLucideIcons.triangleAlert),
-      if (!restored) ...[
-        const SizedBox(height: LatteSpace.sm),
-        FButton(
-          variant: FButtonVariant.outline,
-          prefix: const Icon(FLucideIcons.rotateCw),
-          onPress: onRenew,
-          child: Text(translations.common.renewConnection),
-        ),
-      ],
+      if (restored) NotebookAlert(translations.common.reconnected, icon: FLucideIcons.circleCheck) else RenewConnectionNotice(translations.editor.pronoteReconnectJournal, onRenew: onRenew),
       const SizedBox(height: LatteSpace.xl),
     ],
   );
@@ -132,10 +120,7 @@ class _TimetableSummary extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
-        ),
+        CardTitle(text: title),
         const SizedBox(height: 2),
         Row(
           children: [
@@ -151,8 +136,8 @@ class _TimetableSummary extends StatelessWidget {
         ),
         const SizedBox(height: LatteSpace.lg),
         Wrap(
-          spacing: 28,
-          runSpacing: 10,
+          spacing: LatteSpace.xxl,
+          runSpacing: LatteSpace.sm,
           children: [
             for (final (label, value) in [
               (translations.editor.start, start),
@@ -229,7 +214,7 @@ class _TodoList extends StatelessWidget {
         ),
       Row(
         crossAxisAlignment: CrossAxisAlignment.end,
-        spacing: 8,
+        spacing: LatteSpace.sm,
         children: [
           Expanded(
             child: FTextField(
@@ -299,7 +284,7 @@ class _ScheduleFields extends StatelessWidget {
       ),
       const SizedBox(height: LatteSpace.lg),
       Row(
-        spacing: 12,
+        spacing: LatteSpace.md,
         children: [
           Expanded(
             child: FTimeField.picker(
@@ -343,8 +328,8 @@ class _ScheduleFields extends StatelessWidget {
             child: ValueListenableBuilder(
               valueListenable: group,
               builder: (context, value, _) => Wrap(
-                spacing: 6,
-                runSpacing: 6,
+                spacing: LatteSpace.sm,
+                runSpacing: LatteSpace.sm,
                 children: [
                   for (final g in groups.take(12))
                     FButton(

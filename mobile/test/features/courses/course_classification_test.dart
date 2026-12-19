@@ -36,4 +36,18 @@ void main() {
     expect(save, findsNothing);
     expect(workspace.entries.where((e) => e.kind == 'courseLevel').map((e) => e.title), unorderedEquals(['Sixième', 'Cinquième']));
   });
+
+  testWidgets('annuler un nouveau niveau ne crée rien', (tester) async {
+    final workspace = LocalTestWorkspace();
+    await pumpLocalApp(tester, workspace);
+    tester.state<NavigatorState>(find.byType(Navigator).last).push<void>(MaterialPageRoute(builder: (_) => const CourseClassification()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nouveau niveau'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Sixième');
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enregistrer'), findsNothing);
+    expect(workspace.entries.where((e) => e.kind == 'courseLevel'), isEmpty);
+  });
 }

@@ -257,10 +257,7 @@ class _DayHeading extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
-            ),
+            CardTitle(text: title),
             Text(count, style: TextStyle(color: context.palette.muted)),
           ],
         ),
@@ -301,13 +298,9 @@ class _NotesAndTasks extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final (kind, label, icon) in [
-        ('task', translations.home.tasks, FLucideIcons.squareCheckBig),
-        ('note', translations.common.notes, FLucideIcons.stickyNote),
-      ])
+      for (final (kind, label) in [('task', translations.home.tasks), ('note', translations.common.notes)])
         if (entries.where((e) => e.kind == kind).toList() case final list when list.isNotEmpty) ...[
-          CardTitle(text: label, icon: icon),
-          const SizedBox(height: LatteSpace.md),
+          ServiceHeading(text: label, first: kind == 'task' || entries.every((e) => e.kind != 'task')),
           FTileGroup(
             children: [
               for (final e in list)
@@ -333,7 +326,7 @@ class _NotesAndTasks extends StatelessWidget {
                             ),
                           ),
                         )
-                      : const Icon(FLucideIcons.fileText),
+                      : const Icon(FLucideIcons.stickyNote),
                   title: Text(
                     e.title,
                     maxLines: 3,
@@ -355,7 +348,6 @@ class _NotesAndTasks extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: LatteSpace.xxl),
         ],
     ],
   );

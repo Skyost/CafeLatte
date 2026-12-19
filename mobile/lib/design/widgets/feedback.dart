@@ -1,4 +1,5 @@
 import 'package:cafe_latte/core/network/api_exception.dart';
+import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
@@ -41,7 +42,7 @@ class NotebookAlert extends StatelessWidget {
           padding: style.padding,
           child: Row(
             crossAxisAlignment: .start,
-            spacing: 10,
+            spacing: LatteSpace.sm,
             children: [
               Padding(
                 padding: const .only(top: 2),

@@ -120,8 +120,8 @@ class _CourseLibraryState extends ConsumerState<CourseLibraryView> {
           const SizedBox(height: LatteSpace.lg),
         ],
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: LatteSpace.sm,
+          runSpacing: LatteSpace.sm,
           children: [
             FButton(
               variant: FButtonVariant.outline,

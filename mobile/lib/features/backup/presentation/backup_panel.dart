@@ -99,31 +99,21 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
   @override
   Widget build(BuildContext context) => PaperPanel(
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: .stretch,
+      spacing: LatteSpace.md,
       children: [
-        Text(
-          translations.backup.description,
+        Text(translations.backup.description),
+        FButton(
+          variant: FButtonVariant.outline,
+          prefix: const Icon(FLucideIcons.download),
+          onPress: busy ? null : () => transfer(restore: false),
+          child: Flexible(child: Text(translations.backup.save)),
         ),
-        const SizedBox(height: LatteSpace.md),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FButton(
-              variant: FButtonVariant.outline,
-              mainAxisSize: MainAxisSize.min,
-              prefix: const Icon(FLucideIcons.download),
-              onPress: busy ? null : () => transfer(restore: false),
-              child: Flexible(child: Text(translations.backup.save)),
-            ),
-            FButton(
-              variant: FButtonVariant.outline,
-              mainAxisSize: MainAxisSize.min,
-              prefix: const Icon(FLucideIcons.upload),
-              onPress: busy ? null : () => transfer(restore: true),
-              child: Flexible(child: Text(translations.backup.chooseBackup)),
-            ),
-          ],
+        FButton(
+          variant: FButtonVariant.outline,
+          prefix: const Icon(FLucideIcons.upload),
+          onPress: busy ? null : () => transfer(restore: true),
+          child: Flexible(child: Text(translations.backup.chooseBackup)),
         ),
       ],
     ),

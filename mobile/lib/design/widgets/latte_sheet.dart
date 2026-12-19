@@ -58,13 +58,19 @@ class LatteActionSheet extends StatelessWidget {
   Widget build(BuildContext context) => _SheetSurface(
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(LatteSpace.lg),
-      child: Column(
-        crossAxisAlignment: .stretch,
-        spacing: LatteSpace.md,
-        children: [
-          CardTitle(text: title, icon: icon),
-          ...children,
-        ],
+      // Choices stay close together on tablets.
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            crossAxisAlignment: .stretch,
+            spacing: LatteSpace.md,
+            children: [
+              CardTitle(text: title, icon: icon),
+              ...children,
+            ],
+          ),
+        ),
       ),
     ),
   );

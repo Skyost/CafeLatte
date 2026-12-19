@@ -631,7 +631,7 @@ class _ConnectionModes extends StatelessWidget {
   static const FButtonStyleDelta _qrButtonStyle = FButtonStyleDelta.delta(
     contentStyle: FButtonContentStyleDelta.delta(
       padding: EdgeInsetsGeometryDelta.value(EdgeInsets.symmetric(horizontal: LatteSpace.sm, vertical: LatteSpace.lg)),
-      spacing: 4,
+      spacing: LatteSpace.xs,
     ),
   );
 
@@ -702,7 +702,7 @@ class _ConnectionModes extends StatelessWidget {
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
+              spacing: LatteSpace.sm,
               children: [
                 Expanded(
                   child: FButton(
@@ -806,7 +806,7 @@ class _QrHelpState extends State<_QrHelp> {
         title: Text(translations.school.qrHelp),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
+          spacing: LatteSpace.md,
           children: [
             Text(translations.school.qrHint),
             if (widget.portals.isNotEmpty)

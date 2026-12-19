@@ -1,7 +1,6 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
-import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
@@ -141,21 +140,20 @@ class AccountPage extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: LatteSpace.lg),
-        PaperPanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
-            children: [
-              CardTitle(icon: FLucideIcons.trash2, text: s.local ? translations.account.eraseLocalTitle : translations.account.eraseTitle),
-              Text(s.local ? translations.account.eraseLocalHint : translations.account.eraseHint),
-              FButton(
-                variant: FButtonVariant.outline,
-                mainAxisSize: MainAxisSize.min,
-                onPress: w.syncing ? null : erase,
-                child: Text(s.local ? translations.account.eraseLocalAction : translations.account.eraseAction, style: TextStyle(color: context.theme.colors.destructive)),
+        SettingPanel(
+          title: s.local ? translations.account.eraseLocalTitle : translations.account.eraseTitle,
+          hint: s.local ? translations.account.eraseLocalHint : translations.account.eraseHint,
+          children: [
+            FButton(
+              variant: FButtonVariant.outline,
+              onPress: w.syncing ? null : erase,
+              child: Text(
+                s.local ? translations.account.eraseLocalAction : translations.account.eraseAction,
+                textAlign: .center,
+                style: TextStyle(color: context.palette.danger),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ],
     );

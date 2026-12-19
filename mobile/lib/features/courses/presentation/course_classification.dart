@@ -32,43 +32,41 @@ class _ClassificationState extends ConsumerState<CourseClassification> {
     final GlobalKey<FormState> form = GlobalKey<FormState>();
     final String kind = tab == 0 ? 'courseLevel' : 'courseChapter';
     String value = row?.title ?? '';
-    final String? name = await showLatteDialog<String>(
-      context,
-      title: row != null
-          ? translations.courses.rename
-          : tab == 0
-          ? translations.courses.newLevel
-          : translations.courses.newChapter,
-      body: Form(
-        key: form,
-        child: FTextFormField(
-          label: Text(translations.courses.name),
-          autovalidateMode: AutovalidateMode.onUserInteractionIfError,
-          control: FTextFieldControl.managed(
-            initial: TextEditingValue(text: value),
-            onChange: (v) => value = v.text,
+    final String? name = await showFDialog<String>(
+      context: context,
+      builder: (context, style, animation) => LatteDialog(
+        animation: animation,
+        title: row != null
+            ? translations.courses.rename
+            : tab == 0
+            ? translations.courses.newLevel
+            : translations.courses.newChapter,
+        body: Form(
+          key: form,
+          child: FTextFormField(
+            label: Text(translations.courses.name),
+            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
+            control: FTextFieldControl.managed(
+              initial: TextEditingValue(text: value),
+              onChange: (v) => value = v.text,
+            ),
+            validator: (input) {
+              final String name = (input ?? '').trim();
+              if (name.isEmpty) {
+                return translations.common.nameRequired;
+              }
+              final bool duplicate = w.entries.any((e) => !e.deleted && e.id != row?.id && e.kind == kind && (tab == 0 || e.data['levelId'] == level) && e.title.toLowerCase() == name.toLowerCase());
+              return duplicate ? translations.courses.duplicate : null;
+            },
           ),
-          validator: (input) {
-            final String name = (input ?? '').trim();
-            if (name.isEmpty) {
-              return translations.common.nameRequired;
-            }
-            final bool duplicate = w.entries.any((e) => !e.deleted && e.id != row?.id && e.kind == kind && (tab == 0 || e.data['levelId'] == level) && e.title.toLowerCase() == name.toLowerCase());
-            return duplicate ? translations.courses.duplicate : null;
-          },
         ),
+        confirm: translations.common.save,
+        onConfirm: () {
+          if (validateNotebookForm(form)) {
+            Navigator.pop(context, value.trim());
+          }
+        },
       ),
-      actions: (c) => [
-        FButton(
-          onPress: () {
-            if (validateNotebookForm(form)) {
-              Navigator.pop(c, value.trim());
-            }
-          },
-          prefix: const Icon(FLucideIcons.check),
-          child: Text(translations.common.save),
-        ),
-      ],
     );
     if (name == null || !mounted) {
       return;
@@ -165,7 +163,7 @@ class _ClassificationState extends ConsumerState<CourseClassification> {
                     title: Text(row.title),
                     onPress: () => rename(w, level, row),
                     prefix: const Icon(FLucideIcons.pencil),
-                    suffix: IconAction(icon: FLucideIcons.trash2, label: translations.courses.delete, onPress: () => remove(w, row)),
+                    suffix: DeleteAction(label: translations.courses.delete, onPress: () => remove(w, row)),
                   ),
               ],
             ),

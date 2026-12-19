@@ -78,7 +78,7 @@ class AgendaToolbar extends StatelessWidget {
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 16,
+                  spacing: LatteSpace.lg,
                   children: [
                     _FilterFields(
                       direction: Axis.vertical,
@@ -218,12 +218,12 @@ class _FilterFields extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 16,
+        spacing: LatteSpace.lg,
         children: pickers,
       );
     }
     return Row(
-      spacing: 12,
+      spacing: LatteSpace.md,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (index, picker) in pickers.indexed) Expanded(flex: index == 0 ? 3 : 2, child: picker),

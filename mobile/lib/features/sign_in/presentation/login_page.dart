@@ -1,7 +1,6 @@
 import 'package:cafe_latte/core/diagnostics/diagnostics.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
-import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/sign_in/presentation/instance_settings.dart';
@@ -165,7 +164,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                PageTitle(
+                _LoginHeading(
                   text: sent ? translations.signIn.checkEmails : translations.signIn.openMyNotebook,
                   subtitle: sent ? translations.signIn.codeSent(text: email.text.trim()) : translations.signIn.codeHint,
                 ),
@@ -219,7 +218,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     child: Text(translations.signIn.requestAnotherCode),
                   ),
                 ] else ...[
-                  const SizedBox(height: 36),
+                  const SizedBox(height: LatteSpace.xxxl),
                   if (!widget.reconnect) _AdvancedSettings(server: server, enabled: !waiting, expanded: advanced, onExpanded: (value) => setState(() => advanced = value)),
                   const SizedBox(height: LatteSpace.xl),
                   _PrivacyFooter(onOpen: waiting ? null : openPrivacy),
@@ -260,7 +259,7 @@ class _AdvancedSettings extends StatelessWidget {
         FAccordionItem(
           icon: const Icon(FLucideIcons.chevronDown),
           title: Row(
-            spacing: 10,
+            spacing: LatteSpace.sm,
             children: [
               Icon(FLucideIcons.slidersHorizontal, size: 18, color: context.palette.muted),
               Flexible(child: Text(translations.signIn.advanced)),
@@ -282,7 +281,7 @@ class _PrivacyFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-    spacing: 4,
+    spacing: LatteSpace.xs,
     children: [
       FButton(
         variant: FButtonVariant.ghost,
@@ -298,5 +297,30 @@ class _PrivacyFooter extends StatelessWidget {
           style: TextStyle(color: context.palette.muted, fontSize: LatteTextSize.sm),
         ),
     ],
+  );
+}
+
+/// What the current step of the sign-in asks for.
+class _LoginHeading extends StatelessWidget {
+  /// Creates the heading with its explanation.
+  const _LoginHeading({required this.text, required this.subtitle});
+
+  /// Name of the step.
+  final String text;
+
+  /// Explanation shown under the name.
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: LatteSpace.lg),
+    child: Column(
+      crossAxisAlignment: .start,
+      spacing: LatteSpace.xs,
+      children: [
+        Text(text, style: display.copyWith(fontSize: LatteTextSize.page, letterSpacing: -1)),
+        Text(subtitle, style: TextStyle(color: context.palette.muted)),
+      ],
+    ),
   );
 }

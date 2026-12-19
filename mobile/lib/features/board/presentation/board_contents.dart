@@ -48,7 +48,7 @@ class BoardCountdown extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return Column(
-      spacing: 4,
+      spacing: LatteSpace.xs,
       children: [
         Text(
           text.value,
@@ -86,7 +86,7 @@ class BoardQr extends StatelessWidget {
     }
     final String caption = (module.text).trim();
     return Column(
-      spacing: 6,
+      spacing: LatteSpace.sm,
       children: [
         Semantics(
           image: true,

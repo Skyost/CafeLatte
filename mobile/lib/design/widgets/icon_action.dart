@@ -1,3 +1,4 @@
+import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
@@ -37,4 +38,19 @@ class IconAction extends StatelessWidget {
       child: Icon(icon, color: color),
     ),
   );
+}
+
+/// The bin that deletes an entry, red wherever it appears.
+class DeleteAction extends StatelessWidget {
+  /// Creates a delete action.
+  const DeleteAction({super.key, required this.label, required this.onPress});
+
+  /// Spoken label, also shown on long press.
+  final String label;
+
+  /// Called when the button is pressed; null disables it.
+  final VoidCallback? onPress;
+
+  @override
+  Widget build(BuildContext context) => IconAction(icon: FLucideIcons.trash2, label: label, color: context.palette.danger, onPress: onPress);
 }

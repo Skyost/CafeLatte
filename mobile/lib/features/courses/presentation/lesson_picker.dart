@@ -1,4 +1,5 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/search_field.dart';
 import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
@@ -60,12 +61,8 @@ class _LessonPickerState extends State<LessonPicker> {
       crossAxisAlignment: .stretch,
       spacing: LatteSpace.lg,
       children: [
-        FTextField(
-          label: Text(translations.courses.searchLessons),
-          prefixBuilder: (context, style, variants) => Padding(
-            padding: const EdgeInsetsDirectional.only(start: LatteSpace.md),
-            child: Icon(FLucideIcons.search, size: 18, color: context.palette.muted),
-          ),
+        SearchField(
+          label: translations.courses.searchLessons,
           control: FTextFieldControl.managed(
             onChange: (value) => setState(() {
               query = value.text.trim();

@@ -788,45 +788,39 @@ class PreviousLesson extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final List<Assignment> work = courseAssignments(previous.data);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: LatteSpace.lg),
-      child: FAccordion(
-        children: [
-          FAccordionItem(
-            title: Text(
-              translations.editor.previousLesson(start: DateFormat('d MMM', 'fr_FR').format(previous.start!)),
+    return _EditorSection(
+      title: translations.editor.previousLesson(start: DateFormat('d MMM', 'fr_FR').format(previous.start!)),
+      initiallyOpen: false,
+      children: [
+        Column(
+          crossAxisAlignment: .start,
+          spacing: LatteSpace.xs,
+          children: [
+            Text(
+              previous.lessonHeading,
+              style: const TextStyle(fontWeight: LatteWeight.semibold),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
-              children: [
-                Text(
-                  previous.lessonHeading,
-                  style: const TextStyle(fontWeight: LatteWeight.semibold),
+            if (lessonBody(previous.data).isNotEmpty) Text(lessonBody(previous.data)),
+            if (work.isNotEmpty)
+              Text(
+                translations.common.homework,
+                style: TextStyle(
+                  color: context.palette.espresso,
+                  fontWeight: LatteWeight.semibold,
                 ),
-                if (lessonBody(previous.data).isNotEmpty) Text(lessonBody(previous.data)),
-                if (work.isNotEmpty)
-                  Text(
-                    translations.common.homework,
-                    style: TextStyle(
-                      color: context.palette.espresso,
-                      fontWeight: LatteWeight.semibold,
-                    ),
-                  ),
-                for (final task in work)
-                  Text(
-                    '• ${task.text}${task.due == null ? '' : ' · ${dueLabel(task.due!)}'}',
-                  ),
-                if (lessonBody(previous.data).isEmpty && work.isEmpty)
-                  Text(
-                    translations.editor.noLessonContent,
-                    style: TextStyle(color: context.palette.muted),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
+              ),
+            for (final task in work)
+              Text(
+                '• ${task.text}${task.due == null ? '' : ' · ${dueLabel(task.due!)}'}',
+              ),
+            if (lessonBody(previous.data).isEmpty && work.isEmpty)
+              Text(
+                translations.editor.noLessonContent,
+                style: TextStyle(color: context.palette.muted),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/footer_action.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
@@ -152,10 +153,8 @@ class BookmarkListState extends ConsumerState<BookmarkList> {
                         label: translations.bookmarks.edit(title: e.title),
                         onPress: () => change(e),
                       ),
-                      IconAction(
-                        icon: FLucideIcons.trash2,
+                      DeleteAction(
                         label: translations.bookmarks.delete(title: e.title),
-                        color: context.palette.danger,
                         onPress: () => remove(e),
                       ),
                     ],
@@ -206,41 +205,30 @@ class _LinkEditorState extends State<_LinkEditor> {
   @override
   Widget build(BuildContext context) => SubPage(
     title: widget.entry == null ? translations.common.addLink : translations.bookmarks.editLink,
-    children: [
-      Form(
-        key: form,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 14,
-          children: [
-            FTextFormField(
-              control: FTextFieldControl.managed(controller: title),
-              label: Text(translations.bookmarks.name),
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.next,
-              maxLength: 300,
-              autofocus: widget.entry == null,
-              validator: (v) => (v ?? '').trim().isEmpty ? translations.common.nameRequired : null,
-            ),
-            FTextFormField(
-              control: FTextFieldControl.managed(controller: url),
-              label: Text(translations.bookmarks.address),
-              hint: 'https://…',
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.done,
-              autocorrect: false,
-              onSubmit: (_) => submit(),
-              validator: (v) => bookmarkUri(v ?? '') == null ? translations.bookmarks.addressRequired : null,
-            ),
-            const SizedBox(height: LatteSpace.xs),
-            FButton(
-              onPress: submit,
-              prefix: const Icon(FLucideIcons.check),
-              child: Text(translations.common.save),
-            ),
-          ],
-        ),
+    footer: FooterAction.save(onPress: submit),
+    formKey: form,
+    formFields: [
+      FTextFormField(
+        control: FTextFieldControl.managed(controller: title),
+        label: Text(translations.bookmarks.name),
+        textCapitalization: TextCapitalization.sentences,
+        textInputAction: TextInputAction.next,
+        maxLength: 300,
+        autofocus: widget.entry == null,
+        validator: (v) => (v ?? '').trim().isEmpty ? translations.common.nameRequired : null,
+      ),
+      const SizedBox(height: LatteSpace.lg),
+      FTextFormField(
+        control: FTextFieldControl.managed(controller: url),
+        label: Text(translations.bookmarks.address),
+        hint: 'https://…',
+        keyboardType: TextInputType.url,
+        textInputAction: TextInputAction.done,
+        autocorrect: false,
+        onSubmit: (_) => submit(),
+        validator: (v) => bookmarkUri(v ?? '') == null ? translations.bookmarks.addressRequired : null,
       ),
     ],
+    children: const [],
   );
 }

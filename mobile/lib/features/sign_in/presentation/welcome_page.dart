@@ -198,7 +198,7 @@ class _Choice extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(LatteSpace.lg, LatteSpace.lg, LatteSpace.lg, LatteSpace.lg),
           child: Row(
-            spacing: 14,
+            spacing: LatteSpace.md,
             children: [
               DecoratedBox(
                 decoration: BoxDecoration(

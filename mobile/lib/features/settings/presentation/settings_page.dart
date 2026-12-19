@@ -47,13 +47,13 @@ class SettingsPage extends ConsumerWidget {
                 child: sideBySide
                     ? Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 24,
+                        spacing: LatteSpace.xxl,
                         children: [
                           Expanded(child: device),
                           Expanded(child: notebook),
                         ],
                       )
-                    : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 22, children: [device, ?notebook]),
+                    : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: LatteSpace.xl, children: [device, ?notebook]),
               ),
             );
           },

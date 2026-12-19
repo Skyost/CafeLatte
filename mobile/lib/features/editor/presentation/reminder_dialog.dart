@@ -27,54 +27,33 @@ class _ReminderDialogState extends State<_ReminderDialog> {
   Widget build(BuildContext context) {
     final int value = (int.tryParse(amount) ?? 0) * unit;
     final bool valid = value >= 1 && value <= 43200;
-    return FDialog(
+    return LatteDialog(
       animation: widget.animation,
-      builder: (context, style) => Padding(
-        padding: const EdgeInsets.fromLTRB(LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 14,
-          children: [
-            Text(translations.editor.customReminder, style: display.copyWith(fontSize: LatteTextSize.title)),
-            FTextField(
-              control: FTextFieldControl.managed(
-                initial: TextEditingValue(text: amount),
-                onChange: (v) => setState(() => amount = v.text),
-              ),
-              label: Text(translations.editor.reminderDelay),
-              keyboardType: TextInputType.number,
-              error: valid
-                  ? null
-                  : Text(
-                      translations.editor.reminderRange,
-                    ),
+      title: translations.editor.customReminder,
+      confirm: translations.editor.choose,
+      onConfirm: valid ? () => Navigator.pop(context, value) : null,
+      body: Column(
+        mainAxisSize: .min,
+        crossAxisAlignment: .stretch,
+        spacing: LatteSpace.lg,
+        children: [
+          FTextField(
+            control: FTextFieldControl.managed(
+              initial: TextEditingValue(text: amount),
+              onChange: (v) => setState(() => amount = v.text),
             ),
-            Segmented<int>(
-              label: translations.editor.unit,
-              values: {1: translations.editor.minutes, 60: translations.editor.hours, 1440: translations.editor.days},
-              value: unit,
-              onChanged: (v) => setState(() => unit = v),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              spacing: 8,
-              children: [
-                FButton(
-                  variant: FButtonVariant.outline,
-                  mainAxisSize: MainAxisSize.min,
-                  onPress: () => Navigator.pop(context),
-                  child: Text(translations.common.cancel),
-                ),
-                FButton(
-                  mainAxisSize: MainAxisSize.min,
-                  onPress: valid ? () => Navigator.pop(context, value) : null,
-                  child: Text(translations.editor.choose),
-                ),
-              ],
-            ),
-          ],
-        ),
+            label: Text(translations.editor.reminderDelay),
+            keyboardType: TextInputType.number,
+            error: valid ? null : Text(translations.editor.reminderRange),
+          ),
+          Segmented<int>(
+            label: translations.editor.unit,
+            expand: true,
+            values: {1: translations.editor.minutes, 60: translations.editor.hours, 1440: translations.editor.days},
+            value: unit,
+            onChanged: (v) => setState(() => unit = v),
+          ),
+        ],
       ),
     );
   }

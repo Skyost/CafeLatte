@@ -84,7 +84,7 @@ class BoardActivity extends StatelessWidget {
       case 'voice':
         final String voice = module['voice'] as String? ?? 'silent';
         return Column(
-          spacing: 8,
+          spacing: LatteSpace.sm,
           children: [
             Semantics(
               liveRegion: true,
@@ -96,7 +96,7 @@ class BoardActivity extends StatelessWidget {
             ),
             Wrap(
               alignment: WrapAlignment.center,
-              spacing: 4,
+              spacing: LatteSpace.xs,
               children: [
                 for (final level in voiceLabels.entries)
                   Semantics(
@@ -116,7 +116,7 @@ class BoardActivity extends StatelessWidget {
       case 'groups':
         final List<List<String>> groups = currentGroups(module);
         return Column(
-          spacing: 8,
+          spacing: LatteSpace.sm,
           children: [
             if (groups.isEmpty)
               Text(rosterSize(module), style: muted)
@@ -125,8 +125,8 @@ class BoardActivity extends StatelessWidget {
                 liveRegion: true,
                 child: Wrap(
                   alignment: WrapAlignment.center,
-                  spacing: 6,
-                  runSpacing: 6,
+                  spacing: LatteSpace.sm,
+                  runSpacing: LatteSpace.sm,
                   children: [
                     for (final (int index, List<String> group) in groups.indexed)
                       Container(
@@ -169,13 +169,13 @@ class BoardActivity extends StatelessWidget {
           return Text(translations.board.noSteps, style: muted);
         }
         return Column(
-          spacing: 6,
+          spacing: LatteSpace.sm,
           children: [
             for (final (int index, String step) in plan.steps.indexed) _StepRow(number: index + 1, text: step, done: index < plan.current, current: index == plan.current),
             if (plan.steps.length > 1)
               Row(
                 mainAxisSize: MainAxisSize.min,
-                spacing: 8,
+                spacing: LatteSpace.sm,
                 children: [
                   FButton.icon(
                     size: FButtonSizeVariant.sm,
@@ -206,7 +206,7 @@ class BoardActivity extends StatelessWidget {
     final DrawRound round = moduleRound(module);
     final bool complete = round.remaining.isEmpty && round.selected.isNotEmpty;
     return Column(
-      spacing: 8,
+      spacing: LatteSpace.sm,
       children: [
         Semantics(
           liveRegion: true,
@@ -257,7 +257,7 @@ class _StepRow extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 8,
+        spacing: LatteSpace.sm,
         children: [
           Container(
             width: 22,

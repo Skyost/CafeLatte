@@ -1,4 +1,6 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/day_field.dart';
+import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/features/board/domain/board_draw.dart';
 import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/board/presentation/board_activities.dart';
@@ -117,166 +119,139 @@ class _BoardModuleDialogState extends State<BoardModuleDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => FDialog(
+  Widget build(BuildContext context) => LatteDialog(
     animation: widget.animation,
-    builder: (context, style) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
-        children: [
-          Text(
-            moduleNames[widget.type]!,
-            style: display.copyWith(fontSize: LatteTextSize.title),
+    title: moduleNames[widget.type]!,
+    confirm: translations.board.confirm,
+    onConfirm: submit,
+    body: Column(
+      mainAxisSize: .min,
+      crossAxisAlignment: .stretch,
+      spacing: LatteSpace.lg,
+      children: [
+        if (widget.type == 'clock' || widget.type == 'analog')
+          FCheckbox(
+            label: Text(translations.board.showSeconds),
+            description: Text(widget.type == 'clock' ? translations.board.clockHint : translations.board.analogHint),
+            value: showSeconds,
+            onChange: (value) => setState(() => showSeconds = value),
+          )
+        else if (widget.type == 'timer') ...[
+          Row(
+            spacing: LatteSpace.md,
+            children: [
+              Expanded(
+                child: FTextField(
+                  control: FTextFieldControl.managed(controller: field),
+                  label: Text(translations.board.timerMinutes),
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                ),
+              ),
+              Expanded(
+                child: FTextField(
+                  control: FTextFieldControl.managed(controller: timerRemainder),
+                  label: Text(translations.board.timerSeconds),
+                  keyboardType: TextInputType.number,
+                  onSubmit: (_) => submit(),
+                ),
+              ),
+            ],
           ),
-          if (widget.type == 'clock' || widget.type == 'analog')
-            FCheckbox(
-              label: Text(translations.board.showSeconds),
-              description: Text(widget.type == 'clock' ? translations.board.clockHint : translations.board.analogHint),
-              value: showSeconds,
-              onChange: (value) => setState(() => showSeconds = value),
-            )
-          else if (widget.type == 'timer') ...[
-            Row(
-              spacing: 12,
-              children: [
-                Expanded(
-                  child: FTextField(
-                    control: FTextFieldControl.managed(controller: field),
-                    label: Text(translations.board.timerMinutes),
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                  ),
-                ),
-                Expanded(
-                  child: FTextField(
-                    control: FTextFieldControl.managed(controller: timerRemainder),
-                    label: Text(translations.board.timerSeconds),
-                    keyboardType: TextInputType.number,
-                    onSubmit: (_) => submit(),
-                  ),
-                ),
-              ],
-            ),
-            if (error != null) Text(error!, style: TextStyle(color: context.theme.colors.destructive)),
-          ] else if (widget.type == 'voice')
+          if (error != null) Text(error!, style: TextStyle(color: context.theme.colors.destructive)),
+        ] else if (widget.type == 'voice')
+          FSelect<String>(
+            label: Text(translations.board.voice),
+            items: {for (final level in voiceLabels.entries) level.value: level.key},
+            control: FSelectControl.managed(initial: voice, onChange: (value) => setState(() => voice = value ?? voice)),
+          )
+        else if (widget.type == 'stopwatch' || widget.type == 'lesson')
+          Text(
+            widget.type == 'stopwatch' ? translations.board.stopwatchHint : translations.board.lessonHint,
+            style: TextStyle(color: context.palette.muted),
+          )
+        else if (widget.type == 'countdown') ...[
+          FTextField(
+            control: FTextFieldControl.managed(controller: field),
+            label: Text(translations.board.countdownEvent),
+            hint: translations.board.countdownEventHint,
+            maxLength: 120,
+          ),
+          DayField(
+            label: translations.board.countdownDate,
+            value: day,
+            onChanged: (value) => day = value,
+          ),
+        ] else if (widget.type == 'qr') ...[
+          if (widget.links.isNotEmpty)
             FSelect<String>(
-              label: Text(translations.board.voice),
-              items: {for (final level in voiceLabels.entries) level.value: level.key},
-              control: FSelectControl.managed(initial: voice, onChange: (value) => setState(() => voice = value ?? voice)),
-            )
-          else if (widget.type == 'stopwatch' || widget.type == 'lesson')
-            Text(
-              widget.type == 'stopwatch' ? translations.board.stopwatchHint : translations.board.lessonHint,
-              style: TextStyle(color: LattePalette.light.muted),
-            )
-          else if (widget.type == 'countdown') ...[
-            FTextField(
-              control: FTextFieldControl.managed(controller: field),
-              label: Text(translations.board.countdownEvent),
-              hint: translations.board.countdownEventHint,
-              maxLength: 120,
-            ),
-            FDateField.calendar(
-              label: Text(translations.board.countdownDate),
-              selectionControl: FDateSelectionControl.managedSingle(
-                initial: DateTime.utc(day.year, day.month, day.day),
-                onChange: (value) {
-                  if (value != null) {
-                    day = DateTime(value.year, value.month, value.day);
+              label: Text(translations.board.qrLink),
+              items: {
+                translations.board.qrOther: '',
+                for (final Entry link in widget.links) link.title: link.id,
+              },
+              control: FSelectControl.managed(
+                initial: widget.links.where((link) => link.data['url'] == url.text).firstOrNull?.id ?? '',
+                onChange: (id) {
+                  final Entry? link = widget.links.where((link) => link.id == id).firstOrNull;
+                  if (link != null) {
+                    setState(() {
+                      url.text = link.data['url'] as String;
+                      field.text = link.title;
+                    });
                   }
                 },
               ),
             ),
-          ] else if (widget.type == 'qr') ...[
-            if (widget.links.isNotEmpty)
-              FSelect<String>(
-                label: Text(translations.board.qrLink),
-                items: {
-                  translations.board.qrOther: '',
-                  for (final Entry link in widget.links) link.title: link.id,
-                },
-                control: FSelectControl.managed(
-                  initial: widget.links.where((link) => link.data['url'] == url.text).firstOrNull?.id ?? '',
-                  onChange: (id) {
-                    final Entry? link = widget.links.where((link) => link.id == id).firstOrNull;
-                    if (link != null) {
-                      setState(() {
-                        url.text = link.data['url'] as String;
-                        field.text = link.title;
-                      });
-                    }
-                  },
-                ),
-              ),
-            FTextField(
-              control: FTextFieldControl.managed(controller: url),
-              label: Text(translations.board.qrAddress),
-              hint: 'https://',
-              keyboardType: TextInputType.url,
-              error: error == null ? null : Text(error!),
-            ),
-            FTextField(
-              control: FTextFieldControl.managed(controller: field),
-              label: Text(translations.board.qrCaption),
-              maxLength: 120,
-            ),
-          ] else if (widget.type == 'groups') ...[
-            FTextField.multiline(
-              maxLength: 3000,
-              control: FTextFieldControl.managed(controller: field),
-              label: Text(translations.board.groupsRoster),
-            ),
-            FSelect<String>(
-              label: Text(translations.board.groupBy),
-              items: {translations.board.groupByCount: 'count', translations.board.groupBySize: 'size'},
-              control: FSelectControl.managed(initial: groupBy, onChange: (value) => setState(() => groupBy = value ?? groupBy)),
-            ),
-            FTextField(
-              control: FTextFieldControl.managed(controller: amount),
-              label: Text(groupBy == 'size' ? translations.board.groupSize : translations.board.groupCount),
-              keyboardType: TextInputType.number,
-              error: error == null ? null : Text(error!),
-            ),
-          ] else
-            FTextField.multiline(
-              maxLength: 3000,
-              control: FTextFieldControl.managed(controller: field),
-              label: Text(switch (widget.type) {
-                'draw' => translations.board.roster,
-                'steps' => translations.board.stepsText,
-                _ => translations.board.instructionText,
-              }),
-              error: error == null ? null : Text(error!),
-            ),
-          if (widget.grid && widget.columns > 1) ...[
-            FSelect<int>(
-              label: Text(translations.board.width),
-              items: {for (int i = 1; i <= widget.columns; i++) (i == 1 ? translations.board.oneColumn : translations.board.columnCount(count: i)): i},
-              control: FSelectControl.managed(initial: span, onChange: (value) => setState(() => span = value ?? span)),
-            ),
-            FCheckbox(label: Text(translations.board.newRow), value: newRow, onChange: (value) => setState(() => newRow = value)),
-          ],
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            spacing: 8,
-            children: [
-              FButton(
-                variant: FButtonVariant.outline,
-                mainAxisSize: MainAxisSize.min,
-                onPress: () => Navigator.pop(context),
-                child: Text(translations.common.cancel),
-              ),
-              FButton(
-                mainAxisSize: MainAxisSize.min,
-                onPress: submit,
-                child: Text(translations.board.confirm),
-              ),
-            ],
+          FTextField(
+            control: FTextFieldControl.managed(controller: url),
+            label: Text(translations.board.qrAddress),
+            hint: 'https://',
+            keyboardType: TextInputType.url,
+            error: error == null ? null : Text(error!),
           ),
+          FTextField(
+            control: FTextFieldControl.managed(controller: field),
+            label: Text(translations.board.qrCaption),
+            maxLength: 120,
+          ),
+        ] else if (widget.type == 'groups') ...[
+          FTextField.multiline(
+            maxLength: 3000,
+            control: FTextFieldControl.managed(controller: field),
+            label: Text(translations.board.groupsRoster),
+          ),
+          FSelect<String>(
+            label: Text(translations.board.groupBy),
+            items: {translations.board.groupByCount: 'count', translations.board.groupBySize: 'size'},
+            control: FSelectControl.managed(initial: groupBy, onChange: (value) => setState(() => groupBy = value ?? groupBy)),
+          ),
+          FTextField(
+            control: FTextFieldControl.managed(controller: amount),
+            label: Text(groupBy == 'size' ? translations.board.groupSize : translations.board.groupCount),
+            keyboardType: TextInputType.number,
+            error: error == null ? null : Text(error!),
+          ),
+        ] else
+          FTextField.multiline(
+            maxLength: 3000,
+            control: FTextFieldControl.managed(controller: field),
+            label: Text(switch (widget.type) {
+              'draw' => translations.board.roster,
+              'steps' => translations.board.stepsText,
+              _ => translations.board.instructionText,
+            }),
+            error: error == null ? null : Text(error!),
+          ),
+        if (widget.grid && widget.columns > 1) ...[
+          FSelect<int>(
+            label: Text(translations.board.width),
+            items: {for (int i = 1; i <= widget.columns; i++) (i == 1 ? translations.board.oneColumn : translations.board.columnCount(count: i)): i},
+            control: FSelectControl.managed(initial: span, onChange: (value) => setState(() => span = value ?? span)),
+          ),
+          FCheckbox(label: Text(translations.board.newRow), value: newRow, onChange: (value) => setState(() => newRow = value)),
         ],
-      ),
+      ],
     ),
   );
 }

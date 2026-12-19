@@ -3,6 +3,7 @@ import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/service_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
@@ -201,10 +202,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
       title: translations.school.publishToPronote,
       children: [
         if (entry != null) ...[
-          Text(
-            [entry.timetableTitle, entry.data['group']].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
-            style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
-          ),
+          CardTitle(text: [entry.timetableTitle, entry.data['group']].whereType<String>().where((s) => s.isNotEmpty).join(' · ')),
           const SizedBox(height: LatteSpace.md),
         ],
         if (working) ...[
@@ -239,7 +237,7 @@ class _JournalPublicationPageState extends ConsumerState<JournalPublicationPage>
             const SizedBox(height: LatteSpace.md),
             PaperPanel(
               child: Column(
-                spacing: 12,
+                spacing: LatteSpace.md,
                 children: [
                   for (final field in fields) _FieldStatus(field: field, outcome: result),
                 ],
@@ -328,7 +326,7 @@ class _FieldStatus extends StatelessWidget {
     final Object? reason = (outcome.reply['fields'] as Map?)?[field]?['reason'];
     return Row(
       crossAxisAlignment: .start,
-      spacing: 10,
+      spacing: LatteSpace.sm,
       children: [
         Icon(
           done
@@ -398,12 +396,9 @@ class _ConflictChoice extends StatelessWidget {
   Widget build(BuildContext context) => PaperPanel(
     child: Column(
       crossAxisAlignment: .stretch,
-      spacing: 8,
+      spacing: LatteSpace.sm,
       children: [
-        Text(
-          translations.school.conflictTitle,
-          style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.espresso),
-        ),
+        CardTitle(text: translations.school.conflictTitle),
         Text(translations.school.conflictHint, style: TextStyle(color: context.palette.muted)),
         for (final field in fields)
           for (final (name, version) in [

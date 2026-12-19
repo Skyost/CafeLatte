@@ -106,6 +106,8 @@ class _PreparationSheetState extends ConsumerState<_PreparationSheet> {
           Flexible(
             child: ListView.builder(
               shrinkWrap: true,
+              // A sheet starts below the status bar, which the list would otherwise make room for.
+              padding: .zero,
               itemCount: visible.length,
               itemBuilder: (_, index) {
                 final PreparationTask task = visible[index];

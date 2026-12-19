@@ -9,6 +9,7 @@ import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/progress_dialog.dart';
 import 'package:cafe_latte/features/editor/presentation/lesson_color_sheet.dart';
 import 'package:cafe_latte/features/editor/presentation/lesson_format_bar.dart';
+import 'package:cafe_latte/features/editor/presentation/renew_connection_notice.dart';
 import 'package:cafe_latte/features/notebook/data/lesson_parts.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
@@ -316,11 +317,9 @@ class _LessonFilesState extends State<LessonFiles> {
       crossAxisAlignment: .stretch,
       children: [
         if (reconnectPortal case final String school) ...[
-          NotebookAlert(translations.editor.pronoteReconnectDocument, title: translations.common.pronoteReconnect, icon: FLucideIcons.triangleAlert),
-          const SizedBox(height: LatteSpace.sm),
-          FButton(
-            variant: FButtonVariant.outline,
-            onPress: busy
+          RenewConnectionNotice(
+            translations.editor.pronoteReconnectDocument,
+            onRenew: busy
                 ? null
                 : () => run(() async {
                     final bool restored = await reconnectTeacher(
@@ -336,8 +335,6 @@ class _LessonFilesState extends State<LessonFiles> {
                       );
                     }
                   }),
-            prefix: const Icon(FLucideIcons.rotateCw),
-            child: Flexible(child: Text(translations.common.renewConnection, textAlign: TextAlign.center)),
           ),
           const SizedBox(height: LatteSpace.md),
         ],
@@ -362,8 +359,8 @@ class _LessonFilesState extends State<LessonFiles> {
         if (widget.readOnly && widget.rows.isEmpty) Text(translations.editor.noDocument, style: TextStyle(color: context.palette.muted)),
         if (!widget.readOnly)
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: LatteSpace.sm,
+            runSpacing: LatteSpace.sm,
             children: [
               FButton(
                 variant: FButtonVariant.outline,
@@ -504,7 +501,7 @@ class _EditableDocumentState extends State<_EditableDocument> {
         padding: const EdgeInsets.all(LatteSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
+          spacing: LatteSpace.sm,
           children: [
             Row(
               children: [
@@ -559,8 +556,8 @@ class _EditableDocumentState extends State<_EditableDocument> {
                 autocorrect: false,
               ),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: LatteSpace.sm,
+              runSpacing: LatteSpace.sm,
               children: [
                 FButton(
                   variant: FButtonVariant.outline,

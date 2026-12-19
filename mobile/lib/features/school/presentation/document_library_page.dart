@@ -1,10 +1,12 @@
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
-import 'package:cafe_latte/design/widgets/date_sheet.dart';
+import 'package:cafe_latte/design/widgets/day_field.dart';
 import 'package:cafe_latte/design/widgets/dialogs.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/footer_action.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
+import 'package:cafe_latte/design/widgets/search_field.dart';
 import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/service_panel.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
@@ -114,7 +116,7 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
           ? Icon(FLucideIcons.check, semanticLabel: translations.editor.libraryAttached)
           : multiple
           ? Semantics(checked: selected, child: Icon(selected ? FLucideIcons.squareCheck : FLucideIcons.square))
-          : Icon(widget.links ? FLucideIcons.link : FLucideIcons.fileText),
+          : Icon(widget.links ? FLucideIcons.link2 : FLucideIcons.fileText),
       title: Text(file.label),
       subtitle: details.isEmpty ? null : Text(details.join(' · ')),
       suffix: row.manageable
@@ -145,14 +147,6 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
     }
   }
 
-  /// Pick the first day to include in the results.
-  Future<void> chooseSince() async {
-    final DateTime? selected = await pickDate(context, since ?? DateTime.now());
-    if (mounted && selected != null) {
-      setState(() => since = selected);
-    }
-  }
-
   @override
   Widget build(BuildContext context) => FutureBuilder<DocumentLibrary>(
     future: library,
@@ -162,38 +156,35 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
       return SubPage(
         title: widget.links ? translations.common.addLink : translations.editor.attachFile,
         footer: multiple
-            ? Padding(
-                padding: const EdgeInsets.fromLTRB(LatteSpace.lg, LatteSpace.sm, LatteSpace.lg, LatteSpace.md),
-                child: FButton(
-                  prefix: const Icon(FLucideIcons.paperclip),
-                  onPress: chosen.isEmpty || !result.hasData
-                      ? null
-                      : () {
-                          final List<LessonFile> selected = [
-                            for (final LibraryResource row in result.requireData.resources)
-                              if (chosen.contains(row.attachment.libraryId)) LessonFile(Map<String, dynamic>.from(row.attachment)),
-                          ];
-                          Navigator.pop(context, selected);
-                        },
-                  child: Text(translations.editor.libraryJoin(count: chosen.length)),
-                ),
+            ? FooterAction(
+                label: translations.editor.libraryJoin(count: chosen.length),
+                icon: FLucideIcons.paperclip,
+                onPress: chosen.isEmpty || !result.hasData
+                    ? null
+                    : () {
+                        final List<LessonFile> selected = [
+                          for (final LibraryResource row in result.requireData.resources)
+                            if (chosen.contains(row.attachment.libraryId)) LessonFile(Map<String, dynamic>.from(row.attachment)),
+                        ];
+                        Navigator.pop(context, selected);
+                      },
               )
             : null,
         children: [
           FButton(
             variant: .outline,
-            prefix: Icon(widget.links ? FLucideIcons.link : FLucideIcons.upload),
+            prefix: Icon(widget.links ? FLucideIcons.link2 : FLucideIcons.upload),
             onPress: () => Navigator.pop(context, <Json>[]),
             child: Flexible(child: Text(widget.links ? translations.editor.libraryLink : translations.editor.libraryFiles, textAlign: .center)),
           ),
           SectionLabel(text: translations.editor.libraryTitle),
-          FTextField(
+          SearchField(
             hint: translations.common.search,
             control: FTextFieldControl.managed(onChange: (v) => setState(() => query = v.text)),
           ),
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: LatteSpace.sm,
+            runSpacing: LatteSpace.xs,
             children: [
               FButton(
                 variant: .ghost,
@@ -219,8 +210,14 @@ class _DocumentLibraryPageState extends State<DocumentLibraryPage> {
             FCheckbox(label: Text(translations.editor.libraryClass), value: sameClass, onChange: (v) => setState(() => sameClass = v)),
             FCheckbox(label: Text(translations.editor.librarySubject), value: sameSubject, onChange: (v) => setState(() => sameSubject = v)),
             FCheckbox(label: Text(translations.editor.libraryProgressions), value: includeProgressions, onChange: (v) => setState(() => includeProgressions = v)),
-            FButton(variant: .outline, onPress: chooseSince, child: Text([translations.editor.librarySince, if (since != null) DateFormat.yMd('fr_FR').format(since!)].join(' '))),
-            if (since != null) FButton(variant: .ghost, onPress: () => setState(() => since = null), child: Text(translations.common.reset)),
+            const SizedBox(height: LatteSpace.md),
+            DayField(
+              label: translations.editor.librarySince,
+              value: since,
+              onChanged: (day) => setState(() => since = day),
+              onCleared: () => setState(() => since = null),
+            ),
+            const SizedBox(height: LatteSpace.md),
             FSelect<int>(
               items: {
                 for (final int count in [10, 20, 50]) translations.editor.libraryLast(count: count): count,
@@ -331,7 +328,7 @@ class _LibraryResourcePageState extends State<_LibraryResourcePage> {
     child: SubPage(
       title: translations.editor.libraryManage,
       children: [
-        CardTitle(text: original, icon: widget.file.url == null ? FLucideIcons.fileText : FLucideIcons.link),
+        CardTitle(text: original, icon: widget.file.url == null ? FLucideIcons.fileText : FLucideIcons.link2),
         const SizedBox(height: LatteSpace.sm),
         Text(translations.editor.libraryRenameImpact, style: TextStyle(color: context.palette.muted)),
         const SizedBox(height: LatteSpace.xl),

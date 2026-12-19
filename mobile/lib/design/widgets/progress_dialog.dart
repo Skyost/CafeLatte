@@ -78,7 +78,7 @@ class _ProgressCard extends StatelessWidget {
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                spacing: 14,
+                spacing: LatteSpace.md,
                 children: [
                   const FCircularProgress(),
                   Flexible(

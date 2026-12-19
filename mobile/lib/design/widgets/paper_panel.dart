@@ -1,4 +1,5 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:flutter/widgets.dart';
 
 /// A bordered card holding a group of settings or content.
@@ -97,7 +98,7 @@ class EmptyPanel extends StatelessWidget {
       children: [
         Icon(icon, color: context.palette.roast, size: 26),
         const SizedBox(height: LatteSpace.md),
-        Text(title, style: display.copyWith(fontSize: LatteTextSize.title)),
+        CardTitle(text: title),
         const SizedBox(height: LatteSpace.sm),
         Text(text, style: TextStyle(color: context.palette.muted)),
       ],

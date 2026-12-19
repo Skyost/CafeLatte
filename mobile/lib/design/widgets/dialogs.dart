@@ -1,42 +1,79 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
-/// A dialog with a serif title, a body and right-aligned actions.
-Future<T?> showLatteDialog<T>(
-  BuildContext context, {
-  required String title,
-  Widget? body,
-  required List<Widget> Function(BuildContext context) actions,
-  EdgeInsets padding = const EdgeInsets.fromLTRB(LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xl),
-}) => showFDialog<T>(
-  context: context,
-  builder: (context, style, animation) => FDialog(
+/// A dialog with a title, an optional body, then the choice to cancel or confirm.
+class LatteDialog extends StatelessWidget {
+  /// Creates a dialog. A null [onConfirm] disables the confirmation.
+  const LatteDialog({
+    super.key,
+    required this.animation,
+    required this.title,
+    this.body,
+    required this.confirm,
+    required this.onConfirm,
+    this.destructive = false,
+  });
+
+  /// Opening animation, given by [showFDialog].
+  final Animation<double> animation;
+
+  /// Title of the dialog.
+  final String title;
+
+  /// Explanation or fields, which scroll when they do not fit.
+  final Widget? body;
+
+  /// Text of the confirmation.
+  final String confirm;
+
+  /// Called when the teacher confirms.
+  final VoidCallback? onConfirm;
+
+  /// Whether confirming loses something.
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) => FDialog(
     animation: animation,
     constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
     builder: (context, style) => Padding(
-      padding: padding,
+      padding: const EdgeInsets.fromLTRB(LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xxl, LatteSpace.xl),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: .min,
+        crossAxisAlignment: .stretch,
         children: [
-          Text(title, style: display.copyWith(fontSize: LatteTextSize.title)),
-          if (body != null) ...[const SizedBox(height: LatteSpace.lg), Flexible(child: SingleChildScrollView(child: body))],
+          CardTitle(text: title),
+          if (body case final Widget body) ...[const SizedBox(height: LatteSpace.lg), Flexible(child: SingleChildScrollView(child: body))],
           const SizedBox(height: LatteSpace.xl),
           Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 8,
-            runSpacing: 8,
-            children: actions(context),
+            alignment: .end,
+            spacing: LatteSpace.sm,
+            runSpacing: LatteSpace.sm,
+            children: [
+              FButton(
+                variant: .outline,
+                mainAxisSize: .min,
+                onPress: () => Navigator.pop(context),
+                child: Text(translations.common.cancel),
+              ),
+              FButton(
+                variant: destructive ? .destructive : .primary,
+                mainAxisSize: .min,
+                onPress: onConfirm,
+                child: Text(confirm),
+              ),
+            ],
           ),
         ],
       ),
     ),
-  ),
-);
+  );
+}
 
-/// Asks before an irreversible action; resolves to true when confirmed.
+/// Asks to confirm an action, and returns whether it was confirmed.
 Future<bool> confirmAction(
   BuildContext context, {
   required String title,
@@ -44,23 +81,15 @@ Future<bool> confirmAction(
   required String confirm,
   bool destructive = true,
 }) async =>
-    await showLatteDialog<bool>(
-      context,
-      title: title,
-      body: text == null ? null : Text(text),
-      actions: (context) => [
-        FButton(
-          variant: FButtonVariant.outline,
-          mainAxisSize: MainAxisSize.min,
-          onPress: () => Navigator.pop(context, false),
-          child: Text(translations.common.cancel),
-        ),
-        FButton(
-          variant: destructive ? FButtonVariant.destructive : FButtonVariant.primary,
-          mainAxisSize: MainAxisSize.min,
-          onPress: () => Navigator.pop(context, true),
-          child: Text(confirm),
-        ),
-      ],
+    await showFDialog<bool>(
+      context: context,
+      builder: (context, style, animation) => LatteDialog(
+        animation: animation,
+        title: title,
+        body: text == null ? null : Text(text),
+        confirm: confirm,
+        onConfirm: () => Navigator.pop(context, true),
+        destructive: destructive,
+      ),
     ) ==
     true;

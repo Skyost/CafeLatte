@@ -769,7 +769,6 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
                 3 => translations.common.addLink,
                 _ => translations.home.add,
               },
-              addIcon: tab == 3 ? FLucideIcons.link2 : FLucideIcons.plus,
               onAdd: () => tab == 3 ? bookmarks.currentState?.change() : edit(null, day),
               child: body,
             ),

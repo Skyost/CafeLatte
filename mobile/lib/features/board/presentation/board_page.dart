@@ -6,6 +6,7 @@ import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
 import 'package:cafe_latte/design/widgets/exit_sheet.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
+import 'package:cafe_latte/design/widgets/footer_action.dart';
 import 'package:cafe_latte/design/widgets/form_validation.dart';
 import 'package:cafe_latte/design/widgets/headings.dart';
 import 'package:cafe_latte/design/widgets/icon_action.dart';
@@ -278,16 +279,11 @@ class _BoardPageState extends ConsumerState<BoardPage> {
       }
     },
     child: SubPage(
+      footer: FooterAction.save(onPress: save),
       formKey: form,
       title: widget.entry == null ? translations.common.newBoard : translations.common.classBoard,
       actions: [
-        if (widget.entry != null)
-          IconAction(
-            icon: FLucideIcons.trash2,
-            label: translations.board.deleteBoard,
-            color: LattePalette.light.danger,
-            onPress: remove,
-          ),
+        if (widget.entry != null) DeleteAction(label: translations.board.deleteBoard, onPress: remove),
       ],
       formFields: [
         _BoardPreview(
@@ -315,12 +311,6 @@ class _BoardPageState extends ConsumerState<BoardPage> {
           onConfigure: configure,
           onMoveUp: (module) => move(module, -1),
           onRemove: (module) => setState(() => modules.remove(module)),
-        ),
-        const SizedBox(height: LatteSpace.xl),
-        FButton(
-          onPress: save,
-          prefix: const Icon(FLucideIcons.check),
-          child: Text(translations.common.save),
         ),
       ],
     ),
@@ -621,12 +611,12 @@ class _ModuleList extends StatelessWidget {
         for (final MapEntry<String, List<String>> family in moduleFamilies.entries) ...[
           Text(
             family.key,
-            style: TextStyle(fontSize: LatteTextSize.sm, fontWeight: LatteWeight.semibold, color: LattePalette.light.muted),
+            style: TextStyle(fontSize: LatteTextSize.sm, fontWeight: LatteWeight.semibold, color: context.palette.muted),
           ),
           const SizedBox(height: LatteSpace.sm),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: LatteSpace.sm,
+            runSpacing: LatteSpace.sm,
             children: [
               for (final String type in family.value)
                 FButton(

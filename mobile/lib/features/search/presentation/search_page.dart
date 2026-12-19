@@ -1,4 +1,5 @@
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/widgets/search_field.dart';
 import 'package:cafe_latte/design/widgets/search_result_message.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
 import 'package:cafe_latte/features/bookmarks/presentation/bookmark_list.dart';
@@ -6,7 +7,6 @@ import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/domain/workspace.dart';
 import 'package:cafe_latte/features/search/domain/notebook_search.dart';
 import 'package:cafe_latte/i18n/strings.g.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
@@ -17,7 +17,7 @@ const Map<String, IconData> _icons = {
   'course': FLucideIcons.bookOpen,
   'meeting': FLucideIcons.users,
   'council': FLucideIcons.users,
-  'task': FLucideIcons.squareCheck,
+  'task': FLucideIcons.listTodo,
   'note': FLucideIcons.stickyNote,
   'board': FLucideIcons.monitor,
   'link': FLucideIcons.link2,
@@ -76,15 +76,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         return SubPage(
           title: translations.common.search,
           children: [
-            FTextField(
+            SearchField(
               control: FTextFieldControl.managed(controller: query),
               autofocus: true,
               hint: translations.search.placeholder,
-              prefixBuilder: (context, style, variants) => Padding(
-                padding: const EdgeInsetsDirectional.only(start: LatteSpace.md),
-                child: Icon(FLucideIcons.search, size: 18, color: context.palette.muted),
-              ),
-              textInputAction: TextInputAction.search,
             ),
             const SizedBox(height: LatteSpace.lg),
             if (results.isNotEmpty)
@@ -114,13 +109,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             else if (text.isNotEmpty)
               SearchResultMessage(translations.search.noResult(text: text))
             else
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: LatteSpace.xs),
-                child: Text(
-                  translations.search.hint,
-                  style: TextStyle(color: context.palette.muted),
-                ),
-              ),
+              SearchResultMessage(translations.search.hint),
           ],
         );
       },

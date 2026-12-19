@@ -304,7 +304,7 @@ class _ProjectedModule extends StatelessWidget {
                       actions: Wrap(
                         alignment: WrapAlignment.center,
                         crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 6,
+                        spacing: LatteSpace.sm,
                         children: [
                           FButton(
                             size: FButtonSizeVariant.sm,
@@ -351,7 +351,7 @@ class _TimerConsole extends StatelessWidget {
   Widget build(BuildContext context) => horizontal
       ? Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 12,
+          spacing: LatteSpace.md,
           children: [
             Flexible(
               child: FittedBox(fit: BoxFit.scaleDown, child: display),
@@ -359,5 +359,5 @@ class _TimerConsole extends StatelessWidget {
             Flexible(child: actions),
           ],
         )
-      : Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [display, actions]);
+      : Column(mainAxisSize: MainAxisSize.min, spacing: LatteSpace.sm, children: [display, actions]);
 }

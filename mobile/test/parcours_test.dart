@@ -1012,6 +1012,8 @@ void main() {
         find.widgetWithText(FTextFormField, 'Nom de l’écran'),
         'Entrée en classe',
       );
+      // The selection handle of the field would otherwise catch the drag.
+      FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Horloge numérique').hitTestable(),

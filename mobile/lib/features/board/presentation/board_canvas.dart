@@ -61,9 +61,9 @@ class BoardCanvas extends StatelessWidget {
       }
       return Column(
         mainAxisSize: MainAxisSize.min,
-        spacing: 8,
+        spacing: LatteSpace.sm,
         children: [
-          for (final List<Widget> row in rows) Row(spacing: 8, crossAxisAlignment: CrossAxisAlignment.start, children: row),
+          for (final List<Widget> row in rows) Row(spacing: LatteSpace.sm, crossAxisAlignment: CrossAxisAlignment.start, children: row),
         ],
       );
     },
