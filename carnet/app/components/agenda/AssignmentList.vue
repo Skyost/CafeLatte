@@ -5,7 +5,7 @@ import type { Assignment } from '#shared/assignments'
 import { BookOpen, Plus, Trash2 } from '@lucide/vue'
 
 // The homework of a lesson, each with its due date and its documents.
-const props = defineProps<{ addOnOpen?: boolean, readOnly: boolean, itemId?: string, draftPrefix?: string, fileBusy: boolean, loadLibrary?: LibraryAccess }>()
+const props = defineProps<{ addOnOpen?: boolean, readOnly?: boolean, /** Reusable plans have no date, so their homework has no deadline either. */ undated?: boolean, itemId?: string, draftPrefix?: string, fileBusy: boolean, loadLibrary?: LibraryAccess }>()
 const emit = defineEmits<{ busy: [boolean] }>()
 const assignments = defineModel<(Assignment & { attachments: NonNullable<Assignment['attachments']> })[]>({ required: true })
 const fields = useTemplateRef<{ $el: HTMLTextAreaElement }[]>('instructions')
@@ -27,12 +27,18 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="assignment-editor lesson-panel">
-    <h3><BookOpen :size="18" /> Travail à faire</h3>
+  <section class="assignment-editor form-part">
+    <h3 class="form-section">
+      <BookOpen
+        :size="18"
+        aria-hidden="true"
+      />Travail à faire
+    </h3>
     <div
       v-for="(task, index) in assignments"
       :key="index"
       class="assignment-row"
+      :class="{ undated }"
     >
       <label>Devoir {{ index + 1 }}<Textarea
         ref="instructions"
@@ -44,7 +50,7 @@ onMounted(() => {
         maxlength="10000"
       /></label>
       <label
-        v-if="!readOnly"
+        v-if="!undated && !readOnly"
         class="assignment-due"
       >Échéance<InputText
         type="date"
@@ -52,7 +58,7 @@ onMounted(() => {
         @update:model-value="task.due = $event || undefined"
       /><small v-if="task.due && !assignmentDate(task.due)">{{ task.due }}</small></label>
       <span
-        v-else
+        v-else-if="!undated"
         class="assignment-due"
       ><small>Échéance</small><strong>{{ assignmentDue(task.due) || 'Non précisée' }}</strong></span>
       <Button
@@ -94,11 +100,6 @@ onMounted(() => {
 <style scoped lang="scss">
 @use '@cafe-latte/web/styles/breakpoints' as *;
 
-.assignment-editor {
-  display: grid;
-  gap: var(--space-3);
-}
-
 .assignment-editor > button {
   justify-self: start;
 }
@@ -112,15 +113,14 @@ onMounted(() => {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--page);
+
+  &.undated {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 
 .work-attachments {
   grid-column: 1 / -1;
-  padding: var(--space-3) 0 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
 }
 
 @media (width <= #{$md}) {
@@ -139,12 +139,10 @@ onMounted(() => {
 
 .assignment-due {
   display: grid;
-  gap: var(--space-1);
-  color: var(--muted);
+  gap: var(--space-2);
 
   strong {
     font-weight: var(--weight-medium);
-    color: var(--ink);
   }
 }
 </style>

@@ -113,7 +113,7 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>()
     padding: clamp(14px, 3vw, var(--space-8));
   }
 
-  h3 {
+  h3:not(:global(.form-section)) {
     display: flex;
     align-items: center;
     gap: var(--space-2);

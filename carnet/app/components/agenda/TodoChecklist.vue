@@ -14,8 +14,13 @@ function addTodo() {
 </script>
 
 <template>
-  <section class="todo-editor lesson-panel">
-    <h3><ListChecks :size="18" /> À prévoir</h3>
+  <section class="todo-editor form-part">
+    <h3 class="form-section">
+      <ListChecks
+        :size="18"
+        aria-hidden="true"
+      />À préparer
+    </h3>
     <div
       v-for="(todo, index) in todos"
       :key="todo.id"
@@ -42,7 +47,7 @@ function addTodo() {
       <InputText
         v-model="pending"
         maxlength="300"
-        aria-label="Tâche à prévoir"
+        aria-label="Tâche à préparer"
         placeholder="Ajouter une tâche…"
         @keydown.enter.prevent="addTodo"
       /><Button
@@ -60,10 +65,6 @@ function addTodo() {
 </template>
 
 <style scoped lang="scss">
-.todo-editor h3 {
-  margin-bottom: var(--space-2);
-}
-
 .todo-row {
   justify-content: space-between;
 }

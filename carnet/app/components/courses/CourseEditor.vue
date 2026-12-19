@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Plus, Trash2 } from '@lucide/vue'
+import { Check, NotebookPen, Plus, Trash2 } from '@lucide/vue'
 import { documentFor, plainDocument } from '#shared/lesson-document'
 import type { ItemData, PlannerItem } from '#shared/planner'
 import { assignmentsOf } from '#shared/assignments'
@@ -17,7 +17,7 @@ const form = reactive<ItemData>(props.course
     })
 form.attachments ??= []
 form.additionalContents ??= []
-form.assignments = assignmentsOf(form).map(work => ({ ...work, attachments: work.attachments || [] }))
+const assignments = ref(assignmentsOf(form).map(work => ({ ...work, attachments: work.attachments || [] })))
 delete form.homework
 const levels = computed(() => items.value.filter(r => r.data.kind === 'courseLevel'))
 const chapters = computed(() => items.value.filter(r => r.data.kind === 'courseChapter' && r.data.levelId === form.levelId))
@@ -51,7 +51,7 @@ async function submit(erase = false) {
       await remove(id, props.course?.revision)
     }
     else {
-      await save(form, id, props.course?.revision || 0)
+      await save({ ...form, assignments: assignments.value }, id, props.course?.revision || 0)
     }
     emit('close')
   }
@@ -101,6 +101,12 @@ async function submit(erase = false) {
         v-if="course"
         :course-id="id"
       />
+      <h3 class="form-section">
+        <NotebookPen
+          :size="18"
+          aria-hidden="true"
+        />Cahier de textes
+      </h3>
       <CourseBlockFields
         v-model:title="form.lessonTitle"
         v-model:category="form.plannedCategory"
@@ -154,39 +160,12 @@ async function submit(erase = false) {
       >
         <Plus :size="15" />Ajouter un contenu
       </Button>
-      <section
-        v-for="(work, index) in form.assignments"
-        :key="rowKey(work)"
-        class="course-form"
-      >
-        <label>Travail à faire {{ index + 1 }}<Textarea
-          v-model="work.text"
-          rows="2"
-        /></label>
-        <LessonAttachments
-          v-model="work.attachments!"
-          @busy="transfer"
-        />
-        <Button
-          type="button"
-          severity="danger"
-          variant="text"
-          :aria-label="'Retirer le travail ' + (index + 1)"
-          :disabled="!!filesBusy"
-          @click="form.assignments!.splice(index, 1)"
-        >
-          <template #icon>
-            <Trash2 :size="16" />
-          </template>
-        </Button>
-      </section>
-      <Button
-        type="button"
-        variant="link"
-        @click="form.assignments!.push({ text: '', attachments: [] })"
-      >
-        <Plus :size="15" />Ajouter du travail
-      </Button>
+      <AssignmentList
+        v-model="assignments"
+        undated
+        :file-busy="!!filesBusy"
+        @busy="transfer"
+      />
       <div class="dialog-actions">
         <Button
           v-if="course"

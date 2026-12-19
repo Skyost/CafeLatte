@@ -8,7 +8,7 @@ import type { EventClipboardAction, EventPasteAction } from '~/utils/event-conte
 import { clearDraftFiles, uploadDraftFiles } from '~/utils/lesson-files'
 import { hasPronoteTimetable, timetableNotice, timetableTitle } from '#shared/planner'
 import { canSendJournal, journalIsReadOnly } from '#shared/teacher-journal'
-import { CalendarClock, Check, Copy, NotebookPen, Plus, Send, Users } from '@lucide/vue'
+import { CalendarClock, Check, Copy, Eye, NotebookPen, Plus, Send, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { compareSchedule, dateKey, errorText, formatDate, hour, kindNames, localInput } from '~/utils/planner'
 import { copyOfEntry, defaultRepeatEnd } from '~/utils/repeat'
@@ -129,7 +129,7 @@ defineExpose({
   clipboard: (action: EventClipboardAction) => action === 'copy' ? copyContent() : applyPaste(action)
 })
 // After opening the saved or recovered entry, the native disclosure belongs to the user.
-const initiallyOpenReminder = reminder.value != null || hidden.value || props.item?.hiddenByRule === true
+const initiallyOpen = { reminder: reminder.value != null, visibility: canPublish.value || hidden.value || props.item?.hiddenByRule === true }
 const filePrefix = owner === 'local' ? undefined : entryDraftPrefix(owner) + draft.id + '/'
 
 const loadLibrary = useLessonLibrary(props.item?.id, mode.value === 'account' && !!props.item?.data.schoolId,
@@ -570,7 +570,7 @@ const inlineSchedule = computed(() => {
       />
       <section
         v-if="kind === 'lesson'"
-        class="lesson-content"
+        class="form-part"
         aria-labelledby="lesson-content-title"
       >
         <EventContentActions
@@ -634,7 +634,7 @@ const inlineSchedule = computed(() => {
       </section>
       <section
         v-else-if="scheduled || (kind === 'task' && start)"
-        class="lesson-content"
+        class="form-part"
       >
         <EventContentActions
           :source="copiedEvent?.content.source"
@@ -669,49 +669,66 @@ const inlineSchedule = computed(() => {
         :file-busy="fileBusy"
         @busy="trackTransfer"
       />
-      <PublicationDateField
-        v-if="canPublish"
-        v-model="publicationDate"
-        :observed="original.journalPublication"
-        :lesson-day="original.start && dateKey(original.start)"
-        :disabled="working"
-      />
       <details
-        v-if="(scheduled || kind === 'task') && (start || kind === 'lesson')"
+        v-if="(scheduled || kind === 'task') && start"
         class="event-details"
-        :open="initiallyOpenReminder"
+        :open="initiallyOpen.reminder"
       >
-        <summary>
+        <summary class="form-section">
           <CalendarClock
             :size="17"
             aria-hidden="true"
-          />{{ kind === 'lesson' ? 'Rappel et affichage' : 'Rappel' }}
+          />Rappel
         </summary>
         <div class="event-fields">
           <ReminderField
-            v-if="start"
             :key="original.reminderMinutes ?? 'none'"
             v-model="reminder"
           />
-          <label
-            v-if="kind === 'lesson'"
-            class="check-label"
-          ><Checkbox
-            v-model="hidden"
-            binary
-          /> Masquer ce cours de l’agenda</label>
-          <label
-            v-if="item && kind === 'lesson'"
-            class="check-label visibility-rule"
-          ><Checkbox
-            binary
-            :model-value="pendingRule ?? hiddenByRule"
-            :disabled="pendingRule !== undefined || working"
-            @update:model-value="changeVisibilityRule"
-          /><span>Masquer tous les cours « {{ timetableTitle(item.data) }} »<template v-if="timetableTitle(item.data) !== item.data.title"> pour {{ item.data.group }}</template><small>
-            Règle immédiate pour les séances actuelles et futures
-            {{ school ? 'de ' + school.host : item.data.schoolId || item.data.visibilitySchool ? 'de cet établissement' : 'sans établissement' }}.
-          </small></span></label>
+        </div>
+      </details>
+      <details
+        v-if="kind === 'lesson'"
+        class="event-details"
+        :open="initiallyOpen.visibility"
+      >
+        <summary class="form-section">
+          <Eye
+            :size="17"
+            aria-hidden="true"
+          />Visibilité
+        </summary>
+        <div class="event-fields">
+          <PublicationDateField
+            v-if="canPublish"
+            v-model="publicationDate"
+            :observed="original.journalPublication"
+            :lesson-day="original.start && dateKey(original.start)"
+            :disabled="working"
+          />
+          <fieldset class="agenda-visibility">
+            <legend class="field-label">
+              Dans l’agenda
+            </legend>
+            <label
+              class="check-label"
+            ><Checkbox
+              v-model="hidden"
+              binary
+            /> Masquer ce cours de l’agenda</label>
+            <label
+              v-if="item"
+              class="check-label visibility-rule"
+            ><Checkbox
+              binary
+              :model-value="pendingRule ?? hiddenByRule"
+              :disabled="pendingRule !== undefined || working"
+              @update:model-value="changeVisibilityRule"
+            /><span>Masquer tous les cours « {{ timetableTitle(item.data) }} »<template v-if="timetableTitle(item.data) !== item.data.title"> pour {{ item.data.group }}</template><small>
+              Règle immédiate pour les séances actuelles et futures
+              {{ school ? 'de ' + school.host : item.data.schoolId || item.data.visibilitySchool ? 'de cet établissement' : 'sans établissement' }}.
+            </small></span></label>
+          </fieldset>
         </div>
       </details>
       <div class="dialog-actions">
@@ -868,6 +885,20 @@ const inlineSchedule = computed(() => {
   gap: var(--space-3);
 }
 
+.agenda-visibility {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: var(--space-2);
+    padding: 0;
+  }
+}
+
 .entry-form {
   gap: var(--space-5);
 
@@ -884,16 +915,13 @@ const inlineSchedule = computed(() => {
   border-top: 1px solid var(--line);
 
   summary {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
     cursor: pointer;
     padding: var(--space-4) 0;
-    font-weight: var(--weight-semibold);
   }
 
   .event-fields {
-    padding-bottom: var(--space-2);
+    gap: var(--space-5);
+    padding-bottom: var(--space-4);
   }
 }
 
@@ -906,13 +934,6 @@ const inlineSchedule = computed(() => {
   min-width: 0;
 }
 
-.lesson-content {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-
 .lesson-block + .lesson-block {
   padding-top: var(--space-4);
   border-top: 1px solid var(--line);
@@ -920,17 +941,6 @@ const inlineSchedule = computed(() => {
 
 .add-content {
   justify-self: start;
-}
-
-.form-section {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-family: var(--serif);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-regular);
-  color: var(--espresso);
 }
 
 .timetable-source {

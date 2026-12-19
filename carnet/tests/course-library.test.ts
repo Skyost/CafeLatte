@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import test from 'node:test'
-import { collectCourse, courseSessions, importedCourseId, levelRows, matchingCourse, orderedCourses } from '../shared/course-library.ts'
+import { collectCourse, courseGroups, courseSessions, hasReusableContent, importedCourseId, levelRows, matchingCourse, orderedCourses } from '../shared/course-library.ts'
 import { archiveFiles, portable, validateArchiveItems } from '../shared/notebook-archive.ts'
 import { validateItem, type ItemData, type PlannerItem } from '../shared/planner.ts'
 
@@ -24,6 +24,26 @@ test('Reusable courses have no date; the shelf keeps its order when agenda occur
   delete second.data.courseId
   assert.deepEqual(orderedCourses(rows).map(r => r.id), [unscheduled.id, course.id])
   assert.equal(courseSessions(rows).size, 0)
+})
+
+test('The shelf is grouped by level, then by chapter, with unclassified plans last', () => {
+  const sixth = row({ kind: 'courseLevel', title: '6e' }), fifth = row({ kind: 'courseLevel', title: '5e' })
+  const chapter = row({ kind: 'courseChapter', title: 'Géométrie', levelId: sixth.id })
+  const course = (title: string, data: Partial<ItemData> = {}) => row({ kind: 'course', title, ...data })
+  const rows = [sixth, fifth, chapter, course('Accueil'), course('Bilan', { levelId: sixth.id }),
+    course('Symétrie', { levelId: sixth.id, chapterId: chapter.id }), course('Volumes', { levelId: fifth.id })]
+  const titles = (levelId?: string) => courseGroups(rows, levelId).map(g => [g.title, ...g.courses.map(c => c.data.title)])
+  assert.deepEqual(titles(), [['5e', 'Volumes'], ['6e', 'Symétrie', 'Bilan'], ['', 'Accueil']])
+  assert.deepEqual(titles(sixth.id), [['Géométrie', 'Symétrie'], ['', 'Bilan']])
+})
+
+test('Only lessons holding content or homework are offered to the library', () => {
+  const slot: ItemData = { kind: 'lesson', title: 'Maths', start: '2026-09-10T08:00:00+02:00' }
+  assert.equal(hasReusableContent(slot), false)
+  assert.equal(hasReusableContent({ ...slot, content: ' ' }), false)
+  assert.equal(hasReusableContent({ ...slot, lessonTitle: 'Angles' }), true)
+  assert.equal(hasReusableContent({ ...slot, homework: 'Exercice 4' }), true)
+  assert.equal(hasReusableContent({ ...slot, kind: 'meeting', content: 'Ordre du jour' }), false)
 })
 
 test('Explicit imports detach all PRONOTE files, preserve content types and avoid ambiguous duplicates', async () => {

@@ -1,10 +1,15 @@
 import { assignmentsOf } from './assignments.ts'
-import { blocksOf } from './journal-blocks.ts'
+import { blocksOf, hasLessonContent } from './journal-blocks.ts'
 import { lessonCategoryKey } from './lesson-categories.ts'
 import { documentFor, type LessonAttachment } from './lesson-document.ts'
 import { visibilitySchool } from './lesson-visibility.ts'
 import type { ItemData, PlannerItem } from './planner.ts'
 import { sourceUuid } from './source-uuid.ts'
+
+/** Whether a lesson holds something to keep in the library: content, a document or homework. */
+export function hasReusableContent(data: ItemData) {
+  return data.kind === 'lesson' && (hasLessonContent(data) || assignmentsOf(data).length > 0)
+}
 
 /** These are the only records accepted by a library import. */
 export const libraryKinds = ['course', 'courseLevel', 'courseChapter', 'courseClass']
@@ -103,6 +108,17 @@ export function courseSessions(items: PlannerItem[]) {
 /** The library is an alphabetical collection of teaching material, independent of the timetable. */
 export function orderedCourses(items: PlannerItem[]) {
   return items.filter(i => !i.deleted && i.data.kind === 'course').sort((a, b) => a.data.title.localeCompare(b.data.title, 'fr'))
+}
+
+/** Reading order of the shelf: by level, or by chapter inside one level, with unclassified plans last. */
+export function courseGroups(items: PlannerItem[], levelId?: string) {
+  const names = new Map(items.filter(i => !i.deleted).map(i => [i.id, i.data.title]))
+  const chapter = (row: PlannerItem) => names.get(row.data.chapterId || '') || ''
+  const heading = (row: PlannerItem) => levelId ? chapter(row) : names.get(row.data.levelId || '') || ''
+  const compare = (a: string, b: string) => Number(!a) - Number(!b) || a.localeCompare(b, 'fr')
+  const courses = orderedCourses(items).filter(i => !levelId || i.data.levelId === levelId)
+    .sort((a, b) => compare(heading(a), heading(b)) || compare(chapter(a), chapter(b)))
+  return [...Map.groupBy(courses, heading)].map(([title, rows]) => ({ title, courses: rows }))
 }
 
 /** Only merge unambiguous, substantive matches. A timetable title alone never identifies a course. */

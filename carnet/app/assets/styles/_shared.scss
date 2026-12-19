@@ -82,12 +82,24 @@
   color: var(--muted);
 }
 
-.lesson-panel {
+// A part of a form, opened by its .form-section heading.
+.form-part {
+  display: grid;
   min-width: 0;
-  padding: clamp(var(--space-3), 2vw, var(--space-4));
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--panel-tint);
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.form-section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-family: var(--serif);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-regular);
+  color: var(--espresso);
 }
 
 .entry-form,

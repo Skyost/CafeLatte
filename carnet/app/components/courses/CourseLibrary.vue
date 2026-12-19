@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Archive, BookOpen, CalendarPlus, ChevronRight, FileText, ListTree, Plus, Upload } from '@lucide/vue'
-import { orderedCourses } from '#shared/course-library'
+import { Archive, ArrowDownWideNarrow, ArrowUpNarrowWide, BookOpen, CalendarPlus, ChevronRight, FileText, ListTree, Plus, Upload } from '@lucide/vue'
+import { courseGroups, hasReusableContent, orderedCourses } from '#shared/course-library'
 import type { PlannerItem } from '#shared/planner'
 import { errorText } from '~/utils/planner'
 import { openDocumentTab } from '~/utils/document-tab'
@@ -19,14 +19,20 @@ const levels = computed(() => items.value.filter(i => i.data.kind === 'courseLev
 const selected = computed(() => courses.value.filter(i => !filter.value || i.data.levelId === filter.value))
 const label = computed(() => levels.value.find(i => i.id === filter.value)?.data.title || 'Tous les niveaux')
 const chapters = computed(() => new Map(items.value.filter(i => i.data.kind === 'courseChapter').map(i => [i.id, i.data.title])))
-function courseDetails(row: PlannerItem) {
-  return {
-    level: levels.value.find(l => l.id === row.data.levelId)?.data.title,
-    chapter: chapters.value.get(row.data.chapterId || '')
-  }
-}
-const lessons = computed(() => items.value.filter(i => i.data.kind === 'lesson' && fold([i.data.title, i.data.lessonTitle, i.data.start?.slice(0, 10), i.data.group].join(' ')).includes(fold(query.value)))
-  .sort((a, b) => b.data.start!.localeCompare(a.data.start!)))
+/** The visible plans, under the same headings as in the mobile app. */
+const groups = computed(() => {
+  let left = limit.value
+  return courseGroups(items.value, filter.value || undefined).flatMap(({ title, courses: rows }) => {
+    const shown = rows.slice(0, left)
+    left -= shown.length
+    return shown.length ? [{ title, courses: shown }] : []
+  })
+})
+const order = ref<'newest' | 'oldest'>('newest')
+/** Lessons worth keeping in the library, so that empty timetable slots never hide them. */
+const importable = computed(() => items.value.filter(i => i.data.start && hasReusableContent(i.data)))
+const lessons = computed(() => importable.value.filter(i => fold([i.data.title, i.data.lessonTitle, i.data.start?.slice(0, 10), i.data.group].join(' ')).includes(fold(query.value)))
+  .sort((a, b) => (order.value === 'newest' ? -1 : 1) * (Date.parse(a.data.start!) - Date.parse(b.data.start!))))
 function edit(course?: PlannerItem) {
   current.value = course
   dialog.value = 'edit'
@@ -46,7 +52,7 @@ watch(() => [route.query.fiche, courses.value] as const, ([id, rows]) => {
 watch(filter, () => {
   limit.value = 40
 })
-watch(query, () => {
+watch([query, order], () => {
   agendaLimit.value = 30
 })
 async function run(action: () => Promise<void>, label = '') {
@@ -110,6 +116,7 @@ function pdf() {
       <header class="shelf-head">
         <div class="course-actions">
           <LatteSelect
+            v-if="courses.length && levels.length"
             v-model="filter"
             class="level-filter"
             label="Niveau"
@@ -124,6 +131,7 @@ function pdf() {
         </div>
         <div class="course-actions">
           <Button
+            v-if="courses.length"
             variant="text"
             title="Exporter la progression en PDF"
             aria-label="Exporter la progression en PDF"
@@ -135,6 +143,7 @@ function pdf() {
             </template>
           </Button>
           <Button
+            v-if="courses.length"
             variant="text"
             title="Exporter les fiches avec leurs fichiers"
             aria-label="Exporter les fiches avec leurs fichiers"
@@ -194,27 +203,37 @@ function pdf() {
           </Button>
         </template>
       </SheetEmptyMessage>
-      <button
-        v-for="row in selected.slice(0, limit)"
-        :key="row.id"
-        class="course-entry"
-        @click="edit(row)"
+      <section
+        v-for="group in groups"
+        :key="group.title"
+        class="course-group"
       >
-        <i
-          class="course-symbol"
-          aria-hidden="true"
-        ><BookOpen :size="19" /></i>
-        <span>
-          <strong>{{ row.data.title }}</strong>
-          <small v-if="row.data.levelId || row.data.chapterId">
-            <LatteMetadata :items="courseDetails(row)" />
-          </small>
-        </span>
-        <ChevronRight
-          :size="17"
-          aria-hidden="true"
-        />
-      </button>
+        <h2
+          v-if="groups.length > 1 || group.title"
+          class="form-section"
+        >
+          {{ group.title || (filter ? 'Sans chapitre' : 'Non classé') }}
+        </h2>
+        <button
+          v-for="row in group.courses"
+          :key="row.id"
+          class="course-entry"
+          @click="edit(row)"
+        >
+          <i
+            class="course-symbol"
+            aria-hidden="true"
+          ><BookOpen :size="19" /></i>
+          <span>
+            <strong>{{ row.data.title }}</strong>
+            <small v-if="!filter && chapters.has(row.data.chapterId || '')">{{ chapters.get(row.data.chapterId!) }}</small>
+          </span>
+          <ChevronRight
+            :size="17"
+            aria-hidden="true"
+          />
+        </button>
+      </section>
       <Button
         v-if="selected.length > limit"
         variant="outlined"
@@ -244,6 +263,14 @@ function pdf() {
         type="search"
         placeholder="Matière, classe ou date"
       /></label>
+      <IconChoiceGroup
+        v-model="order"
+        label="Ordre des séances"
+        :options="[
+          { value: 'newest', label: 'Plus récentes', icon: ArrowDownWideNarrow },
+          { value: 'oldest', label: 'Plus anciennes', icon: ArrowUpNarrowWide },
+        ]"
+      />
       <p>Les documents de la séance seront copiés dans votre bibliothèque.</p>
       <p
         v-if="busy"
@@ -258,7 +285,7 @@ function pdf() {
         {{ error }}
       </LatteMessage>
       <p v-if="!lessons.length">
-        Aucune séance correspondante.
+        {{ importable.length ? 'Aucune séance correspondante.' : 'Les séances de l’agenda apparaîtront ici dès que leur cahier de textes sera rempli.' }}
       </p>
       <button
         v-for="row in lessons.slice(0, agendaLimit)"
@@ -313,6 +340,14 @@ function pdf() {
   .level-filter {
     min-width: min(12rem, 100%);
   }
+}
+
+.course-group + .course-group {
+  margin-top: var(--space-6);
+}
+
+.course-group > h2 {
+  padding-bottom: var(--space-2);
 }
 
 .course-entry {

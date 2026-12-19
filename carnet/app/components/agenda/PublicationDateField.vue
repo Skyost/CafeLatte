@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Eye } from '@lucide/vue'
 import { dateKey, journalVisibility } from '~/utils/planner'
 
 /** One form value, either a visibility mode or an explicit local calendar day. */
@@ -32,18 +31,11 @@ const current = computed(() => journalVisibility(props.observed))
     <div class="choice">
       <LatteSelect
         v-model="mode"
-        label="Visibilité dans PRONOTE"
+        label="Dans PRONOTE"
         :options="options"
         :disabled="disabled"
         :describedby="hintId"
-      >
-        <template #label>
-          <Eye
-            :size="17"
-            aria-hidden="true"
-          />Visibilité dans PRONOTE
-        </template>
-      </LatteSelect>
+      />
       <label v-if="mode === 'scheduled'">Visible à partir du
         <InputText
           v-model="choice"
@@ -75,8 +67,6 @@ const current = computed(() => journalVisibility(props.observed))
   display: grid;
   gap: var(--space-2);
   min-width: 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
 
   small {
     color: var(--muted);
@@ -88,10 +78,5 @@ const current = computed(() => journalVisibility(props.observed))
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   align-items: end;
   gap: var(--space-3);
-
-  svg {
-    vertical-align: middle;
-    margin-right: var(--space-2);
-  }
 }
 </style>

@@ -108,6 +108,11 @@ function keyboard(event: KeyboardEvent) {
   touch-action: none;
   cursor: grab;
 
+  @media (pointer: coarse) {
+    width: calc(40px / var(--board-scale));
+    height: calc(40px / var(--board-scale));
+  }
+
   &.active {
     cursor: grabbing;
   }

@@ -128,7 +128,7 @@ async function checkTodo(done: boolean, id: string) {
         </Button>
       </ActionFeedback>
       <div v-if="data.todos?.length">
-        <h4>À prévoir</h4>
+        <h4>À préparer</h4>
         <AgendaPreparationTask
           v-for="todo in data.todos"
           :key="todo.id"

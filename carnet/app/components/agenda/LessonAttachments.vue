@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Download, ExternalLink, Eye, FileText, Link2, Paperclip, Pencil, Plus, Trash2 } from '@lucide/vue'
+import { Check, Download, ExternalLink, Eye, FileText, Link2, Paperclip, Pencil, Trash2 } from '@lucide/vue'
 import { isJournalBusy } from '~/utils/api-response'
 import { openDocumentTab } from '~/utils/document-tab'
 import type { LibraryAccess } from '#shared/document-library'
@@ -10,6 +10,7 @@ const props = defineProps<{ heading?: string, itemId?: string, draftPrefix?: str
 const rows = defineModel<LessonAttachment[]>({ required: true })
 const emit = defineEmits<{ busy: [boolean] }>()
 const { mode, accountRequest } = useWorkspace()
+const headingId = useId()
 const chooser = ref<HTMLInputElement>(),
   replaceAt = ref<number>()
 const busy = ref(false),
@@ -152,8 +153,16 @@ async function open(a: LessonAttachment, inline = false) {
 </script>
 
 <template>
-  <section class="files lesson-panel">
-    <h3><Paperclip :size="16" /> {{ heading || 'Documents et liens' }}</h3>
+  <section
+    class="files"
+    :aria-labelledby="headingId"
+  >
+    <h4
+      :id="headingId"
+      class="field-label"
+    >
+      {{ heading || 'Documents et liens' }}
+    </h4>
     <article
       v-for="(a, i) in rows"
       :key="i"
@@ -314,23 +323,25 @@ async function open(a: LessonAttachment, inline = false) {
         type="button"
         variant="outlined"
         :disabled="busy || rows.length >= 100"
+        aria-label="Joindre un fichier"
         @click="choose('file')"
       >
-        <Plus
+        <Paperclip
           :size="16"
           aria-hidden="true"
-        />Joindre un fichier
+        />Fichier
       </Button>
       <Button
         type="button"
         variant="outlined"
         :disabled="busy || rows.length >= 100"
+        aria-label="Ajouter un lien"
         @click="choose('link')"
       >
-        <Plus
+        <Link2
           :size="16"
           aria-hidden="true"
-        />Ajouter un lien
+        />Lien
       </Button>
     </div>
     <TeacherLibraryPicker
@@ -370,7 +381,10 @@ async function open(a: LessonAttachment, inline = false) {
   gap: var(--space-3);
 }
 
-.files h3,
+.files h4 {
+  margin: 0;
+}
+
 .file-actions {
   display: flex;
   align-items: center;

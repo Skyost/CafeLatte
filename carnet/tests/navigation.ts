@@ -1284,7 +1284,7 @@ test('la fiche distingue le créneau PRONOTE, le cahier et la préparation perso
   for (const title of ['Lié', 'Verrouillé', 'Local']) {
     await page.getByRole('button', { name: new RegExp(title) }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.locator('.event-details summary').click()
+    await dialog.getByText('Rappel', { exact: true }).click()
     const locked = title === 'Verrouillé'
     assert.equal(await dialog.getByLabel('Titre de la séance').isEditable(), !locked)
     assert.equal(await dialog.getByRole('combobox', { name: 'Type de contenu' }).isEnabled(), !locked)
@@ -1306,7 +1306,7 @@ test('la fiche distingue le créneau PRONOTE, le cahier et la préparation perso
     else {
       assert.equal(await dialog.locator('input[type="datetime-local"]').count(), 0)
       assert.deepEqual(await dialog.locator('dl dd').allTextContents().then(values => values.slice(-2)), ['4D', 'B12'])
-      await dialog.getByLabel('Tâche à prévoir').fill('Prendre les compas')
+      await dialog.getByLabel('Tâche à préparer').fill('Prendre les compas')
       await choose(dialog, 'Rappel sur le téléphone', '15 minutes avant')
     }
     await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
@@ -1521,7 +1521,7 @@ test('une règle masque les séances du même intitulé dans un seul établissem
   await lessons.first().click()
   const dialog = page.getByRole('dialog')
   const rule = dialog.getByRole('checkbox', { name: /Masquer tous les cours/ })
-  await dialog.getByText('Rappel et affichage').click()
+  await dialog.getByText('Visibilité', { exact: true }).click()
   const occurrence = dialog.getByRole('checkbox', { name: 'Masquer ce cours de l’agenda', exact: true })
   await occurrence.check()
   await occurrence.uncheck()
@@ -1783,7 +1783,7 @@ test('les volets latéraux sont indépendants et Cette semaine inclut la séance
   const editor = page.getByRole('dialog')
   await editor.getByLabel('Matière ou intitulé du cours').fill('Géométrie')
   await editor.getByLabel('Début', { exact: true }).fill('2026-12-05T14:00')
-  await editor.getByLabel('Tâche à prévoir').fill('Sortir les compas')
+  await editor.getByLabel('Tâche à préparer').fill('Sortir les compas')
   await editor.getByRole('button', { name: 'Enregistrer', exact: true }).click()
   await editor.waitFor({ state: 'hidden' })
   const panel = page.getByRole('region', { name: 'À préparer' })
@@ -2398,13 +2398,13 @@ test('en saisie du cahier, la corbeille reste près de l’enregistrement avec o
   await editor.getByRole('button', { name: 'Exposant', exact: true }).click()
   await page.keyboard.type('2')
   assert.equal(await content.locator('sup').innerText(), '2')
-  const visibility = editor.getByRole('combobox', { name: 'Visibilité dans PRONOTE' })
+  const visibility = editor.getByRole('combobox', { name: 'Dans PRONOTE' })
   assert.match(await visibility.innerText(), /Par défaut dans PRONOTE/)
-  await choose(editor, 'Visibilité dans PRONOTE', 'À partir du…')
+  await choose(editor, 'Dans PRONOTE', 'À partir du…')
   assert.equal(await editor.getByLabel('Visible à partir du').inputValue(), '2026-12-14')
-  await choose(editor, 'Visibilité dans PRONOTE', 'Dès l’envoi')
+  await choose(editor, 'Dans PRONOTE', 'Dès l’envoi')
   assert.equal(await editor.getByLabel('Visible à partir du').count(), 0)
-  await choose(editor, 'Visibilité dans PRONOTE', 'Par défaut dans PRONOTE')
+  await choose(editor, 'Dans PRONOTE', 'Par défaut dans PRONOTE')
   const automatic = page.getByRole('checkbox', { name: /Envoyer vers PRONOTE à chaque/ })
   const weekend = page.getByRole('checkbox', { name: /Masquer les jours de week-end/ })
   async function checkPlacement() {
@@ -3268,7 +3268,7 @@ for (const openReminder of [false, true]) {
     const dialog = page.getByRole('dialog')
     const text = dialog.getByRole('textbox', { name: 'Contenu de la séance' })
     assert.equal(await text.innerText(), 'Avant')
-    const disclosure = dialog.getByText('Rappel et affichage', { exact: true })
+    const disclosure = dialog.getByText('Rappel', { exact: true })
     const reminder = dialog.getByRole('combobox', { name: 'Rappel sur le téléphone' })
     if (openReminder) {
       await disclosure.click()
