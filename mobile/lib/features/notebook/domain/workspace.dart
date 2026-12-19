@@ -68,6 +68,9 @@ class Workspace extends ChangeNotifier {
   /// Outcome of the last synchronization, when it failed.
   String? notice;
 
+  /// Only a rejection of the notebook credentials calls for a new sign-in.
+  bool sessionExpired = false;
+
   /// Last content explicitly copied within this session.
   final EventClipboard eventClipboard = EventClipboard();
 
@@ -146,6 +149,7 @@ class Workspace extends ChangeNotifier {
     eventClipboard.clear();
     session = next;
     journal.clear();
+    sessionExpired = false;
     notice = null;
     notifyListeners();
     await refreshDeviceAgenda();
@@ -224,6 +228,7 @@ class Workspace extends ChangeNotifier {
     eventClipboard.clear();
     session = null;
     journal.clear();
+    sessionExpired = false;
     notice = null;
     await refreshDeviceAgenda();
     notifyListeners();
@@ -424,6 +429,7 @@ class Workspace extends ChangeNotifier {
         return;
       }
       store.recordSync(active.scope);
+      sessionExpired = false;
       notice = null;
       notifyListeners();
       try {
@@ -456,15 +462,23 @@ class Workspace extends ChangeNotifier {
         }
       }
     } on ApiException catch (e) {
-      if (e.accountDeleted && session == active) {
+      if (session != active) {
+        return;
+      }
+      if (e.accountDeleted) {
         await _finishErasure(active);
       } else {
+        sessionExpired = e.status == 401 && e.reconnectPortal == null;
         notice = e.message;
       }
     } catch (_) {
+      if (session != active) {
+        return;
+      }
+      sessionExpired = false;
       notice = translations.notebook.syncUnavailable;
       // Unsent edits leave on their own once the network is back, without reopening the app.
-      if (session == active && entries.any((entry) => entry.dirty)) {
+      if (entries.any((entry) => entry.dirty)) {
         _requestSync(delay: const Duration(seconds: 30));
       }
     } finally {

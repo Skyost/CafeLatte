@@ -1,5 +1,101 @@
 part of 'home_page.dart';
 
+/// Prefer a single picker over three stacked buttons at large text sizes.
+class _AgendaRange extends StatelessWidget {
+  /// Selects the current agenda view, adapting to the available label width.
+  const _AgendaRange({required this.value, required this.onChanged});
+
+  /// Active agenda view.
+  final String value;
+
+  /// Switches the view for both compact and regular controls.
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final Map<String, String> choices = {
+      'day': translations.common.day,
+      'week': translations.common.week,
+      'history': translations.home.history,
+    };
+    return LayoutBuilder(
+      builder: (context, box) {
+        if (box.maxWidth < context.textWidth(234) + 8) {
+          return Semantics(
+            label: translations.common.agendaView,
+            child: FSelect<String>(
+              key: ValueKey(value),
+              items: {for (final entry in choices.entries) entry.value: entry.key},
+              control: FSelectControl.managed(
+                initial: value,
+                onChange: (choice) {
+                  if (choice != null) {
+                    onChanged(choice);
+                  }
+                },
+              ),
+            ),
+          );
+        }
+        return Segmented<String>(
+          expand: true,
+          wrapLabels: true,
+          fitLabels: true,
+          label: translations.common.agendaView,
+          values: choices,
+          value: value,
+          onChanged: onChanged,
+        );
+      },
+    );
+  }
+}
+
+/// Distinguish an up-to-date notebook from the last successful transfer.
+class _SyncSummary extends StatelessWidget {
+  /// Summarizes the last transfer alongside any edits still awaiting upload.
+  const _SyncSummary({required this.now, required this.lastSync, required this.pending, required this.current});
+
+  /// Local date for deciding whether the time alone is sufficient.
+  final DateTime now;
+
+  /// Last successful sync for this account, if any.
+  final DateTime? lastSync;
+
+  /// Local edits not yet confirmed by the server.
+  final int pending;
+
+  /// Whether the last attempt succeeded without outstanding conflicts.
+  final bool current;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> lines = [];
+    if (pending > 0) {
+      lines.add(translations.account.pendingChanges(n: pending));
+    }
+    if (lastSync case final DateTime last) {
+      final String time = DateFormat.Hm('fr_FR').format(last);
+      final bool upToDate = current && pending == 0;
+      if (DateUtils.isSameDay(now, last)) {
+        lines.add(upToDate ? translations.agenda.lastSynced(time: time) : translations.agenda.lastSuccess(time: time));
+      } else {
+        final String date = DateFormat.yMd('fr_FR').format(last);
+        lines.add(upToDate ? translations.agenda.lastSyncedOn(date: date, time: time) : translations.agenda.lastSuccessOn(date: date, time: time));
+      }
+    }
+    return lines.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: LatteSpace.xs),
+            child: Text(
+              lines.join('\n'),
+              style: TextStyle(color: context.palette.muted, fontSize: LatteTextSize.xs),
+            ),
+          );
+  }
+}
+
 /// The week's days, as the strip of day cards on the web agenda.
 class _WeekStrip extends StatelessWidget {
   const _WeekStrip({
@@ -45,10 +141,18 @@ class _WeekStrip extends StatelessWidget {
                 onPress: onPick,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: LatteSpace.sm),
-                  child: Text(
-                    showDays ? capitalized(DateFormat('MMMM y', 'fr_FR').format(day)) : translations.home.weekOf(monday: DateFormat('d MMM y', 'fr_FR').format(monday)),
-                    textAlign: TextAlign.center,
-                    style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.onChrome),
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final bool short = box.maxWidth < context.textWidth(164);
+                      final String date = showDays ? capitalized(DateFormat(short ? 'MMM y' : 'MMMM y', 'fr_FR').format(day)) : DateFormat('d MMM y', 'fr_FR').format(monday);
+                      return FittedBox(
+                        fit: .scaleDown,
+                        child: Text(
+                          showDays || short ? date : translations.home.weekOf(monday: date),
+                          style: display.copyWith(fontSize: LatteTextSize.title, color: context.palette.onChrome),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -238,10 +342,13 @@ class _HeaderAction extends StatelessWidget {
 /// The title of the day or week shown, with its number of entries and a way back to today.
 class _DayHeading extends StatelessWidget {
   /// Creates the heading.
-  const _DayHeading({required this.title, required this.count, required this.onToday});
+  const _DayHeading({required this.title, required this.shortTitle, required this.count, required this.onToday});
 
   /// Day, week or history title.
   final String title;
+
+  /// Date without the month already visible in the week strip.
+  final String shortTitle;
 
   /// Number of entries shown for this date.
   final String count;
@@ -250,27 +357,45 @@ class _DayHeading extends StatelessWidget {
   final VoidCallback? onToday;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CardTitle(text: title),
-            Text(count, style: TextStyle(color: context.palette.muted)),
-          ],
-        ),
-      ),
-      if (onToday != null)
-        FButton(
-          variant: FButtonVariant.outline,
-          size: FButtonSizeVariant.sm,
-          mainAxisSize: MainAxisSize.min,
-          onPress: onToday,
-          child: Text(translations.common.today),
-        ),
-    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      if (box.maxWidth < context.textWidth(216)) {
+        return Semantics(
+          label: count,
+          child: CardTitle(
+            text: shortTitle,
+            trailing: onToday == null ? null : IconAction(icon: FLucideIcons.calendarCheck, label: translations.common.today, onPress: onToday),
+          ),
+        );
+      }
+      final Widget heading = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CardTitle(text: title),
+          Text(count, style: TextStyle(color: context.palette.muted)),
+        ],
+      );
+      if (onToday == null) {
+        return heading;
+      }
+      final Widget today = FButton(
+        variant: FButtonVariant.outline,
+        size: FButtonSizeVariant.sm,
+        mainAxisSize: MainAxisSize.min,
+        onPress: onToday,
+        child: Text(translations.common.today),
+      );
+      return box.maxWidth < context.textWidth(295)
+          ? Column(crossAxisAlignment: .start, spacing: LatteSpace.sm, children: [heading, today])
+          : Row(
+              crossAxisAlignment: .end,
+              spacing: LatteSpace.sm,
+              children: [
+                Expanded(child: heading),
+                today,
+              ],
+            );
+    },
   );
 }
 

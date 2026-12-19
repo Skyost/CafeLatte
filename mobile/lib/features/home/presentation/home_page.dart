@@ -519,17 +519,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
             school = s;
             group = g;
           }),
-          range: Segmented<String>(
-            expand: true,
-            wrapLabels: true,
-            fitLabels: true,
-            minimumChoiceWidth: 78,
-            label: translations.common.agendaView,
-            values: {
-              'day': translations.common.day,
-              'week': translations.common.week,
-              'history': translations.home.history,
-            },
+          range: _AgendaRange(
             value: history ? 'history' : (weekly ? 'week' : 'day'),
             onChanged: (v) => setState(() {
               history = v == 'history';
@@ -553,16 +543,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
             if (!local) (icon: FLucideIcons.refreshCw, label: translations.home.sync, onPress: w.syncing ? null : () => w.sync(refreshCourses: true)),
           ],
         ),
-        if (lastSync != null)
-          Padding(
-            padding: const EdgeInsets.only(top: LatteSpace.xs),
-            child: Text(
-              DateUtils.isSameDay(now, lastSync)
-                  ? translations.agenda.lastSynced(time: DateFormat.Hm('fr_FR').format(lastSync))
-                  : translations.agenda.lastSyncedOn(date: DateFormat.yMd('fr_FR').format(lastSync), time: DateFormat.Hm('fr_FR').format(lastSync)),
-              style: TextStyle(color: context.palette.muted, fontSize: LatteTextSize.xs),
-            ),
-          ),
+        if (!local) _SyncSummary(now: now, lastSync: lastSync, pending: notebook.where((e) => e.dirty).length, current: w.notice == null && !w.syncing && notes == 0),
         const SizedBox(height: LatteSpace.md),
         _WeekStrip(
           day: day,
@@ -606,6 +587,7 @@ class _AgendaHomeState extends ConsumerState<AgendaHome> with WidgetsBindingObse
           )
         else
           _DayHeading(
+            shortTitle: capitalized(DateFormat('EEEE d', 'fr_FR').format(day)),
             title: history ? translations.home.lessonsOn(day: DateFormat('d MMMM', 'fr_FR').format(day)) : capitalized(DateFormat('EEEE d MMMM', 'fr_FR').format(day)),
             count: (history ? translations.home.lessonCount : translations.home.eventCount)(n: visible.length),
             onToday: selectedDay == null ? null : () => setState(() => selectedDay = null),

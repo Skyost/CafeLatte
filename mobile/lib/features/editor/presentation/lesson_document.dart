@@ -46,14 +46,84 @@ q.QuillController lessonController(Json data) {
 }
 
 /// Rich text editor of a lesson's content.
-class LessonBodyEditor extends StatelessWidget {
+class LessonBodyEditor extends StatefulWidget {
   /// Creates the editor for [controller].
   const LessonBodyEditor({super.key, required this.controller});
 
   /// Content being edited.
   final q.QuillController controller;
+
+  @override
+  State<LessonBodyEditor> createState() => _LessonBodyEditorState();
+}
+
+/// Keep the same input connection as the keyboard resizes the enclosing form.
+class _LessonBodyEditorState extends State<LessonBodyEditor> {
+  /// One focus node per document, independent of the task and title fields.
+  final FocusNode _focus = FocusNode();
+
+  /// Quill needs a stable controller even when the form owns the scrolling.
+  final ScrollController _scroll = ScrollController();
+
+  /// Locates the insertion point in a document taller than the viewport.
+  final GlobalKey<q.EditorState> _editor = GlobalKey<q.EditorState>();
+
+  /// Coalesces selection and keyboard changes within a frame.
+  bool _scheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_revealCaret);
+    widget.controller.addListener(_revealCaret);
+  }
+
+  @override
+  void didUpdateWidget(LessonBodyEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_revealCaret);
+      widget.controller.addListener(_revealCaret);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    MediaQuery.viewInsetsOf(context);
+    _revealCaret();
+  }
+
+  /// Reveal only the active line after the footer has moved above the keyboard.
+  void _revealCaret() {
+    if (_scheduled || !_focus.hasFocus) {
+      return;
+    }
+    _scheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      if (!mounted || !_focus.hasFocus) {
+        return;
+      }
+      final q.RenderEditor? editor = _editor.currentState?.renderEditor;
+      final TextSelection selection = widget.controller.selection;
+      if (editor != null && editor.attached && selection.isValid && selection.isCollapsed) {
+        editor.showOnScreen(rect: editor.getLocalRectForCaret(selection.extent).inflate(LatteSpace.md));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_revealCaret);
+    _focus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final q.QuillController controller = widget.controller;
     final LattePalette palette = context.palette;
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -68,9 +138,12 @@ class LessonBodyEditor extends StatelessWidget {
           if (!controller.readOnly) LessonFormatBar(controller: controller),
           Material(
             type: MaterialType.transparency,
-            child: q.QuillEditor.basic(
+            child: q.QuillEditor(
+              focusNode: _focus,
+              scrollController: _scroll,
               controller: controller,
               config: q.QuillEditorConfig(
+                editorKey: _editor,
                 padding: const EdgeInsets.all(LatteSpace.md),
                 minHeight: 120,
                 scrollable: false,

@@ -106,6 +106,7 @@
   "stepsText": "Étapes · une par ligne",
   "stopwatch": "Chronomètre",
   "stopwatchHint": "Mesure la durée d’une activité. Démarrez-le pendant la projection.",
+  "adjustTimer": "Régler le minuteur",
   "timer": "Minuteur",
   "timerMinutes": "Minutes",
   "timerSeconds": "Secondes",

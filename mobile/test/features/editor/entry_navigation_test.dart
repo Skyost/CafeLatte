@@ -3,6 +3,7 @@ import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:checks/checks.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_quill/flutter_quill.dart' as q;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 
@@ -29,6 +30,75 @@ Future<LocalTestWorkspace> _open(WidgetTester tester, {bool withDocument = false
 
 void main() {
   setUpAll(prepareLocalApp);
+
+  testWidgets('le clavier et la saisie restent dans le cahier après le raccourci depuis une tâche', (tester) async {
+    await _open(tester);
+    final Finder task = find.byType(EditableText).at(1);
+    await tester.showKeyboard(task);
+    await tester.tap(find.bySemanticsLabel('Aller au cahier de textes').first);
+    await tester.pumpAndSettle();
+    final Finder body = find.byType(q.QuillEditor);
+    await tester.tap(body);
+    await tester.pumpAndSettle();
+    final q.QuillEditor initial = tester.widget(body);
+    check(initial.focusNode.hasFocus).isTrue;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 370);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    check(tester.widget<q.QuillEditor>(body).focusNode).equals(initial.focusNode);
+    check(initial.focusNode.hasFocus).isTrue;
+    // Quill keeps the terminal newline when Android inserts at offset zero.
+    tester.testTextInput.updateEditingValue(const TextEditingValue(text: 'Exercice\n', selection: TextSelection.collapsed(offset: 8)));
+    await tester.pumpAndSettle();
+    check(initial.controller.document.toPlainText().trim()).equals('Exercice');
+    check(tester.widget<EditableText>(task).controller.text).isEmpty;
+    final q.RenderEditor editor = initial.config.editorKey!.currentState!.renderEditor;
+    final Rect caret = editor.getLocalRectForCaret(initial.controller.selection.extent);
+    check(editor.localToGlobal(caret.bottomCenter).dy).isLessThan(tester.getTopLeft(find.text('Enregistrer')).dy);
+  });
+
+  testWidgets('ouvrir le clavier en bas du formulaire et écrire plusieurs lignes garde le curseur visible', (tester) async {
+    await _open(tester);
+    final Finder body = find.byType(q.QuillEditor);
+    await Scrollable.ensureVisible(tester.element(body), alignment: 1);
+    await tester.pumpAndSettle();
+    await tester.tap(body);
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 360);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+
+    void checkCaret() {
+      final q.QuillEditor input = tester.widget(body);
+      final q.RenderEditor editor = input.config.editorKey!.currentState!.renderEditor;
+      final Rect caret = editor.getLocalRectForCaret(input.controller.selection.extent);
+      check(input.focusNode.hasFocus).isTrue;
+      check(editor.localToGlobal(caret.topCenter).dy).isGreaterThan(tester.getBottomLeft(find.bySemanticsLabel('Retour').first).dy);
+      check(editor.localToGlobal(caret.bottomCenter).dy).isLessThan(tester.getTopLeft(find.text('Enregistrer')).dy);
+    }
+
+    checkCaret();
+    final String text = List.filled(30, 'Exercice').join('\n');
+    tester.testTextInput.updateEditingValue(
+      TextEditingValue(
+        text: '$text\n',
+        selection: TextSelection.collapsed(offset: text.length),
+      ),
+    );
+    await tester.pumpAndSettle();
+    checkCaret();
+  });
+
+  testWidgets('toucher le haut de la ligne coche la tâche sans la supprimer', (tester) async {
+    await _open(tester);
+    await tester.enterText(find.byType(EditableText).at(1), 'Sortir les compas');
+    await tester.tap(find.bySemanticsLabel('Ajouter la tâche').first);
+    await tester.pumpAndSettle();
+    final Finder label = find.text('Sortir les compas');
+    await tester.tapAt(tester.getCenter(label) - const Offset(0, 15));
+    await tester.pumpAndSettle();
+    check(tester.widget<FCheckbox>(find.ancestor(of: label, matching: find.byType(FCheckbox))).value).isTrue;
+  });
 
   testWidgets('les deux retours permettent de reprendre la saisie ou de l’enregistrer', (tester) async {
     final LocalTestWorkspace workspace = await _open(tester);

@@ -101,7 +101,7 @@ class NotebookSplit extends ConsumerWidget {
                           ],
                         ),
                     ],
-                    if (data['lessonTitle'] case final String heading when heading.isNotEmpty) ServiceHeading(text: heading),
+                    if (data['lessonTitle'] case final String heading when heading.trim().isNotEmpty && heading.trim() != entry.timetableTitle.trim()) ServiceHeading(text: heading),
                     if (data['content'] case final String content when content.isNotEmpty) LessonText(text: content, ops: data['contentOps'] as List?),
                     if (data['attachments'] case final List<dynamic> attachments when attachments.isNotEmpty) files(attachments),
                     for (final block in (data['additionalContents'] as List? ?? []).whereType<Json>()) ...[

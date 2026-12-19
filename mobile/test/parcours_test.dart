@@ -842,6 +842,7 @@ void main() {
     await tester.longPress(targetPeriod);
     await tester.pumpAndSettle();
     await press('Coller et remplacer');
+    check(find.text('Contenu remplacé dans le brouillon.').hitTestable()).findsOne();
     check(w.store.get(scope, 'target')!.data['lessonTitle']).equals('Mise en route');
     await press('Enregistrer');
     final Json replaced = w.store.get(scope, 'target')!.data;

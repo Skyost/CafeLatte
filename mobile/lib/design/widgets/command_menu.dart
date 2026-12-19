@@ -8,10 +8,13 @@ typedef MenuCommand = ({IconData icon, String label, VoidCallback? onPress});
 /// The overflow menu holding the secondary commands of a notebook view.
 class CommandMenu extends StatelessWidget {
   /// Creates the menu of [commands], opened by an icon named [label].
-  const CommandMenu({super.key, required this.label, required this.commands});
+  const CommandMenu({super.key, required this.label, required this.commands, this.icon = FLucideIcons.ellipsis});
 
   /// Spoken name of the menu.
   final String label;
+
+  /// Icon identifying the action group.
+  final IconData icon;
 
   /// Commands, in order.
   final List<MenuCommand> commands;
@@ -40,6 +43,6 @@ class CommandMenu extends StatelessWidget {
         ],
       ),
     ],
-    builder: (_, controller, _) => IconAction(icon: FLucideIcons.ellipsis, label: label, onPress: controller.toggle),
+    builder: (_, controller, _) => IconAction(icon: icon, label: label, onPress: controller.toggle),
   );
 }

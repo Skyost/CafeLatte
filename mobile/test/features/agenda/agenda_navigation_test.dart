@@ -183,6 +183,108 @@ void main() {
   });
 
   testWidgets(
+    'la semaine commence par une date entière et garde la classe dans un créneau partagé',
+    (tester) => withClock(Clock.fixed(DateTime(2026, 12, 15, 8, 15)), () async {
+      final LocalTestWorkspace workspace = LocalTestWorkspace();
+      final String scope = workspace.session!.scope;
+      final DateTime start = DateTime(2026, 12, 16, 8);
+      workspace.store
+        ..setHolidayTerritory('off')
+        ..setWeeklyAgenda(true)
+        ..edit(scope, 'task', {'kind': 'task', 'title': 'Copies', 'start': start.toIso8601String()}, expectedGeneration: null)
+        ..edit(scope, 'lesson', {
+          'kind': 'lesson',
+          'title': 'Calcul',
+          'group': '5e A',
+          'location': 'Salle 104',
+          'start': start.toIso8601String(),
+          'end': start.add(const Duration(minutes: 55)).toIso8601String(),
+        }, expectedGeneration: null);
+      await pumpLocalApp(tester, workspace);
+      tester.view.physicalSize = const Size(360, 760);
+      await tester.pumpAndSettle();
+      final Finder monday = find.bySemanticsLabel('Lundi 14 décembre').first;
+      final Finder tuesday = find.bySemanticsLabel('Mardi 15 décembre').first;
+      check(tester.getTopLeft(monday).dx).isCloseTo(tester.getTopLeft(find.byType(WeekAgenda)).dx + 40, 1);
+      check(tuesday.hitTestable()).findsOne();
+      final double firstDayLeft = tester.getTopLeft(monday).dx;
+      await tester.drag(tuesday, const Offset(-114, 0));
+      await tester.pumpAndSettle();
+      check(tester.getTopLeft(tuesday).dx).isCloseTo(firstDayLeft, 1);
+      await tester.drag(tuesday, const Offset(110, 0));
+      await tester.pumpAndSettle();
+      check(tester.getTopLeft(monday).dx).isCloseTo(firstDayLeft, 1);
+      check(find.text('Copies')).findsOne();
+      check(find.text('5e A')).findsOne();
+      check(find.text('08:00 – 08:55')).findsNothing();
+      check(find.text('08:00')).findsNothing();
+      check(find.bySemanticsLabel(RegExp('Calcul.*08:00 – 08:55.*Salle 104'))).findsOne();
+      check(tester.takeException()).isNull;
+    }),
+  );
+
+  testWidgets(
+    'grand texte sur petit écran : le sélecteur reste compact et le premier cours visible',
+    (tester) => withClock(time, () async {
+      await pumpLocalApp(tester, _schedule());
+      tester.view.physicalSize = const Size(320, 680);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      check(find.text('Mardi 10')).findsOne();
+      check(find.text('08:00').hitTestable()).findsOne();
+      check(tester.getSize(find.bySemanticsLabel('Rechercher').first).shortestSide).isGreaterOrEqual(44);
+      await tester.tap(find.text('Jour').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semaine').last);
+      await tester.pumpAndSettle();
+      check(find.byType(WeekAgenda)).findsOne();
+      check(tester.takeException()).isNull;
+    }),
+  );
+
+  testWidgets(
+    'seule une session expirée demande une reconnexion, les modifications en attente sont explicites',
+    (tester) => withClock(time, () async {
+      int status = 503;
+      final MockClient client = MockClient((request) async {
+        if (status != 200) {
+          return http.Response('{}', status);
+        }
+        return http.Response('{"items":[],"item":{"revision":1},"status":"disabled"}', 200);
+      });
+      addTearDown(client.close);
+      const Session session = Session(origin: 'https://cafe.example', email: 'prof@example.test', token: 'test');
+      final LocalTestWorkspace workspace = LocalTestWorkspace(api: AgendaApi(client: client))..session = session;
+      workspace.store
+        ..recordSync(session.scope)
+        ..edit(session.scope, 'a', {'kind': 'task', 'title': 'Imprimer'}, expectedGeneration: null);
+      await pumpLocalApp(tester, workspace);
+      await workspace.sync();
+      await tester.pumpAndSettle();
+      check(find.textContaining('1 modification en attente.')).findsOne();
+      check(find.textContaining('Dernière synchronisation réussie à 08:15')).findsOne();
+      check(find.textContaining('Carnet synchronisé à')).findsNothing();
+      await tester.tap(find.text('Synchronisation').first);
+      await tester.pumpAndSettle();
+      final Finder reconnect = find.text('Se reconnecter au serveur');
+      check(reconnect).findsNothing();
+      status = 401;
+      await workspace.sync();
+      await tester.pumpAndSettle();
+      check(reconnect).findsOne();
+      status = 200;
+      await workspace.sync();
+      await tester.pumpAndSettle();
+      check(reconnect).findsNothing();
+      check(workspace.pending).equals(0);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      check(find.text('Carnet synchronisé à 08:15')).findsOne();
+    }),
+  );
+
+  testWidgets(
     'tirer l’agenda connecté actualise le carnet et date la synchronisation du seul compte actif',
     (tester) => withClock(time, () async {
       final paths = <String>[];

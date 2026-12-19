@@ -309,7 +309,7 @@ const display = TextStyle(
   letterSpacing: -0.3,
 );
 
-/// Header actions at the size of the web's icon buttons rather than ForUI's larger default.
+/// Match the web icons while keeping a 45 dp touch target on mobile.
 final headerStyle = FHeaderStyleDelta.delta(
-  actionStyle: .delta(iconStyle: .delta([.all(const .delta(size: 23))])),
+  actionStyle: .delta(padding: const .value(.all(11)), iconStyle: .delta([.all(const .delta(size: 23))])),
 );

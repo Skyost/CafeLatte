@@ -67,6 +67,7 @@ class AgendaTile extends StatelessWidget with FTileMixin {
   @override
   Widget build(BuildContext context) {
     final DateTime? start = entry.start;
+    final bool stackTime = MediaQuery.sizeOf(context).width < context.textWidth(268);
     final String details = [
       if (showDate && start != null) DateFormat('d MMM y', 'fr_FR').format(start),
       if (entry.agendaKind != translations.common.lessons || (entry.data['group'] as String? ?? '').isEmpty) entry.agendaKind,
@@ -81,28 +82,24 @@ class AgendaTile extends StatelessWidget with FTileMixin {
       if (entry.hidden) translations.agenda.hiddenLesson,
       if (remaining > 0 && entry.data['sourceStatus'] != 'cancelled') translations.agenda.preparations(n: remaining),
     ];
+    final Widget? time = start == null
+        ? null
+        : Text(
+            DateFormat.Hm('fr_FR').format(start),
+            softWrap: false,
+            style: TextStyle(color: context.palette.espresso, fontWeight: LatteWeight.bold),
+          );
     return FTile(
       selected: selected,
       onPress: onPress,
       onLongPress: onLongPress,
       onSecondaryPress: onLongPress,
-      // A fixed column keeps titles aligned whatever the hour.
-      prefix: SizedBox(
-        width: context.textWidth(52),
-        child: start == null
-            ? null
-            : Text(
-                DateFormat.Hm('fr_FR').format(start),
-                softWrap: false,
-                style: TextStyle(
-                  color: context.palette.espresso,
-                  fontWeight: LatteWeight.bold,
-                ),
-              ),
-      ),
+      // Preserve the full text column on small screens with enlarged type.
+      prefix: stackTime ? null : SizedBox(width: context.textWidth(52), child: time),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (stackTime) ?time,
           if (status != null)
             Text(
               status!,
@@ -247,7 +244,7 @@ class _WeekAgendaState extends State<WeekAgenda> {
     super.dispose();
   }
 
-  /// Centers the column of the chosen day when the columns do not all fit.
+  /// Reveal the selected day without cropping the first date, including at the end of the week.
   void showSelectedDay() {
     if (!mounted || !columns.hasClients) {
       return;
@@ -257,7 +254,8 @@ class _WeekAgendaState extends State<WeekAgenda> {
       return;
     }
     final ScrollPosition position = columns.position;
-    final double offset = index * columnWidth - (position.viewportDimension - columnWidth) / 2;
+    final int visible = (position.viewportDimension / columnWidth).round();
+    final double offset = (index - visible ~/ 2) * columnWidth;
     columns.jumpTo(offset.clamp(0, position.maxScrollExtent));
   }
 
@@ -285,7 +283,10 @@ class _WeekAgendaState extends State<WeekAgenda> {
         borderRadius: BorderRadius.circular(LatteRadius.lg - 1),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final double width = max(_minimumColumnWidth * textScale, (constraints.maxWidth - axis) / widget.days.length);
+            // Size the grid to a whole number of days, even after a rotation or font change.
+            final double available = constraints.maxWidth - axis;
+            final int visible = (available / (_minimumColumnWidth * textScale)).floor().clamp(1, widget.days.length);
+            final double width = available / visible;
             if (width != columnWidth) {
               columnWidth = width;
               WidgetsBinding.instance.addPostFrameCallback((_) => showSelectedDay());
@@ -300,6 +301,7 @@ class _WeekAgendaState extends State<WeekAgenda> {
                     container: true,
                     child: SingleChildScrollView(
                       controller: columns,
+                      physics: _DayScrollPhysics(width: () => columnWidth),
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,6 +333,22 @@ class _WeekAgendaState extends State<WeekAgenda> {
       ),
     );
   }
+}
+
+/// Settle horizontal swipes on a full date even when several days fit side by side.
+class _DayScrollPhysics extends PageScrollPhysics {
+  /// Reads the current day width when the gesture ends, including after a rotation.
+  const _DayScrollPhysics({required this.width, super.parent});
+
+  /// The scroll position can outlive the layout that created it.
+  final ValueGetter<double> width;
+
+  @override
+  _DayScrollPhysics applyTo(ScrollPhysics? ancestor) => _DayScrollPhysics(width: width, parent: buildParent(ancestor));
+
+  // Treat one column as a page while retaining the actual scroll bounds.
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) => super.createBallisticSimulation(position.copyWith(viewportDimension: width()), velocity);
 }
 
 /// Offset of the timetable within the surrounding vertical agenda.
@@ -640,7 +658,7 @@ class _Period extends StatelessWidget {
     ].join(' · ');
     final String? notice = entry.timetableNotice;
     final bool filled = hasLessonContent(entry.data);
-    final TextStyle small = TextStyle(fontSize: LatteTextSize.xs, height: 1.2, color: text);
+    final TextStyle small = TextStyle(fontSize: LatteTextSize.xs, height: notice == null ? 1.2 : 1, color: text);
     return FTappable(
       semanticsLabel: [
         ?notice,
@@ -655,7 +673,7 @@ class _Period extends StatelessWidget {
       onSecondaryPress: onLongPress,
       child: Container(
         margin: const EdgeInsets.all(1.5),
-        padding: const EdgeInsets.fromLTRB(LatteSpace.xs, 3, LatteSpace.xs, 3),
+        padding: EdgeInsets.symmetric(horizontal: LatteSpace.xs, vertical: notice == null ? 3 : 1),
         clipBehavior: Clip.hardEdge,
         decoration: BoxDecoration(
           color: cancelled ? palette.foam : (event ? palette.espresso : palette.latte),
@@ -667,45 +685,37 @@ class _Period extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             ExcludeSemantics(
-              // Short entries show their first lines only; the container clips the rest.
-              child: OverflowBox(
-                alignment: Alignment.topLeft,
-                maxHeight: double.infinity,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (notice != null)
-                      Text(
-                        notice,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: small.copyWith(fontWeight: LatteWeight.bold),
-                      ),
-                    if (place.isNotEmpty && entry.kind == 'lesson')
-                      Text(
-                        place,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: small.copyWith(fontWeight: LatteWeight.bold),
-                      ),
-                    Text(
-                      entry.timetableTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: LatteTextSize.xs,
-                        height: 1.2,
-                        fontWeight: LatteWeight.bold,
-                        color: text,
-                        decoration: cancelled ? TextDecoration.lineThrough : null,
-                      ),
-                    ),
-                    Text(hours, maxLines: 1, softWrap: false, style: small),
-                    if (entry.hidden) Text(translations.agenda.hiddenLesson, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
-                    if (place.isNotEmpty && entry.kind != 'lesson') Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
-                  ],
-                ),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  // Measure the full range in the user's font. A partial time can be misleading.
+                  final TextPainter metrics = TextPainter(
+                    text: TextSpan(text: hours, style: DefaultTextStyle.of(context).style.merge(small)),
+                    textDirection: Directionality.of(context),
+                    textScaler: MediaQuery.textScalerOf(context),
+                    maxLines: 1,
+                  )..layout();
+                  final int capacity = box.maxHeight ~/ metrics.height;
+                  final bool showHours = metrics.width <= box.maxWidth;
+                  metrics.dispose();
+
+                  final bool lesson = entry.kind == 'lesson';
+                  final String group = (entry.data['group'] as String? ?? '').trim();
+                  final TextStyle bold = small.copyWith(fontWeight: LatteWeight.bold);
+                  final List<(String, TextStyle)> lines = [
+                    if (notice != null) (notice, bold),
+                    if (lesson && place.isNotEmpty && (notice == null || capacity > 2)) (group.isNotEmpty && !showHours ? group : place, bold),
+                    (entry.timetableTitle, cancelled ? bold.copyWith(decoration: TextDecoration.lineThrough) : bold),
+                    if (showHours && hours.isNotEmpty) (hours, small),
+                    if (entry.hidden) (translations.agenda.hiddenLesson, small),
+                    if (!lesson && place.isNotEmpty) (place, small),
+                  ];
+                  return Column(
+                    crossAxisAlignment: .start,
+                    children: [
+                      for (final (label, style) in lines.take(capacity)) Text(label, maxLines: 1, overflow: .ellipsis, style: style),
+                    ],
+                  );
+                },
               ),
             ),
             // A folded corner, like the dog-ear of a page already written on. It takes no room from the text.

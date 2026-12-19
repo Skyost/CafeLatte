@@ -200,7 +200,11 @@ class _TodoList extends StatelessWidget {
               Expanded(
                 child: FCheckbox(
                   value: todo['done'] == true,
-                  label: Text(todo['text'] as String),
+                  label: Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(todo['text'] as String),
+                  ),
                   onChange: (done) => onToggle(todo, done),
                 ),
               ),

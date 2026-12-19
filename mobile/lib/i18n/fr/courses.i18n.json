@@ -2,7 +2,8 @@
   "title": "Mes séances",
   "newCourse": "Nouvelle séance",
   "editCourse": "Fiche de séance",
-  "courseTitle": "Intitulé de la séance",
+  "courseTitle": "Nom de la fiche",
+  "contentTitle": "Titre du contenu",
   "shortTitle": "Séances",
   "sessionLinks": "Séances de l’agenda",
   "otherCourse": "Autre fiche associée",
@@ -50,5 +51,5 @@
   "newestFirst": "Plus récentes",
   "oldestFirst": "Plus anciennes",
   "noLessonWithContent": "Les séances de l’agenda apparaîtront ici dès que leur cahier de textes sera rempli.",
-  "listOptions": "Exporter ou importer"
+  "listOptions": "Exporter les séances"
 }

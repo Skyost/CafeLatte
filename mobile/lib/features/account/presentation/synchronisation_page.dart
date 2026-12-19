@@ -133,24 +133,26 @@ class SynchronisationPage extends ConsumerWidget {
                     w.syncing ? translations.account.synchronising : translations.account.syncNow,
                   ),
                 ),
-                const SizedBox(height: LatteSpace.sm),
-                FButton(
-                  variant: FButtonVariant.ghost,
-                  onPress: w.syncing
-                      ? null
-                      : () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => LoginPage(
-                              initialInstance: s.origin,
-                              initialEmail: s.email,
-                              reconnect: true,
+                if (w.sessionExpired) ...[
+                  const SizedBox(height: LatteSpace.sm),
+                  FButton(
+                    variant: FButtonVariant.ghost,
+                    onPress: w.syncing
+                        ? null
+                        : () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => LoginPage(
+                                initialInstance: s.origin,
+                                initialEmail: s.email,
+                                reconnect: true,
+                              ),
                             ),
                           ),
-                        ),
-                  // This action renews the notebook session. PRONOTE pairing has a separate control.
-                  child: Text(translations.account.reconnectToServer),
-                ),
+                    // This action renews the notebook session. PRONOTE pairing has a separate control.
+                    child: Text(translations.account.reconnectToServer),
+                  ),
+                ],
               ],
             ),
           ),

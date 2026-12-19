@@ -14,6 +14,7 @@ import 'package:cafe_latte/design/widgets/navigation_tile.dart';
 import 'package:cafe_latte/design/widgets/paper_panel.dart';
 import 'package:cafe_latte/design/widgets/segmented.dart';
 import 'package:cafe_latte/design/widgets/sub_page.dart';
+import 'package:cafe_latte/features/courses/presentation/course_classification.dart';
 import 'package:cafe_latte/features/courses/presentation/course_select.dart';
 import 'package:cafe_latte/features/courses/presentation/course_session_links.dart';
 import 'package:cafe_latte/features/editor/domain/due_date.dart';
@@ -186,7 +187,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
     if (widget.pasteAction case final LessonClipboardAction action) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          pasteContent(action);
+          pasteContent(action, fromAgenda: true);
         }
       });
     }
@@ -472,14 +473,26 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
     }
   }
 
+  /// Leave the previous input before navigating to the journal or pasted notes.
+  void _showJournal() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final BuildContext? anchor = journalAnchor.currentContext;
+    if (anchor != null) {
+      Scrollable.ensureVisible(anchor, duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220), curve: Curves.easeOut);
+    }
+  }
+
   /// Publishes only when explicitly requested and after the current copy has been applied.
-  Future<void> pasteContent(LessonClipboardAction action) async {
+  Future<void> pasteContent(LessonClipboardAction action, {bool fromAgenda = false}) async {
     final EventContent? copied = await ref.read(workspaceProvider).eventClipboard.current();
     if (!mounted || copied == null || saving || fileBusy || (kind == 'lesson' && journal.readOnly) || (action.sends && !canPublish)) {
       return;
     }
     if (kind == 'lesson' && copied.schoolFiles && copied.schoolId != old['schoolId']) {
       setState(() => clipboardNotice = translations.editor.librarySameSchool);
+      if (fromAgenda) {
+        _showJournal();
+      }
       return;
     }
     final bool replace = action.replaces;
@@ -491,11 +504,16 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
       }
       clipboardNotice = replace ? translations.editor.contentReplaced : translations.editor.contentPasted;
     });
-    if (action.sends) {
-      // Validate the pasted fields, not controllers removed by a replacement.
+    if (fromAgenda || action.sends) {
+      // Reveal or validate the pasted fields once the replacement has been laid out.
       await WidgetsBinding.instance.endOfFrame;
-      if (mounted && canPublish) {
+      if (!mounted) {
+        return;
+      }
+      if (action.sends && canPublish) {
         await save(publish: true);
+      } else if (fromAgenda) {
+        _showJournal();
       }
     }
   }
@@ -605,23 +623,23 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
         spacing: LatteSpace.lg,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CourseSelect(
-            label: translations.courses.level,
-            empty: translations.courses.unclassified,
-            rows: entries.where((e) => !e.deleted && e.kind == 'courseLevel').toList(),
+          CourseClassificationField(
+            entries: entries,
             value: levelId,
             onChanged: (id) => setState(() {
-              levelId = id;
-              chapterId = '';
+              if (levelId != id) {
+                levelId = id;
+                chapterId = '';
+              }
             }),
           ),
-          CourseSelect(
-            label: translations.courses.chapter,
-            empty: translations.courses.noChapter,
-            rows: entries.where((e) => !e.deleted && e.kind == 'courseChapter' && e.data['levelId'] == levelId).toList(),
-            value: chapterId,
-            onChanged: (id) => setState(() => chapterId = id),
-          ),
+          if (levelId.isNotEmpty)
+            CourseClassificationField(
+              entries: entries,
+              levelId: levelId,
+              value: chapterId,
+              onChanged: (id) => setState(() => chapterId = id),
+            ),
           if (widget.entry case final Entry sheet)
             NavigationTile(
               icon: FLucideIcons.calendarDays,
@@ -741,13 +759,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
           IconAction(
             icon: FLucideIcons.notebookPen,
             label: translations.editor.jumpJournal,
-            onPress: () {
-              FocusScope.of(context).unfocus();
-              final BuildContext? anchor = journalAnchor.currentContext;
-              if (anchor != null) {
-                Scrollable.ensureVisible(anchor, duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220), curve: Curves.easeOut);
-              }
-            },
+            onPress: _showJournal,
           ),
         if (widget.entry != null && !linkedTimetable && kind != 'board')
           IconAction(
@@ -856,7 +868,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> with _RepeatSchedule 
           NotebookAlert(notice, icon: old['sourceStatus'] == 'cancelled' ? FLucideIcons.calendarX : FLucideIcons.calendarDays),
         ],
         if (kind != 'lesson') ...[
-          contentHeading,
+          KeyedSubtree(key: journalAnchor, child: contentHeading),
           Semantics(
             label: translations.common.notes,
             child: FTextField.multiline(control: FTextFieldControl.managed(controller: content), minLines: 4),

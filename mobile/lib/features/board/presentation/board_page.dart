@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:cafe_latte/core/utils/json.dart';
 import 'package:cafe_latte/design/theme/app_theme.dart';
+import 'package:cafe_latte/design/theme/text_scale.dart';
 import 'package:cafe_latte/design/widgets/exit_sheet.dart';
 import 'package:cafe_latte/design/widgets/feedback.dart';
 import 'package:cafe_latte/design/widgets/footer_action.dart';
@@ -363,23 +364,30 @@ class _BoardPreview extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title.isEmpty ? translations.common.board : title,
-                    style: display.copyWith(fontSize: LatteTextSize.title, color: LattePalette.light.page),
-                  ),
-                ),
-                FButton(
+            LayoutBuilder(
+              builder: (context, box) {
+                final Widget heading = Text(
+                  title.isEmpty ? translations.common.board : title,
+                  style: display.copyWith(fontSize: LatteTextSize.title, color: LattePalette.light.page),
+                );
+                final Widget project = FButton(
                   variant: FButtonVariant.secondary,
                   size: FButtonSizeVariant.sm,
                   mainAxisSize: MainAxisSize.min,
                   onPress: modules.isEmpty ? null : onProject,
                   prefix: const Icon(FLucideIcons.maximize2),
                   child: Text(translations.board.project),
-                ),
-              ],
+                );
+                return box.maxWidth < context.textWidth(275)
+                    ? Column(crossAxisAlignment: .start, spacing: LatteSpace.sm, children: [heading, project])
+                    : Row(
+                        spacing: LatteSpace.sm,
+                        children: [
+                          Expanded(child: heading),
+                          project,
+                        ],
+                      );
+              },
             ),
             const SizedBox(height: LatteSpace.md),
             if (modules.isEmpty)
@@ -468,6 +476,7 @@ class _BoardSettings extends StatelessWidget {
         const SizedBox(height: LatteSpace.lg),
         Segmented<bool>(
           label: translations.board.placement,
+          minimumChoiceWidth: 119,
           icons: const {false: FLucideIcons.grid2x2, true: FLucideIcons.move},
           wrapLabels: true,
           values: {false: translations.board.grid, true: translations.board.free},
@@ -486,7 +495,7 @@ class _BoardSettings extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Segmented<int>(
               label: translations.board.columns,
-              values: {1: translations.board.oneColumn, 2: '2', 3: '3'},
+              values: const {1: '1', 2: '2', 3: '3'},
               value: layout.columns,
               onChanged: (columns) => onChanged(layout.copyWith(columns: columns)),
             ),
@@ -517,12 +526,17 @@ class _BoardSettings extends StatelessWidget {
           ),
           const SizedBox(height: LatteSpace.lg),
         ],
-        FSlider(
-          label: Text('${translations.board.cardOpacity} · ${layout.cardOpacity} %'),
-          semanticValueFormatterCallback: (value) => '${(40 + value * 60).round()} %',
-          control: .managedContinuous(
-            initial: FSliderValue(max: (layout.cardOpacity - 40) / 60),
-            onChange: (value) => onChanged(layout.copyWith(cardOpacity: (40 + value.max * 60).round())),
+        // Recreate the managed controller when the track changes width. A reattached
+        // ForUI slider otherwise reports a form edit during the layout pass.
+        LayoutBuilder(
+          builder: (_, box) => FSlider(
+            key: ValueKey(box.maxWidth),
+            label: Text('${translations.board.cardOpacity} · ${layout.cardOpacity} %'),
+            semanticValueFormatterCallback: (value) => '${(40 + value * 60).round()} %',
+            control: .managedContinuous(
+              initial: FSliderValue(max: (layout.cardOpacity - 40) / 60),
+              onChange: (value) => onChanged(layout.copyWith(cardOpacity: (40 + value.max * 60).round())),
+            ),
           ),
         ),
         const SizedBox(height: LatteSpace.md),
@@ -682,7 +696,7 @@ class BoardModuleChip extends ConsumerWidget {
             fit: BoxFit.scaleDown,
             child: SizedBox(
               // Small cards shrink their content; wide ones give it their whole width.
-              width: box.hasBoundedWidth ? max(130, box.maxWidth) : 130,
+              width: box.hasBoundedWidth ? max(context.textWidth(130), box.maxWidth) : context.textWidth(130),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

@@ -142,49 +142,48 @@ class _CourseLibraryState extends ConsumerState<CourseLibraryView> {
               prefix: const Icon(FLucideIcons.listTree),
               child: Flexible(child: Text(translations.courses.organization, textAlign: TextAlign.center)),
             ),
-            if (!hasCourses)
-              FButton(
+          ],
+        ),
+        const SizedBox(height: LatteSpace.sm),
+        Row(
+          spacing: LatteSpace.sm,
+          children: [
+            Expanded(
+              child: FButton(
                 variant: .outline,
-                mainAxisSize: .min,
                 onPress: busy ? null : () => transfer('import', selection, title),
                 prefix: const Icon(FLucideIcons.upload),
                 child: Flexible(child: Text(translations.courses.importArchive, textAlign: TextAlign.center)),
               ),
-          ],
-        ),
-        if (hasCourses) ...[
-          const SizedBox(height: LatteSpace.lg),
-          Row(
-            crossAxisAlignment: .end,
-            spacing: LatteSpace.sm,
-            children: [
-              Expanded(
-                child: levels.isEmpty
-                    ? const SizedBox.shrink()
-                    : CourseSelect(
-                        label: translations.courses.level,
-                        empty: translations.courses.all,
-                        rows: levels,
-                        value: current?.id ?? '',
-                        onChanged: (v) => setState(() {
-                          level = v;
-                          limit = 40;
-                        }),
-                      ),
-              ),
+            ),
+            if (hasCourses)
               CommandMenu(
+                icon: FLucideIcons.download,
                 label: translations.courses.listOptions,
                 commands: [
                   for (final (extension, icon, label) in [
                     ('pdf', FLucideIcons.fileText, translations.courses.pdf),
                     ('json', FLucideIcons.archive, translations.courses.archive),
-                    ('import', FLucideIcons.upload, translations.courses.importArchive),
                   ])
-                    (icon: icon, label: label, onPress: busy || extension != 'import' && courses.isEmpty ? null : () => transfer(extension, selection, title)),
+                    (icon: icon, label: label, onPress: busy || courses.isEmpty ? null : () => transfer(extension, selection, title)),
                 ],
               ),
-            ],
-          ),
+          ],
+        ),
+        if (hasCourses) ...[
+          if (levels.isNotEmpty) ...[
+            const SizedBox(height: LatteSpace.lg),
+            CourseSelect(
+              label: translations.courses.level,
+              empty: translations.courses.all,
+              rows: levels,
+              value: current?.id ?? '',
+              onChanged: (v) => setState(() {
+                level = v;
+                limit = 40;
+              }),
+            ),
+          ],
           if (courses.isEmpty) ...[
             const SizedBox(height: LatteSpace.lg),
             Semantics(

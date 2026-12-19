@@ -11,6 +11,7 @@ import 'package:cafe_latte/features/board/domain/board_modules.dart';
 import 'package:cafe_latte/features/board/presentation/board_background.dart';
 import 'package:cafe_latte/features/board/presentation/board_canvas.dart';
 import 'package:cafe_latte/features/board/presentation/board_page.dart';
+import 'package:cafe_latte/features/board/presentation/board_projection.dart';
 import 'package:cafe_latte/features/board/presentation/board_timer_dial.dart';
 import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:checks/checks.dart';
@@ -203,6 +204,55 @@ void main() {
     check(find.byIcon(FLucideIcons.scaling).evaluate().isEmpty).isTrue;
   });
 
+  for (final bool free in [false, true]) {
+    testWidgets('projection en ${free ? 'placement libre' : 'grille'} : consigne et commandes accessibles après rotation', (tester) async {
+      final List<BoardModule> modules = [
+        BoardModule({'id': 'instruction', 'type': 'instruction', 'text': 'Ranger les fractions', 'span': 2}),
+        BoardModule({'id': 'timer', 'type': 'timer', 'minutes': 12}),
+        BoardModule({'id': 'steps', 'type': 'steps', 'text': 'Lire\nChercher seul\nComparer\nPrésenter', 'step': 1}),
+      ];
+      placeModules(modules, 2);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(420, 912);
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 22);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('fr', 'FR'),
+          localizationsDelegates: FLocalizations.localizationsDelegates,
+          supportedLocales: FLocalizations.supportedLocales,
+          builder: (context, child) => LatteFrame(child: child),
+          home: BoardProjection(
+            title: 'Fractions',
+            modules: modules,
+            layout: BoardLayout(free: free),
+            origin: '',
+          ),
+        ),
+      );
+      for (final Size size in [const Size(420, 912), const Size(912, 420), const Size(320, 680)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        check(find.text('Ranger les fractions').hitTestable().evaluate()).isNotEmpty;
+        for (final String action in ['Démarrer', 'Étape suivante', 'Étape précédente']) {
+          final Finder button = find.bySemanticsLabel(action).first;
+          final Rect rect = tester.getRect(button);
+          check(rect.shortestSide.round()).isGreaterOrEqual(44);
+          check(rect.bottom).isLessOrEqual(size.height - 22);
+          check(button.hitTestable().evaluate()).isNotEmpty;
+        }
+        check(tester.takeException()).isNull;
+      }
+      await tester.tap(find.bySemanticsLabel('Étape suivante').first);
+      await tester.pump();
+      check(find.text('Comparer').evaluate()).isNotEmpty;
+      await tester.tap(find.bySemanticsLabel('Démarrer').first);
+      await tester.pumpAndSettle();
+      check(find.bySemanticsLabel('Pause').evaluate()).isNotEmpty;
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets('un écran du carnet se projette dans le compagnon avec son minuteur actif', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -279,6 +329,8 @@ void main() {
     await tester.pumpAndSettle();
     check(tester.takeException()).isNull;
     check(find.text('Plier les bandes').evaluate().isNotEmpty).isTrue;
+    await tester.tap(find.bySemanticsLabel(RegExp('Régler le minuteur')).first);
+    await tester.pumpAndSettle();
     int displayedSeconds() => tester.widget<BoardTimerDial>(find.byType(BoardTimerDial)).seconds;
     check(displayedSeconds()).equals(30);
     await tester.tap(find.bySemanticsLabel('Ajouter 10 secondes'));
@@ -299,6 +351,9 @@ void main() {
     await tester.tap(find.text('Démarrer'));
     await tester.pump(const Duration(seconds: 1));
     check(find.text('Pause').evaluate().isNotEmpty).isTrue;
+    await tester.tap(find.bySemanticsLabel('Terminé').first);
+    await tester.pumpAndSettle();
+    check(find.bySemanticsLabel('Pause').evaluate().isNotEmpty).isTrue;
     await tester.tap(find.byIcon(FLucideIcons.messageCircle));
     await tester.pump();
     check(find.text('Chuchotement').evaluate().isNotEmpty).isTrue;

@@ -164,44 +164,7 @@ class BoardActivity extends StatelessWidget {
           ],
         );
       case 'steps':
-        final ({List<String> steps, int current}) plan = stepList(module);
-        if (plan.steps.isEmpty) {
-          return Text(translations.board.noSteps, style: muted);
-        }
-        return Column(
-          spacing: LatteSpace.sm,
-          children: [
-            for (final (int index, String step) in plan.steps.indexed) _StepRow(number: index + 1, text: step, done: index < plan.current, current: index == plan.current),
-            if (plan.steps.length > 1)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: LatteSpace.sm,
-                children: [
-                  FButton.icon(
-                    size: FButtonSizeVariant.sm,
-                    variant: FButtonVariant.secondary,
-                    semanticsLabel: translations.board.previousStep,
-                    onPress: plan.current == 0 ? null : () => onChange({'step': plan.current - 1}),
-                    child: const Icon(FLucideIcons.chevronLeft),
-                  ),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      translations.board.stepProgress(current: plan.current + 1, total: plan.steps.length),
-                      style: muted,
-                    ),
-                  ),
-                  FButton.icon(
-                    size: FButtonSizeVariant.sm,
-                    variant: FButtonVariant.secondary,
-                    semanticsLabel: translations.board.nextStep,
-                    onPress: plan.current == plan.steps.length - 1 ? null : () => onChange({'step': plan.current + 1}),
-                    child: const Icon(FLucideIcons.chevronRight),
-                  ),
-                ],
-              ),
-          ],
-        );
+        return BoardSteps(module: module, onChange: onChange);
     }
     final DrawRound round = moduleRound(module);
     final bool complete = round.remaining.isEmpty && round.selected.isNotEmpty;
@@ -233,6 +196,97 @@ class BoardActivity extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Full sequence or current step, with the same navigation and progress in both layouts.
+class BoardSteps extends StatelessWidget {
+  /// With [onExpand], show the active step and open the full sequence on tap.
+  const BoardSteps({super.key, required this.module, required this.onChange, this.onExpand});
+
+  /// Stored steps and current position.
+  final BoardModule module;
+
+  /// Applies a new step to the projected module.
+  final ValueChanged<Json> onChange;
+
+  /// Opens the full list from the active step in a compact card.
+  final VoidCallback? onExpand;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:List<String> steps, :int current) = stepList(module);
+    final TextStyle muted = TextStyle(color: LattePalette.light.muted);
+    if (steps.isEmpty) {
+      return FittedBox(
+        fit: .scaleDown,
+        child: Text(translations.board.noSteps, style: muted),
+      );
+    }
+    final String progress = translations.board.stepProgress(current: current + 1, total: steps.length);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final bool narrow = box.maxWidth < 238;
+        final Widget navigation = Row(
+          mainAxisAlignment: .center,
+          children: [
+            FButton.icon(
+              variant: .secondary,
+              semanticsLabel: translations.board.previousStep,
+              onPress: current == 0 ? null : () => onChange({'step': current - 1}),
+              child: const Icon(FLucideIcons.chevronLeft),
+            ),
+            Flexible(
+              child: Semantics(
+                liveRegion: true,
+                label: progress,
+                excludeSemantics: true,
+                child: Padding(
+                  padding: const .symmetric(horizontal: LatteSpace.sm),
+                  child: FittedBox(
+                    fit: .scaleDown,
+                    child: Text(narrow ? '${current + 1} / ${steps.length}' : progress, style: muted),
+                  ),
+                ),
+              ),
+            ),
+            FButton.icon(
+              variant: .secondary,
+              semanticsLabel: translations.board.nextStep,
+              onPress: current == steps.length - 1 ? null : () => onChange({'step': current + 1}),
+              child: const Icon(FLucideIcons.chevronRight),
+            ),
+          ],
+        );
+        final Widget active = FTappable(
+          onPress: onExpand,
+          child: Center(
+            heightFactor: 1,
+            child: FittedBox(
+              fit: .scaleDown,
+              child: Text(
+                steps[current],
+                style: display.copyWith(fontSize: narrow ? LatteTextSize.body : LatteTextSize.title, color: LattePalette.light.ink),
+              ),
+            ),
+          ),
+        );
+        return Column(
+          mainAxisSize: .min,
+          mainAxisAlignment: .center,
+          spacing: LatteSpace.xs,
+          children: [
+            if (onExpand == null)
+              for (final (int index, String step) in steps.indexed) _StepRow(number: index + 1, text: step, done: index < current, current: index == current)
+            else if (box.hasBoundedHeight)
+              Flexible(child: active)
+            else
+              active,
+            if (steps.length > 1) navigation,
+          ],
+        );
+      },
     );
   }
 }

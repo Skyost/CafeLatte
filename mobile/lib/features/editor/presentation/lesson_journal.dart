@@ -390,6 +390,7 @@ class _LessonJournalSectionState extends ConsumerState<_LessonJournalSection> {
         for (final (index, block) in contents.indexed)
           _JournalContent(
             key: ObjectKey(block),
+            standalone: widget.start == null,
             draft: draft,
             block: block,
             index: index,
@@ -456,6 +457,7 @@ class _JournalContent extends StatelessWidget {
   const _JournalContent({
     super.key,
     required this.draft,
+    required this.standalone,
     required this.block,
     required this.index,
     required this.itemId,
@@ -467,6 +469,9 @@ class _JournalContent extends StatelessWidget {
 
   /// Entry being edited.
   final _LessonJournalDraft draft;
+
+  /// An independent library sheet has a name separate from the journal title.
+  final bool standalone;
 
   /// Content represented by this section.
   final _BlockDraft block;
@@ -506,7 +511,11 @@ class _JournalContent extends StatelessWidget {
         if (index > 0) const SizedBox(height: LatteSpace.lg),
         _EditorField(
           controller: block.title,
-          label: multiple ? translations.editor.contentTitleNumber(index: index + 1) : translations.editor.lessonTitle,
+          label: multiple
+              ? translations.editor.contentTitleNumber(index: index + 1)
+              : standalone
+              ? translations.courses.contentTitle
+              : translations.editor.lessonTitle,
           readOnly: draft.readOnly,
         ),
         for (final (j, categoryKey) in keys.indexed)

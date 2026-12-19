@@ -1,3 +1,4 @@
+import 'package:cafe_latte/features/notebook/data/entry.dart';
 import 'package:cafe_latte/features/notebook/data/session.dart';
 import 'package:checks/checks.dart';
 import 'package:flutter/widgets.dart';
@@ -65,6 +66,42 @@ void main() {
     check(find.text('Niveau')).findsOne();
     check(tester.getTopLeft(find.text('Zoom sur les angles')).dy).isLessThan(tester.getTopLeft(find.text('Non classé')).dy);
     check(tester.getTopLeft(find.text('Non classé')).dy).isLessThan(tester.getTopLeft(find.text('Atelier libre')).dy);
+  });
+
+  testWidgets('créer un niveau et un chapitre en gardant la première fiche ouverte', (tester) async {
+    final LocalTestWorkspace workspace = LocalTestWorkspace();
+    await pumpLocalApp(tester, workspace);
+    await tester.tap(find.text('Séances'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nouvelle séance'));
+    await tester.pumpAndSettle();
+    check(find.text('Nom de la fiche')).findsOne();
+    check(find.text('Titre du contenu')).findsOne();
+    check(find.text('Nouveau chapitre')).findsNothing();
+    await tester.enterText(find.byType(EditableText).first, 'Fractions');
+
+    Future<void> create(String label, String name) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      check(tester.widget<EditableText>(find.byType(EditableText).last).focusNode.hasFocus).isTrue;
+      await tester.enterText(find.byType(EditableText).last, name);
+      await tester.tap(find.text('Enregistrer').last);
+      await tester.pumpAndSettle();
+      check(find.text(name)).findsOne();
+      check(tester.widget<EditableText>(find.byType(EditableText).first).focusNode.hasFocus).isFalse;
+      check(find.text('Fractions')).findsOne();
+    }
+
+    await create('Nouveau niveau', 'Cinquième');
+    await create('Nouveau chapitre', 'Calcul');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    final Entry course = workspace.entries.singleWhere((e) => e.kind == 'course');
+    final Entry chapter = workspace.entries.singleWhere((e) => e.kind == 'courseChapter');
+    check(course.data['chapterId']).equals(chapter.id);
+    check(course.data['levelId']).equals(workspace.entries.singleWhere((e) => e.kind == 'courseLevel').id);
+    check(chapter.data['levelId']).equals(course.data['levelId']);
+    check(find.text('Importer un export de séances')).findsOne();
   });
 
   testWidgets('une nouvelle tâche n’a pas d’échéance tant qu’on ne la demande pas', (tester) async {

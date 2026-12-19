@@ -34,6 +34,18 @@ Future<LocalTestWorkspace> _open(WidgetTester tester) async {
 void main() {
   setUpAll(prepareLocalApp);
 
+  testWidgets('redimensionner l’écran avec un texte agrandi ne modifie pas son opacité', (tester) async {
+    await _open(tester);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    tester.view.physicalSize = const Size(320, 680);
+    await tester.pumpAndSettle();
+    check(tester.takeException()).isNull;
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    check(find.byType(BoardPage)).findsNothing();
+  });
+
   testWidgets('un écran de classe inchangé se quitte sans question', (tester) async {
     await _open(tester);
     await tester.binding.handlePopRoute();
