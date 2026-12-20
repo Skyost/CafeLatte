@@ -1255,6 +1255,67 @@ test('chaque contenu conserve son type après modification, suppression et réou
   assert.equal(await chosen(dialog, 'Type de contenu'), 'Travaux dirigés')
 })
 
+test('seul le cahier s’ouvre par défaut et les autres volets de cours retiennent le choix du navigateur', async (t) => {
+  const browser = await chromium.launch({ channel: 'chromium' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 320, height: 700 } })
+  await page.addInitScript(() => {
+    localStorage.setItem('cafe-latte.mode', 'local')
+    localStorage.setItem('cafe-latte.local.v1', JSON.stringify([8, 9, 10].map(hour => ({
+      id: 'lesson-' + hour, revision: 1, deleted: false,
+      data: {
+        kind: 'lesson', title: 'Mathématiques ' + hour, group: '4D', reminderMinutes: 15,
+        start: new Date(new Date().setHours(hour, 0, 0, 0)).toISOString(),
+        todos: [{ id: 'copies', text: 'Photocopier les figures', done: false }],
+        assignments: [{ text: 'Exercice 2' }]
+      }
+    }))))
+  })
+  await page.goto(origin + '/carnet')
+  const dialog = page.getByRole('dialog')
+  const toggle = (name: RegExp) => dialog.getByRole('button', { name })
+  const lesson = (hour: number) => page.locator('[data-lesson-id="lesson-' + hour + '"]')
+  await lesson(9).click()
+  await dialog.waitFor()
+  const expanded = () => dialog.locator('h3 button[aria-expanded=true] span').allTextContents()
+  assert.deepEqual(await expanded(), ['Cahier de textes'])
+  assert.equal(await dialog.locator('h3 button[aria-expanded=false]').count(), 5)
+  await toggle(/^À préparer/).press('Space')
+  await toggle(/^Travail à faire/).press('Enter')
+  await toggle(/^Calendrier et rappel/).click()
+  await toggle(/^Séance précédente/).click()
+  await toggle(/^Cahier de textes/).click()
+  assert.equal(await dialog.getByRole('button', { name: 'Copier le contenu' }).count(), 0)
+  await dialog.getByRole('button', { name: 'Fermer', exact: true }).click()
+  await page.reload()
+  await lesson(10).click()
+  await dialog.waitFor()
+  assert.equal((await expanded()).length, 5)
+  assert.equal(await toggle(/^Visibilité/).getAttribute('aria-expanded'), 'false')
+  const work = dialog.getByRole('textbox', { name: 'Devoir 1', exact: true })
+  await work.fill('Exercice 3')
+  await toggle(/^Travail à faire/).click()
+  assert.equal(await work.isVisible(), false)
+  await toggle(/^Travail à faire/).click()
+  assert.equal(await work.inputValue(), 'Exercice 3')
+  const text = dialog.getByRole('textbox', { name: 'Contenu de la séance' })
+  await text.fill('Triangles')
+  await toggle(/^Cahier de textes/).click()
+  await toggle(/^Cahier de textes/).click()
+  assert.equal(await text.innerText(), 'Triangles')
+  assert.ok(await dialog.locator('.entry-form').evaluate(form => form.scrollWidth <= form.clientWidth))
+  // Invalid controls must stay reachable when the panel has been folded since editing.
+  const journal = dialog.getByRole('region', { name: 'Cahier de textes' })
+  await journal.getByRole('button', { name: 'Ajouter un lien' }).click()
+  await journal.getByLabel('Nom du document').fill('Chapitre')
+  const url = journal.getByLabel('Adresse du lien')
+  await url.fill('adresse incomplète')
+  await toggle(/^Cahier de textes/).click()
+  await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await url.waitFor()
+  assert.ok(await url.evaluate(input => input === document.activeElement))
+})
+
 test('la fiche distingue le créneau PRONOTE, le cahier et la préparation personnelle', async (t) => {
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
@@ -1284,7 +1345,11 @@ test('la fiche distingue le créneau PRONOTE, le cahier et la préparation perso
   for (const title of ['Lié', 'Verrouillé', 'Local']) {
     await page.getByRole('button', { name: new RegExp(title) }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByText('Calendrier et rappel', { exact: true }).click()
+    if (title === 'Lié') {
+      await dialog.getByRole('button', { name: 'Calendrier et rappel' }).click()
+      await dialog.getByRole('button', { name: 'À préparer' }).click()
+      await dialog.getByRole('button', { name: 'Travail à faire' }).click()
+    }
     const locked = title === 'Verrouillé'
     assert.equal(await dialog.getByLabel('Titre de la séance').isEditable(), !locked)
     assert.equal(await dialog.getByRole('combobox', { name: 'Type de contenu' }).isEnabled(), !locked)
@@ -1783,6 +1848,7 @@ test('les volets latéraux sont indépendants et Cette semaine inclut la séance
   const editor = page.getByRole('dialog')
   await editor.getByLabel('Matière ou intitulé du cours').fill('Géométrie')
   await editor.getByLabel('Début', { exact: true }).fill('2026-12-05T14:00')
+  await editor.getByRole('button', { name: 'À préparer' }).click()
   await editor.getByLabel('Tâche à préparer').fill('Sortir les compas')
   await editor.getByRole('button', { name: 'Enregistrer', exact: true }).click()
   await editor.waitFor({ state: 'hidden' })
@@ -1885,6 +1951,7 @@ test('À préparer passe du vendredi au lundi lorsque le week-end est masqué et
   assert.equal(await copies.count(), 0)
   const grid = page.getByRole('region', { name: 'Emploi du temps hebdomadaire' })
   await grid.getByRole('button', { name: /Mathématiques 5e 1/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^À préparer/ }).click()
   assert.equal(await page.getByRole('dialog').getByRole('checkbox', { name: 'Photocopier les figures' }).isChecked(), true)
 })
 
@@ -2079,6 +2146,7 @@ test('le contenu d’un cours verrouillé se colle à la suite dans un autre év
   await dialog.getByText('Contenu ajouté au brouillon.').waitFor()
   assert.equal(await dialog.getByLabel('Titre du contenu 2').inputValue(), source.lessonTitle)
   assert.equal(await dialog.getByLabel('Texte du contenu 2').locator('strong').innerText(), 'Tracer.')
+  await dialog.getByRole('button', { name: /^Travail à faire/ }).click()
   assert.equal(await dialog.getByRole('textbox', { name: 'Devoir 1', exact: true }).inputValue(), 'Exercice 3')
   assert.equal(await dialog.getByText('Feuille PRONOTE', { exact: true }).count(), 0)
   const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('cafe-latte.local.v1')!))
@@ -2247,12 +2315,13 @@ test('la saisie du cahier enregistre en changeant de séance et le menu agit sur
   const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('cafe-latte.local.v1')!))
   assert.equal((await read())[1].data.lessonTitle, 'Les Gaulois')
   // The context menu copies a saved lesson and pastes into the open page as a draft.
+  const sciences = page.getByRole('region', { name: 'Sciences' })
+  await sciences.getByRole('button', { name: 'Cahier de textes' }).click()
   await page.locator('[data-lesson-id="saisie-0"]').click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Copier', exact: true }).click()
   await page.getByText('Contenu de « Français » copié.').waitFor()
   await page2.click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Coller', exact: true }).click()
-  const sciences = page.getByRole('region', { name: 'Sciences' })
   await sciences.getByText('Contenu ajouté au brouillon.').waitFor()
   assert.equal((await read())[2].revision, 1)
   await sciences.getByRole('button', { name: 'Enregistrer', exact: true }).click()
@@ -2398,6 +2467,7 @@ test('en saisie du cahier, la corbeille reste près de l’enregistrement avec o
   await editor.getByRole('button', { name: 'Exposant', exact: true }).click()
   await page.keyboard.type('2')
   assert.equal(await content.locator('sup').innerText(), '2')
+  await editor.getByRole('button', { name: 'Visibilité' }).click()
   const visibility = editor.getByRole('combobox', { name: 'Dans PRONOTE' })
   assert.match(await visibility.innerText(), /Par défaut dans PRONOTE/)
   await choose(editor, 'Dans PRONOTE', 'À partir du…')
@@ -3206,6 +3276,7 @@ test('la bibliothèque filtre les ressources PRONOTE et le presse-papiers conser
     editor.getByRole('button', { name: /Aperçu/ }).click()
   ])
   assert.deepEqual(previews, [{ action: 'resource', itemId: 'library-1', name: file.label, libraryId: 'recent' }])
+  await editor.getByRole('button', { name: 'Travail à faire' }).click()
   await editor.getByRole('button', { name: 'Ajouter un devoir' }).click()
   const work = editor.locator('.assignment-row')
   await work.getByRole('button', { name: 'Joindre un fichier' }).click()

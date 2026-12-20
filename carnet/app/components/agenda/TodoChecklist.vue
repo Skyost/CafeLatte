@@ -3,6 +3,7 @@ import { ListChecks, Plus, X } from '@lucide/vue'
 import type { ItemData } from '~/composables/useWorkspace'
 
 // The checklist to prepare before a lesson or event.
+defineProps<{ lesson: boolean }>()
 const todos = defineModel<NonNullable<ItemData['todos']>>({ required: true })
 const pending = defineModel<string>('pending', { required: true })
 function addTodo() {
@@ -14,13 +15,13 @@ function addTodo() {
 </script>
 
 <template>
-  <section class="todo-editor form-part">
-    <h3 class="form-section">
-      <ListChecks
-        :size="18"
-        aria-hidden="true"
-      />À préparer
-    </h3>
+  <EntrySection
+    title="À préparer"
+    :icon="ListChecks"
+    :fixed="!lesson"
+    preference="preparation"
+    :count="todos.length"
+  >
     <div
       v-for="(todo, index) in todos"
       :key="todo.id"
@@ -61,7 +62,7 @@ function addTodo() {
         </template>
       </Button>
     </div>
-  </section>
+  </EntrySection>
 </template>
 
 <style scoped lang="scss">

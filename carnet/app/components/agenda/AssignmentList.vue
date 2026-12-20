@@ -27,13 +27,17 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="assignment-editor form-part">
-    <h3 class="form-section">
-      <BookOpen
-        :size="18"
-        aria-hidden="true"
-      />Travail à faire
-    </h3>
+  <EntrySection
+    title="Travail à faire"
+    :icon="BookOpen"
+    :fixed="undated"
+    preference="homework"
+    :expanded="addOnOpen && !readOnly"
+    :count="assignments.length"
+  >
+    <p v-if="readOnly && !assignments.length">
+      Aucun devoir donné pendant cette séance.
+    </p>
     <div
       v-for="(task, index) in assignments"
       :key="index"
@@ -90,17 +94,18 @@ onMounted(() => {
       v-if="!readOnly"
       type="button"
       variant="link"
+      class="add-assignment"
       @click="addAssignment"
     >
       <Plus :size="16" />Ajouter un devoir
     </Button>
-  </section>
+  </EntrySection>
 </template>
 
 <style scoped lang="scss">
 @use '@cafe-latte/web/styles/breakpoints' as *;
 
-.assignment-editor > button {
+.add-assignment {
   justify-self: start;
 }
 

@@ -121,16 +121,18 @@ watch(() => props.item, () => {
 })
 // Keep an active editor and its file operations mounted when a newer revision arrives.
 const composing = ref(false)
+const journal = useTemplateRef('journal')
 defineExpose({
   hasActiveDraft: () => composing.value || draft.dirty.value || fileBusy.value || working.value || pendingRule.value !== undefined || !!props.addHomework,
   snapshot: draft.snapshot,
   /** Save before another lesson opens. False when the form stays open with a message. */
   submit: () => persist(sendsOnSave.value ? 'publish' : 'save'),
   /** Apply a context-menu command to the visible draft, unsaved edits included. Its notice shows in the form. */
-  clipboard: (action: EventClipboardAction) => action === 'copy' ? copyContent() : applyPaste(action)
+  clipboard(action: EventClipboardAction) {
+    journal.value?.reveal()
+    return action === 'copy' ? copyContent() : applyPaste(action)
+  }
 })
-// After opening the saved or recovered entry, the native disclosure belongs to the user.
-const initiallyOpen = { reminder: reminder.value != null, visibility: canPublish.value || hidden.value || props.item?.hiddenByRule === true }
 const filePrefix = owner === 'local' ? undefined : entryDraftPrefix(owner) + draft.id + '/'
 
 const loadLibrary = useLessonLibrary(props.item?.id, mode.value === 'account' && !!props.item?.data.schoolId,
@@ -489,7 +491,7 @@ const inlineSchedule = computed(() => {
         type="button"
         variant="link"
         :disabled="clipboardDisabled"
-        @click="pasteContent(false, selectedCourse)"
+        @click="journal?.reveal(); pasteContent(false, selectedCourse)"
       >
         <Plus :size="15" />Ajouter le contenu de la fiche au cahier
       </Button>
@@ -582,37 +584,33 @@ const inlineSchedule = computed(() => {
       </template>
       <TodoChecklist
         v-if="scheduled"
+        :key="'preparation-' + kind"
         v-model="todos"
         v-model:pending="todoInput"
+        :lesson="kind === 'lesson'"
       />
       <PreviousLesson
         v-if="lastLesson"
         :lesson="lastLesson"
       />
-      <section
+      <EntrySection
         v-if="kind === 'lesson'"
-        class="form-part"
-        aria-labelledby="lesson-content-title"
+        ref="journal"
+        title="Cahier de textes"
+        :icon="NotebookPen"
+        expanded
       >
-        <EventContentActions
-          :source="copiedEvent?.content.source"
-          :read-only="readOnlyJournal"
-          :can-send="canPublish"
-          :disabled="clipboardDisabled"
-          :feedback="clipboardNotice"
-          @copy="copyContent"
-          @paste="applyPaste"
-        >
-          <h3
-            id="lesson-content-title"
-            class="form-section"
-          >
-            <NotebookPen
-              :size="18"
-              aria-hidden="true"
-            />Cahier de textes
-          </h3>
-        </EventContentActions>
+        <template #actions>
+          <EventContentActions
+            :source="copiedEvent?.content.source"
+            :read-only="readOnlyJournal"
+            :can-send="canPublish"
+            :disabled="clipboardDisabled"
+            :feedback="clipboardNotice"
+            @copy="copyContent"
+            @paste="applyPaste"
+          />
+        </template>
         <LatteMessage
           v-if="readOnlyJournal"
           severity="info"
@@ -652,7 +650,7 @@ const inlineSchedule = computed(() => {
         >
           <Plus :size="16" />Ajouter un contenu
         </Button>
-      </section>
+      </EntrySection>
       <section
         v-else-if="scheduled || (kind === 'task' && start)"
         class="form-part"
@@ -690,17 +688,14 @@ const inlineSchedule = computed(() => {
         :file-busy="fileBusy"
         @busy="trackTransfer"
       />
-      <details
+      <EntrySection
         v-if="(scheduled || kind === 'task') && start && (!item || activeCalendarEntry(item.data))"
-        class="event-details"
-        :open="initiallyOpen.reminder"
+        :key="'calendar-' + kind"
+        title="Calendrier et rappel"
+        :icon="CalendarClock"
+        :preference="kind === 'lesson' ? 'calendar' : undefined"
+        :expanded="kind !== 'lesson' && reminder != null"
       >
-        <summary class="form-section">
-          <CalendarClock
-            :size="17"
-            aria-hidden="true"
-          />Calendrier et rappel
-        </summary>
         <div class="event-fields">
           <ReminderField
             :key="original.reminderMinutes ?? 'none'"
@@ -740,18 +735,13 @@ const inlineSchedule = computed(() => {
             <small>Ouvrez le fichier .ics dans votre calendrier<template v-if="eventLinks">, ou passez par Google Agenda ou Outlook.com, qui ne reprennent pas le rappel</template>. Cette copie ne sera pas mise à jour.<template v-if="repeats.length"> Seule la première date sera exportée.</template></small>
           </div>
         </div>
-      </details>
-      <details
+      </EntrySection>
+      <EntrySection
         v-if="kind === 'lesson'"
-        class="event-details"
-        :open="initiallyOpen.visibility"
+        title="Visibilité"
+        :icon="Eye"
+        preference="visibility"
       >
-        <summary class="form-section">
-          <Eye
-            :size="17"
-            aria-hidden="true"
-          />Visibilité
-        </summary>
         <div class="event-fields">
           <PublicationDateField
             v-if="canPublish"
@@ -784,7 +774,7 @@ const inlineSchedule = computed(() => {
             </small></span></label>
           </fieldset>
         </div>
-      </details>
+      </EntrySection>
       <div class="dialog-actions">
         <EntryDeleteButton
           v-if="item && !inline"
@@ -936,7 +926,7 @@ const inlineSchedule = computed(() => {
 
 .event-fields {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-5);
 }
 
 .agenda-visibility {
@@ -962,20 +952,6 @@ const inlineSchedule = computed(() => {
 
   > .seg :deep(button) {
     flex: 1;
-  }
-}
-
-.event-details {
-  border-top: 1px solid var(--line);
-
-  summary {
-    cursor: pointer;
-    padding: var(--space-4) 0;
-  }
-
-  .event-fields {
-    gap: var(--space-5);
-    padding-bottom: var(--space-4);
   }
 }
 
