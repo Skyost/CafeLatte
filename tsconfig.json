@@ -8,5 +8,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["dev/scripts/**/*.ts", "dev/cloudflare/local.ts"]
+  "include": ["scripts/**/*.ts"]
 }

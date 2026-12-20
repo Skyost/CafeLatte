@@ -58,10 +58,6 @@ Les commandes ci-dessous se lancent à la racine, après l’installation des d�
 | --- | --- |
 | `pnpm dev:teacher` | Second serveur sur le port 3027 pour le parcours professeur ou l’émulateur Android. Il partage par défaut la base locale de `pnpm dev`. |
 | `pnpm --dir carnet dev --billing-test` | Essai d’un abonnement avec des clés RevenueCat sandbox et une base de test distincte. |
-| `pnpm dev:cloudflare` | Développement local sur D1 avec rechargement du carnet (port 8788) et de la vitrine (port 8787). |
-| `pnpm preview:cloudflare` | Prévisualisation des deux applications compilées sur les mêmes ports. Arrêtez d’abord les serveurs de développement. |
-
-Les deux modes Cloudflare utilisent Wrangler en local et partagent la base de `.cloudflare/state/`. La clé de l’instance est créée au premier lancement dans `dev/cloudflare/.dev.vars`. Pour tester l’envoi des codes en mode compilé, ajoutez les réglages de votre messagerie de test dans ce fichier.
 
 L’interface Vue est dans [app/](app/), l’API et les adaptateurs SQLite et D1 dans [server/](server/). Les clients et le serveur échangent des [fiches versionnées](shared/planner.ts). La comparaison avec PRONOTE est implémentée dans [journal.ts](server/utils/journal.ts).
 

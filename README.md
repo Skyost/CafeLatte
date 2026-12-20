@@ -43,7 +43,7 @@ Ouvrez le [carnet local](http://localhost:3000/connexion?carnet=local) pour essa
 
 Depuis la racine, `pnpm lint` et `pnpm typecheck` vérifient le code web. Lancez ensuite `pnpm build` puis `pnpm test` pour tester le carnet et les pages HTML générées. Les versions des bibliothèques partagées sont dans le [catalogue pnpm](pnpm-workspace.yaml).
 
-Après avoir modifié la [palette](packages/shared/palette.ts), lancez `pnpm generate:shared`. Pour les logos et les icônes du carnet installé, utilisez `node dev/scripts/brand-assets.ts`.
+Après avoir modifié la [palette](packages/shared/palette.ts), lancez `pnpm generate:shared`. Pour les logos et les icônes du carnet installé, utilisez `node scripts/brand-assets.ts`.
 
 Pour les parcours navigateur, installez Chromium avec `pnpm --dir carnet exec playwright-core install chromium`, laissez `pnpm dev` ouvert et lancez `pnpm test:navigation` dans un autre terminal.
 

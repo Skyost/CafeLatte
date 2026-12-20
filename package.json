@@ -9,14 +9,12 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
-    "generate:shared": "node dev/scripts/shared-assets.ts",
-    "check:shared": "node dev/scripts/shared-assets.ts --check",
+    "generate:shared": "node scripts/shared-assets.ts",
+    "check:shared": "node scripts/shared-assets.ts --check",
     "dev": "pnpm --dir carnet dev",
     "dev:carnet": "pnpm --dir carnet dev",
     "dev:vitrine": "pnpm --dir vitrine dev",
     "dev:teacher": "pnpm --dir carnet run dev:teacher",
-    "dev:cloudflare": "node dev/cloudflare/local.ts dev",
-    "preview:cloudflare": "node dev/cloudflare/local.ts preview",
     "db:prepare": "pnpm --dir carnet run db:prepare",
     "build": "pnpm run build:carnet && pnpm run build:vitrine",
     "build:carnet": "pnpm --dir carnet build",

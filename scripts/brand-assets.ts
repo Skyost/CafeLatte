@@ -2,14 +2,14 @@
  * Build web icons, installed notebook icons and social previews from the shared brand SVGs.
  * Run after editing the source art to update the derived assets together.
  */
-// Regenerate the assets from the two approved SVGs with node dev/scripts/brand-assets.ts.
+// Regenerate the assets from the two approved SVGs with node scripts/brand-assets.ts.
 // Requires rsvg-convert and ImageMagick.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const root = fileURLToPath(new URL('../../', import.meta.url))
+const root = fileURLToPath(new URL('../', import.meta.url))
 const brand = 'packages/shared/assets/brand'
 const webBrand = 'packages/web/public/brand'
 const paper = '#F6EFE6'

@@ -3,9 +3,9 @@
  * drift without updating the tracked file.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { board, moduleTints, palette } from '../../packages/shared/palette.ts'
+import { board, moduleTints, palette } from '../packages/shared/palette.ts'
 
-const root = new URL('../../', import.meta.url)
+const root = new URL('../', import.meta.url)
 const check = process.argv.includes('--check')
 
 const kebab = (key: string) => key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase())
