@@ -1,5 +1,23 @@
 # Versions de Café Latte
 
+## [0.4.0](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.3.0...v0.4.0) (2026-12-20)
+
+### Nouveautés
+
+* **carnet:** Abonnement au calendrier par lien privé, ajout d’une fiche au format iCal et installation sur téléphone. ([6f19138](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/6f191386f5e796cf65d7d7bc525eb2bc9887747f))
+* **carnet:** Abonnement et ajout d’un événement dans Google Agenda et Outlook.com. ([c3959de](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/c3959de4dbb7ae4e10668aad28e479bc4e5a0086))
+
+### Corrections
+
+* **web:** Taille de texte identique pour les boutons et les liens présentés comme des boutons. ([4e00e48](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/4e00e4865f4f6ea67be78584cc440b1209cb3203))
+
+### Évolutions
+
+* **carnet:** Retrait de la compatibilité avec les anciens clients et les anciens imports. ([387005d](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/387005db99f6fc8f6c5f5a3b5a994b6021ed93bf))
+* **carnet:** Retrait du compagnon mobile, de la génération Dart et de l’API mobile. ([4cbc7ae](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/4cbc7aed8f15ba46c0075200dc3bcc436d024c13))
+* Déplacement des générateurs dans scripts/ et transfert de l’environnement Cloudflare local au fork. ([2f8efb9](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/2f8efb9415c9cda00e0f67d97230acb3addc4097))
+* **shared:** Regroupement des générateurs et mutualisation des couleurs et des ressources graphiques. ([838b5a0](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/838b5a0ff481d69bf905f2997915f0680c731571))
+
 ## [0.3.0](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.2.4...carnet-v0.3.0) (2026-12-19)
 
 ### Nouveautés
