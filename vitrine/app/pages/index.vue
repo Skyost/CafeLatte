@@ -114,6 +114,13 @@ usePublicPageSeo({
             <time>{{ scene.time }}</time>
             <h3>{{ scene.title }}</h3>
             <p>{{ scene.text }}</p>
+            <Button
+              v-if="scene.mobile"
+              :as="NuxtLink"
+              to="/faq#telecharger-application"
+            >
+              Installer le carnet sur téléphone<ArrowRight :size="17" />
+            </Button>
             <ul class="scene-tags">
               <li
                 v-for="tag in scene.tags"
@@ -122,14 +129,6 @@ usePublicPageSeo({
                 {{ tag }}
               </li>
             </ul>
-            <Button
-              v-if="scene.mobile"
-              :as="NuxtLink"
-              to="/faq#telecharger-application"
-              variant="link"
-            >
-              Installer le carnet sur téléphone<ArrowRight :size="16" />
-            </Button>
           </div>
         </article>
       </div>
@@ -334,6 +333,15 @@ usePublicPageSeo({
     font-size: var(--text-body);
     line-height: 1.6;
     max-width: 36ch;
+  }
+
+  .button {
+    margin-block-start: var(--space-5);
+    text-wrap: balance;
+
+    svg {
+      flex: none;
+    }
   }
 }
 
