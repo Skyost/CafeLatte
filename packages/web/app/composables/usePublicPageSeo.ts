@@ -1,3 +1,5 @@
+import { shareImage } from '@cafe-latte/shared/brand'
+
 /**
  * Set the current public page’s title, description and social preview during setup.
  * The canonical URL uses the configured origin and route path, dropping the
@@ -10,7 +12,6 @@ export function usePublicPageSeo({ title, description }: {
 }) {
   const { origin } = useAppConfig()
   const { path } = useRoute()
-  const image = origin + '/brand/share.png'
   const alt = 'Café Latte. ' + tagline + '. Un livre ouvert se dessine dans la mousse d’une tasse.'
 
   if (origin) {
@@ -23,10 +24,10 @@ export function usePublicPageSeo({ title, description }: {
     ogTitle: title,
     ogDescription: description,
     ogUrl: origin ? origin + path : undefined,
-    ogImage: image,
+    ogImage: origin + shareImage.src,
     ogImageType: 'image/png',
-    ogImageWidth: 1200,
-    ogImageHeight: 630,
+    ogImageWidth: shareImage.width,
+    ogImageHeight: shareImage.height,
     ogImageAlt: alt
   })
 }

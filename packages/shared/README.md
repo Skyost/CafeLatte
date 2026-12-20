@@ -1,16 +1,23 @@
 # Ressources communes
 
-Le carnet et la vitrine lisent ici les éléments qui doivent rester identiques. Le paquet ne contient que des données : chaque application les affiche avec son propre code.
+Le carnet et la vitrine importent leurs ressources communes depuis `@cafe-latte/shared`. Les [générateurs TypeScript](scripts/) s’exécutent avec Node, indépendamment de Nuxt.
 
 | Élément | Fichiers de référence |
 | --- | --- |
 | Couleurs claires et sombres, aussi utilisées pour les PDF, et fonds de l’écran de classe | [palette.ts](palette.ts) |
 | Zones de vacances scolaires et territoires des jours fériés | [calendar.ts](calendar.ts) |
-| Tasse, logo et logo pour fond sombre | [icon.svg](assets/brand/icon.svg), [logo.svg](assets/brand/logo.svg) et [logo-reversed.svg](assets/brand/logo-reversed.svg) |
+| Slogan, chemins et dimensions des images | [brand.ts](brand.ts) |
+| Logo et dessin de la tasse | [logo.svg](assets/brand/logo.svg), dont le groupe `tasse` sert aussi aux icônes |
 
-Les applications importent ces fichiers par le paquet pnpm `@cafe-latte/shared`. Après une modification de [palette.ts](palette.ts), `pnpm generate:shared` met à jour les [variables SCSS](../web/app/assets/styles/_palette.scss) du [socle web](../web/README.md). `pnpm test` vérifie qu’elles sont à jour.
+## Régénérer les ressources
 
-Pour modifier la marque, changez `icon.svg` ou `logo.svg`, puis lancez `node scripts/brand-assets.ts`. Le script recrée le logo pour fond sombre, les favicons, l’image de partage et les icônes du carnet installé. Terminez par les [vérifications du dépôt](../../README.md#vérifier-une-modification).
+Depuis la racine du dépôt, modifiez les fichiers de référence puis lancez la commande adaptée.
+
+| Commande | Usage |
+| --- | --- |
+| `pnpm generate:shared` | Met à jour les [variables SCSS](../web/app/assets/styles/_palette.scss), le manifeste du carnet, la tasse, le logo inversé et le favicon SVG. |
+| `pnpm generate:brand` | Après un changement du logo, du slogan ou des couleurs des images, régénère les visuels, y compris les icônes PNG et ICO et l’image de partage. Nécessite `rsvg-convert` et ImageMagick (`magick`). |
+| `pnpm check:shared` | Vérifie les fichiers texte générés sans les modifier. Ce contrôle est inclus dans `pnpm test` et ne nécessite aucun outil graphique. |
 
 ## Note sur l’utilisation des agents de code
 

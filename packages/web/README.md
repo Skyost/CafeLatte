@@ -8,8 +8,8 @@ La vitrine et le carnet étendent la couche Nuxt `@cafe-latte/web`. Modifiez ce 
 | Listes déroulantes, avec ou sans recherche | [LatteSelect.vue](app/components/LatteSelect.vue) |
 | Navigation, menu mobile et pied de page | [PublicShell.vue](app/components/PublicShell.vue) et [styles publics](app/assets/styles/_public.scss) |
 | Agenda du carnet et aperçu de la vitrine | [Navigation du carnet](app/components/NotebookNavigation.vue), [feuille du jour](app/components/AgendaSheet.vue) et [séances](app/components/AgendaDayTimeline.vue) |
-| Logo, icônes et image de partage | [SVG communs](../shared/assets/brand/), [visuels web](public/brand/) et [LatteBrand.vue](app/components/LatteBrand.vue) |
-| Favicons de la vitrine et du carnet | [Tasse source](../shared/assets/brand/icon.svg) et [déclaration des icônes](nuxt.config.ts) |
+| Logo, icônes et image de partage | [Logo source](../shared/assets/brand/logo.svg), [slogan et dimensions](../shared/brand.ts) et [LatteBrand.vue](app/components/LatteBrand.vue) |
+| Favicons de la vitrine et du carnet | [Générateur](../shared/scripts/brand.ts) et [déclaration des icônes](nuxt.config.ts) |
 | Liens vers la connexion, l’inscription et les pages légales | [useCarnetLinks.ts](app/composables/useCarnetLinks.ts) |
 | Informations de l’instance et offre affichée | [Contrat de l’API](instance.ts), [lecture de l’instance](app/composables/usePublicInstance.ts) et [lecture de l’offre](app/composables/usePublicOffer.ts) |
 
@@ -17,7 +17,7 @@ La navigation publique utilise les pages de découverte de la vitrine quand le c
 
 Le carnet fournit les fiches et les actions d’édition aux composants d’agenda. Le [hero de la vitrine](../../vitrine/app/components/public/CarnetPreview.vue) les utilise avec une semaine fictive. Pour faire évoluer le rendu commun, modifiez le composant du socle. La vitrine statique intègre la modification à sa prochaine génération.
 
-Après une modification du socle, lancez `pnpm typecheck` et `pnpm build` à la racine pour vérifier les deux applications, comme dans les [vérifications du dépôt](../../README.md#vérifier-une-modification). Si vous modifiez les SVG de la marque, `node scripts/brand-assets.ts` régénère les visuels web et les icônes du carnet avec `rsvg-convert` et ImageMagick (`magick`).
+Après une modification du socle, lancez `pnpm typecheck` et `pnpm build` à la racine pour vérifier les deux applications, comme dans les [vérifications du dépôt](../../README.md#vérifier-une-modification). Pour les icônes et l’image de partage, suivez le [guide des ressources communes](../shared/README.md#régénérer-les-ressources).
 
 ## Note sur l’utilisation des agents de code
 

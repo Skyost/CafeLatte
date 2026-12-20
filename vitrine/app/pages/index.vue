@@ -53,7 +53,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => observer?.disconnect())
 usePublicPageSeo({
-  title: 'Café Latte · ' + tagline,
+  title: homeTitle,
   description: introduction
 })
 </script>

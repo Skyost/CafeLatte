@@ -9,8 +9,9 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
-    "generate:shared": "node scripts/shared-assets.ts",
-    "check:shared": "node scripts/shared-assets.ts --check",
+    "generate:shared": "node packages/shared/scripts/palette.ts && node packages/shared/scripts/brand.ts",
+    "generate:brand": "node packages/shared/scripts/brand.ts --images",
+    "check:shared": "node packages/shared/scripts/palette.ts --check && node packages/shared/scripts/brand.ts --check",
     "dev": "pnpm --dir carnet dev",
     "dev:carnet": "pnpm --dir carnet dev",
     "dev:vitrine": "pnpm --dir vitrine dev",

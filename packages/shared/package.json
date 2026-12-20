@@ -6,6 +6,7 @@
   "exports": {
     "./artworks.json": "./assets/artworks.json",
     "./cleveland.json": "./assets/cleveland.json",
+    "./brand": "./brand.ts",
     "./brand/*": "./assets/brand/*",
     "./calendar": "./calendar.ts",
     "./palette": "./palette.ts"

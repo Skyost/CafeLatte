@@ -1,3 +1,4 @@
+import { palette } from '@cafe-latte/shared/palette'
 import { baseKeymap, chainCommands, toggleMark } from 'prosemirror-commands'
 import { history, redo, redoDepth, undo, undoDepth } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
@@ -35,7 +36,7 @@ function paintView(key: LessonPaint): MarkViewConstructor {
     if (key === 'background') {
       const channel = (i: number) => Number.parseInt(mark.attrs.shade.slice(i, i + 2), 16)
       const brightness = 0.299 * channel(1) + 0.587 * channel(3) + 0.114 * channel(5)
-      dom.style.color = brightness < 138 ? '#fffdfa' : '#2b1d16'
+      dom.style.color = brightness < 138 ? palette.light.page : palette.light.espresso
     }
     return { dom }
   }

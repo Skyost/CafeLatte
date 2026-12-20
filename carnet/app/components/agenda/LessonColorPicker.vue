@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { palette } from '@cafe-latte/shared/palette'
 import { Check, Highlighter, Palette, RemoveFormatting, Type } from '@lucide/vue'
 import Popover from 'openvue/popover'
 import type { LessonPaint } from '~/utils/lesson-editor'
@@ -11,14 +12,17 @@ const expanded = ref(false)
 const ink = computed(() => props.paint === 'color')
 const label = computed(() => ink.value ? 'Couleur du texte' : 'Surlignage')
 // Each ink has a lighter counterpart for highlighting on the same document.
+const blue = '#235cad'
+const yellow = '#ffe985'
+const sample = computed(() => props.value || (ink.value ? blue : yellow))
 const shades = [
   ['Brun', '#79472c', '#f1d8bc'],
   ['Rouge', '#b33435', '#ffc7c3'],
   ['Orange', '#b14d13', '#ffd49e'],
-  ['Jaune', '#876007', '#ffe985'],
+  ['Jaune', '#876007', yellow],
   ['Vert', '#327044', '#c2ebbd'],
   ['Sarcelle', '#116865', '#abe8e2'],
-  ['Bleu', '#235cad', '#bddcff'],
+  ['Bleu', blue, '#bddcff'],
   ['Violet', '#7145a1', '#ddccff'],
   ['Rose', '#a3326b', '#ffc6e0'],
   ['Gris', '#505967', '#dce1ea']
@@ -36,7 +40,7 @@ function choose(shade?: string) {
     type="button"
     variant="text"
     class="paint-tool"
-    :style="{ '--sample': value || (ink ? '#235cad' : '#ffe985') }"
+    :style="{ '--sample': sample }"
     :title="label"
     :aria-label="label"
     :aria-expanded="expanded"
@@ -80,7 +84,7 @@ function choose(shade?: string) {
             <Check
               v-if="value === shade"
               :size="16"
-              :color="ink ? 'white' : '#2b1d16'"
+              :color="ink ? 'white' : palette.light.espresso"
               aria-hidden="true"
             />
           </template>
@@ -90,7 +94,7 @@ function choose(shade?: string) {
         <Palette :size="16" />Personnaliser
         <input
           type="color"
-          :value="value || (ink ? '#235cad' : '#ffe985')"
+          :value="sample"
           @change="choose(($event.target as HTMLInputElement).value)"
         >
       </label>

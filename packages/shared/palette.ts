@@ -1,9 +1,16 @@
+/** Base swatches used in more than one role, including text on dark navigation. */
+const espresso = '#2b1d16'
+const page = '#fffdfa'
+const foam = '#f3e9dd'
+const latte = '#e3d1bc'
+const darkPaper = '#18110d'
+
 /** Daytime colors also used for printed agendas and classroom projection. */
 const light = {
   /** Page background. */
   paper: '#faf6f0',
   /** Card and dialog surface. */
-  page: '#fffdfa',
+  page,
   /** Secondary text. */
   muted: '#6b5446',
   /** Borders and hairlines of cards. */
@@ -11,13 +18,13 @@ const light = {
   /** Borders of buttons and fields, darker than `line` so that controls stand out from cards. */
   controlBorder: '#c4b8af',
   /** Dark roast in daytime, milk in the evening: body text, titles, primary buttons and icons. */
-  espresso: '#2b1d16',
+  espresso,
   /** Medium roast for secondary structure. */
   roast: '#64483a',
   /** Milky tone for raised surfaces. */
-  latte: '#e3d1bc',
+  latte,
   /** Pale milk tone for secondary and muted surfaces. */
-  foam: '#f3e9dd',
+  foam,
   /** Caramel accent, used for the bookmark of the chosen day. */
   caramel: '#c59248',
   /** Crema accent, used for service headings. */
@@ -25,7 +32,7 @@ const light = {
   /** Destructive actions and errors. */
   danger: '#944637',
   /** Text on `danger`. */
-  onDanger: '#fffdfa',
+  onDanger: page,
   /** Background for dates during school vacations. */
   vacationSurface: '#e2ecda',
   /** Foreground for the school vacation label. */
@@ -33,24 +40,24 @@ const light = {
   /** Blue-grey of the voice level module, readable on `page`. */
   slate: '#3b4d5f',
   /** Roasted surface that stays dark in both themes: navigation, covers and featured cards. */
-  chrome: '#2b1d16',
+  chrome: espresso,
   /** Raised element on `chrome`. */
   chromeRaised: '#4a352a',
   /** Text on `chrome`. */
-  onChrome: '#f3e9dd',
+  onChrome: foam,
   /** Emphasized text on `chrome`. */
-  onChromeStrong: '#fffdfa',
+  onChromeStrong: page,
   /** Secondary text on `chrome`. */
-  onChromeMuted: '#e3d1bc',
+  onChromeMuted: latte,
   /** Caramel softened with milk, for icons and marks on `chrome`. */
   onChromeAccent: '#dab98b',
   /** Base of shadows and overlays, which must darken in both themes. */
-  shadow: '#2b1d16'
+  shadow: espresso
 } as const
 
 /** Evening colors: the same café tones with milk and roast swapped. Chrome surfaces sink a little deeper. */
 const dark = {
-  paper: '#18110d',
+  paper: darkPaper,
   page: '#211813',
   muted: '#bca796',
   line: '#3a2b22',
@@ -62,7 +69,7 @@ const dark = {
   caramel: '#d7a65f',
   crema: '#e7a974',
   danger: '#e48d78',
-  onDanger: '#18110d',
+  onDanger: darkPaper,
   vacationSurface: '#303d2c',
   vacationMark: '#b3cda6',
   slate: '#9fb6d2',
@@ -82,6 +89,12 @@ const dark = {
  * Use `pnpm check:shared` to verify the generated files without rewriting them.
  */
 export const palette = { light, dark } as const
+
+/** The printed artwork uses warmer paper and ruling than the application. */
+export const artwork = {
+  paper: '#f6efe6',
+  rule: '#e8dccd'
+} as const
 
 /** Backgrounds of the class screen, which imitate a real board whatever the theme. */
 export const board = {

@@ -1,7 +1,8 @@
 import { createRequire } from 'node:module'
 import { dirname } from 'node:path'
+import { homeTitle, touchIcon } from '@cafe-latte/shared/brand'
 import { palette } from '@cafe-latte/shared/palette'
-import { introduction, tagline } from './app/utils/project'
+import { introduction } from './app/utils/project'
 import manifest from '../../package.json' with { type: 'json' }
 
 /**
@@ -23,14 +24,14 @@ export default defineNuxtConfig({
       link: [
         { rel: 'icon', type: 'image/x-icon', sizes: '16x16 32x32', href: '/favicon.ico' },
         { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: '/favicon.svg' },
-        { rel: 'apple-touch-icon', sizes: '180x180', href: '/brand/apple-touch-icon.png' }
+        { rel: 'apple-touch-icon', sizes: `${touchIcon.size}x${touchIcon.size}`, href: touchIcon.src }
       ],
       meta: [
         { name: 'theme-color', content: palette.light.espresso },
         { property: 'og:site_name', content: 'Café Latte' },
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'fr_FR' },
-        { property: 'og:title', content: 'Café Latte · ' + tagline },
+        { property: 'og:title', content: homeTitle },
         { property: 'og:description', content: introduction },
         { name: 'twitter:card', content: 'summary_large_image' }
       ]
