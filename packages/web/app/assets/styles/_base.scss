@@ -196,6 +196,11 @@ textarea {
   font-size: var(--text-control);
 }
 
+// Links styled as buttons keep the same size. Zero specificity leaves component sizes in place.
+:where(a.button, a.text-button) {
+  font-size: var(--text-control);
+}
+
 button svg,
 a svg,
 span svg,
