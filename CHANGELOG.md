@@ -1,6 +1,6 @@
 # Versions de Café Latte
 
-## [0.5.0](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/v0.4.0...v0.5.0) (2026-12-20)
+## [0.4.1](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/v0.4.0...v0.4.1) (2026-12-20)
 
 ### Nouveautés
 
