@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarPlus, CalendarSync, Copy, ExternalLink, Link2Off } from '@lucide/vue'
+import { CalendarPlus, CalendarSync, Copy, ExternalLink, Link2, Link2Off, Save } from '@lucide/vue'
 import { calendarKinds, calendarSubscriptionLinks, type CalendarKind, type CalendarSettings } from '#shared/calendar-export'
 import { errorText } from '~/utils/planner'
 
@@ -69,14 +69,13 @@ onMounted(() => request('GET'))
   <section class="account-card calendar-subscription">
     <AccountActionRow>
       <h2><CalendarSync :size="20" />Abonnement au calendrier</h2>
-      <p>Suivez votre agenda dans un autre calendrier. La fréquence des mises à jour et les rappels dépendent de votre application.</p>
+      <p>Suivez votre agenda dans un autre calendrier. Celui-ci gère les rappels et les mises à jour.</p>
       <p>Gardez le lien privé. Il donne accès aux titres, classes, lieux et horaires des événements sélectionnés.</p>
-    </AccountActionRow>
-    <template v-if="settings">
-      <fieldset :disabled="pending">
-        <legend class="field-label">
-          Événements à inclure
-        </legend>
+      <fieldset
+        v-if="settings"
+        :disabled="pending"
+      >
+        <legend>Événements à inclure</legend>
         <div class="calendar-options">
           <label
             v-for="kind in calendarKinds"
@@ -90,21 +89,38 @@ onMounted(() => request('GET'))
             />{{ labels[kind] }}
           </label>
         </div>
+        <p
+          v-if="!selection.length"
+          role="status"
+        >
+          Cochez au moins une catégorie pour enregistrer votre sélection.
+        </p>
       </fieldset>
-      <p v-if="!selection.length">
-        Cochez au moins une catégorie pour enregistrer votre sélection.
-      </p>
-      <div
-        v-if="link && !changed"
-        class="calendar-services"
-        role="group"
-        aria-labelledby="calendar-services-label"
+      <template
+        v-if="settings && (!link || changed)"
+        #actions
       >
-        <span
-          id="calendar-services-label"
-          class="field-label"
-        >S’abonner avec</span>
-        <div class="actions">
+        <Button
+          variant="outlined"
+          :disabled="pending || !selection.length"
+          @click="request('PUT')"
+        >
+          <component
+            :is="link ? Save : Link2"
+            :size="16"
+          />
+          {{ link ? 'Enregistrer la sélection' : 'Créer un lien privé' }}
+        </Button>
+      </template>
+    </AccountActionRow>
+    <template v-if="link">
+      <AccountActionRow
+        v-if="!changed"
+        class="calendar-services"
+      >
+        <h3>S’abonner depuis une application</h3>
+        <p>Google et Outlook reçoivent le lien privé et peuvent mettre plusieurs heures à afficher un changement. Pour Google Agenda, privilégiez un ordinateur.</p>
+        <template #actions>
           <Button
             as="a"
             variant="outlined"
@@ -130,40 +146,34 @@ onMounted(() => request('GET'))
           >
             <CalendarPlus :size="16" />Apple et autres
           </Button>
-        </div>
-      </div>
-      <div class="actions">
-        <Button
-          v-if="!link || changed"
-          :disabled="pending || !selection.length"
-          @click="request('PUT')"
-        >
-          {{ link ? 'Enregistrer la sélection' : 'Créer un lien privé' }}
-        </Button>
-        <Button
-          v-if="link"
-          variant="outlined"
-          :disabled="pending || changed"
-          @click="copyLink"
-        >
-          <Copy :size="16" />Copier le lien privé
-        </Button>
-        <Button
-          v-if="link"
-          severity="danger"
-          variant="text"
-          :disabled="pending"
-          @click="request('DELETE')"
-        >
-          <Link2Off :size="16" />Révoquer le lien
-        </Button>
-      </div>
-      <p v-if="link">
-        Pour Google Agenda, utilisez de préférence un ordinateur : l’abonnement apparaîtra aussi sur votre téléphone. Si rien ne s’ouvre, copiez le lien et ajoutez un abonnement par URL dans votre calendrier.
-      </p>
-      <p v-if="link">
-        Google et Outlook reçoivent le lien privé et peuvent mettre plusieurs heures à afficher un changement. Modifiez vos événements dans Café Latte.
-      </p>
+        </template>
+      </AccountActionRow>
+      <AccountActionRow>
+        <h3>Lien privé</h3>
+        <p v-if="changed">
+          Enregistrez votre sélection pour utiliser le lien avec les nouvelles catégories.
+        </p>
+        <p v-else>
+          Si votre calendrier ne s’ouvre pas, copiez le lien et ajoutez un abonnement par URL.
+        </p>
+        <template #actions>
+          <Button
+            variant="outlined"
+            :disabled="pending || changed"
+            @click="copyLink"
+          >
+            <Copy :size="16" />Copier le lien privé
+          </Button>
+          <Button
+            severity="danger"
+            variant="outlined"
+            :disabled="pending"
+            @click="request('DELETE')"
+          >
+            <Link2Off :size="16" />Révoquer le lien
+          </Button>
+        </template>
+      </AccountActionRow>
       <label v-if="showLink && !changed">Lien privé
         <InputText
           :model-value="link"
@@ -190,17 +200,43 @@ onMounted(() => request('GET'))
 
 <style scoped lang="scss">
 .calendar-subscription {
+  .account-action-row + .account-action-row {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+  }
+
+  // Keep the three app buttons together without squeezing the instructions.
+  @container (50rem <= width < 60rem) {
+    .calendar-services {
+      grid-template-columns: minmax(0, 1fr);
+
+      :deep(.actions) {
+        justify-content: flex-start;
+      }
+    }
+  }
+
+  h3,
+  legend {
+    font-size: var(--text-control);
+    font-weight: var(--weight-semibold);
+  }
+
   fieldset {
     min-width: 0;
-    margin: 0;
+    margin: var(--space-2) 0 0;
     padding: 0;
     border: 0;
+  }
+
+  legend {
+    padding: 0;
   }
 
   .calendar-options {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-5);
+    gap: 0 var(--space-5);
   }
 
   .check-label {
@@ -208,21 +244,8 @@ onMounted(() => request('GET'))
     cursor: pointer;
   }
 
-  .calendar-services {
-    display: grid;
-    gap: var(--space-2);
-    width: 100%;
-  }
-
   > label {
     width: 100%;
-  }
-
-  @container (width < 32rem) {
-    .actions {
-      display: grid;
-      width: 100%;
-    }
   }
 }
 </style>
