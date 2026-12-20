@@ -255,6 +255,7 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
   }
 
   .vacation-label {
+    max-width: calc(100% - var(--space-2));
     padding: .08rem var(--space-2);
     border-radius: var(--radius-xs);
     background: var(--vacation-surface);
@@ -314,6 +315,10 @@ const hours = computed(() => Array.from({ length: last.value - first.value }, (_
 
   // Keep the add control clear of the bookmark in the side-by-side editor.
   @container (width < 8rem) {
+    .vacation-label {
+      padding-inline: var(--space-1);
+    }
+
     [data-selected] .day-actions {
       padding-inline-end: var(--space-3);
     }
