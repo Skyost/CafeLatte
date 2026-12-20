@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import { parseEnv } from 'node:util'
-import { archive, forge, packageName, projectId, serviceUnit, setup, tagPrefix, type System } from '../setup.mts'
+import { archive, forge, packageName, projectId, serviceUnit, setup, type System } from '../setup.mts'
 import { revisions } from '../server/database/schema.ts'
 
 test('la commande d’installation peut lire le script sur l’entrée standard de Node', () => {
@@ -26,7 +26,24 @@ test('l’installation refuse une adresse ou une version invalide avant le tél�
   assert.equal(request.mock.callCount(), 0)
 })
 
-test('la mise à jour vérifie la publication et migre une copie du carnet avant la bascule', async (t) => {
+test('la recherche d’une version précise ne masque ni une panne de La Forge ni un mauvais numéro', async (t) => {
+  const endpoint = `${forge}/api/v4/projects/${projectId}/releases/v1.2.3`
+  const responses = [
+    new Response(null, { status: 503 }),
+    Response.json({ tag_name: 'v1.2.4' }),
+    Response.json({ tag_name: 'v1.2.3', upcoming_release: true })
+  ]
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    assert.equal(url, endpoint)
+    return responses.shift()
+  })
+  const install = () => setup(['https://carnet.example.org', '--version', '1.2.3'])
+  await assert.rejects(install, /HTTP 503/)
+  await assert.rejects(install, /Aucune version stable/)
+  await assert.rejects(install, /Aucune version stable/)
+})
+
+test('la mise à jour d’un tag carnet-v vers un tag commun vérifie l’archive et préserve les données', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'cafe-latte-setup-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const target = join(root, 'carnet')
@@ -45,7 +62,7 @@ test('la mise à jour vérifie la publication et migre une copie du carnet avant
     return execFileSync('tar', ['-czf', '-', '-C', bundle, 'server', 'public', 'database', '.env.example'])
   }
 
-  let version = '0.1.9'
+  let version = '0.3.0'
   let bytes = pack(version, revisions.slice(0, -1))
   let damaged = false
   let wrongRegistry = false
@@ -54,16 +71,19 @@ test('la mise à jour vérifie la publication et migre une copie du carnet avant
   t.mock.method(globalThis, 'fetch', async (url: string) => {
     const file = `${project}/packages/generic/${packageName}/${version}/${archive}`
     const release = {
-      tag_name: tagPrefix + version,
+      tag_name: (version === '0.3.0' ? 'carnet-v' : 'v') + version,
       description: createHash('sha256').update(bytes).digest('hex') + '  ' + archive,
       assets: { links: [{ name: archive, url: wrongRegistry ? 'https://other.invalid/' + archive : file }] }
+    }
+    if (url === project + '/releases/v0.3.0') {
+      return new Response(null, { status: 404 })
     }
     if (url === project + '/releases/' + release.tag_name) {
       return Response.json(release)
     }
     if (url === project + '/releases?per_page=50&page=1') {
       return Response.json([{ tag_name: 'mobile-v3.0.0' }, { tag_name: 'carnet-v1.0.0-beta.1' },
-        { tag_name: 'carnet-v1.0.0', upcoming_release: true }], { headers: { 'x-next-page': '2' } })
+        { tag_name: 'v1.0.0-rc.1' }, { tag_name: 'v1.0.0', upcoming_release: true }], { headers: { 'x-next-page': '2' } })
     }
     if (url === project + '/releases?per_page=50&page=2') {
       return Response.json([release])
@@ -81,7 +101,7 @@ test('la mise à jour vérifie la publication et migre une copie du carnet avant
       return ''
     }
   }
-  const install = () => setup(['https://carnet.example.org/', target, '--version', '0.1.9', '--service'], os)
+  const install = () => setup(['https://carnet.example.org/', target, '--version', '0.3.0', '--service'], os)
   const upgrade = () => setup(['--upgrade', target], os)
   await install()
   assert.equal(readFileSync(join(root, 'units/carnet.service'), 'utf8'), serviceUnit(target))
@@ -105,7 +125,7 @@ test('la mise à jour vérifie la publication et migre une copie du carnet avant
   writeFileSync(join(target, '.data/files/1234'), 'Document')
   writeFileSync(join(target, '.env'), env + '\nCAFELATTE_ANNUAL_RESET=false\n')
   const configured = readFileSync(join(target, '.env'), 'utf8')
-  version = '0.1.10'
+  version = '0.4.0'
   writeFileSync(join(target, '.env'), configured + 'CAFELATTE_SQLITE_PATH=/srv/other.sqlite\n')
   await assert.rejects(upgrade(), /chemin SQLite/)
   writeFileSync(join(target, '.env'), configured)
@@ -126,7 +146,9 @@ test('la mise à jour vérifie la publication et migre une copie du carnet avant
   calls.length = 0
   await upgrade()
   assert.deepEqual(calls, ['systemctl --user stop carnet.service', 'systemctl --user start carnet.service'])
-  const backup = readdirSync(root).find(name => name.startsWith('carnet.backup-v0.1.9-'))
+  await setup(['--upgrade', target, '--version', version], os)
+  assert.equal(readFileSync(join(target, 'server/VERSION'), 'utf8'), version)
+  const backup = readdirSync(root).find(name => name.startsWith('carnet.backup-v0.3.0-'))
   assert.ok(backup)
   for (const dir of [target, join(root, backup)]) {
     assert.equal(readFileSync(join(dir, '.env'), 'utf8'), configured)
@@ -144,6 +166,6 @@ test('la mise à jour vérifie la publication et migre une copie du carnet avant
       saved.close()
     }
   }
-  version = '0.1.9'
+  version = '0.3.0'
   await assert.rejects(upgrade, /refusé/)
 })

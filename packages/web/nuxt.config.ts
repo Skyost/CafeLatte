@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import { dirname } from 'node:path'
 import { palette } from '@cafe-latte/shared/palette'
 import { introduction, tagline } from './app/utils/project'
+import manifest from '../../package.json' with { type: 'json' }
 
 /**
  * Nuxt layer extended by the static vitrine and the interactive carnet.
@@ -37,6 +38,8 @@ export default defineNuxtConfig({
   },
   // Each application states its own public origin and, when the other one runs elsewhere, how to reach it.
   appConfig: {
+    /** Shared release number embedded at build time, also available offline. */
+    cafeLatteVersion: manifest.version,
     /** Public origin of this application for canonical and social links. */
     origin: '',
     /** Public website linked from the carnet. An empty value selects its standalone navigation. */

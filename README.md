@@ -47,6 +47,23 @@ Après avoir modifié la [palette](packages/shared/palette.ts), lancez `pnpm gen
 
 Pour les parcours navigateur, installez Chromium avec `pnpm --dir carnet exec playwright-core install chromium`, laissez `pnpm dev` ouvert et lancez `pnpm test:navigation` dans un autre terminal.
 
+## Publier une version sur La Forge
+
+Le carnet et la vitrine partagent le numéro du [package.json](package.json), un tag `vX.Y.Z` et un [historique des changements](CHANGELOG.md). Chaque [version de Café Latte](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/releases) fournit l’archive du carnet pour Node et SQLite, son [installateur](carnet/setup.mts) et les sources de la [vitrine à configurer](vitrine/README.md#relier-la-vitrine-à-un-carnet). Les deux sites se déploient séparément.
+
+Depuis la racine, sur `main`, deux commandes permettent de préparer la publication sans jeton ni modification de version.
+
+| Commande | Résultat |
+| --- | --- |
+| `pnpm run release:preview` | Affiche le numéro proposé et les notes tirées des commits depuis le dernier tag de publication. |
+| `pnpm run release:check` | Produit `carnet/dist/cafe-latte-carnet.tar.gz`, génère la vitrine et lance les tests des deux applications. |
+
+Pour publier, synchronisez `main` avec La Forge et vérifiez que le dépôt est propre. Gardez les configurations du dépôt génériques. Git doit pouvoir pousser la branche et le tag. Fournissez à `GITLAB_TOKEN` un jeton GitLab de portée `api` autorisé à publier sur le projet.
+
+Lancez **`pnpm run release`** ou `pnpm run release X.Y.Z` pour choisir un numéro stable. [release-it](.release-it.ts) met à jour la version, relance les vérifications et complète le journal. Après confirmation, il pousse le commit et le tag, envoie l’archive et le script au registre GitLab et publie leurs empreintes SHA-256 dans les notes.
+
+Si l’envoi échoue après le push, vérifiez que la publication est absente de La Forge. Restez sur le commit du tag et conservez l’archive dans `carnet/dist/`. La commande `pnpm run release --no-increment` reprend l’envoi sans nouveau commit ni nouveau tag.
+
 ## Note sur l’utilisation des agents de code
 
 Ce projet a été créé par un humain (moi, [Hugo Delaunay](https://forge.apps.education.fr/hdelaunay)) à l’aide d’agents de code. Malgré cette utilisation de l’IA, cela ne veut pas dire que ce projet est du _slop_ : les lignes sont vérifiées, revues et parfois même écrites à la main !

@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": [".release-it.ts", "setup.mts", "scripts/**/*.ts", "tests/setup.test.ts", "tests/navigation.ts", "tests/fixtures/providers.ts"]
+  "include": ["setup.mts", "scripts/**/*.ts", "tests/setup.test.ts", "tests/navigation.ts", "tests/fixtures/providers.ts"]
 }

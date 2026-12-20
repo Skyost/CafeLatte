@@ -2,7 +2,6 @@ import { fileURLToPath } from 'node:url'
 import { httpOrigin } from '@cafe-latte/web/origin'
 import { buildOfflineWorker } from './scripts/offline'
 import loadConfig from './cafe-latte.config'
-import manifest from './package.json' with { type: 'json' }
 
 const config = loadConfig()
 
@@ -23,8 +22,6 @@ export default defineNuxtConfig({
   },
   css: ['~/assets/styles/main.scss'],
   appConfig: {
-    /** Version of the notebook bundle in use, also available when opened offline. */
-    carnetVersion: manifest.version,
     origin: httpOrigin(config.url),
     siteOrigin: httpOrigin(config.siteOrigin)
   },

@@ -1,11 +1,12 @@
 /** Build the generic Node distribution independently of the maintainer's local instance. */
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { archive } from '../setup.mts'
+import manifest from '../../package.json' with { type: 'json' }
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
-const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+const { version } = manifest
 const env = Object.fromEntries(Object.entries(process.env)
   .filter(([name]) => !/^(CAFELATTE_|NUXT_|NITRO_|GITLAB_TOKEN$)/.test(name)))
 execFileSync('pnpm', ['exec', 'nuxt', 'build', '--dotenv=.env.example'], {

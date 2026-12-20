@@ -11,7 +11,7 @@ defineProps<{
 defineEmits<{ leave: [] }>()
 const { mode, email, busy } = useWorkspace()
 const { signIn } = useCarnetLinks()
-const { carnetVersion, siteOrigin } = useAppConfig()
+const { cafeLatteVersion, siteOrigin } = useAppConfig()
 const { data: instance } = usePublicInstance()
 const online = computed(() => mode.value === 'account')
 const range = useAgendaRange()
@@ -31,7 +31,7 @@ const hostOf = (portal: string) => new URL(portal).host
       <div class="identity-text">
         <div class="identity-heading">
           <h2>{{ online ? 'Carnet synchronisé' : 'Carnet local' }}</h2>
-          <small>Version {{ carnetVersion }}</small>
+          <small>Version {{ cafeLatteVersion }}</small>
         </div>
         <p>{{ online ? email : 'Enregistré dans ce navigateur, sur cet appareil.' }}</p>
       </div>

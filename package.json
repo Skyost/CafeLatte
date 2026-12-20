@@ -1,6 +1,6 @@
 {
   "name": "cafe-latte",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -19,8 +19,9 @@
     "build": "pnpm run build:carnet && pnpm run build:vitrine",
     "build:carnet": "pnpm --dir carnet build",
     "bundle:carnet": "pnpm --dir carnet run bundle",
-    "release": "pnpm --dir carnet exec release-it --config .release-it.ts",
+    "release": "release-it --config .release-it.ts",
     "release:preview": "pnpm run release --dry-run --ci",
+    "release:check": "pnpm run bundle:carnet && pnpm run build:vitrine --dotenv=.env.example && pnpm test",
     "build:vitrine": "pnpm --dir vitrine build",
     "start": "pnpm --dir carnet start",
     "test": "pnpm run check:shared && pnpm -r --if-present run test",

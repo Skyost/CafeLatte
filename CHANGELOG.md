@@ -1,4 +1,4 @@
-# Versions du carnet
+# Versions de Café Latte
 
 ## [0.3.0](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.2.4...carnet-v0.3.0) (2026-12-19)
 

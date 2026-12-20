@@ -19,6 +19,8 @@ Pour que la navigation du carnet permette aussi de revenir à la vitrine, rensei
 
 ## Publier les pages
 
+La vitrine et le carnet partagent la [même version de Café Latte](../README.md#publier-une-version-sur-la-forge). Pour les déployer ensemble, utilisez les sources du même tag `vX.Y.Z`. Vous pouvez aussi régénérer la vitrine seule si les adresses de votre instance changent.
+
 Depuis la racine, générez le site et vérifiez le résultat sur le port 3001.
 
 ```sh

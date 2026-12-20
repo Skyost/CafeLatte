@@ -1,19 +1,23 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { archive, forge, packageName, packageUrl, projectId, stable, tagPrefix } from './setup.mts'
+import { archive, forge, packageName, packageUrl, projectId, stable, tagPrefix } from './carnet/setup.mts'
+import manifest from './package.json' with { type: 'json' }
 
 const project = 'hdelaunay/cafe-latte'
 const preview = process.argv.includes('--dry-run')
 const retry = process.argv.includes('--no-increment')
-const commits = {
-  path: ['.', '../packages', '../patches', '../pnpm-workspace.yaml', '../pnpm-lock.yaml'],
-  ignore: /^\w+\((?:mobile|vitrine)\)!?:/
-}
-const bundle = 'dist/' + archive
+// The last notebook tag predates the removal of the native companion.
+const commits = { ignore: /^\w+\(mobile\)!?:/ }
+const bundle = 'carnet/dist/' + archive
+const setup = 'carnet/setup.mts'
+const tagName = tagPrefix + '${version}'
+// Keep the last notebook release as the baseline until the first shared tag exists.
+const previousTag = (manifest.version === '0.3.0' ? 'carnet-v' : tagPrefix) + manifest.version
 
 interface NotesContext {
   'version': string
+  'latestTag': string | null
   'changelog': string
   'repo': { host: string, repository: string }
   'dry-run': boolean
@@ -37,33 +41,37 @@ async function retryNotes(version: string, dryRun: boolean) {
     }
   }
   const entry = readFileSync('CHANGELOG.md', 'utf8').split(/^## /m, 2)[1]
-  if (!entry || !entry.split('\n')[0]?.includes(version)) {
+  if (!entry?.startsWith(`[${version}](`)) {
     throw new Error(`La dernière entrée de CHANGELOG.md doit correspondre à ${tag}.`)
   }
   return '## ' + entry
 }
 
 /** Keep digests in the release itself so the installer can verify the registry download. */
-async function releaseNotes({ version, changelog, repo, 'dry-run': dryRun }: NotesContext) {
+async function releaseNotes({ version, latestTag, changelog, repo, 'dry-run': dryRun }: NotesContext) {
   if (!dryRun && (repo.host !== new URL(forge).host || repo.repository !== project)) {
-    throw new Error('Publiez le carnet depuis le dépôt de La Forge.')
+    throw new Error('Publiez Café Latte depuis le dépôt de La Forge.')
   }
   if (!stable.test(version)) {
     throw new Error('Le programme d’installation attend une version stable au format X.Y.Z.')
   }
-  const source = `${forge}/${project}/-/blob/${tagPrefix}${version}/carnet`
+  if (latestTag !== previousTag) {
+    throw new Error(`Le tag ${previousTag} est introuvable dans l’historique de cette branche. Vérifiez les tags de La Forge.`)
+  }
+  const projectUrl = `${forge}/${project}/-`
+  const source = `${projectUrl}/blob/${tagPrefix}${version}`
   const installer = `curl -fsSL ${packageUrl(version, 'setup.mts')} | node --input-type=module-typescript -`
   const notes = retry ? await retryNotes(version, dryRun) : changelog
   const changes = notes.replace(/^#{1,2} .*?(?:\r?\n|$)/, '').trim()
   const sha256 = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex')
   const hashes = dryRun
     ? 'Empreintes calculées après la compilation.'
-    : `${sha256(bundle)}  ${archive}\n${sha256('setup.mts')}  setup.mts`
-  return `Le carnet réunit l’agenda, le cahier de textes et la préparation des séances. Cette archive contient l’interface web et le serveur de synchronisation entre appareils. La liaison avec PRONOTE est facultative.
+    : `${sha256(bundle)}  ${archive}\n${sha256(setup)}  setup.mts`
+  return `Cette version de Café Latte réunit le carnet et la vitrine. Vous pouvez installer le carnet seul. Son archive contient l’interface web et le serveur de synchronisation.
 
 ## Installer le carnet en une commande
 
-Sur un serveur Linux avec Node.js, curl et tar, remplacez l’adresse d’exemple par celle de votre carnet. La commande crée le dossier \`cafe-latte/\` avec sa base SQLite et son secret. Ajoutez \`--service\` pour que le carnet démarre automatiquement en service systemd. Le [guide d’auto-hébergement](${source}/AUTO-HEBERGEMENT.md) détaille la configuration, le démarrage et les sauvegardes.
+Sur un serveur Linux avec Node.js, curl et tar, remplacez l’adresse d’exemple par celle de votre carnet. La commande crée le dossier \`cafe-latte/\` avec sa base SQLite et son secret. Ajoutez \`--service\` pour que le carnet démarre automatiquement en service systemd. Le [guide d’auto-hébergement](${source}/carnet/AUTO-HEBERGEMENT.md) détaille la configuration, le démarrage et les sauvegardes.
 
 \`\`\`sh
 ${installer} https://carnet.exemple.fr --version ${version}
@@ -74,6 +82,10 @@ Pour mettre à jour une installation par archive, sauvegardez vos données puis 
 \`\`\`sh
 ${installer} --upgrade --version ${version}
 \`\`\`
+
+## Publier la vitrine (facultatif)
+
+Récupérez les [sources de Café Latte ${tagPrefix}${version}](${projectUrl}/tree/${tagPrefix}${version}) et lancez \`pnpm install --frozen-lockfile\` à la racine. [Configurez les adresses de la vitrine](${source}/vitrine/README.md#relier-la-vitrine-à-un-carnet), puis lancez \`pnpm build:vitrine\`. Publiez le contenu de \`vitrine/.output/public/\` sur votre hébergement statique.
 
 ## SHA-256
 
@@ -92,7 +104,7 @@ ${changes || 'Mise à jour de maintenance.'}
 
 </details>
 
-[Toutes les versions du carnet](${source}/CHANGELOG.md)`
+[Toutes les versions de Café Latte](${source}/CHANGELOG.md)`
 }
 
 export default {
@@ -104,36 +116,35 @@ export default {
     push: !retry,
     changelog: false,
     requireCleanWorkingDir: !preview,
-    commitMessage: 'chore(carnet): Publication de la version ${version}.',
-    tagName: tagPrefix + '${version}',
-    tagAnnotation: 'Café Latte · Carnet v${version}',
+    commitMessage: 'chore: Publication de la version ${version}.',
+    tagMatch: previousTag,
+    tagName,
+    tagAnnotation: 'Café Latte v${version}',
     pushArgs: ['--atomic', '--follow-tags']
   },
-  // The first tag can match the version already present in the unpublished manifest.
-  npm: { publish: false, ignoreVersion: true, allowSameVersion: true },
+  npm: { publish: false },
   hooks: retry
     ? {}
     : {
-        'after:bump': ['pnpm run bundle', 'pnpm test']
+        'after:bump': 'pnpm run release:check'
       },
   gitlab: {
     release: true,
-    releaseName: 'Café Latte · Carnet v${version}',
+    releaseName: 'Café Latte v${version}',
     origin: forge,
     repoId: projectId,
     skipChecks: preview,
     useGenericPackageRepositoryForAssets: true,
     genericPackageRepositoryName: packageName,
-    assets: [bundle, 'setup.mts'],
+    assets: [bundle, setup],
     releaseNotes
   },
   plugins: retry
     ? {}
     : {
         '@release-it/conventional-changelog': {
-          tagPrefix,
           infile: 'CHANGELOG.md',
-          header: '# Versions du carnet',
+          header: '# Versions de Café Latte',
           commitsOpts: commits,
           gitRawCommitsOpts: commits,
           context: { commit: '-/commit', issue: '-/issues', compare: '-/compare' },
@@ -142,6 +153,7 @@ export default {
             types: [
               { type: 'feat', section: 'Nouveautés' },
               { type: 'fix', section: 'Corrections' },
+              { type: 'refactor', section: 'Évolutions' },
               { type: 'perf', section: 'Performances' },
               { type: 'style', section: 'Interface' },
               { type: 'revert', section: 'Retours en arrière' }

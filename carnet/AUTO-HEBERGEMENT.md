@@ -81,6 +81,8 @@ Le carnet écoute sur `127.0.0.1:3000`. Le fichier `.env` créé par le script r
 
 ### Sauvegarder et mettre à jour
 
+Si vous avez conservé un script `setup.mts` de la version 0.3.0 ou antérieure, téléchargez le nouveau script avant de mettre à jour. Celui-ci reconnaît les tags communs `vX.Y.Z` et les anciens tags `carnet-vX.Y.Z`. La commande ci-dessous utilise déjà le script à jour.
+
 1. Copiez `cafe-latte/.env` et tout le dossier `cafe-latte/.data/` sur un autre support, carnet arrêté. Vérifiez qu’il reste assez de place pour une seconde copie de l’installation.
 2. Depuis le dossier qui contient `cafe-latte/`, lancez la mise à jour. Si vous aviez choisi un autre nom de dossier, ajoutez-le après `--upgrade`. Avec un [script téléchargé et vérifié](#vérifier-le-script-avant-de-lexécuter), lancez plutôt `node setup.mts --upgrade`.
 
@@ -108,7 +110,7 @@ chmod 600 carnet/.env
 openssl rand -hex 32
 ```
 
-Copiez la valeur générée dans `CAFELATTE_SECRET` dans `carnet/.env`, puis [configurez la messagerie et l’exploitant](#configurer-linstance). Pour installer une version publiée plutôt que la branche principale, ajoutez `--branch carnet-vX.Y.Z` à `git clone`.
+Copiez la valeur générée dans `CAFELATTE_SECRET` dans `carnet/.env`, puis [configurez la messagerie et l’exploitant](#configurer-linstance). Pour installer une version précise, ajoutez `--branch vX.Y.Z` à `git clone` en reprenant le tag de la publication (`carnet-vX.Y.Z` jusqu’à la version 0.3.0 incluse).
 
 ### Démarrer
 

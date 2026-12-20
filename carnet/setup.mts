@@ -9,7 +9,8 @@ import { parseArgs, parseEnv } from 'node:util'
 
 export const projectId = 22356
 export const forge = 'https://forge.apps.education.fr'
-export const tagPrefix = 'carnet-v'
+export const tagPrefix = 'v'
+const legacyTagPrefix = 'carnet-v'
 export const packageName = 'cafe-latte-carnet'
 export const archive = packageName + '.tar.gz'
 const api = forge + '/api/v4/projects/' + projectId
@@ -42,32 +43,44 @@ export function packageUrl(version: string, filename: string) {
   return `${api}/packages/generic/${packageName}/${version}/${filename}`
 }
 
-/** Keep network failures separate from validation and filesystem errors. */
-async function download(url: string) {
+/** Only a missing release can fall back to the former notebook tag. */
+async function download(url: string, fallback?: string): Promise<Response> {
   const response = await fetch(url, { signal: AbortSignal.timeout(90_000) })
+  if (response.status === 404 && fallback) {
+    return download(fallback)
+  }
   if (!response.ok) {
     throw new Error(`La Forge a répondu HTTP ${response.status} pour ${url}.`)
   }
   return response
 }
 
-/** Other projects in the monorepo may have newer releases than the latest stable notebook. */
-async function findRelease(version?: string): Promise<Release> {
+/** Accept published stable versions only, including notebook releases up to 0.3.0. */
+function releaseVersion({ tag_name: tag, upcoming_release: upcoming }: Release) {
+  const prefix = tag.startsWith(legacyTagPrefix) ? legacyTagPrefix : tagPrefix
+  const version = tag.slice(prefix.length)
+  return !upcoming && tag.startsWith(prefix) && stable.test(version) ? version : undefined
+}
+
+/** Resolve a pinned release or the first stable release in GitLab's publication order. */
+async function findRelease(version?: string) {
   const endpoint = api + '/releases'
   if (version) {
-    const release: Release = await (await download(endpoint + '/' + tagPrefix + version)).json()
-    if (release.tag_name === tagPrefix + version && !release.upcoming_release) {
-      return release
+    const response = await download(`${endpoint}/${tagPrefix}${version}`, `${endpoint}/${legacyTagPrefix}${version}`)
+    const release: Release = await response.json()
+    if (releaseVersion(release) === version) {
+      return { release, version }
     }
   }
   else {
     for (let page = 1; ; page++) {
       const response = await download(`${endpoint}?per_page=50&page=${page}`)
       const releases: Release[] = await response.json()
-      const current = releases.find(r => !r.upcoming_release && r.tag_name.startsWith(tagPrefix)
-        && stable.test(r.tag_name.slice(tagPrefix.length)))
-      if (current) {
-        return current
+      for (const release of releases) {
+        const version = releaseVersion(release)
+        if (version) {
+          return { release, version }
+        }
       }
       if (!response.headers.get('x-next-page')) {
         break
@@ -215,8 +228,7 @@ export async function setup(args: string[], os = system) {
     }
   }
 
-  const release = await findRelease(values.version)
-  const version = release.tag_name.slice(tagPrefix.length)
+  const { release, version } = await findRelease(values.version)
   if (current === version) {
     console.log(`Le carnet est déjà à jour (v${version}).`)
     if (values.service && !managed) {

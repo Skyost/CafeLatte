@@ -8,5 +8,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["scripts/**/*.ts"]
+  "include": [".release-it.ts", "scripts/**/*.ts"]
 }

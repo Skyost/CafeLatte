@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { chromium, type Locator, type Page } from 'playwright-core'
-import manifest from '../package.json' with { type: 'json' }
+import manifest from '../../package.json' with { type: 'json' }
 import { lessonCategoryKey } from '../shared/lesson-categories.ts'
 
 const origin = process.env.CAFELATTE_TEST_ORIGIN || 'http://localhost:3000'
