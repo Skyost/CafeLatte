@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  accessAfterRead,
   applyLessonCategories,
   categoryReadState,
   journalIsReadOnly,
@@ -42,15 +41,14 @@ test('un bloc sans catégorie explicite garde son identité et les types des aut
   const unidentified = read(journal([{ N: 'a', categorie: wrap({ N: '42', G: 0 }) }]))
   assert.equal(categoryReadState(unidentified, unidentified.access, true), 'unknown')
 })
-test('un cahier introuvable laisse la préparation ouverte et conserve un verrou explicite', () => {
+test('un cahier introuvable n’établit aucun droit et un verrou explicite est conservé', () => {
   const missing = read()
-  assert.equal(journalIsReadOnly('unavailable'), false)
-  assert.equal(accessAfterRead('unavailable', missing), undefined)
-  assert.equal(accessAfterRead('editable', missing), 'editable')
-  assert.equal(accessAfterRead('locked', missing), 'locked')
-  assert.equal(accessAfterRead('locked', read(journal([], false, 'autre'))), 'locked')
-  assert.equal(accessAfterRead('unavailable', read(journal([], false))), 'editable')
-  assert.equal(accessAfterRead('unavailable', read(journal([], true))), 'locked')
+  assert.equal(journalIsReadOnly(undefined), false)
+  assert.equal(journalIsReadOnly('locked'), true)
+  assert.equal(missing.access, undefined)
+  assert.equal(read(journal([], false, 'autre')).access, undefined)
+  assert.equal(read(journal([], false)).access, 'editable')
+  assert.equal(read(journal([], true)).access, 'locked')
   assert.equal(categoryReadState(missing, 'editable', true), undefined)
 })
 test('les brouillons suivent leur contenu quand la source de lecture change', () => {
@@ -70,11 +68,9 @@ test('les brouillons suivent leur contenu quand la source de lecture change', ()
 })
 
 test('la relecture du type tient compte des droits connus et du contenu publié', () => {
-  for (const access of ['locked', 'unavailable'] as const) {
-    assert.equal(categoryReadState(undefined, access, true), undefined)
-    assert.equal(categoryReadState(undefined, access, true, true), undefined)
-    assert.equal(categoryReadState(undefined, access, false), undefined)
-  }
+  assert.equal(categoryReadState(undefined, 'locked', true), undefined)
+  assert.equal(categoryReadState(undefined, 'locked', true, true), undefined)
+  assert.equal(categoryReadState(undefined, 'locked', false), undefined)
   assert.equal(categoryReadState(undefined, undefined, false), undefined)
   assert.equal(categoryReadState(undefined, undefined, true), 'unknown')
   assert.equal(categoryReadState(undefined, undefined, true, true), 'rateLimited')

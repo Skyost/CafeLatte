@@ -8,7 +8,7 @@ import { eventContent, pastedEntry, type EventPasteAction } from '~/utils/event-
 import { downloadPastedDocuments, storePastedFiles } from '~/utils/lesson-files'
 
 /** Outcome of a clipboard command, shown as a notice. */
-export interface ClipboardResult {
+interface ClipboardResult {
   message: string
   severity: 'success' | 'info'
   /** Put the entry back as it was before the paste. */

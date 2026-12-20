@@ -174,8 +174,8 @@ function renewDocumentReferences(local: Parts, base: Parts, remote: Parts,
   return { local: updated as Parts, base: reference as Parts }
 }
 
-// A previously imported calendar uses a single rich document even for several native blocks.
-function legacyImport(journal: ReturnType<typeof importedCalendarJournal>, field: JournalField) {
+// The calendar provides a single rich document even for several native blocks.
+function calendarParts(journal: ReturnType<typeof importedCalendarJournal>, field: JournalField) {
   if (!journal) {
     return
   }
@@ -191,47 +191,6 @@ function legacyImport(journal: ReturnType<typeof importedCalendarJournal>, field
     },
     field
   )
-}
-
-/**
- * Older calendar refreshes could drop both the source description and its files
- * while retaining the imported text. Only fill an empty attachment list when the
- * entire section matches the native one without its IDs and documents. An older
- * common section would instead make a missing document a possible local removal.
- */
-function completeCalendarImport(data: ItemData, field: JournalField, local: Parts, remote: Parts) {
-  const source = data.sourceSnapshot as ItemData | undefined
-  if (data.kind !== 'lesson' || !data.fromFeed || !data.schoolId || !source || source.lastJournal || data.sourceCalendarKind === 'excluded'
-    || source.sourceAttachments?.length || /<strong\b/i.test(String(source.sourceDescription || ''))
-    || data.nativeJournalBlank || data.sourceStatus === 'absent' || data.sourceStatus === 'cancelled'
-    || !data.contentOps || documentText(data.contentOps) !== data.content || !data.attachments || !data.assignments
-    || !remote.some(part => part.attachments?.length) || local.some(part => part.attachments?.length)
-    || local.length !== remote.length) {
-    return
-  }
-  if (field === 'content') {
-    if (local.length !== 1 || !data.content || data.plannedCategory || Object.keys(data.categoryDrafts ?? {}).length) {
-      return
-    }
-  }
-  else if (homeworkText(data.assignments) !== data.homework || data.assignments.some(task => !task.text || !task.due)) {
-    return
-  }
-  // A repeated assignment or a moved identifier makes document ownership ambiguous.
-  const ids = new Set(remote.map(part => part.id))
-  const projected = remote.map(part => ({ ...part, attachments: [] })) as Parts
-  const values = normalizedSection(field, projected, false).map(value => JSON.stringify(value))
-  if (ids.size !== remote.length || ids.has(undefined) || ids.has('')
-    || local.some((part, i) => part.id && ids.has(part.id) && part.id !== remote[i]!.id)
-    || new Set(values).size !== values.length
-    || normalizedSection(field, local, false).some((value, i) => JSON.stringify(value) !== values[i])) {
-    return
-  }
-  const updated = { ...data }
-  installParts(updated, field, remote)
-  if (!validateItem(updated)) {
-    return updated
-  }
 }
 
 interface AbsenceLink {
@@ -253,12 +212,6 @@ export async function classifyAbsentLessons(db: Database, email: string, missing
       return false
     }
     data.hiddenByAbsence = false
-    // Older clients sometimes saved only one of the two text representations.
-    // In doubt, leave the lesson visible until the teacher reviews it.
-    if ((data.assignments && data.homework !== undefined && homeworkText(data.assignments) !== data.homework)
-      || (data.contentOps && data.content !== undefined && documentText(data.contentOps) !== data.content)) {
-      return false
-    }
     return !data.todos?.length && data.reminderMinutes == null && !data.courseId && !data.publicationDate
       && !data.publicationMode && !data.plannedCategory && !Object.keys(data.categoryDrafts ?? {}).length
   })
@@ -280,7 +233,7 @@ export async function classifyAbsentLessons(db: Database, email: string, missing
         return !link.conflict && !!link.native_base && sameSection(field, localParts(data, field), JSON.parse(link.native_base))
       }
       const source = data.sourceSnapshot as ItemData | undefined
-      const imported = legacyImport(calendar, field) ?? (field === 'content' && source?.sourceAttachments?.length
+      const imported = calendarParts(calendar, field) ?? (field === 'content' && source?.sourceAttachments?.length
         ? blocksOf({ attachments: source.sourceAttachments })
         : [])
       return sameSection(field, localParts(data, field), imported)
@@ -324,13 +277,7 @@ export function reconcileNativeParts(
     }
   }
   else {
-    const calendar = legacyImport(importedCalendarJournal(item), field)
-    if (!link && !calendar && !alreadyPublished && !item.nativeJournalRead && !local.some(part => part.id)) {
-      const completed = completeCalendarImport(data, field, local, remote)
-      if (completed) {
-        return { data: completed, common: remote, conflict: false, state: 'pulled' }
-      }
-    }
+    const calendar = calendarParts(importedCalendarJournal(item), field)
     // Before the first provider read, the draft may have a type but no block ID yet.
     if (field === 'content' && item.plannedCategory && !item.contentId && local.length === 1 && remote.length) {
       const untyped = [{ ...local[0] as JournalBlock, plannedCategory: undefined }]
@@ -341,7 +288,7 @@ export function reconcileNativeParts(
         local = untyped
       }
     }
-    // Adopt identities only when the old single-document representation is unambiguous.
+    // Adopt identities only when the single-document representation is unambiguous.
     if (calendar && sameSection(field, local, calendar)) {
       local = remote
     }
@@ -469,11 +416,7 @@ function refreshStatements(email: string, row: StoredSection) {
   const data: ItemData = JSON.parse(row.data)
   const local = localParts(data, row.field)
   const observed: Parts | undefined = row.conflict && row.native_observed ? JSON.parse(row.native_observed) : undefined
-  // Only retry conflicts flagged by the one-time calendar repair. An ordinary
-  // edit against a known journal must never silently bring deleted files back.
-  const repaired = observed && row.checked_revision === 0 && row.native_base === '[]' && data.nativeJournalRead
-    && completeCalendarImport(data, row.field, local, observed)
-  const renewed = repaired || (observed && withRenewedReferences(data, row.field, local, observed))
+  const renewed = observed && withRenewedReferences(data, row.field, local, observed)
   const equal = renewed || (observed && sameSection(row.field, local, observed))
   const pending = !row.conflict && !sameSection(row.field, local, JSON.parse(row.native_base))
   const revision = renewed ? row.revision + 1 : row.revision

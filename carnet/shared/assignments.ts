@@ -12,23 +12,17 @@ export interface Assignment {
   attachments?: LessonAttachment[]
 }
 
-/** Project structured assignments into the plain-text field used by older clients. */
+/** Plain-text view of the assignments, stored with them for search and comparison. */
 export function homeworkText(rows: Assignment[]) {
   return rows.map(row => row.text).join('\n\n')
 }
 
-/** Older clients edit the plain-text field. Preserve a multiline legacy entry as one task. */
+/** Read the assignments, or a plain-text entry as a single task. */
 export function assignmentsOf(data: {
   assignments?: Assignment[]
   homework?: string
 }): Assignment[] {
-  if (
-    Array.isArray(data.assignments)
-    && (!('homework' in data) || homeworkText(data.assignments) === (data.homework || ''))
-  ) {
-    return data.assignments
-  }
-  return data.homework ? [{ text: data.homework }] : []
+  return data.assignments ?? (data.homework ? [{ text: data.homework }] : [])
 }
 
 /** Check size limits, attachment references and the shape of submitted homework. */

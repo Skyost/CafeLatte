@@ -1,7 +1,7 @@
 import { errorText } from '~/utils/planner'
 
 /** A short message shown at the bottom of the notebook, optionally with one action such as Annuler. */
-export interface Notice {
+interface Notice {
   /** Feedback shown after an operation in the current notebook. */
   text: string
   /** Selects the toast icon and whether assistive technology announces an error. Progress stays until replaced. */

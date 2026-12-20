@@ -266,7 +266,7 @@ test('les accompagnants de l’emploi du temps restent hors des devoirs et des d
   assert.deepEqual(saved.attachments, [{ label: 'Fiche.pdf', providerName: 'Fiche.pdf' }])
 })
 
-test('le réimport répare les devoirs déjà enregistrés et respecte les modifications du professeur', () => {
+test('le réimport respecte les devoirs modifiés par le professeur', () => {
   const source = {
     kind: 'lesson' as const,
     title: 'Maths',
@@ -275,22 +275,12 @@ test('le réimport répare les devoirs déjà enregistrés et respecte les modif
     sourceDescription: '<strong>Pour le 23/11 :</strong><div>Terminer le pixel-art.</div>Accompagnants : A., B.'
   }
   const current = mergeLesson(undefined, source)
-  const oldText = 'Terminer le pixel-art.\nAccompagnants : A., B.'
-  const cached = {
-    ...current,
-    content: 'Ma préparation',
-    assignments: [{ text: oldText, due: '23/11' }],
-    homework: oldText
-  }
-  const repaired = mergeLesson(cached, source)
-  assert.deepEqual(repaired.assignments, [{ text: 'Terminer le pixel-art.', due: '23/11' }])
-  assert.equal(repaired.homework, 'Terminer le pixel-art.')
-  assert.equal(repaired.content, 'Ma préparation')
-  assert.deepEqual(mergeLesson(repaired, source), repaired)
-  assert.deepEqual(mergeLesson({ ...cached, assignments: undefined }, source), repaired)
+  assert.deepEqual(current.assignments, [{ text: 'Terminer le pixel-art.', due: '23/11' }])
+  assert.deepEqual(mergeLesson(current, source), current)
   for (const assignments of [[], [{ text: 'Ma consigne', due: '24/11' }]]) {
     const edited = {
-      ...cached,
+      ...current,
+      content: 'Ma préparation',
       assignments,
       homework: assignments.map(row => row.text).join('\n\n')
     }
@@ -347,13 +337,6 @@ test('le titre, les documents, le masquage et une mise en forme personnelle surv
   assert.equal(first.content, 'Comparer deux figures.')
   assert.deepEqual(first.attachments, [{ label: 'Fiche.pdf', providerName: 'Fiche.pdf' }])
   assert.ok(first.contentOps?.some(op => op.attributes?.italic && op.insert === 'deux figures'))
-  const legacy = {
-    ...first,
-    lessonTitle: undefined,
-    contentOps: undefined,
-    content: 'Scratch : TP 1\nComparer deux figures.\nFiche.pdf'
-  }
-  assert.equal(mergeLesson(legacy, source).content, first.content)
   const edited = {
     ...first,
     hidden: true,
@@ -397,22 +380,16 @@ test('le QR professeur exige une adresse de l’espace professeur et deux champs
   assert.throws(() => teacherQr({ url: qr.url }))
 })
 
-test('les fichiers placés après le texte enrichi migrent dans les documents de la séance', async () => {
+test('les fichiers placés après le texte enrichi rejoignent les documents de la séance', async () => {
   const { calendarJournal } = await import('../shared/pronote-calendar.ts')
   const source = {
     kind: 'lesson' as const,
     title: 'Mathématiques',
     sourceId: 'cours-documents',
+    sourceStatus: 'active',
     sourceDescription: '<strong>Fractions :</strong><div><b>Activité :</b> comparer les réglettes.</div>Réglettes.pdf\nCours complété.pdf\nCours.pdf\n\n<strong>Donné le 18/11 :</strong><div>Lire la page 4.</div>Autre.pdf'
   }
-  const before = calendarJournal(source.sourceDescription, false)!
-  const cached = {
-    ...mergeLesson(undefined, source),
-    content: before.content,
-    contentOps: before.ops,
-    attachments: []
-  }
-  const updated = mergeLesson(cached, source)
+  const updated = mergeLesson(undefined, source)
   assert.equal(updated.content, 'Activité : comparer les réglettes.')
   assert.deepEqual(updated.attachments?.map(a => a.providerName), ['Réglettes.pdf', 'Cours complété.pdf', 'Cours.pdf'])
   assert.deepEqual(mergeLesson(updated, source), updated)
@@ -498,7 +475,7 @@ test('le masquage distingue le cahier importé, ses fichiers et les modification
     { id: 'text', data: { ...initial, lessonTitle: 'Préparation' } },
     { id: 'link', data: { ...initial, attachments: [{ label: 'Autre', url: 'https://example.org' }] } },
     { id: 'homework', data: { ...initial, homework: 'Lire.', assignments: [{ text: 'Lire.' }] } },
-    { id: 'legacy', data: { ...initial, assignments: [{ text: 'Consigne' }] } },
+    { id: 'assignment', data: { ...initial, assignments: [{ text: 'Consigne' }] } },
     { id: 'tasks', data: { ...native, todos: [{ id: '1', text: 'Préparer', done: false }] } },
     { id: 'category', data: { ...initial, plannedCategory: 'Cours' } }
   ]

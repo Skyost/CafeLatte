@@ -10,7 +10,7 @@ import { mode, records, ticket } from './state'
 import { notebookSession, updateLocal } from './storage'
 
 /** Write one entry against its base revision, in this browser or in the account. */
-export async function mutate(data: ItemData, id: string, base: number, deleted = false) {
+async function mutate(data: ItemData, id: string, base: number, deleted = false) {
   const message = validateItem(data)
   if (message) {
     throw new Error(message)

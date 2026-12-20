@@ -57,10 +57,6 @@ export default defineEventHandler(async (event) => {
           body.data[key] = original[key]
         }
       }
-      // Older clients cached an empty journal lookup as a permission.
-      if (body.data.journalAccess === 'unavailable') {
-        delete body.data.journalAccess
-      }
     }
   }
   const message = validateItem(body.data)

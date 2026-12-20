@@ -514,7 +514,7 @@ export function publicationMatches(
 }
 
 /** Whether the journal already has an effective publication date in the instance's time zone. */
-export function alreadyVisible(page: DeviceJournalPage, today: string) {
+function alreadyVisible(page: DeviceJournalPage, today: string) {
   const date = assignmentDate(page.publication)
   return Boolean(date && date <= today)
 }

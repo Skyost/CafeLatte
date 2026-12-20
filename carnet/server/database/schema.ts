@@ -268,5 +268,8 @@ WHERE conflict=1 AND native_pending=0 AND base='' AND native_base='[]'
   { name: '0024_calendar_export.sql', sql: `ALTER TABLE notebook_accounts ADD COLUMN calendar_id TEXT;
 ALTER TABLE notebook_accounts ADD COLUMN calendar_kinds TEXT;
 CREATE UNIQUE INDEX notebook_calendar_id ON notebook_accounts(calendar_id) WHERE calendar_id IS NOT NULL;
+` },
+  { name: '0025_journal_access.sql', sql: `-- An empty journal lookup is no longer stored as a permission.
+UPDATE items SET data=json_remove(data,'$.journalAccess') WHERE data->>'journalAccess'='unavailable';
 ` }
 ] as const

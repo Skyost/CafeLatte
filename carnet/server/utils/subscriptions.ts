@@ -3,12 +3,12 @@ import { database } from '#platform'
 import type { PublicOffer } from '@cafe-latte/web/instance'
 
 /** Whether this instance checks subscriptions before synchronizing edits. */
-export function paidInstance(event: H3Event) {
+function paidInstance(event: H3Event) {
   return instanceConfig(event).billing.mode === 'revenuecat'
 }
 
 /** Keep a secret or a sandbox checkout key out of the public checkout in production. */
-export function billingReady(config: ReturnType<typeof instanceConfig>['billing']) {
+function billingReady(config: ReturnType<typeof instanceConfig>['billing']) {
   const sandbox = config.webKey.startsWith('rcb_sb_')
   return !!(config.projectId && config.secretKey && config.entitlement && /^rcb_[\w-]+$/.test(config.webKey)
     && (sandbox ? config.environment === 'sandbox' : config.environment === 'production'))

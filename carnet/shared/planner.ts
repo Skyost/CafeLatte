@@ -34,7 +34,7 @@ export interface ItemData {
   /** Room or meeting place. */
   location?: string
   /** Last permission reported for this lesson by the provider. */
-  journalAccess?: 'editable' | 'unavailable' | 'locked'
+  journalAccess?: 'editable' | 'locked'
   /** A changed calendar export needs a detailed read of the native content blocks. */
   journalRefreshNeeded?: boolean
   /** The teacher service has supplied a comparison baseline for this occurrence. */
@@ -79,7 +79,7 @@ export interface ItemData {
   schoolId?: string
   /** Teacher portal associated with this lesson. */
   schoolPortal?: string
-  /** Plain-text projection of the homework for clients using a single text field. */
+  /** Plain-text view of the assignments, used for search and comparison. */
   homework?: string
   /** Preparation checklist and per-task completion state. */
   todos?: {
@@ -180,7 +180,7 @@ export function validateItem(value: unknown): string | undefined {
   if (d.kind === 'link' && !webUrl(d.url)) {
     return 'Indiquez une adresse HTTP ou HTTPS sans identifiants.'
   }
-  if (d.journalAccess !== undefined && !['editable', 'unavailable', 'locked'].includes(d.journalAccess)) {
+  if (d.journalAccess !== undefined && !['editable', 'locked'].includes(d.journalAccess)) {
     return 'Accès au cahier invalide.'
   }
   if (d.lessonCategories !== undefined && !validCategoryBlocks(d.lessonCategories)) {

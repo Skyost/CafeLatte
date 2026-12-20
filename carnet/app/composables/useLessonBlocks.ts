@@ -6,10 +6,10 @@ import type { ItemData } from '~/composables/useWorkspace'
 import { replacedBlocks } from '~/utils/event-content'
 
 /** An additional content of the lesson, keyed for the list and matched to its PRONOTE type. */
-export type BlockRow = { key: string, block: JournalBlock, legacyKey?: string }
+type BlockRow = { key: string, block: JournalBlock, legacyKey?: string }
 
 /** Fields of the first content, which the lesson stores at its top level. */
-export type PrimaryFields = {
+type PrimaryFields = {
   primaryId: Ref<string | undefined>
   primaryCategory: Ref<string | undefined>
   lessonTitle: Ref<string>

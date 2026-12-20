@@ -62,12 +62,8 @@ export async function teacherStatus(event: H3Event, email: string) {
       const challenge = prompt && device && prompt.device_version === await digest(device) ? prompt.id : undefined
       return { portal, label, challenge, renewalRequired: !challenge && Boolean(device_rejected) }
     })),
-    // The previous web client iterates windows when opening the connection settings.
-    windows: [],
-    mode: null,
     portal: schools[0]?.portal || instanceConfig(event).pronote.defaultPortal || '',
     label: schools[0]?.label || '',
-    native: true,
     entPortals: entPortals(instanceConfig(event).pronote.entPortals)
   }
 }

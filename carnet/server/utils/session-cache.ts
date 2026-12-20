@@ -1,5 +1,5 @@
 /** Bounds on authenticated provider session reuse within a server process. */
-export interface SessionCacheOptions {
+interface SessionCacheOptions {
   /** Time a session stays reusable after its last successful use. */
   idle: number
   /** Maximum age of a session, however often it is used. */

@@ -79,7 +79,6 @@ export async function applyTeacherFeed(
   email: string,
   imported: Awaited<ReturnType<typeof readTeacherFeed>>,
   school?: SchoolSource,
-  adoptLegacy = false,
   window = calendarWindow()
 ) {
   const db = await database(event)
@@ -88,12 +87,7 @@ export async function applyTeacherFeed(
     const cutoff = Date.parse(reset.last_cutoff)
     imported = imported.filter(entry => Date.parse(entry.data.end || entry.data.start!) >= cutoff)
   }
-  const originalIds = new Set(imported.map(i => i.id))
-  const saved = (await listItems(db, email)).filter(
-    i =>
-      i.data.schoolId === school?.identity
-      || (school && adoptLegacy && !i.data.schoolId && originalIds.has(i.id))
-  )
+  const saved = (await listItems(db, email)).filter(i => i.data.schoolId === school?.identity)
   if (school) {
     imported = await Promise.all(
       imported.map(async entry => ({
@@ -189,45 +183,4 @@ export async function applyTeacherFeed(
     await db.batch(aliasChanges.slice(i, i + 64))
   }
   return changes.length
-}
-
-/**
- * PRONOTE issues a new encrypted export token when the same teacher signs in again.
- * Existing links predate the stable teacher ID. Confirm both provider identities and
- * their independently downloaded teaching schedules before adopting the old agenda.
- */
-export async function sameTeacherExport(
-  event: H3Event,
-  email: string,
-  old: {
-    label: string
-    url: string | null
-  },
-  label: string,
-  feed: URL
-) {
-  if (!old.url) {
-    return false
-  }
-  const previous = new URL(await unseal(event, 'ical', email, old.url))
-  const folder = (url: URL) => url.pathname.replace(/[^/]*$/, '')
-  if (previous.origin !== feed.origin || folder(previous) !== folder(feed)) {
-    return false
-  }
-  if (previous.searchParams.get('icalsecurise') === feed.searchParams.get('icalsecurise')) {
-    return true
-  }
-  const name = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr')
-  if (name(old.label) !== name(label)) {
-    return false
-  }
-  const [a, b] = await Promise.all([readTeacherFeed(event, previous.href), readTeacherFeed(event, feed.href)])
-  const slots = (rows: typeof a) =>
-    rows
-      .filter(i => i.data.sourceCalendarKind === 'lesson')
-      .map(({ data: d }) => JSON.stringify([d.start, d.end, d.title, d.group || '', d.location || '']))
-      .sort()
-  const first = slots(a),
-    second = slots(b)
-  return first.length >= 3 && first.length === second.length && first.every((slot, index) => slot === second[index])
 }

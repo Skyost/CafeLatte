@@ -84,7 +84,7 @@ export function eventContent(data: Partial<ItemData>, attached: LessonAttachment
 export type EventContent = ReturnType<typeof eventContent>
 
 /** A content already in the destination, with the PRONOTE type observed for it. */
-export interface PriorBlock {
+interface PriorBlock {
   id?: string
   /** Provider key of the observed type. */
   key?: string

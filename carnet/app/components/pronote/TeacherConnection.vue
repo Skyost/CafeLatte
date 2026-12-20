@@ -9,7 +9,6 @@ const { accountRequest, reloadItems, refreshFeed, feedConnected, schoolCalendar,
 const route = useRoute()
 type State = {
   entPortals?: EntPortal[]
-  native: boolean
   schools: {
     portal: string
     label: string
@@ -192,7 +191,7 @@ onMounted(() => {
     class="teacher-link"
     :aria-busy="busy"
   >
-    <template v-if="state?.native">
+    <template v-if="state">
       <LatteSelect
         v-if="state.schools.length"
         :model-value="selected"
@@ -354,22 +353,19 @@ onMounted(() => {
         </Button>
       </div>
     </template>
-    <p v-else-if="state">
-      La connexion professeur est indisponible sur ce serveur.
-    </p>
     <ActionFeedback
       :message="message"
       :failed="failed"
     />
     <TeacherQrHelp
-      v-if="state?.native && (!selectedSchool || reconnect) && method === 'qr' && !qr && !challenge"
+      v-if="state && (!selectedSchool || reconnect) && method === 'qr' && !qr && !challenge"
       :key="selected"
       :school="portal"
       :linked="!!selectedSchool"
       :portals="state.entPortals"
     />
     <div
-      v-if="state?.native && selectedSchool"
+      v-if="selectedSchool"
       class="teacher-tools"
     >
       <Button

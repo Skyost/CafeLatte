@@ -11,7 +11,7 @@ import { copiedDraftFiles, downloadPastedDocuments, pasteDraftFiles } from '~/ut
 import { errorText } from '~/utils/planner'
 
 /** Everything of the open form that a copy reads or a paste changes. */
-export type ClipboardForm = {
+type ClipboardForm = {
   original: ComputedRef<Partial<ItemData>>
   kind: Ref<ItemData['kind']>
   title: Ref<string>

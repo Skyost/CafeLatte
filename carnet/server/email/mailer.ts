@@ -2,7 +2,7 @@ import type { InstanceConfig } from '../config.ts'
 import type { EmailContent, LoginCode, SmtpSender } from './message.ts'
 
 /** Transport and public provider information derived from the same readiness check. */
-export interface CodeMailer {
+interface CodeMailer {
   /** Provider name published in the privacy policy when known. */
   provider: string | null
   /** Resolve after acceptance by the mail service. Reject if the challenge must be discarded. */
@@ -10,7 +10,7 @@ export interface CodeMailer {
 }
 
 /** Cloudflare Email Service's structured message binding. */
-export interface EmailBinding {
+interface EmailBinding {
   /** Submit one rendered email through the Worker's bound sending domain. */
   send(message: EmailContent & { from: string, to: string }): Promise<unknown>
 }

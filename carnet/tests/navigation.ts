@@ -758,9 +758,9 @@ test('reconnexion du cahier depuis une fiche et depuis l’espace professeur', a
     if (path.endsWith('/integrations/teacher')) {
       if (route.request().method() === 'GET') {
         body = {
-          native: true, portal: otherSchool, label: 'Professeur',
+          portal: otherSchool, label: 'Professeur',
           entPortals: [{ id: 'toutatice', name: 'Toutatice · Bretagne', url: 'https://www.toutatice.fr/' }],
-          schools: [otherSchool, portal].map(portal => ({ portal, label: 'Professeur' })), windows: []
+          schools: [otherSchool, portal].map(portal => ({ portal, label: 'Professeur' }))
         }
       }
       else {
@@ -878,7 +878,7 @@ test('le carnet distingue la synchronisation en cours, les erreurs et le remplac
       '/api/auth/me': { email: 'prof@example.invalid' },
       '/api/items': { items: [] },
       '/api/integrations/pronote': { connected: true, lastRefresh: Date.now() },
-      '/api/integrations/teacher': { native: true, portal, schools: [{ portal, label: 'Professeur', challenge: pinRequired ? 'pending' : undefined }] },
+      '/api/integrations/teacher': { portal, schools: [{ portal, label: 'Professeur', challenge: pinRequired ? 'pending' : undefined }] },
       '/api/integrations/journal/sync': { conflicts: 0 }
     }
     return route.fulfill({ json: responses[path] ?? {} })
@@ -2541,7 +2541,7 @@ test('Prochaine séance propose de renouveler uniquement la liaison refusée par
       '/api/items': { items: [{ id: 'lesson', revision: 1, deleted: false, data: {
         kind: 'lesson', title: 'Mathématiques', schoolId: 'college', schoolPortal: portal, start: '2026-12-03T09:00:00+01:00'
       } }] },
-      '/api/integrations/teacher': { native: true, portal: other, schools: [
+      '/api/integrations/teacher': { portal: other, schools: [
         { portal: other, label: 'Lycée' }, { portal, label: 'Collège', renewalRequired: true }
       ] },
       '/api/integrations/pronote': { connected: true, lastRefresh: Date.now() },
@@ -2820,15 +2820,11 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   const browser = await chromium.launch({ channel: 'chromium' })
   t.after(() => browser.close())
   const page = await browser.newPage()
-  const lessons = ['Triangles', 'Fractions', 'Angles', 'Construction', 'Ancien import', 'Géométrie']
+  const lessons = ['Triangles', 'Fractions', 'Angles', 'Construction', 'Géométrie']
   const portal = 'https://college.example.invalid/pronote/professeur.html'
   const items = lessons.map(id => ({ id, revision: 1, deleted: false, data: {
     kind: 'lesson', title: id, schoolId: 'college', schoolPortal: portal, start: new Date().toISOString(),
-    fromFeed: true, journalRefreshNeeded: id === 'Construction',
-    ...(id === 'Ancien import' && {
-      sourceSnapshot: { sourceDescription: 'Classes : 6 3' }, lessonTitle: 'Angles', content: 'Tracer.',
-      contentOps: [{ insert: 'Tracer.\n' }], assignments: [], attachments: []
-    })
+    fromFeed: true, journalRefreshNeeded: id === 'Construction'
   } }))
   const reads: string[] = []
   const pending = new Set(lessons.slice(0, 3))
@@ -2849,12 +2845,6 @@ test('les deux actualisations relisent uniquement les séances signalées et con
         item.data.journalRefreshNeeded = false
         item.revision++
       }
-      if (body.itemId === 'Ancien import') {
-        const item = items.find(row => row.id === body.itemId)!
-        // The detailed read still contains the original text despite a gap in the calendar.
-        Object.assign(item.data, { nativeJournalRead: true, contentId: 'original' })
-        item.revision++
-      }
       if (reject) {
         return route.fulfill({ status: 429, json: { data: { message: 'PRONOTE limite les lectures.' } } })
       }
@@ -2868,7 +2858,7 @@ test('les deux actualisations relisent uniquement les séances signalées et con
     }
     const responses: Record<string, unknown> = {
       '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items },
-      '/api/integrations/teacher': { native: true, schools: [{ portal, label: 'Collège' }], portal },
+      '/api/integrations/teacher': { schools: [{ portal, label: 'Collège' }], portal },
       '/api/integrations/pronote': { connected: true, linkedSchool: true, lastRefresh: Date.now() },
       '/api/integrations/pronote/refresh': { changed: 0 },
       '/api/integrations/journal/sync': { status: 'ready', pending: pending.size, pendingItems: [...pending], conflicts: 0 }
@@ -2879,7 +2869,7 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   await page.getByRole('button', { name: 'Rafraîchir la liste des cours PRONOTE' }).click()
   await page.getByText('Vos cours PRONOTE sont à jour.').waitFor()
   assert.equal(calendars, 1)
-  assert.deepEqual(reads, lessons.slice(0, 5))
+  assert.deepEqual(reads, lessons.slice(0, 4))
   await page.getByRole('link', { name: 'PRONOTE', exact: true }).click()
   const refresh = page.getByRole('button', { name: 'Actualiser le cahier' })
   await page.getByRole('button', { name: /Angles.*Modification locale/ }).waitFor()
@@ -2892,7 +2882,7 @@ test('les deux actualisations relisent uniquement les séances signalées et con
   await refresh.click()
   await page.getByText('Votre cahier est à jour avec PRONOTE.').waitFor()
   assert.equal(await page.getByRole('button', { name: /Modification locale/ }).count(), 0)
-  assert.deepEqual(reads, [...lessons.slice(0, 5), 'Angles', 'Angles'])
+  assert.deepEqual(reads, [...lessons.slice(0, 4), 'Angles', 'Angles'])
   assert.equal(calendars, 1)
 })
 
@@ -2920,7 +2910,7 @@ test('la résolution groupée du cahier confirme le nombre de conflits et rechar
     }
     const responses: Record<string, unknown> = {
       '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items },
-      '/api/integrations/teacher': { native: true, schools: [{ portal, label: 'Collège' }], portal },
+      '/api/integrations/teacher': { schools: [{ portal, label: 'Collège' }], portal },
       '/api/integrations/pronote': { connected: true, linkedSchool: true, lastRefresh: Date.now() },
       '/api/integrations/journal/sync': { status: 'ready', pending: 1, pendingItems: ['lesson-3'], conflicts: count },
       '/api/integrations/journal/conflicts': {
@@ -2988,7 +2978,7 @@ test('le cahier affiche le bilan avant les séances et rétablit uniquement la v
     }
     const responses: Record<string, unknown> = {
       '/api/auth/me': { email: 'prof@example.invalid' }, '/api/items': { items },
-      '/api/integrations/teacher': { native: true, schools: [{ portal, label: 'Collège' }], portal },
+      '/api/integrations/teacher': { schools: [{ portal, label: 'Collège' }], portal },
       '/api/integrations/pronote': { connected: true, linkedSchool: true, lastRefresh: Date.now() },
       '/api/integrations/journal/sync': { status: 'ready', pending: pending.size, pendingItems: [...pending], conflicts: 0 },
       '/api/integrations/journal/comparison/lesson-0': {

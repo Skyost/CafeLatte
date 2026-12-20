@@ -6,10 +6,10 @@ const object = (v: unknown): ObjectMap | undefined =>
   v && typeof v === 'object' && !Array.isArray(v) ? v as ObjectMap : undefined
 const value = (v: unknown) => object(v)?.V
 
-/** Includes the legacy status stored when a read returned no journal. */
+/** Write permission last read in PRONOTE. */
 export type JournalAccess = NonNullable<ItemData['journalAccess']>
 /** Access and category metadata extracted from a teacher journal response. */
-export interface NativeJournal {
+interface NativeJournal {
   /** Known write capability, absent when the provider result is inconclusive. */
   access?: 'editable' | 'locked'
   /** The provider completed the lookup but returned no journal. */
@@ -29,15 +29,10 @@ export function canSendJournal(data: ItemData | undefined) {
     && data.sourceStatus !== 'absent' && data.sourceStatus !== 'cancelled'
 }
 
-/** An inconclusive read preserves established permissions and retires the old inferred lock. */
-export function accessAfterRead(previous: JournalAccess | undefined, native: NativeJournal) {
-  return native.access ?? (previous === 'unavailable' ? undefined : previous)
-}
-
 /** 'stale' means PRONOTE could not be read again, but the type from an earlier read is shown. */
 export function categoryReadState(native: NativeJournal | undefined, access: JournalAccess | undefined, hasContent: boolean,
   rateLimited = false, known = false) {
-  if (!native?.missing && access !== 'unavailable' && !journalIsReadOnly(access) && native?.categories === undefined && (access === 'editable' || hasContent || known)) {
+  if (!native?.missing && !journalIsReadOnly(access) && native?.categories === undefined && (access === 'editable' || hasContent || known)) {
     return known ? 'stale' : rateLimited ? 'rateLimited' : 'unknown'
   }
 }

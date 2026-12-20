@@ -73,7 +73,7 @@ test('la comparaison distingue une mise en forme et deux liens portant le même 
   assert.deepEqual(journalDifferences('homework', [{ text: 'Lire', due: '2026-12-08' }], [{ text: 'Lire', due: '08/12/2026' }]), [])
 })
 
-test('un export intermédiaire sans cahier ne transforme pas un ancien import en brouillon', () => {
+test('un export intermédiaire sans cahier ne transforme pas un import en brouillon', () => {
   const source = {
     kind: 'lesson' as const, title: 'Mathématiques',
     sourceDescription: '<strong>Solides : Interrogation :</strong><div>Ancienne consigne</div>Solides.pdf'
@@ -512,71 +512,18 @@ test('un retrait du cahier attend une confirmation sur le bon créneau et conser
   }
 })
 
-test('la première relecture complète les documents absents d’un ancien import sans référence', () => {
-  const source = { kind: 'lesson' as const, title: 'Maths', start: '2026-11-09T08:00:00Z', sourceDescription: 'Classes : 4D' }
-  const legacy = {
-    ...source, sourceSnapshot: source, fromFeed: true, schoolId: 'college',
-    lessonTitle: original.L, content: 'Avant', contentOps: plainDocument('Avant'), attachments: [],
-    assignments: [{ text: 'Exercice 1', due: '2026-11-23' }, { text: 'Relire.', due: '23/11/2026' }],
-    homework: 'Exercice 1\n\nRelire.', todos: [{ id: 'todo', text: 'Photocopier', done: false }]
-  }
-  const page = read(fixture([original], [
-    { ...homework, ListePieceJointe: original.ListePieceJointe },
-    { ...homework, N: 'ex2', descriptif: typed('<p>Relire.</p>', 21) }
-  ]))
-  const remote = readSection(page)
-  const content = reconcileNativeParts(legacy, 'content', remote.content)
-  assert.equal(content.state, 'pulled')
-  assert.deepEqual(blocksOf(content.data), remote.content)
-  assert.deepEqual(content.common, remote.content)
-  const work = reconcileNativeParts(content.data, 'homework', remote.homework)
-  assert.equal(work.state, 'pulled')
-  assert.deepEqual(work.data.assignments, remote.homework)
-  assert.deepEqual(work.common, remote.homework)
-  assert.deepEqual(work.data.todos, legacy.todos)
-  assert.deepEqual(sectionChange(page, 'content', blocksOf(work.data)).edits, [])
-  assert.deepEqual(sectionChange(page, 'homework', work.data.assignments!).edits, [])
-
-  for (const edit of [
-    { lessonTitle: 'Mon titre' }, { content: 'Ma préparation' }, { contentOps: readFragment('<b>Avant</b>').ops },
-    { attachments: [{ label: 'Lien', url: 'https://example.org/' }] }, { plannedCategory: 'Cours' },
-    { categoryDrafts: { single: 'Cours' } }, { nativeJournalRead: true }, { fromFeed: false }
-  ]) {
-    assert.equal(reconcileNativeParts({ ...legacy, ...edit }, 'content', remote.content).state, 'conflict')
-  }
-  for (const edit of [{ text: 'Autre exercice' }, { due: '2026-11-24' }, { attachments: [{ label: 'Lien', url: 'https://example.org/' }] }]) {
-    const assignments = [legacy.assignments[0]!, { ...legacy.assignments[1]!, ...edit }]
-    const data = { ...legacy, assignments, homework: assignments.map(a => a.text).join('\n\n') }
-    assert.equal(reconcileNativeParts(data, 'homework', remote.homework).state, 'conflict')
-  }
-  const repeated = { ...legacy, assignments: [legacy.assignments[0]!, legacy.assignments[0]!], homework: 'Exercice 1\n\nExercice 1' }
-  const ambiguous = [remote.homework[0]!, { ...remote.homework[0]!, id: 'ex2', attachments: [] }]
-  assert.equal(reconcileNativeParts(repeated, 'homework', ambiguous).state, 'conflict')
-  const combined = { ...legacy, content: 'Avant\nCorrection\nSuite', contentOps: plainDocument('Avant\nCorrection\nSuite') }
-  const next = { id: 'b2', title: 'Correction', ops: plainDocument('Suite'), attachments: [] }
-  assert.equal(reconcileNativeParts(combined, 'content', [...remote.content, next]).state, 'conflict')
-  // Once the document has been read, a local removal is an edit even with identical text.
-  const removed = { ...content.data, nativeJournalRead: true, attachments: [] }
-  const link = { base: legacy.content, native_base: JSON.stringify(remote.content) }
-  assert.equal(reconcileNativeParts(removed, 'content', remote.content, link).state, 'write')
-})
-
-test('un ancien import sans référence est comparé au cahier vide sans être effacé', () => {
+test('un texte sans référence est comparé au cahier vide sans être effacé', () => {
   const current = { kind: 'lesson' as const, title: 'Mathématiques', sourceDescription: 'Classes : 5 1' }
-  const legacy = {
+  const draft = {
     ...current, sourceSnapshot: current, fromFeed: true, schoolId: 'college', lessonTitle: 'Angles',
     content: 'Tracer.', contentOps: plainDocument('Tracer.'), assignments: [], attachments: []
   }
-  assert.equal(needsJournalReview(legacy), true)
-  assert.equal(needsJournalReview({ ...legacy, sourceStatus: 'cancelled' }), false)
-  assert.equal(needsJournalReview({ ...legacy, fromFeed: false }), false)
-  assert.equal(needsJournalReview({ ...legacy, additionalContents: [] }), false)
-  const page = reviewJournalPage(firstPage, course.id, legacy, firstSlot)!
-  const observed = reconcileNativeParts(legacy, 'content', readSection(page).content)
+  const page = reviewJournalPage(firstPage, course.id, draft, firstSlot)!
+  const observed = reconcileNativeParts(draft, 'content', readSection(page).content)
   assert.equal(observed.state, 'write')
   assert.deepEqual(observed.common, [])
-  assert.equal(observed.data.content, legacy.content)
-  assert.equal(observed.data.lessonTitle, legacy.lessonTitle)
+  assert.equal(observed.data.content, draft.content)
+  assert.equal(observed.data.lessonTitle, draft.lessonTitle)
   recordJournalRead(observed.data, page)
   assert.equal(needsJournalReview(observed.data), false)
   assert.equal(hasPriorJournal(observed.data), false)

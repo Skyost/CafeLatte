@@ -4,7 +4,7 @@ const preference = 'cafe-latte.holiday-zone'
 const loaded = new Map<HolidayZone, Promise<SchoolHoliday[]>>()
 
 /** School zone shared by account preferences, the agenda and recurring entries on this browser. */
-export function useHolidayZone() {
+function useHolidayZone() {
   const zone = useState<HolidayZone | ''>('holiday-zone', () => '')
   onMounted(() => {
     try {

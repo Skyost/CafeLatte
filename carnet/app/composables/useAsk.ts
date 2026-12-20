@@ -1,5 +1,5 @@
 /** One pending question at a time, answered by the LatteConfirm dialog mounted in the notebook. */
-export interface ConfirmRequest {
+interface ConfirmRequest {
   /** Dialog heading naming the operation to confirm. */
   title: string
   /** Optional details displayed before the confirmation choices. */

@@ -16,7 +16,6 @@ import type { ItemData, PlannerItem } from '../../shared/planner'
 import { needsJournalReview } from '../../shared/pronote-calendar'
 import { type JournalField, journalFields } from '../../shared/journal'
 import {
-  accessAfterRead,
   applyLessonCategories,
   categoryReadState,
   journalIsReadOnly,
@@ -420,7 +419,8 @@ export async function exchangeDeviceJournal(event: H3Event, db: Database, email:
         }
         return
       }
-      const access = accessAfterRead(item.data.journalAccess, native)
+      // An inconclusive read preserves the established permission.
+      const access = native.access ?? item.data.journalAccess
       if (item.data.journalAccess !== access) {
         await storeItem(db, email, item.id, item.revision, false, { ...item.data, journalAccess: access })
       }

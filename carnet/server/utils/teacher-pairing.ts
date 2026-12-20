@@ -192,17 +192,10 @@ async function authenticateTeacher(
   const sdk = await import('../pronote/pawnote')
   const feed = await sdk.teacherCalendarURL(session).catch(() => null)
   if (prior && prior.native_id !== nativeId) {
-    const stored: DeviceCredentials | undefined = prior.device
-      ? JSON.parse(await unseal(event, 'prof-device', deviceStorageOwner(email, portal), prior.device))
-      : undefined
-    const matches = stored?.refresh.username === refresh.username
-      || (feed && await sameTeacherExport(event, email, { label: prior.label || '', url: prior.url }, session.user.name, feed))
-    if (!matches) {
-      problem(
-        409,
-        'Un autre compte est déjà associé à cet établissement. Vérifiez le compte ou dissociez-le avant de continuer.'
-      )
-    }
+    problem(
+      409,
+      'Un autre compte est déjà associé à cet établissement. Vérifiez le compte ou dissociez-le avant de continuer.'
+    )
   }
   const identity = prior?.identity || nativeId
   await db.run(
@@ -290,7 +283,7 @@ export async function importDeviceTimetable(
       })
     }
   }
-  return applyTeacherFeed(event, email, entries, school, false, {
+  return applyTeacherFeed(event, email, entries, school, {
     from: monday.subtract({ weeks: 1 }).toZonedDateTime(zone).epochMilliseconds,
     until: monday.add({ weeks: 3 }).toZonedDateTime(zone).epochMilliseconds - 1
   })

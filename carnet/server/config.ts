@@ -2,7 +2,7 @@ import { accountEmail } from './email/address.ts'
 import { loginCodeParams, renderLoginCode } from './email/message.ts'
 
 /** Environment supplied by Node or by the current Worker's request. Bindings can also be objects. */
-export type InstanceEnvironment = Record<string, unknown>
+type InstanceEnvironment = Record<string, unknown>
 
 const mailDrivers = ['auto', 'smtp', 'resend', 'cloudflare', 'simplemailer-free', 'simplemailer-template', 'dev-console'] as const
 const billingModes = ['free', 'revenuecat'] as const

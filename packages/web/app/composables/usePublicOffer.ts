@@ -6,7 +6,7 @@ import { annualOfferQuote, type BillingCycle } from '@cafe-latte/web/instance'
  * disabled email login takes precedence (`closed`), then billing readiness
  * distinguishes `unavailable` from `open`.
  */
-export type OfferStatus = 'loading' | 'error' | 'closed' | 'unavailable' | 'open'
+type OfferStatus = 'loading' | 'error' | 'closed' | 'unavailable' | 'open'
 
 const notices: Partial<Record<OfferStatus, string>> = {
   error: 'Les informations du carnet sont momentanément indisponibles.',

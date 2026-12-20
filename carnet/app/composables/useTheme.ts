@@ -2,7 +2,7 @@
 const themePreference = 'cafe-latte.theme'
 
 /** Appearance saved on this browser. In auto mode the system color scheme selects the palette. */
-export type ThemeChoice = 'auto' | 'light' | 'dark'
+type ThemeChoice = 'auto' | 'light' | 'dark'
 
 function apply(choice: ThemeChoice) {
   if (choice === 'auto') {

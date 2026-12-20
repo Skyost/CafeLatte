@@ -3,7 +3,7 @@ import type { JournalAccess } from '../../shared/teacher-journal.ts'
 import { journalFields, type JournalField, type JournalText } from '../../shared/journal.ts'
 
 /** State of one journal section, as compared by the server. */
-export interface JournalFieldState {
+interface JournalFieldState {
   /** Comparison result for this section. Only the write state is eligible for publication. */
   state: string
   /** Plain-text value associated with the proposed section change, when supplied. */

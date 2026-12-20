@@ -54,7 +54,6 @@ interface CalendarJournal {
   lessonTitle: string
   ops: TextOp[]
   attachments: LessonAttachment[]
-  legacyContent: string
   assignments: Assignment[]
   /** Homework explicitly marked as due at this occurrence, never published as new work. */
   received: { given: string, text: string, attachments: LessonAttachment[] }[]
@@ -87,29 +86,17 @@ function withoutCalendarMetadata(fragment: string) {
   return cleaned + fragment.slice(cursor)
 }
 
-// Reproduce stored imports so refresh can distinguish those values from local edits.
-function formerMetadataFilter(fragment: string) {
-  return fragment.split('\n').filter(line =>
-    !/^(?:accompagnants?|professeurs?|salles?|classes?|matière|groupe|partie de classe)\s*:/i.test(line)
-  ).join('\n')
-}
-
 /**
  * Teacher exports contain one top-level bold heading per content or assignment.
  * "Donné le" is work received in an earlier lesson and due in this one.
  */
-export function calendarJournal(description: string, extractFileNames = true): CalendarJournal | undefined {
-  return parseCalendarJournal(description, extractFileNames, withoutCalendarMetadata)
-}
-
-function parseCalendarJournal(description: string, extractFileNames: boolean, cleanFragment: (html: string) => string): CalendarJournal | undefined {
+export function calendarJournal(description: string): CalendarJournal | undefined {
   const text = description.replace(/\r/g, '')
   const headings = [...text.matchAll(/^\s*<strong\b[^>]*>([^<>]{0,500}?)<\/strong>/gim)]
   if (!headings.length) {
     return
   }
-  const legacy: string[] = [],
-    ops: TextOp[] = [],
+  const ops: TextOp[] = [],
     attachments: LessonAttachment[] = [],
     assignments: Assignment[] = [],
     received: CalendarJournal['received'] = []
@@ -118,13 +105,13 @@ function parseCalendarJournal(description: string, extractFileNames: boolean, cl
   for (const [index, heading] of headings.entries()) {
     const title = plain(heading[1]!).replace(/\s*:\s*$/, '')
     const given = /^donn[ée]e? le\s+(\d.+)$/i.exec(title)
-    const fragment = cleanFragment(text.slice(heading.index! + heading[0].length, headings[index + 1]?.index))
+    const fragment = withoutCalendarMetadata(text.slice(heading.index! + heading[0].length, headings[index + 1]?.index))
     // PRONOTE appends file names outside the rich-text HTML, one per line.
     // The teacher's own mentions of files inside a paragraph stay in the text.
     const endOfMarkup = fragment.lastIndexOf('>') + 1
     const tail = fragment.slice(endOfMarkup).trim()
     const names = tail.split(/\n/).map(line => decodeHTML(line).trim()).filter(Boolean)
-    const fileTail = extractFileNames && endOfMarkup > 0 && names.length > 0 && names.every(name =>
+    const fileTail = endOfMarkup > 0 && names.length > 0 && names.every(name =>
       name.length <= 500 && !/[<>:/\\?*|]/.test(name)
       && /\.(?:pdf|docx?|od[tps]|xlsx?|pptx?|rtf|txt|csv|zip|sb[23]|ggb|py|png|jpe?g|gif|webp|svg|mp[34]|wav|ogg|mov|webm)$/i.test(name))
     const bodyHtml = fileTail ? fragment.slice(0, endOfMarkup) : fragment
@@ -153,10 +140,6 @@ function parseCalendarJournal(description: string, extractFileNames: boolean, cl
       continue
     }
     const label = /^contenu(?:s)?(?: de la séance)?$/i.test(title) ? '' : title
-    const former = [label, plain(fragment)].filter(Boolean).join('\n')
-    if (former) {
-      legacy.push(former)
-    }
     if (!blocks) {
       lessonTitle = label
     }
@@ -182,7 +165,6 @@ function parseCalendarJournal(description: string, extractFileNames: boolean, cl
     content: documentText(ops),
     ops,
     attachments,
-    legacyContent: legacy.join('\n\n'),
     assignments,
     received
   }
@@ -227,11 +209,7 @@ export function hasCalendarEntries(journal?: CalendarJournal) {
   return Boolean(journal?.blocks || journal?.assignments.length)
 }
 
-/**
- * Select only linked occurrences needing a detailed read. Older imports could lose
- * their comparison snapshot when a heading disappeared. Their remaining rich text
- * is a reason to compare, never proof that it is safe to discard a local draft.
- */
+/** Select only linked occurrences whose journal changed or disappeared from the calendar. */
 export function needsJournalReview(data: ItemData): boolean {
   if (data.kind !== 'lesson' || !data.fromFeed || !data.schoolId || data.sourceCalendarKind === 'excluded'
     || data.sourceStatus === 'absent' || data.sourceStatus === 'cancelled') {
@@ -241,14 +219,7 @@ export function needsJournalReview(data: ItemData): boolean {
     return true
   }
   const source = data.sourceSnapshot as CalendarSnapshot | undefined
-  if (source?.lastJournal) {
-    return hasCalendarEntries(calendarJournal(String(source.lastJournal.sourceDescription || '')))
-  }
-  // Avoid parsing every rich-text export during a manual refresh of the notebook.
-  return !!source && !data.nativeJournalRead && !data.contentId && !data.plannedCategory && !data.additionalContents
-    && !/<strong\b/i.test(source.sourceDescription) && !!(data.lessonTitle || data.content)
-    && Array.isArray(data.assignments) && Array.isArray(data.attachments)
-    && !!data.contentOps && documentText(data.contentOps) === data.content
+  return hasCalendarEntries(calendarJournal(String(source?.lastJournal?.sourceDescription || '')))
 }
 
 /** Merge unambiguously identified feed content while retaining the teacher's local edits. */
@@ -257,7 +228,7 @@ export function applyCalendarJournal(data: ItemData, previous: ItemData | undefi
   const next = calendarJournal(description)
   const previousSource = journalSource(previous)
   const oldDescription = String(previousSource?.sourceDescription || '')
-  let before = description === oldDescription ? next : calendarJournal(oldDescription)
+  const before = description === oldDescription ? next : calendarJournal(oldDescription)
   const removed = previous?.schoolId && previous.fromFeed && before
     && ((before.blocks && !next?.blocks) || (before.assignments.length && !next?.assignments.length))
   if (before && (!next || removed)) {
@@ -312,29 +283,7 @@ export function applyCalendarJournal(data: ItemData, previous: ItemData | undefi
     }
     return
   }
-  const local = previous ? assignmentsOf(previous) : []
-  const matchesWork = (rows: Assignment[]) =>
-    JSON.stringify(local) === JSON.stringify(rows)
-    || (previous?.assignments === undefined && previous?.homework === homeworkText(rows))
-  let uneditedWork = matchesWork(before?.assignments ?? [])
-  if (before && previous && (previous.content !== before.content || !uneditedWork)) {
-    for (const extractFileNames of [true, false]) {
-      const former = parseCalendarJournal(oldDescription, extractFileNames, formerMetadataFilter)
-      if (!former) {
-        continue
-      }
-      if (matchesWork(former.assignments)) {
-        uneditedWork = true
-      }
-      if (previous.content !== before.content && (previous.content === former.content
-        || (previous.lessonTitle === undefined && previous.content === former.legacyContent))) {
-        before = former
-      }
-      if (uneditedWork && previous.content === before.content) {
-        break
-      }
-    }
-  }
+  const uneditedWork = JSON.stringify(previous ? assignmentsOf(previous) : []) === JSON.stringify(before?.assignments ?? [])
   // The calendar flattens all content into one document. Never combine a draft with
   // another version's title, formatting or files. Homework remains independent.
   const oldFiles = calendarFiles(previousSource?.sourceAttachments, before)
@@ -343,7 +292,6 @@ export function applyCalendarJournal(data: ItemData, previous: ItemData | undefi
   const unedited
     = previous?.content === undefined
       || previous.content === (before?.content ?? '')
-      || (previous.lessonTitle === undefined && previous.content === before?.legacyContent)
   const preservedFormat
     = previous?.contentOps
       && before
