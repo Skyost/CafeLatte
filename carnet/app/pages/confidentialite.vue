@@ -130,6 +130,10 @@ usePublicPageSeo({
             les devoirs et les pièces jointes restent dans le carnet. Pour ouvrir la fiche, il faut avoir accès au carnet.
           </p>
           <p>
+            Les boutons <strong>Google Agenda</strong> et <strong>Outlook.com</strong> ouvrent le site de Google ou de Microsoft.
+            Pour un événement seul, ils lui transmettent ces informations, sans le rappel. Pour un abonnement, ils lui transmettent le lien privé.
+          </p>
+          <p>
             Si vous créez un lien privé dans <strong>Mon compte → Abonnement au calendrier</strong>, le serveur
             conserve son identifiant et votre sélection. Toute personne ou tout service disposant du lien peut
             consulter les événements correspondants sans se connecter. Gardez ce lien confidentiel.

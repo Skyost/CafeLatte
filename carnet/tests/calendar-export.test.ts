@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import ICAL from 'ical.js'
-import { exportCalendar } from '../shared/calendar-export.ts'
+import { calendarEventLinks, calendarSubscriptionLinks, exportCalendar } from '../shared/calendar-export.ts'
 import type { PlannerItem } from '../shared/planner.ts'
 
 const origin = 'https://carnet.example.org'
@@ -29,6 +29,38 @@ test('fichier iCalendar relu par ical.js, fuseau, rappel, lien de fiche et champ
   assert.equal(parsed.sequence, 3)
   assert.equal(event.getFirstPropertyValue('url'), origin + '/carnet?evenement=' + lesson.id)
   assert.equal(event.getFirstSubcomponent('valarm')!.getFirstPropertyValue('trigger')!.toString(), '-PT15M')
+})
+
+test('liens Google et Outlook, horaires UTC, caractères protégés et champs privés', () => {
+  const item = { ...lesson, data: { ...lesson.data, group: '4ᵉ A & B + C' } }
+  const links = calendarEventLinks(item, origin)
+  const google = new URL(links.google), outlook = new URL(links.outlook)
+  const url = origin + '/carnet?evenement=' + lesson.id
+  for (const link of Object.values(links)) {
+    assert.doesNotMatch(link, /Confidentiel|\+/)
+  }
+  assert.equal(google.origin + google.pathname, 'https://calendar.google.com/calendar/render')
+  assert.equal(google.searchParams.get('action'), 'TEMPLATE')
+  assert.equal(google.searchParams.get('dates'), '20260329T003000Z/20260329T013000Z')
+  assert.equal(outlook.origin + outlook.pathname, 'https://outlook.live.com/calendar/0/deeplink/compose')
+  assert.equal(outlook.searchParams.get('startdt'), '2026-03-29T00:30:00.000Z')
+  assert.equal(outlook.searchParams.get('enddt'), '2026-03-29T01:30:00.000Z')
+  assert.match(google.searchParams.get('text')!, / · 4ᵉ A & B \+ C$/)
+  assert.equal(outlook.searchParams.get('subject'), google.searchParams.get('text'))
+  for (const [link, details] of [[google, 'details'], [outlook, 'body']] as const) {
+    assert.equal(link.searchParams.get('location'), 'Salle 2, bât. B')
+    assert.ok(link.searchParams.get(details)!.endsWith(url))
+  }
+  const task = calendarEventLinks({ ...lesson, data: { kind: 'task', title: 'Copies', start: lesson.data.start } }, origin)
+  assert.equal(new URL(task.google).searchParams.get('dates'), '20260329T003000Z/20260329T003000Z')
+})
+
+test('liens d’abonnement vers l’application, Google et Outlook', () => {
+  const feed = origin + '/api/calendar.ics?key=a.b'
+  const links = calendarSubscriptionLinks(feed)
+  assert.equal(links.app, 'webcal://carnet.example.org/api/calendar.ics?key=a.b')
+  assert.equal(new URL(links.google).searchParams.get('cid'), links.app)
+  assert.equal(new URL(links.outlook).searchParams.get('url'), feed)
 })
 
 test('propriétés protégées, pliage UTF-8 et alarme à l’heure prévue', () => {

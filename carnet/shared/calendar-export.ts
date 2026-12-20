@@ -47,6 +47,46 @@ function fold(line: string) {
   return result
 }
 
+function entryTitle(data: PlannerItem['data']) {
+  return [timetableTitle(data), data.group].filter(Boolean).join(' · ')
+}
+
+function entryUrl(id: string, origin: string) {
+  return new URL('/carnet?evenement=' + id, origin)
+}
+
+// Outlook keeps the plus signs URLSearchParams would write for spaces.
+function webLink(base: string, query: Record<string, string>) {
+  return base + '?' + Object.entries(query).map(([key, value]) => key + '=' + encodeURIComponent(value)).join('&')
+}
+
+/** Online calendars that accept a prefilled event. The teacher confirms the addition there. */
+export function calendarEventLinks({ id, data }: PlannerItem, origin: string) {
+  const start = new Date(data.start!)
+  const end = data.end && Date.parse(data.end) > start.getTime() ? new Date(data.end) : start
+  const title = entryTitle(data), location = data.location || ''
+  const details = 'Ouvrir la fiche dans Café Latte — ' + entryUrl(id, origin).href
+  return {
+    google: webLink('https://calendar.google.com/calendar/render', {
+      action: 'TEMPLATE', text: title, dates: utc(start) + '/' + utc(end), location, details
+    }),
+    outlook: webLink('https://outlook.live.com/calendar/0/deeplink/compose', {
+      path: '/calendar/action/compose', rru: 'addevent', subject: title,
+      startdt: start.toISOString(), enddt: end.toISOString(), location, body: details
+    })
+  }
+}
+
+/** Subscription links for a private feed. The app link opens the calendar registered on the device. */
+export function calendarSubscriptionLinks(feed: string) {
+  const app = feed.replace(/^https?:/, 'webcal:')
+  return {
+    app,
+    google: webLink('https://calendar.google.com/calendar/r', { cid: app }),
+    outlook: webLink('https://outlook.live.com/calendar/0/addfromweb', { url: feed, name: 'Café Latte' })
+  }
+}
+
 /** One file for a manual copy or a complete snapshot for a read-only subscription. */
 export function exportCalendar(items: PlannerItem[], origin: string, now = new Date()) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cafe Latte//Carnet//FR', 'X-WR-CALNAME:Café Latte']
@@ -56,10 +96,10 @@ export function exportCalendar(items: PlannerItem[], origin: string, now = new D
     if (item.deleted || !calendarEntryId(id) || !data.start || !activeCalendarEntry(data)) {
       continue
     }
-    const title = text([timetableTitle(data), data.group].filter(Boolean).join(' · '))
+    const title = text(entryTitle(data))
     const start = utc(new Date(data.start))
     const end = data.end && utc(new Date(data.end))
-    const url = new URL('/carnet?evenement=' + id, origin)
+    const url = entryUrl(id, origin)
     lines.push('BEGIN:VEVENT', 'UID:' + id + '@' + url.hostname, 'SEQUENCE:' + revision,
       'DTSTAMP:' + stamp, 'DTSTART:' + start)
     if (end && end > start) {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { CalendarPlus, CalendarSync, Copy, Link2Off } from '@lucide/vue'
-import { calendarKinds, type CalendarKind, type CalendarSettings } from '#shared/calendar-export'
+import { CalendarPlus, CalendarSync, Copy, ExternalLink, Link2Off } from '@lucide/vue'
+import { calendarKinds, calendarSubscriptionLinks, type CalendarKind, type CalendarSettings } from '#shared/calendar-export'
 import { errorText } from '~/utils/planner'
 
 const { accountRequest } = useWorkspace()
@@ -13,8 +13,7 @@ const failure = ref('')
 const notice = ref('')
 const showLink = ref(false)
 const link = computed(() => settings.value?.path ? new URL(settings.value.path, window.location.origin).href : '')
-// Calendar apps register this scheme to open their subscription dialog.
-const subscribeLink = computed(() => link.value.replace(/^https?:/, 'webcal:'))
+const subscribe = computed(() => calendarSubscriptionLinks(link.value))
 const changed = computed(() => calendarKinds.some(kind => settings.value?.kinds.includes(kind) !== selection.value.includes(kind)))
 
 async function request(method: 'GET' | 'PUT' | 'DELETE') {
@@ -95,6 +94,44 @@ onMounted(() => request('GET'))
       <p v-if="!selection.length">
         Cochez au moins une catégorie pour enregistrer votre sélection.
       </p>
+      <div
+        v-if="link && !changed"
+        class="calendar-services"
+        role="group"
+        aria-labelledby="calendar-services-label"
+      >
+        <span
+          id="calendar-services-label"
+          class="field-label"
+        >S’abonner avec</span>
+        <div class="actions">
+          <Button
+            as="a"
+            variant="outlined"
+            :href="subscribe.google"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ExternalLink :size="16" />Google Agenda
+          </Button>
+          <Button
+            as="a"
+            variant="outlined"
+            :href="subscribe.outlook"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ExternalLink :size="16" />Outlook.com
+          </Button>
+          <Button
+            as="a"
+            variant="outlined"
+            :href="subscribe.app"
+          >
+            <CalendarPlus :size="16" />Apple et autres
+          </Button>
+        </div>
+      </div>
       <div class="actions">
         <Button
           v-if="!link || changed"
@@ -102,13 +139,6 @@ onMounted(() => request('GET'))
           @click="request('PUT')"
         >
           {{ link ? 'Enregistrer la sélection' : 'Créer un lien privé' }}
-        </Button>
-        <Button
-          v-if="link && !changed"
-          as="a"
-          :href="subscribeLink"
-        >
-          <CalendarPlus :size="16" />S’abonner
         </Button>
         <Button
           v-if="link"
@@ -129,7 +159,10 @@ onMounted(() => request('GET'))
         </Button>
       </div>
       <p v-if="link">
-        « S’abonner » ouvre votre application de calendrier. Si rien ne s’ouvre, copiez le lien et ajoutez un abonnement par URL dans votre calendrier. Modifiez vos événements dans Café Latte.
+        Pour Google Agenda, utilisez de préférence un ordinateur : l’abonnement apparaîtra aussi sur votre téléphone. Si rien ne s’ouvre, copiez le lien et ajoutez un abonnement par URL dans votre calendrier.
+      </p>
+      <p v-if="link">
+        Google et Outlook reçoivent le lien privé et peuvent mettre plusieurs heures à afficher un changement. Modifiez vos événements dans Café Latte.
       </p>
       <label v-if="showLink && !changed">Lien privé
         <InputText
@@ -173,6 +206,12 @@ onMounted(() => request('GET'))
   .check-label {
     padding-block: var(--space-2);
     cursor: pointer;
+  }
+
+  .calendar-services {
+    display: grid;
+    gap: var(--space-2);
+    width: 100%;
   }
 
   > label {

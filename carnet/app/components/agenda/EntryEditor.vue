@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { activeCalendarEntry, exportCalendar } from '#shared/calendar-export'
+import { activeCalendarEntry, calendarEventLinks, exportCalendar } from '#shared/calendar-export'
 import { hiddenInAgenda } from '#shared/lesson-visibility'
 import type { EntryDraftSnapshot } from '~/composables/useEntryDraft'
 import { entryFields, entryData, isScheduled } from '~/utils/entry-form'
@@ -9,7 +9,7 @@ import type { EventClipboardAction, EventPasteAction } from '~/utils/event-conte
 import { clearDraftFiles, saveBlob, uploadDraftFiles } from '~/utils/lesson-files'
 import { hasPronoteTimetable, timetableNotice, timetableTitle } from '#shared/planner'
 import { canSendJournal, journalIsReadOnly } from '#shared/teacher-journal'
-import { CalendarClock, CalendarPlus, Check, Copy, Eye, NotebookPen, Plus, Send, Users } from '@lucide/vue'
+import { CalendarClock, CalendarPlus, ExternalLink, Check, Copy, Eye, NotebookPen, Plus, Send, Users } from '@lucide/vue'
 import type { ItemData, PlannerItem } from '~/composables/useWorkspace'
 import { compareSchedule, dateKey, errorText, formatDate, hour, kindNames, localInput } from '~/utils/planner'
 import { copyOfEntry, defaultRepeatEnd } from '~/utils/repeat'
@@ -234,6 +234,9 @@ function startChanged(value: string) {
   }
 }
 const saveBeforeExport = computed(() => !props.item || draft.dirty.value)
+const eventLinks = computed(() => props.item?.data.start && !saveBeforeExport.value
+  ? calendarEventLinks(props.item, window.location.origin)
+  : undefined)
 function downloadEvent(item: PlannerItem) {
   const calendar = exportCalendar([item], window.location.origin)
   saveBlob(new Blob([calendar], { type: 'text/calendar;charset=utf-8' }), 'cafe-latte-' + dateKey(item.data.start!) + '.ics')
@@ -704,15 +707,37 @@ const inlineSchedule = computed(() => {
             v-model="reminder"
           />
           <div class="calendar-copy">
-            <Button
-              type="button"
-              variant="outlined"
-              :disabled="working || fileBusy || updated || draft.conflicting.value || pendingRule !== undefined || repeatFields?.loading"
-              @click="addToCalendar"
-            >
-              <CalendarPlus :size="16" />{{ saveBeforeExport ? 'Enregistrer et ajouter au calendrier' : 'Ajouter à mon calendrier' }}
-            </Button>
-            <small>Ouvrez le fichier .ics dans votre calendrier. Cette copie ne sera pas mise à jour.<template v-if="repeats.length"> Seule la première date sera exportée.</template></small>
+            <div class="actions">
+              <Button
+                type="button"
+                variant="outlined"
+                :disabled="working || fileBusy || updated || draft.conflicting.value || pendingRule !== undefined || repeatFields?.loading"
+                @click="addToCalendar"
+              >
+                <CalendarPlus :size="16" />{{ saveBeforeExport ? 'Enregistrer et ajouter au calendrier' : 'Ajouter à mon calendrier' }}
+              </Button>
+              <template v-if="eventLinks">
+                <Button
+                  as="a"
+                  variant="outlined"
+                  :href="eventLinks.google"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink :size="16" />Google Agenda
+                </Button>
+                <Button
+                  as="a"
+                  variant="outlined"
+                  :href="eventLinks.outlook"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink :size="16" />Outlook.com
+                </Button>
+              </template>
+            </div>
+            <small>Ouvrez le fichier .ics dans votre calendrier<template v-if="eventLinks">, ou passez par Google Agenda ou Outlook.com, qui ne reprennent pas le rappel</template>. Cette copie ne sera pas mise à jour.<template v-if="repeats.length"> Seule la première date sera exportée.</template></small>
           </div>
         </div>
       </details>
