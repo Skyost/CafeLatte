@@ -1,5 +1,20 @@
 # Versions de Café Latte
 
+## [0.5.0](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/v0.4.0...v0.5.0) (2026-12-20)
+
+### Nouveautés
+
+* **carnet:** Volets repliables et mémorisation de leur état dans les fiches de cours. ([0e5187f](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/0e5187f137cb2f8ecaadafd9670827b4b2f70afa))
+
+### Corrections
+
+* **carnet:** Espacement des pastilles de vacances dans les semaines étroites. ([615b47e](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/615b47e579c85ec9d983c7f7efcf216d55088de1))
+
+### Évolutions
+
+* **carnet:** Harmonisation de l’abonnement au calendrier avec les réglages du compte. ([f52ad81](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/f52ad81adb2c5c2a6c49a3e4244fbaa5d29a6034))
+* **vitrine:** Mise en avant du bouton d’installation sur téléphone. ([e476484](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/commit/e476484bef75ab607af3aa035cbc743e2804e0d3))
+
 ## [0.4.0](https://forge.apps.education.fr/hdelaunay/cafe-latte/-/compare/carnet-v0.3.0...v0.4.0) (2026-12-20)
 
 ### Nouveautés
